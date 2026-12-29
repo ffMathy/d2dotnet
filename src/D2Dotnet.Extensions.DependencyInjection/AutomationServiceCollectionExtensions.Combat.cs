@@ -141,7 +141,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new Shooters(sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), sp.Get<IActMap>()));
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Logger = sp.Log<SummonersFirstSelector>(), Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>(), Beyond = sp.Get<IThreatAssessment>().IsBeyond, SecondsToKill = sp.Get<IThreatAssessment>() is ThreatAssessment threats ? threats.SecondsToKill : null });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
-            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>(), Leave = sp.Get<FightLeave>(), Raisers = sp.Get<RaiserReach>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), BringBack = () => sp.Get<MercenaryService>().BringBackAgainstImmunes(), LedOffHere = () => sp.Get<HeartbeatPlayer>().Player().Area == AreaId.ChaosSanctuary && sp.Get<LeadOff>().Knows, Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>(), Share = sp.Get<LifeShare>(), BeltDry = () => BeltRunsDry.NeedsRefill(sp.Get<GameReader>().ReadInventory()) });
+            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), ByTheDead = sp.Get<DeathTraps>(), Vitals = sp.Get<VitalsHistory>(), Leave = sp.Get<FightLeave>(), Raisers = sp.Get<RaiserReach>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), BringBack = () => sp.Get<MercenaryService>().BringBackAgainstImmunes(), LedOffHere = () => sp.Get<HeartbeatPlayer>().Player().Area == AreaId.ChaosSanctuary && sp.Get<LeadOff>().Knows, Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>(), Share = sp.Get<LifeShare>(), BeltDry = () => BeltRunsDry.NeedsRefill(sp.Get<GameReader>().ReadInventory()) });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
         // One cast at themselves, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
@@ -168,6 +168,9 @@ public static partial class AutomationServiceCollectionExtensions
         // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>() });
+        // The trap that blows up the dead: beside a trapper's others, and among the monsters those do not hurt.
+        services.TryAddSingleton(sp => new DeathTraps(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<IPlayerGrid>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
+            sp.Get<IGameClock>().Time, sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<DeathTraps>()));
         // The Sorceress's Meteor, beside their attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
@@ -372,7 +375,7 @@ public static partial class AutomationServiceCollectionExtensions
             }, profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()) { Steps = sp.Get<StepScope>(), GroundStops = sp.Get<SkillTableAttack>().GroundStops, ShotsStopped = sp.Get<ShotsInFlight>().StoppedShort },
             new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles) { Weapons = sp.Get<WeaponSkills>(), ChanceToHit = (player, monster) => sp.Get<SkillOnTarget>().ChanceToHit(player, monster) },
-            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters },
+            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters, ByTheDead = sp.Get<DeathTraps>() },
             new EnoughOnItsWay(sp.Get<ShotsInFlight>(), monsters, sp.Get<TargetBlacklist>(), clock),
             new AttackTarget(attack, reporter, clock) { Steps = sp.Get<StepScope>() },
         ];

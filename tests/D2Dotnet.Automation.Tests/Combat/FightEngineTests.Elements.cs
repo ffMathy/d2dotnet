@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
@@ -322,6 +323,49 @@ public sealed partial class FightEngineTests
         var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
             f.Lines, new CharacterProfileProvider([profile])) { Monsters = f.Monsters };
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(laid, input.RightClicks);
+    }
+
+    // One goes by the corpse with the most of the living round it; none where one that sees the corpse stands, nor by a corpse with nobody round it.
+    // (Not one laid in eight runs in Hell, three Scarabs immune to lightning at the Maggot Lair's door for four minutes: run4422 11:29:20, 29 December 2026.)
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(112, false)]
+    [InlineData(135, true)] // too far off to see it
+    public void A_death_sentry_goes_by_the_dead_with_the_most_monsters_round_them(int? standing, bool laid)
+    {
+        var grid = new Fixture().Roles.GridHere();
+        Point[] dead = [new(110, 100), new(100, 112)];
+        Point[] living = [new(113, 100), new(110, 103), new(100, 115)];
+        Point[] traps = standing is { } x ? [new Point(x, 100), new Point(96, 114)] : [];
+        var spot = DeathTraps.Spot(new Point(100, 100), dead, living, traps, grid, range: 15, reach: 16, radius: 5);
+        Assert.Equal(laid, spot is not null);
+        if (spot is { } at)
+        {
+            Assert.Equal(2, at.Caught);
+            Assert.True(at.At.DistanceTo(dead[0]) <= TrapPlacement.SpotRadius);
+        }
+
+        Assert.Null(DeathTraps.Spot(new Point(100, 100), dead, [new Point(130, 130)], [], grid, 15, 16, 5));
+    }
+
+    // Laid once by the same dead, first of all the traps, and not at all without a point in it.
+    [GoldenTheory]
+    [InlineData(1, 1)]
+    [InlineData(0, 0)]
+    public async Task A_death_sentry_is_laid_once_by_the_same_dead(int points, int laid)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.DeathSentry, points)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(at.X + 9, at.Y)));
+        f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y)) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var input = new Clicks();
+        var traps = new DeathTraps(f.Reader, f.Monsters, f.Roles, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock),
+            f.Clock.Time, CharacterProfileProvider.Default, new StepScope(f.Reporter), f.Lines);
+        Assert.Equal(laid > 0, await traps.LayAsync(f.Roles.Character));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        Assert.False(await traps.LayAsync(f.Roles.Character));
         Assert.Equal(laid, input.RightClicks);
     }
 

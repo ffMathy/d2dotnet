@@ -270,6 +270,9 @@ when the monsters are no danger to the character.
   Behind a wall or a fence, they throw the traps beside its end, where those see past it, also when they land a step off.
 - **A trap beside the one fought**: traps shoot at whoever is nearest to them. When the monster the character fights loses no life for a second though all the traps
   stand, and none stands beside it, one more goes there, in the oldest's place.
+- **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries.
+  Each corpse it blows up takes 40 to 80 % of the dead one's life off those near it, half as fire and half as plain force, so it also hurts
+  monsters immune to lightning, and shortens the wait while the mercenary fights those.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Blinding a crowd**: with four or more monsters shooting or coming from beyond arm's length, a trap Assassin casts Cloak of Shadows: archers stop shooting and most

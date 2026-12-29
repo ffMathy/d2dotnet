@@ -99,9 +99,9 @@ internal sealed class FakeGame : IGameReadSource
     /// The monster reads over <paramref name="reader"/> with no game tables, no act and no attack: what needs neither
     /// (the enemies, the summoners, the names) is read; the act's difficulty or the hurt check, if asked, fails the test.
     /// </summary>
-    public static MonsterQueries NoCombatQueries(GameReader reader, GameDatabase? data = null) =>
+    public static MonsterQueries NoCombatQueries(GameReader reader, GameDatabase? data = null, IHurtCheck? hurt = null) =>
         new(reader, data ?? new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, NoCombat>(),
-            new Lazy<IHurtCheck>(System.Reflection.DispatchProxy.Create<IHurtCheck, NoCombat>));
+            new Lazy<IHurtCheck>(() => hurt ?? System.Reflection.DispatchProxy.Create<IHurtCheck, NoCombat>()));
 
     /// <summary>
     /// Their read afresh as the library reads them (the <see cref="HeartbeatPlayer"/>), over <paramref name="player"/>

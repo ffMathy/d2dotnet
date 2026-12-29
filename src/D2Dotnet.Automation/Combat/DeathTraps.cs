@@ -1,0 +1,135 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// The trap that blows up the dead (the profile's <see cref="ImmunityFallback.AtCorpse"/>, where that is a trap: the Assassin's Death Sentry), laid by a corpse with living monsters
+/// round it: beside their other traps in a fight, and by the monsters those do not hurt.
+/// </summary>
+// (Maxroll's Lightning Sentry Assassin, read 29 December 2026: five Lightning Sentries at one spot, then, "as soon as the first 1-2 enemies are dead", one or two Death Sentries;
+// each blast is 40 to 80 % of the dead one's life, half of it fire and half physical, and does not grow with points. Icy Veins has four of the one to one of the other.)
+// (Not one laid in eight runs of Kessra's in Hell, 9 points in it: the fight's answer to an immune asks for a fight with it, and those are left to the mercenary. Three Scarabs, immune to
+// lightning, at the Maggot Lair's door for four minutes; run4422 11:29:20-11:33:22, 29 December 2026.)
+public sealed class DeathTraps
+{
+    private readonly GameReader _reader;
+    private readonly MonsterQueries _monsters;
+    private readonly IPlayerGrid _grid;
+    private readonly SkillMana _mana;
+    private readonly SkillCast _cast;
+    private readonly TimeProvider _time;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly StepScope _steps;
+    private readonly ILogger _logger;
+
+    // The dead a trap was laid by: it shoots five times, and a corpse blown up lies there still. In the level the character is in.
+    private readonly HashSet<UnitId> _used = [];
+    private AreaId _usedIn;
+
+    // Where the last was thrown and when: counted as standing until it lands.
+    private (DateTimeOffset At, Point Spot)? _thrown;
+    private static readonly TimeSpan Landing = TimeSpan.FromSeconds(1);
+
+    /// <summary>Lays them through <paramref name="cast"/>.</summary>
+    /// <param name="reader">The dead, and the traps standing.</param>
+    /// <param name="monsters">The living round a corpse.</param>
+    /// <param name="grid">The walls a trap does not see through.</param>
+    /// <param name="mana">Whether the character has the skill's mana.</param>
+    /// <param name="cast">The cast at the spot.</param>
+    /// <param name="time">The time a trap thrown has had to land.</param>
+    /// <param name="profiles">Their trap and how far they throw it.</param>
+    /// <param name="steps">The step on the panel.</param>
+    /// <param name="logger">The log lines.</param>
+    public DeathTraps(GameReader reader, MonsterQueries monsters, IPlayerGrid grid, SkillMana mana, SkillCast cast, TimeProvider time, ICharacterProfileProvider profiles,
+        StepScope steps, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(steps);
+        (_reader, _monsters, _grid, _mana, _cast, _time, _profiles, _steps) = (reader, monsters, grid, mana, cast, time, profiles, steps);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>A new game: its unit ids are other dead.</summary>
+    public void ForgetGame()
+    {
+        _used.Clear();
+        _thrown = null;
+    }
+
+    /// <summary>
+    /// The radius of the blast of a corpse at <paramref name="level"/> (subtiles): skills.txt's "mon death sentry", half of 10 and 1 more a level.
+    /// </summary>
+    /// <param name="level">The trap's level, gear included.</param>
+    public static double Radius(int level) => 5 + 0.5 * (Math.Max(1, level) - 1);
+
+    /// <summary>Lays one by the dead with the most of the living round them; false when there are none, one stands by them already, or the character has no such trap or not its mana.</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="cancellationToken">Ends the cast early.</param>
+    public async ValueTask<bool> LayAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var profile = _profiles.For(player);
+        if (profile.Immunity.AtCorpse is not { } trap || !TrapPlacement.IsTrap(trap) || !player.Skills.TryGetValue(trap, out var points) || points.Learned <= 0)
+            return false;
+        if (player.Area != _usedIn)
+        {
+            ForgetGame();
+            _usedIn = player.Area;
+        }
+
+        var dead = _reader.ReadCorpses().Where(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && !_used.Contains(c.Id)).ToList();
+        if (dead.Count == 0 || !_mana.CanCast(player, trap, false) || !_cast.CanSelect(player, trap))
+            return false;
+        var now = _time.GetUtcNow();
+        var (range, reach, radius) = (profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap), Radius(points.Level));
+        var standing = _reader.ReadTraps().Where(t => t.Class == TrapPlacement.Units[trap]).Select(t => t.Position).ToList();
+        if (_thrown is { } thrown && now - thrown.At < Landing)
+            standing.Add(thrown.Spot);
+        var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).Select(m => m.Position).ToList();
+        if (Spot(player.Position, [.. dead.Select(c => c.Position)], living, standing, _grid.GridHere(), range, reach, radius) is not { } pick)
+            return false;
+        await _steps.MarkAsync($"laying a {SkillWords.Of(trap)} by the dead, {pick.Caught} monster{(pick.Caught == 1 ? "" : "s")} round them", cancellationToken).ConfigureAwait(false);
+        if (!await _cast.AtSpotAsync(player, pick.At, trap, "DeathTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
+            return false;
+        _thrown = (now, pick.At);
+        _used.UnionWith(dead.Where(c => c.Position.DistanceTo(pick.At) <= reach).Select(c => c.Id));
+        CombatLog.Line(_logger, $"A {SkillWords.Of(trap)} laid by the dead: {pick.Caught} monsters within {radius:F0} of the one blown up first, {dead.Count} dead about.");
+        return true;
+    }
+
+    /// <summary>Where one goes: by the corpse with the most of <paramref name="living"/> within its blast, of those none of <paramref name="standing"/> sees; null when there is none.</summary>
+    /// <param name="character">Where the character stands.</param>
+    /// <param name="dead">Where the dead lie.</param>
+    /// <param name="living">Where the living monsters stand.</param>
+    /// <param name="standing">Where such traps stand already.</param>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="range">How far the character throws one.</param>
+    /// <param name="reach">How far one sees.</param>
+    /// <param name="radius">The blast's radius.</param>
+    internal static (Point At, int Caught)? Spot(Point character, IReadOnlyList<Point> dead, IReadOnlyList<Point> living, IReadOnlyList<Point> standing, MapGrid grid, int range,
+        int reach, double radius)
+    {
+        foreach (var (corpse, caught) in dead.Select(c => (c, Caught: living.Count(m => m.DistanceTo(c) <= radius))).Where(c => c.Caught > 0)
+                     .OrderByDescending(c => c.Caught).ThenBy(c => c.c.DistanceTo(character)))
+        {
+            if (!standing.Any(t => t.DistanceTo(corpse) <= reach && grid.IsLineClear(t, corpse)) && TrapPlacement.Spot(character, corpse, grid, range, reach) is { } at)
+                return (at, caught);
+        }
+
+        return null;
+    }
+}

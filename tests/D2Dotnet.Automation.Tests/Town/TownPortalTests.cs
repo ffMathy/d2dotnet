@@ -611,9 +611,11 @@ public sealed class TownPortalTests
     [Theory]
     [InlineData(MonsterType.Normal, true)]
     [InlineData(MonsterType.Unique, false)]
-    public async Task Clicks_lost_at_the_portal_are_no_reason_to_fight_the_boss_the_character_leaves(MonsterType type, bool fights)
+    [InlineData(MonsterType.Normal, false, true)] // (Two Scarabs immune to lightning, 42 % to 19 % life: run4422 11:35:10, 29 December 2026.)
+    public async Task Clicks_lost_at_the_portal_are_no_reason_to_fight_the_boss_the_character_leaves(MonsterType type, bool fights, bool immune = false)
     {
         var (service, legacy, game) = Make();
+        legacy.Unhurt = immune;
         game.Player = FakeGame.Alive(AreaId.BlackMarsh);
         var at = game.Player.Position;
         game.Objects.Add(Portal(50, new Point(at.X + 5, at.Y), game.Player.Name) with { Mode = 2 });
@@ -669,7 +671,7 @@ public sealed class TownPortalTests
         var reporter = new ActivityReporter(clock.Time);
         var heart = FakeGame.Heart(() => game.Player!);
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
-            new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
+            new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader, hurt: legacy), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { BlindCrowd = legacy.BlindCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
@@ -731,7 +733,7 @@ public sealed class TownPortalTests
     // town and routes (an act of Rogue Encampment, Cold Plains, Stony Field, Dark Wood and Black Marsh in a row), the object
     // click, the click through memory, the survival check, the cursor, the fight, the grid, the aim and the pictures, each
     // call noted as before.)
-    private sealed class Legacy : IActMap, IObjectUse, IUnitClicks, IFieldUpkeep, ICursorClearer, INearbyFight, IPlayerGrid, IScreenAim, IScreenshots
+    private sealed class Legacy : IActMap, IObjectUse, IUnitClicks, IFieldUpkeep, ICursorClearer, INearbyFight, IPlayerGrid, IScreenAim, IScreenshots, IHurtCheck
     {
         private readonly Game _game;
 
@@ -744,6 +746,11 @@ public sealed class TownPortalTests
         }
 
         public List<string> Calls { get; } = [];
+
+        // Whether none of the character's skills hurts the monsters.
+        public bool Unhurt { get; set; }
+
+        public bool CanHurt(MainPlayer player, Monster monster) => !Unhurt;
 
         /// <summary>The failures and moments pictured: noted as "failure: ..." and "proof: ...".</summary>
         public ProofTrail Proof { get; }

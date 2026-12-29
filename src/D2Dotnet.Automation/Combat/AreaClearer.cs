@@ -111,6 +111,8 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>The clock the character waits on while their mercenary kills what the character cannot hurt (null: the character does not wait for them).</summary>
     public IGameClock? Clock { get; init; }
 
+    /// <summary>The trap that blows up the dead among the monsters their attacks do not hurt (null: not laid).</summary>
+    public DeathTraps? ByTheDead { get; init; }
 
     // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, the character went
     // back to Akara and in again eight times. Their mercenary kills them while the character stands clear; given up on when none of them
@@ -201,7 +203,8 @@ public sealed class AreaClearer : INearbyFight
                 await _bus.InvokeAsync<int>(new Survival.RefillBelt { Most = 3 }, cancellationToken).ConfigureAwait(false);
             }
 
-            if (await ShareTheirLifeAsync(left, cancellationToken).ConfigureAwait(false))
+            if (await ShareTheirLifeAsync(left, cancellationToken).ConfigureAwait(false)
+                || ByTheDead is { } dead && await dead.LayAsync(_player.Player(), cancellationToken).ConfigureAwait(false))
             {
                 // (Theirs is progress too: what is left of them is less for their mercenary.)
                 progress = clock.Time.GetUtcNow();

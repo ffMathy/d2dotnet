@@ -1727,3 +1727,12 @@ const D2Dotnet.Automation.Combat.BlindTheCrowd.Within = 20 -> int
 D2Dotnet.Automation.Combat.BlindTheCrowd.BlindAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 D2Dotnet.Automation.Town.TownPortalRoles.BlindCrowd.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Town.TownPortalRoles.BlindCrowd.init -> void
+D2Dotnet.Automation.Combat.DeathTraps
+D2Dotnet.Automation.Combat.DeathTraps.DeathTraps(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, System.TimeProvider! time, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.DeathTraps.ForgetGame() -> void
+D2Dotnet.Automation.Combat.DeathTraps.LayAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+D2Dotnet.Automation.Combat.LayTraps.ByTheDead.get -> D2Dotnet.Automation.Combat.DeathTraps?
+D2Dotnet.Automation.Combat.LayTraps.ByTheDead.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.ByTheDead.get -> D2Dotnet.Automation.Combat.DeathTraps?
+D2Dotnet.Automation.Combat.AreaClearer.ByTheDead.init -> void
+static D2Dotnet.Automation.Combat.DeathTraps.Radius(int level) -> double

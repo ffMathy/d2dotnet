@@ -624,7 +624,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             // (Never a boss: it is what the character leaves, and it is the blow that stuns them that loses the clicks, not a wall of monsters.
             // Clicked on. Kessra, 4 from the portal at 61 % life, stunned by Duriel, fought Duriel for 2 s "to clear the way" and left the game at 20 %,
             // Duriel's lost life gone with it, run4096 14:48:17-14:48:20, 25 December 2026; Osmund the same, 23 December, 10:47:28.)
-            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _roles.Monsters.Enemies(me.Position, 12).ToList() is { Count: > 0 } about
+            // (Nor one none of their skills hurts: clicked on until it steps aside. Two Scarabs, immune to lightning, in a passage of the Maggot Lair, the portal 5 off: "clearing the way"
+            // twice, 42 % to 19 % of Kessra's life, and out of the game; run4422 11:35:10-11:35:15, 29 December 2026.)
+            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _roles.Monsters.Enemies(me.Position, 12).Where(m => !_roles.Monsters.IsImmune(me, m)).ToList() is { Count: > 0 } about
                 && !about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique))
             {
                 fights++;
