@@ -218,6 +218,10 @@ public sealed class WaypointTraveler : IWaypointActivation
             .FirstOrDefault();
     }
 
+    /// <summary>Whether the way to <paramref name="area"/> by the best waypoint the character has leads from <paramref name="here"/> into <paramref name="to"/> again; with no waypoint, it does.</summary>
+    internal bool LeadsBackTo(AreaId here, AreaId to, AreaId area) =>
+        Nearest(Player(), here, area) is var best && (best.Area == default || _act.Act.FindRoute(best.Area, area)?.Any(s => s.From.Id == here && s.To.Id == to) == true);
+
     /// <summary>
     /// The levels left to walk to <paramref name="area"/> by a town portal home and a waypoint from town, and those on foot from here,
     /// when the way by town leaves at least two fewer. Null when it does not, in town, or with a waypoint to take where the character

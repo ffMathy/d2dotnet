@@ -608,6 +608,20 @@ public sealed class TravelerTests
         Assert.Equal(new WaypointChoice(from, left, 4), f.Waypoints.WaypointTowards(AreaId.DarkWood));
     }
 
+    // (Home from the Maggot Lair's lane and by the Far Oasis's waypoint to the same lane, all to do again; run4428 12:50:56-12:51:29, 29 December 2026.)
+    [Theory]
+    [InlineData(AreaId.ColdPlains, true)]
+    [InlineData(AreaId.BlackMarsh, false)]
+    [InlineData(null, true)]
+    public void A_waypoint_that_leads_to_the_same_way_again_is_told(AreaId? waypoint, bool again)
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.DarkWood;
+        if (waypoint is { } has)
+            f.Registry.Areas.Add(has);
+        Assert.Equal(again, f.Waypoints.LeadsBackTo(AreaId.DarkWood, AreaId.BlackMarsh, AreaId.BlackMarsh));
+    }
+
     [Fact]
     public void Out_of_town_only_a_waypoint_close_enough_for_what_it_saves()
     {

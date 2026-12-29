@@ -476,6 +476,23 @@ public sealed class SidestepStuckHandler : IStuckHandler
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The enemies about: one that stands in the only way on is fought from there, or left to the mercenary, and not taken for a wall; null: never.</summary>
+    public MonsterQueries? Monsters { get; init; }
+
+    /// <summary>Fights them, as a command; null: never.</summary>
+    public Wolverine.IMessageBus? Bus { get; init; }
+
+    // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
+    private const int InTheWay = 3, FoughtWithin = 12;
+
+    // Whether every way to the target goes by the spot: with it blocked, there would be none.
+    internal static bool OnlyWayBy(MapGrid grid, Point here, Point target, Point spot)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        bool At(Point p) => Math.Max(Math.Abs(p.X - spot.X), Math.Abs(p.Y - spot.Y)) <= 1;
+        return grid.FindPath(here, target, p => At(p) ? 1000f : 0f) is { } way && way.Any(At);
+    }
+
     /// <summary>The steps aside tried, from where the character stands.</summary>
     internal static readonly ImmutableArray<(int X, int Y)> Steps = [(6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5)];
 
@@ -495,6 +512,16 @@ public sealed class SidestepStuckHandler : IStuckHandler
         // direction, and go round the spot.
         var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
+        // (A monster dies or moves on, a wall does not: one Scarab at 78 % life in a lane of the Maggot Lair was marked as a wall, no path was left, and all that was killed behind them
+        // was given up for the way by the waypoint, to the same lane; run4428 12:50:54-12:51:29, 29 December 2026. A walk's tenth failed step still ends it.)
+        if (Monsters is { } monsters && Bus is { } bus && monsters.Enemies(here, FoughtWithin).Count(m => m.Position.DistanceTo(ahead) <= InTheWay) is > 0 and var standing
+            && OnlyWayBy(grid, here, context.Target, ahead))
+        {
+            NavigationLog.Line(_logger, $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}: cleared from here.");
+            await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
+            return StuckResolution.Handled;
+        }
+
         grid.Block(ahead, radius: 1);
         var back = Steps
             .Select(d => new Point(here.X + d.X, here.Y + d.Y))

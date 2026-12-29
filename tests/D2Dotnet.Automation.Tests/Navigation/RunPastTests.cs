@@ -54,7 +54,7 @@ public sealed class RunPastTests
                 done.Add("protect");
                 return Task.CompletedTask;
             },
-            Monsters = world.Monsters, BlowsUp = _ => blowUp, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            Monsters = world.Queries(true), BlowsUp = _ => blowUp, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
         };
 
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
@@ -68,10 +68,11 @@ public sealed class RunPastTests
 
     // (A Sand Maggot across a lane of the Maggot Lair, no danger by itself: pressed against for 11 s, out of the game at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
     [Theory]
-    [InlineData(true, true, "walk fight walk")]
-    [InlineData(true, false, "walk fight walk")] // there still: the run is over, and the rest of the way fought for
-    [InlineData(false, true, "walk")] // room beside it
-    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, string does)
+    [InlineData(true, true, true, "walk fight walk")]
+    [InlineData(true, false, true, "walk fight walk")] // there still: the run is over, and the rest of the way fought for
+    [InlineData(false, true, true, "walk")] // room beside it
+    [InlineData(true, true, false, "walk")] // none of their skills hurts it: run4428 12:52:04-12:52:09
+    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, bool hurts, string does)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
@@ -94,7 +95,7 @@ public sealed class RunPastTests
         });
         var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
         {
-            Monsters = world.Monsters, Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            Monsters = world.Queries(hurts), Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
         };
 
         Assert.True(await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down"));

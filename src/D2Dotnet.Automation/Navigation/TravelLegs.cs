@@ -448,7 +448,11 @@ public sealed class RouteLeg : ITravelLeg
             // No way to the next level on foot (the Durance of Hate's first level: the map puts its stairs back to
             // Travincal where no path leads, and a new game followed, again and again): home by portal, and on by
             // waypoint from there.
-            Log($"{stuck.Message} To town by town portal, and on by waypoint.");
+            // (Once back by the portal where the waypoint only leads to the same way again: what was killed stays dead, and what stood in it moves. In the Maggot Lair one Scarab
+            // stood in the lane: run4428 12:50:56-12:51:29, 29 December 2026.)
+            var again = step.Exits[0].Kind == ExitKind.Warp && Waypoints?.LeadsBackTo(here, step.To.Id, state.Area) == true
+                && !_memory.StuckWarps.Contains((_act.Act.Seed, here, step.To.Id));
+            Log($"{stuck.Message} To town by town portal, and {(again ? "back by it: the waypoint leads to the same way" : "on by waypoint")}.");
             // Not by a waypoint that leads to the same warp again (Catacombs 2's stairs up, never under the cursor:
             // the waypoint back to them and the same failure, twenty minutes round).
             if (step.Exits[0].Kind == ExitKind.Warp)
@@ -466,7 +470,8 @@ public sealed class RouteLeg : ITravelLeg
                     ExceptionDispatchInfo.Throw(stuck);
                 // Not back through it: it leads to where the character was stuck (at 09:44 the portal took them straight back
                 // into the Durance, and the same no-path ended the game).
-                _portals.ForgetPortal();
+                if (!again)
+                    _portals.ForgetPortal();
             }
             finally
             {
