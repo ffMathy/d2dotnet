@@ -112,7 +112,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <summary>
-    /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
+    /// Activates the waypoint of the level the player is in when it is not activated yet, wherever in the level it is:
     /// a click on it opens the waypoint menu, which is closed again.
     /// </summary>
     public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default) =>

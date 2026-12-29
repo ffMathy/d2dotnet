@@ -1682,3 +1682,5 @@ D2Dotnet.Automation.Items.SellPolicy.Items.get -> System.Func<System.Collections
 D2Dotnet.Automation.Items.SellPolicy.Items.init -> void
 D2Dotnet.Automation.Farming.BossRunOptions.FirstAfter.get -> System.TimeSpan
 D2Dotnet.Automation.Farming.BossRunOptions.FirstAfter.set -> void
+D2Dotnet.Automation.Navigation.Traveler.Waypoints.get -> D2Dotnet.Automation.Navigation.IWaypointActivation?
+D2Dotnet.Automation.Navigation.Traveler.Waypoints.init -> void

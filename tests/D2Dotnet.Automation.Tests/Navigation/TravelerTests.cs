@@ -93,6 +93,39 @@ public sealed class TravelerTests
         Assert.False(traveler.Travelling);
     }
 
+    // (Passed at the way into the Frigid Highlands, and gone back to through the whole level nine minutes later: run4403 04:42-04:55, 29 December 2026.)
+    [Theory]
+    [InlineData(AreaId.ColdPlains, 40, 1)]
+    [InlineData(AreaId.ColdPlains, 400, 0)] // (far off: on the way out)
+    [InlineData(AreaId.StonyField, 40, 0)] // (this one has none)
+    public async Task A_waypoint_near_the_way_into_the_level_gone_to_is_activated_on_arrival(AreaId to, int off, int activated)
+    {
+        var movement = new MoveWorld { Area = AreaId.BloodMoor };
+        var act = Act();
+        var spot = act[to].ToWorld(new Point(5, 5));
+        var waypoints = new Lit();
+        var traveler = new Traveler(movement.Heart, new FakeNavigation { Act = act },
+            [new Leg(10, _ => { movement.Area = to; movement.At = new Point(spot.X + off, spot.Y); return true; })]) { Waypoints = waypoints };
+        await traveler.TravelToAsync(to);
+        Assert.Equal(activated, waypoints.Times);
+        // (There already, no journey: nothing.)
+        await traveler.TravelToAsync(to);
+        Assert.Equal(activated, waypoints.Times);
+    }
+
+    private sealed class Lit : IWaypointActivation
+    {
+        public int Times { get; private set; }
+
+        public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default)
+        {
+            Times++;
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    }
+
     [Fact]
     public async Task A_journey_where_the_character_stands_takes_no_hop()
     {

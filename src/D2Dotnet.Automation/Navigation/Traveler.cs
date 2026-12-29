@@ -137,6 +137,12 @@ public sealed class Traveler : ITraveler
     /// <summary>The game's names of the areas, for the panel; null: the area's kind is shown.</summary>
     public Localization? Names { get; init; }
 
+    /// <summary>Activates a waypoint near where the character comes into the level they were going to; null: only one of a level passed is.</summary>
+    public IWaypointActivation? Waypoints { get; init; }
+
+    // Near enough to go to at once: some eight seconds there. One farther off is left for the way out.
+    private const int NearTheWayIn = 100;
+
     // What a player calls an area ("the Catacombs Level 2"), from the game's strings.
     internal string NameOf(AreaId area) => Name(area);
 
@@ -242,6 +248,13 @@ public sealed class Traveler : ITraveler
             if (!took)
                 throw new AutomationStoppedException($"No route from {here} to {area}.");
         }
+
+        // The waypoint of the level come to, near the way in: activated now, not on the way out from its far end.
+        // (The Frigid Highlands' stands by its way in. It was passed at 04:42 and gone back to from the third cage through the whole level, four minutes, only to
+        // be activated before the portal home: run4403 04:51:20-04:55:17, 29 December 2026.)
+        if (hops > 0 && fight && Waypoints is { } waypoints && _player.Player() is var arrived && arrived.Area == area && !area.IsTown()
+            && _act.Act.Find(area) is { Waypoints: [var waypoint, ..] } level && arrived.Position.DistanceTo(level.ToWorld(waypoint.Position)) <= NearTheWayIn)
+            await waypoints.ActivateWaypointHereAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private sealed class Restore(Traveler traveler, bool outer) : IDisposable
