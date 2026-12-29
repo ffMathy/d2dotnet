@@ -333,6 +333,43 @@ public sealed class TownPortalTests
         Assert.Null(service.Tracker.Area);
     }
 
+    // (Six round it at the Hellforge, the River of Flame's waypoint theirs: left at 63 %, back among them three times, and out of the game; run4475 00:35:15-00:36:23, 30 December 2026.)
+    [Theory]
+    [InlineData(true, 63, 6, false)]
+    [InlineData(false, 63, 6, true)]
+    [InlineData(true, 87, 6, true)]
+    [InlineData(true, 63, 3, true)]
+    public async Task With_a_waypoint_in_the_level_a_pack_that_hurt_them_a_little_closes_the_portal(bool nothingBetween, int life, int pack, bool remembered)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.RiverOfFlame, life);
+        (game.WaypointNear, game.NothingBetween) = (true, nothingBetween);
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.PandemoniumFortress);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(remembered ? AreaId.RiverOfFlame : null, service.Tracker.Area);
+    }
+
+    [Theory]
+    [InlineData(true, 3, false)]
+    [InlineData(true, 2, true)]
+    [InlineData(false, 3, true)]
+    public async Task Three_that_drive_the_character_straight_out_again_are_a_pack_with_a_waypoint_in_the_level(bool nothingBetween, int pack, bool remembered)
+    {
+        var (service, legacy, game) = Make();
+        (game.WaypointNear, game.NothingBetween) = (true, nothingBetween);
+        game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
+        game.Objects.Clear();
+        game.Objects.Add(Portal(2, new Point(game.Player!.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(remembered ? AreaId.BlackMarsh : null, service.Tracker.Area);
+    }
+
     // (Six round it halfway to the Great Marsh's waypoint, and two levels to run anew: run4441 16:23:34, 29 December 2026.)
     [Theory]
     // (With no other level between, right outside the town, not among them again: run4468 22:55:52, the same day.)
