@@ -41,7 +41,7 @@ internal static class AnotherTarget
         ArgumentNullException.ThrowIfNull(monsters);
         var far = player.Position.DistanceTo(target.Position);
         return Find(monsters, blacklist, player, target, grid, Math.Max(reach, StepOrTwo),
-            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (!monsters.OnlyStands(m) || monsters.OnlyStands(target)) && !monsters.HoppedPast(player, m)
+            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (!monsters.OnlyStands(m) || monsters.OnlyStands(target)) && (!monsters.IsCopy(m) || monsters.IsCopy(target)) && !monsters.HoppedPast(player, m)
                 && (killFirst == 0 || monsters.KillFirstRank(m) >= killFirst)
                 && selector?.Waits(player, m) != true && selector?.TakesMuchLonger(player, target, m) != true);
     }

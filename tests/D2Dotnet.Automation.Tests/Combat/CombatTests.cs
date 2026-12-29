@@ -507,6 +507,19 @@ public sealed partial class CombatTests
         Assert.Null(AnotherTarget.Instead(f.Monsters, null, f.Player, zombie, Open(), 6));
     }
 
+    // (Two visits to Baal's chamber spent on the copy, Baal at 75 % beside it: run4413 09:08:48-09:09:49, 29 December 2026.)
+    [GoldenFact]
+    public void Baals_copy_is_fought_after_all_others_and_Baal_is_not_left_for_it()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (copy, tentacle, baal) = (Foe(1, new Point(104, 100), kind: MonsterId.BaalCrabClone), Foe(2, new Point(100, 106), kind: MonsterId.BaalTentacle4), Foe(3, new Point(116, 100), kind: MonsterId.BaalCrab));
+        var selector = new SummonersFirstSelector(f.Monsters);
+        Assert.Equal(tentacle.Id, selector.Next(f.Player, Open(), [copy, tentacle])?.Id);
+        Assert.Equal(baal.Id, selector.Next(f.Player, Open(), [copy, baal])?.Id);
+        f.World.Monsters.AddRange([copy, baal]);
+        Assert.Null(AnotherTarget.Instead(f.Monsters, null, f.Player, baal, Open(), 6));
+    }
+
     // (Korlic, 78 s to kill and always the nearest, took most of the fight from Talic, 16 s; run4264 15:59:59, 27 December 2026.)
     // (Run4303 03:38:00, 28 December 2026.)
     [GoldenTheory]

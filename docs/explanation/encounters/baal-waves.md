@@ -48,7 +48,8 @@ The waves get twelve minutes. Then the try is given up as stuck.
 ## Baal themselves
 
 Through the portal, the Worldstone Chamber is explored until they are in sight, and the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter) fights them. Both levels are
-hit-and-run levels, so a town portal stands first, and a retreat keeps what they lost. If the character comes back to the chamber, the
+hit-and-run levels, so a town portal stands first, and a retreat keeps what they lost. The copy Baal makes of themselves is left be: what
+it loses Baal does not, another takes its place, and it is gone after a trip to town. If the character comes back to the chamber, the
 waves are skipped.
 
 ## State

@@ -569,6 +569,11 @@ public sealed class MonsterQueries
     // Prison's bars): it hurts nobody, and matters only where it walls the way.
     internal bool OnlyStands(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "Idle";
 
+    // The copy a boss makes of itself (Baal's: monstats.txt's AI): what is done to it is not done to the boss, a new one takes its place, and it is gone once the character
+    // has been away for some seconds. (Two visits to Baal's chamber, 34 Tornados, went to the copy, "guards: those first" and "in range, that one first", Baal at 75 % beside
+    // it; run4413 09:08:48-09:09:49, 29 December 2026. Guides leave it be: maxroll.gg/d2/meta/worldstone-keep-and-baal-farming-guide, almarsguides.com on the Eve of Destruction.)
+    internal bool IsCopy(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "BaalCrabClone";
+
     // One that never leaves its spot (monstats.txt: no walk and no run; the river's tentacles, Gargoyle Traps, turrets, lightning spires), and makes no others: a character
     // who teleports is past it with the next hop. (Seven Blizzards and a Meteor at two Water Watcher Limbs in the ditch before Travincal's temple, 32 % off one of them, and
     // home without mana from the High Council; run4221 05:22:17-05:23:48, 27 December 2026.)

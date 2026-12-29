@@ -24,7 +24,7 @@ public interface ITargetSelector
     Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates);
 }
 
-/// <summary>Summoners with a clear line first, then those that curse them, then the mana drainers (for a spell), then a clear line, then the nearest; then those the character hardly hurts, and what only stands there (a barricade) last.</summary>
+/// <summary>Summoners with a clear line first, then those that curse them, then the mana drainers (for a spell), then a clear line, then the nearest; then those the character hardly hurts, and what only stands there (a barricade) and a boss's copy of itself last.</summary>
 public sealed class SummonersFirstSelector : ITargetSelector
 {
     private readonly MonsterQueries _monsters;
@@ -137,7 +137,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
             // (What only stands there after all that can hurt them: a barricade was fought for 7 s with Death Maulers' minions about, run3972
             // 01:23:51, 24 December 2026.)
             // (Nor one the character hardly hurts before those they can kill.)
-            keyed.Add((m, wait, _monsters.OnlyStands(m) ? 2 : Beyond?.Invoke(player, m) == true ? 1 : 0, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
+            keyed.Add((m, wait, _monsters.IsCopy(m) ? 3 : _monsters.OnlyStands(m) ? 2 : Beyond?.Invoke(player, m) == true ? 1 : 0, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
             Lap(ref rest);
         }
 

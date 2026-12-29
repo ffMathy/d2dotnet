@@ -418,7 +418,7 @@ internal sealed class BossRounds
             if (endless || _monsters.BlowsUpCorpses(boss) > 0)
                 return [];
             var me = _player.Player();
-            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || HardlyHurt?.Invoke(me, m) == true || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8
+            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || _monsters.IsCopy(m) || HardlyHurt?.Invoke(me, m) == true || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8
                 || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }
