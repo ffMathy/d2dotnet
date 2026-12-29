@@ -275,6 +275,9 @@ public static partial class AutomationServiceCollectionExtensions
         // The one summon at the boss, the fight's tactic and the first thing done at a portal beside one (its last cast counts for both).
         services.TryAddSingleton(sp => new SummonAtTheBoss(sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
             sp.Get<IGameClock>(), sp.Get<StepScope>(), sp.Log<SummonAtTheBoss>()));
+        // The one blinding of a crowd, the fight's tactic and the first thing done on coming out of a portal among one (its last cast counts for both).
+        services.TryAddSingleton(sp => new BlindTheCrowd(sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
+            sp.Get<IGameClock>(), sp.Get<StepScope>(), sp.Log<BlindTheCrowd>()));
         return services;
     }
 
@@ -316,7 +319,7 @@ public static partial class AutomationServiceCollectionExtensions
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },
             new BeltRunsDry(sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(), clock) { Profiles = profiles, Monsters = sp.Get<MonsterQueries>() },
             new PotionsWhileClear(monsters, () => sp.Get<TownTripCheck>().OutOfPotions(), ct => sp.Get<TownTripCheck>().PotionTripAsync(ct)),
-            new BlindTheCrowd(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<BlindTheCrowd>()),
+            sp.Get<BlindTheCrowd>(),
             new StunTheCrowd(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<StunTheCrowd>()),
             new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),

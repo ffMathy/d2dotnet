@@ -118,6 +118,9 @@ public sealed class TownPortalRoles
     /// <summary>Puts a summon that shields beside a boss (<see cref="Combat.SummonAtTheBoss"/>), when the character has one; not when not given.</summary>
     public Func<D2Dotnet.Game.MainPlayer, D2Dotnet.Game.Monster, CancellationToken, Task>? HoldBoss { get; init; }
 
+    /// <summary>Blinds the monsters about (<see cref="Combat.BlindTheCrowd"/>) as the character comes out of a portal among them, when their build can; not when not given.</summary>
+    public Func<CancellationToken, Task>? BlindCrowd { get; init; }
+
     /// <summary>Told as the character has teleported clear of the monsters round them, so that the watch on their life forgets what struck them there; null: not told.</summary>
     public Action? LandedClear { get; init; }
 

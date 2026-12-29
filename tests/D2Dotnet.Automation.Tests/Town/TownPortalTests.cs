@@ -126,7 +126,7 @@ public sealed class TownPortalTests
         service.Tracker.Remember(AreaId.BlackMarsh);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
         Assert.Null(service.Tracker.Area);
-        Assert.Equal(["use TownPortal", "loading"], legacy.Calls);
+        Assert.Equal(["use TownPortal", "loading", "blind the crowd"], legacy.Calls);
         Assert.Equal(AreaId.BlackMarsh, game.Player!.Area);
     }
 
@@ -153,7 +153,7 @@ public sealed class TownPortalTests
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.RogueEncampment, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
         service.Tracker.Remember(AreaId.BlackMarsh, new Point(160, 104));
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
-        Assert.Equal(["use TownPortal", "loading"], legacy.Calls);
+        Assert.Equal(["use TownPortal", "loading", "blind the crowd"], legacy.Calls);
         Assert.Equal(new Point(160, 104), Assert.Single(game.Objects).Position);
     }
 
@@ -237,7 +237,7 @@ public sealed class TownPortalTests
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default));
-        Assert.Equal(["use TownPortal", "loading", "proof: away from the portal"], legacy.Calls);
+        Assert.Equal(["use TownPortal", "loading", "blind the crowd", "proof: away from the portal"], legacy.Calls);
     }
 
     [Theory]
@@ -671,7 +671,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { BlindCrowd = legacy.BlindCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         return (service, legacy, game);
@@ -819,6 +819,12 @@ public sealed class TownPortalTests
         }
 
         public void WaitWhileLoading() => Calls.Add("loading");
+
+        public Task BlindCrowd(CancellationToken cancellationToken)
+        {
+            Calls.Add("blind the crowd");
+            return Task.CompletedTask;
+        }
 
         public bool WaitForArea(AreaId area, int seconds) => _game.Player!.Area == area;
 

@@ -1724,3 +1724,6 @@ D2Dotnet.Automation.Combat.BlindTheCrowd.TryAsync(D2Dotnet.Automation.Combat.Fig
 static readonly D2Dotnet.Automation.Combat.BlindTheCrowd.Every -> System.TimeSpan
 const D2Dotnet.Automation.Combat.BlindTheCrowd.Crowd = 4 -> int
 const D2Dotnet.Automation.Combat.BlindTheCrowd.Within = 20 -> int
+D2Dotnet.Automation.Combat.BlindTheCrowd.BlindAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+D2Dotnet.Automation.Town.TownPortalRoles.BlindCrowd.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Town.TownPortalRoles.BlindCrowd.init -> void

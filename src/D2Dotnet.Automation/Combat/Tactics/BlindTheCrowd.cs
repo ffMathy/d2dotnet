@@ -64,18 +64,26 @@ public sealed class BlindTheCrowd : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var player = context.Player;
+        return await BlindAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
+    }
+
+    /// <summary>Blinds those about when they are enough, in a fight or as the character comes out of a portal among them; true when it was cast.</summary>
+    /// <param name="player">The character, as just read.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    public async ValueTask<bool> BlindAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
         if (_profiles.For(player).CrowdBlind is not { } blind || player.Level < blind.From || _time.GetUtcNow() - _last < Every
             || Seeing(_monsters, player.Position, blind.State) is var crowd && crowd.Count < Crowd
             || !_mana.CanCast(player, blind.Skill) || !_cast.CanSelect(player, blind.Skill))
-            return TacticResult.Pass;
+            return false;
         var at = crowd.MinBy(m => m.Position.DistanceTo(player.Position))!;
         var name = SkillWords.Of(blind.Skill);
         await _steps.MarkAsync($"blinding the {crowd.Count} monsters about with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, at, blind.Skill, "BlindTheCrowd", cancellationToken).ConfigureAwait(false))
-            return TacticResult.Pass;
+            return false;
         _last = _time.GetUtcNow();
         CombatLog.Line(_logger, $"{name} cast: {crowd.Count} that could see within {Within} of them (life {player.LifePercent}%).");
-        return TacticResult.Handled;
+        return true;
     }
 }

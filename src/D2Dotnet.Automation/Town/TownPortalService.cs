@@ -870,6 +870,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return;
         }
 
+        // (Before the step clear: out among sixteen Black Rogues the mercenary had two seconds to live, and the cast came as they fell; run4420 10:39:29-10:39:31, 29 December 2026.)
+        if (_roles.BlindCrowd is { } blind)
+            await blind(cancellationToken).ConfigureAwait(false);
         await ClearOfPortalArrivalAsync(cancellationToken).ConfigureAwait(false);
         await OutOfTheirSightAsync(cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
