@@ -139,8 +139,10 @@ public sealed partial class StashService
         var player = _roles.Player.Player();
         var bag = Bag();
         var going = new List<Item>();
-        foreach (var item in ParkedOf(player, _reader.ReadInventory().Items)
-                     .Where(i => !_items.IsCharm(i) && !KeepPolicy.IsSupply(i) && TownSeller.IsSold(i, wishes)).OrderByDescending(Cells))
+        var inventory = _reader.ReadInventory();
+        var parked = ParkedOf(player, inventory.Items);
+        foreach (var item in parked.Where(i => TownSeller.IsSold(i, wishes)).Concat(LeftBehind(inventory).Where(i => wishes.For(i) is null && !parked.Contains(i)))
+                     .Where(i => !_items.IsCharm(i) && !KeepPolicy.IsSupply(i)).OrderByDescending(Cells))
         {
             if (Fits(bag, [.. going, item]))
                 going.Add(item);
@@ -149,10 +151,20 @@ public sealed partial class StashService
         if (going.Count == 0)
             return;
         Log(_logger, $"The {Named(going)} parked in the stash, of no use to them: taken out to be sold.");
-        await TakeToSellAsync(going, "parked, to be sold", cancellationToken).ConfigureAwait(false);
+        // (One not read yet is read before it is sold, as any find.)
+        await TakeAsync([.. going.Where(g => !TownSeller.IsSold(g, wishes))], "left in the stash unread", cancellationToken).ConfigureAwait(false);
+        await TakeToSellAsync([.. going.Where(g => TownSeller.IsSold(g, wishes))], "parked, to be sold", cancellationToken).ConfigureAwait(false);
         foreach (var item in going.Where(g => ToSell.Contains(g.Id)))
             Parked.Remove(player.Name, RunewordPlanner.Fingerprint(item));
     }
+
+    // What was parked and forgotten as the bot was started anew: on their own page what the stash is not for, and on the shared ones what nobody has read yet or is shot, as
+    // others of the account keep there what this one has no use for. (Seven magic pieces unread, three plain bows and two quivers in a stash with seven cells free, no room to park
+    // a charm in, and a set's gauntlets chosen to be sold for it; run4444 16:57:16-16:57:19, 29 December 2026.)
+    private IEnumerable<Item> LeftBehind(Inventory inventory) =>
+        inventory.Items.Where(i => (i.Location == ItemLocation.Stash || i.Location == ItemLocation.SharedStash && (i.Class is ItemId.Arrows or ItemId.Bolts
+                || !i.IsIdentified && i.Quality is (ItemQuality.Magic or ItemQuality.Rare)))
+            && !i.IsQuestItem && !i.IsRuneword && !KeepPolicy.IsKept(i) && !i.IsCollectible && !IsOwnKeep(i));
 
     /// <summary>
     /// What is parked (<see cref="ParkForAsync"/>) carried again, the biggest first, as far as the bag has room; what has

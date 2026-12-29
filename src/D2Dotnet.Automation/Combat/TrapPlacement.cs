@@ -72,17 +72,20 @@ public static class TrapPlacement
     /// <param name="reach">How far a trap looks for a target (<see cref="Reach"/>).</param>
     // (Blood Raven in Hell, 13 to 25 off behind the dead the boss raises: "not walking into them" 20 times in half a minute, thirty of the dead round Kessra at the end and
     // out of the game with 93 % of the boss's life left, though a sentry shoots 25 off, through all between; run4414 09:22:32-09:23:19, 29 December 2026.)
-    public static Point? Spot(Point character, Point target, MapGrid grid, int farthest, int reach)
+    public static Point? Spot(Point character, Point target, MapGrid grid, int farthest, int reach) => Spot(character, target, grid, farthest, reach, barred: false);
+
+    // (Barred: none of those thrown past what cannot be walked on came to stand there, so the spot is on the character's own side of it.)
+    internal static Point? Spot(Point character, Point target, MapGrid grid, int farthest, int reach, bool barred)
     {
         ArgumentNullException.ThrowIfNull(grid);
         var d = character.DistanceTo(target);
-        if (d - FromTarget <= farthest && Spot(character, target, grid) is { } by && grid.IsLineClear(character, by))
+        if (d - FromTarget <= farthest && Spot(character, target, grid) is { } by && Lays(grid, character, by, barred))
             return by;
         // (Well within what they see, as Missing counts them.)
         for (var off = farthest; off > 0 && d - off <= reach - FromTarget; off--)
         {
             var at = new Point(character.X + (int)Math.Round((target.X - character.X) * off / d), character.Y + (int)Math.Round((target.Y - character.Y) * off / d));
-            if (grid.IsWalkable(at) && grid.IsLineClear(character, at) && Sees(grid, at, target))
+            if (grid.IsWalkable(at) && Lays(grid, character, at, barred) && Sees(grid, at, target))
                 return at;
         }
 
@@ -97,13 +100,23 @@ public static class TrapPlacement
                 var (sin, cos) = Math.SinCos(turn * Math.PI / 8);
                 var at = new Point(character.X + (int)Math.Round(cos * off), character.Y + (int)Math.Round(sin * off));
                 if (at.DistanceTo(target) <= reach - FromTarget && (nearest is not { } n || at.DistanceTo(target) < n.DistanceTo(target))
-                    && grid.IsWalkable(at) && grid.IsLineClear(character, at) && Sees(grid, at, target))
+                    && grid.IsWalkable(at) && Lays(grid, character, at, barred) && Sees(grid, at, target))
                     nearest = at;
             }
         }
 
         return nearest;
     }
+
+    // Whether the game lays a trap there for a character who stands here; once barred, only where all between can be walked on.
+    // (A champion Bone Mage behind the bars of a gate in the Jail: 43 casts in 20 s and one trap, on Kessra's own side of them, at full mana, and to town with the mage at 99 %;
+    // run4444 17:00:38-17:00:59, 29 December 2026. The map tells such bars from lava or a ledge by nothing, and past those traps do land, 16 of 23 rounds in 45 logs: so what
+    // comes of a round says it, NothingLanded.)
+    private static bool Lays(MapGrid grid, Point character, Point at, bool barred) => grid.IsLineClear(character, at, barred ? CastReach.GroundBlocks : CollisionMap.MissileFlight);
+
+    // Whether a round thrown to a spot past what cannot be walked on brought no trap at all: the game takes no throw there.
+    internal static bool NothingLanded(Point character, Point thrownTo, MapGrid grid, IEnumerable<Monster> traps) =>
+        !Lays(grid, character, thrownTo, barred: true) && traps.All(t => t.Position.DistanceTo(thrownTo) > SpotRadius);
 
     // Whether a trap there shoots at the target sooner than at any of those its fire does nothing to: a trap shoots at whoever stands nearest it.
     private static bool ShootsAtIt(Point at, Point target, IEnumerable<Point> unhurt, int margin) =>
@@ -113,7 +126,7 @@ public static class TrapPlacement
     // nearest to the target there is; null when there is none.
     // (A swarm of Black Locusts among Sand Warriors, whom no lightning hurts, in the Maggot Lair: five traps laid 2.2 from the swarm and 2.0 from a warrior, 12 s and not a point
     // of life lost; run4431 13:32:13-13:32:25, 29 December 2026.)
-    internal static Point? AwayFromUnhurt(Point spot, Point character, Point target, MapGrid grid, int farthest, IReadOnlyList<Point> unhurt)
+    internal static Point? AwayFromUnhurt(Point spot, Point character, Point target, MapGrid grid, int farthest, IReadOnlyList<Point> unhurt, bool barred = false)
     {
         ArgumentNullException.ThrowIfNull(grid);
         if (ShootsAtIt(spot, target, unhurt, 1))
@@ -121,7 +134,7 @@ public static class TrapPlacement
         return (from dx in Enumerable.Range(-FromTarget, 2 * FromTarget + 1)
                 from dy in Enumerable.Range(-FromTarget, 2 * FromTarget + 1)
                 let at = new Point(target.X + dx, target.Y + dy)
-                where ShootsAtIt(at, target, unhurt, 1) && at.DistanceTo(character) <= farthest && grid.IsWalkable(at) && grid.IsLineClear(character, at) && Sees(grid, at, target)
+                where ShootsAtIt(at, target, unhurt, 1) && at.DistanceTo(character) <= farthest && grid.IsWalkable(at) && Lays(grid, character, at, barred) && Sees(grid, at, target)
                 orderby at.DistanceTo(target), at.DistanceTo(character)
                 select (Point?)at).FirstOrDefault();
     }
@@ -149,7 +162,7 @@ public static class TrapPlacement
     // The spot for traps laid anew once those standing where they see the target take nothing from it: the nearest to the target that is apart from all of them, and sees it too.
     // (Five Lightning Sentries 2 off a Devilkin in a doorway of the Tower Cellar, nothing between them on the map: 10 s waited by them at full mana, its life at 85 % at the end, and the
     // mercenary dead among eight monsters meanwhile; run4440 16:06:10-16:06:20, 29 December 2026.)
-    internal static Point? Elsewhere(Point character, Point target, MapGrid grid, int farthest, int reach, IReadOnlyList<Point> inVain)
+    internal static Point? Elsewhere(Point character, Point target, MapGrid grid, int farthest, int reach, IReadOnlyList<Point> inVain, bool barred = false)
     {
         ArgumentNullException.ThrowIfNull(grid);
         var about = Math.Min(reach - FromTarget, 2 * ElsewhereBy);
@@ -159,7 +172,7 @@ public static class TrapPlacement
                 where at.DistanceTo(target) >= FromTarget && at.DistanceTo(target) <= about && at.DistanceTo(character) <= farthest
                     && inVain.All(p => p.DistanceTo(at) >= ElsewhereBy) && grid.IsWalkable(at)
                 orderby at.DistanceTo(target), at.DistanceTo(character)
-                select at).Where(at => grid.IsLineClear(character, at) && Sees(grid, at, target)).Select(at => (Point?)at).FirstOrDefault();
+                select at).Where(at => Lays(grid, character, at, barred) && Sees(grid, at, target)).Select(at => (Point?)at).FirstOrDefault();
     }
 
     // Whether as many as are missing stand by the spot already, none of them with a line to the target: more thrown there land beside them, and see it as little.

@@ -289,6 +289,7 @@ when the monsters are no danger to the character.
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Throwing back who stands in the way**: a monster that nothing of the character's hurts, in the only way on, is thrown back (an Assassin's Psychic Hammer); without such a skill
   and with no mercenary to kill it, the character looks for another way.
+- **Traps on their own side of bars**: where the game lets no trap stand beyond the bars of a gate, the next ones are laid before them and shoot through at what stands behind.
 - **Blinding a crowd**: with four or more monsters shooting or coming from beyond arm's length, a trap Assassin casts Cloak of Shadows: archers stop shooting and most
   stand still until someone is close. Back through a portal among a pack, it is the first thing done, and on a run past monsters it keeps them from coming after the character (those at arm's length count then too), who opens the next town portal among them while they stand. Champions, named monsters and bosses are not blinded and do not count.
 - **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs
@@ -669,6 +670,7 @@ when the monsters are no danger to the character.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what the character carries (charms too) is parked in the stash for the swap, or for a find worth a trip to town, and carried again once what came off is stored,
   the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game or after the bot was started again.
+  Loot left in it that nobody wants is taken out and sold, and what is not identified yet is identified first.
 - **Gear is fetched by what the act does**: which resistance counts for how much is worked out from the act's own monsters, for some seconds
   after a start or on coming to another act; until it is known nothing is taken out of the stash to be worn.
 - **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody

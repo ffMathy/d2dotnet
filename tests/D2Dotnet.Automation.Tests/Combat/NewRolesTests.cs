@@ -185,6 +185,19 @@ public sealed class NewRolesTests
         Point[] landings = [new(beside.X + 1, beside.Y), new(beside.X - 1, beside.Y), new(beside.X, beside.Y + 1), new(beside.X, beside.Y - 1)];
         Assert.All(landings.Where(ends.IsWalkable), at => Assert.True(ends.IsLineClear(at, behind)));
         Assert.Null(TrapPlacement.Spot(Character, behind, Walled(110, 112, flags: CollisionMap.MissileFlight), 15, 25));
+        // Bars, which a missile flies through as over lava: by the target, and on this side of them once a round there brought no trap (run4444 17:00:38, 29 December 2026).
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            cells[y * 200 + 110] = CollisionMap.BlockPlayer;
+        var bars = Grid(new ushort[200 * 200]);
+        bars.Overlay(new Rect(0, 0, 200, 200), cells); // (as the running game has it: a generated map's are taken for a wall)
+        var by = Assert.NotNull(TrapPlacement.Spot(Character, behind, bars, 15, 25));
+        Assert.Equal(new Point(112, 100), by);
+        Assert.True(TrapPlacement.NothingLanded(Character, by, bars, []));
+        Assert.False(TrapPlacement.NothingLanded(Character, by, bars, [Foe(9, by) with { Class = MonsterId.LightningSentry }]));
+        Assert.False(TrapPlacement.NothingLanded(Character, new Point(107, 100), bars, []));
+        var before = Assert.NotNull(TrapPlacement.Spot(Character, behind, bars, 15, 25, barred: true));
+        Assert.True(before.X < 110 && bars.IsLineClear(before, behind));
         var spot = new Point(107, 100);
         Monster Sentry(uint id, Point at) => Foe(id, at) with { Class = MonsterId.LightningSentry };
         Assert.Equal(5, TrapPlacement.Missing(SkillId.LightningSentry, spot, []));

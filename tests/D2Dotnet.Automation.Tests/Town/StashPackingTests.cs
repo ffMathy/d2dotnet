@@ -243,6 +243,24 @@ public sealed class StashPackingTests
         Assert.All(charms, c => Assert.DoesNotContain(c.Id, stash.ToSell));
     }
 
+    // (Seven magic pieces unread and three plain bows left in a full stash by a restart, never sold: run4444 16:57:16, 29 December 2026.)
+    [GoldenFact]
+    public async Task Loot_parked_before_a_restart_comes_out_for_the_next_sale_and_what_is_unread_to_be_read()
+    {
+        Item Left(string code, uint id, int x, ItemLocation location, ItemQuality quality, bool read = true) =>
+            Unique(code, id, x, 0, location) with { Quality = quality, IsIdentified = read, Page = location == ItemLocation.SharedStash ? (byte)1 : (byte)0 };
+        var (sold, unread, treasure) = (Left("plt", 7, 0, ItemLocation.Stash, ItemQuality.Magic), Left("dgr", 8, 2, ItemLocation.Stash, ItemQuality.Magic, read: false),
+            Left("bar", 9, 4, ItemLocation.Stash, ItemQuality.Unique));
+        var (theirs, nobodys) = (Left("plt", 10, 0, ItemLocation.SharedStash, ItemQuality.Magic), Left("dgr", 11, 2, ItemLocation.SharedStash, ItemQuality.Rare, read: false));
+        var bank = new Bank([sold, unread, treasure, theirs, nobodys]);
+        var stash = bank.Get<StashService>();
+        await stash.StoreTreasuresAsync();
+        Assert.All([sold, unread, nobodys], i => Assert.Equal(ItemLocation.Inventory, bank.Where(i.Id)));
+        Assert.Equal(ItemLocation.Stash, bank.Where(treasure.Id));
+        Assert.Equal(ItemLocation.SharedStash, bank.Where(theirs.Id)); // (another of the account's, as far as anyone knows)
+        Assert.Equal([sold.Id], stash.ToSell);
+    }
+
     // (24 cells of charms, and eight rares left lying in one hunt for gold: run4273 19:20:49-19:40:35, 27 December 2026.)
     [GoldenFact]
     public async Task While_gold_is_hunted_charms_make_room_for_two_finds_and_are_carried_again_after()

@@ -67,7 +67,7 @@ public sealed class LayTraps : IFightTactic
 
     // The traps thrown lately, by when and where, counted until they stand (one call's moments of one fight; old ones drop).
     // (Count: how many of theirs stood within reach of the target once those landed: those standing before and those laid.)
-    private readonly List<(DateTime At, Point Spot, int Count)> _thrown = [];
+    private readonly List<(DateTime At, UnitId For, Point Spot, int Count)> _thrown = [];
 
     // How long a thrown trap is counted before it stands: a cap on its landing, whose end is the unit read at the spot (the
     // throw's flight is short; a trap that never came is thrown again after it).
@@ -93,9 +93,19 @@ public sealed class LayTraps : IFightTactic
         }
 
         if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
-                && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
-            || (TrapPlacement.Spot(player.Position, target.Position, context.Grid, profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap))
-                ?? TrapPlacement.Spot(player.Position, target.Position, context.Grid)) is not { } spot)
+                && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap)
+            return TacticResult.Pass;
+        // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
+        var traps = _reader.ReadTraps();
+        var now = _clock.Time.GetUtcNow().UtcDateTime;
+        if (!session.TrapsBarred && _thrown.Any(t => t.For == session.Id && now - t.At > Landing && TrapPlacement.NothingLanded(player.Position, t.Spot, context.Grid, traps)))
+        {
+            CombatLog.Line(_logger, $"No trap came to stand by {session.Name} {session.Id.Value}, past what cannot be walked on: laid on this side of it.");
+            session.TrapsBarred = true;
+        }
+
+        if ((TrapPlacement.Spot(player.Position, target.Position, context.Grid, profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap), session.TrapsBarred)
+                ?? (session.TrapsBarred ? null : TrapPlacement.Spot(player.Position, target.Position, context.Grid))) is not { } spot)
             return TacticResult.Pass;
         // One the traps' fire does nothing to, with an attack kept for such: that one's (AttackTarget).
         var resisted = SkillTableAttack.ResistanceOf(trap);
@@ -106,14 +116,11 @@ public sealed class LayTraps : IFightTactic
         // (Where the target is nearest the traps, not one their fire does nothing to.)
         IReadOnlyList<Point> unhurt = Monsters is { } about
             ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && !Hurt(m)).Select(m => m.Position)] : [];
-        var away = unhurt.Count == 0 ? null : TrapPlacement.AwayFromUnhurt(spot, player.Position, target.Position, context.Grid, profile.Style.CastRange, unhurt);
+        var away = unhurt.Count == 0 ? null : TrapPlacement.AwayFromUnhurt(spot, player.Position, target.Position, context.Grid, profile.Style.CastRange, unhurt, session.TrapsBarred);
         spot = away ?? spot;
-        // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
-        var traps = _reader.ReadTraps();
         // Those just thrown count too until they stand: a trap is a missile that lands before its unit is there, so the
         // read right after the cast found none and two more were thrown in the same second (run3820 21:57:54, 21 December
         // 2026: "2 laid by it; 0 of theirs standing before", twice at one Doom Knight).
-        var now = _clock.Time.GetUtcNow().UtcDateTime;
         _thrown.RemoveAll(t => now - t.At > Landing);
         var reach = TrapPlacement.Reach(_reader.Database, trap);
         var seeing = TrapPlacement.Seeing(traps, target.Position, context.Grid);
@@ -145,7 +152,7 @@ public sealed class LayTraps : IFightTactic
 
         // (All standing, in a clear line, and for nothing: all of them anew from another side, which then have as long.)
         if (session.TrapsInVain is { TooLong: true } && missing == 0 && inFlight <= 0 && context.Grid.IsLineClear(player.Position, target.Position)
-            && TrapPlacement.Elsewhere(player.Position, target.Position, context.Grid, profile.Style.CastRange, reach, [.. seeing.Select(t => t.Position)]) is { } elsewhere)
+            && TrapPlacement.Elsewhere(player.Position, target.Position, context.Grid, profile.Style.CastRange, reach, [.. seeing.Select(t => t.Position)], session.TrapsBarred) is { } elsewhere)
         {
             CombatLog.Line(_logger, $"The traps by {session.Name} {session.Id.Value} are laid again from another side, {elsewhere.DistanceTo(target.Position):F0} off it.");
             (spot, missing) = (elsewhere, Math.Clamp(profile.Style.Traps, 1, TrapPlacement.MaxTraps));
@@ -182,7 +189,7 @@ public sealed class LayTraps : IFightTactic
             // (All it expects standing once landed, those of earlier throws still in the air included: with only those standing
             // and its own, a second throw's 1 + 2 hid the first's 3 in the air, and 3, 2, 1, 1 and 1 were laid in one second at
             // one Urdar, run3829 00:56:53, 22 December 2026.)
-            _thrown.Add((now, spot, standing + Math.Max(0, inFlight) + laid));
+            _thrown.Add((now, session.Id, spot, standing + Math.Max(0, inFlight) + laid));
             // (With theirs standing before and how far from the spot: whether they ran out or the spot moved on.)
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
                 + $"{traps.Count} of theirs standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of theirs within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
