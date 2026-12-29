@@ -216,7 +216,7 @@ when the monsters are no danger to the character.
 - **Each skill's own reach**: "in range" is as far as the skill the character would cast flies, from the game's own tables (how fast
   its missile goes and for how long), never further than their build casts: a Frozen Orb's orb bursts some 14 steps out, so
   the character comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. A Druid's Tornado wanders as it
-  flies, so it is cast from within seven steps, at a boss too, and not at all at one a few steps past that; the character walks up
+  flies, so it is cast from within seven steps, or four at an act's boss, Izual or an Ancient, who stand alone and through dozens of them, and not at all at one a few steps past that; the character walks up
   to archers and mages, however many, when they alone stand in the way, as they shoot from wherever they are, and, with more than
   half their life, into a pack the mercenary or a summon holds, as its blows go to them. Nor does the character step off from one that throws a few bolts when hit
   when their skill does not reach from there. The character walks closer for their best

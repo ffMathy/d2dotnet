@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -54,8 +55,19 @@ public sealed class CastReach
     {
         ArgumentNullException.ThrowIfNull(player);
         var reach = Whole(player, target);
-        return GoesInside(reach, target) ? Math.Min(reach, InsideTheBeam) : reach;
+        return GoesInside(reach, target) || WandersPast(player, reach, target) ? Math.Min(reach, InsideTheBeam) : reach;
     }
+
+    // A missile that wanders (a Druid's Tornado) goes past a single one it is cast at from its build's range: at one that stands through dozens of them the character goes
+    // so near that most hit. A pack is broad enough to be hit from further off.
+    // (Life taken by each Tornado in Hell, from up to 4 off and from 6: Diablo 2.2 to 4.4 % and 0.6, Mephisto 2.5 % and 1.7, the Ancients 0.8 to 1.0 % and none;
+    // sixty runs up to 4411, 29 December 2026.)
+    private bool WandersPast(MainPlayer player, int reach, Monster? target) =>
+        FromCloseBy(reach) && target is not null && StandsLong.Contains(target.Class)
+        && _attack()?.Choose(player, target) is { } skill && _traits().Find(skill) is { Wanders: true };
+
+    private static readonly FrozenSet<MonsterId> StandsLong = Survival.DefaultSurvivalPolicy.ActBosses
+        .Concat([MonsterId.Izual, MonsterId.AncientBarbarian, MonsterId.AncientBarbarian2, MonsterId.AncientBarbarian3]).ToFrozenSet();
 
     // From so near, in subtiles, the character stands inside the beam of one that breathes lightning.
     internal const int InsideTheBeam = 4;

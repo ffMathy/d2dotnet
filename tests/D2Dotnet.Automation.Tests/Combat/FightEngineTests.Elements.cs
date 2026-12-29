@@ -1305,8 +1305,13 @@ public sealed partial class FightEngineTests
         // (Nor counted on across lava, where a Fire Ball is: nine from 16 off came no nearer than 5, run4399 03:22:19, 29 December 2026.)
         var (f, _, positioning) = BehindALedge(Profiles.WindDruid, (SkillId.Tornado, 12));
         Assert.InRange(positioning.Reach!.Flight(f.Roles.Character, Foe(1, new Point(116, 100))), 1, Profiles.WindDruid.Style.CastRange + 1);
+        // (At one that stands long it is cast from so near that most hit.)
+        var ancient = Foe(2, new Point(110, 100)) with { Class = MonsterId.AncientBarbarian3, Type = MonsterType.SuperUnique };
+        Assert.Equal(4, positioning.Reach!.For(f.Roles.Character, ancient));
+        Assert.Equal(positioning.Reach!.For(f.Roles.Character), positioning.Reach!.For(f.Roles.Character, Foe(1, new Point(110, 100))));
         var (fire, _, straight) = BehindALedge(Profiles.OrbFireSorceress, (SkillId.FireBall, 12));
         Assert.True(straight.Reach!.Flight(fire.Roles.Character, Foe(1, new Point(116, 100))) > 16);
+        Assert.True(straight.Reach!.For(fire.Roles.Character, ancient) > 4);
     }
 
     // ---- Any class, any element ----
