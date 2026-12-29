@@ -133,6 +133,16 @@ public sealed class LayTraps : IFightTactic
         session.TrapsInVain = TrapPlacement.InVain(vain, life, standing > 0, now);
         if (session.TrapsInVain is { TooLong: true } && vain is not { TooLong: true })
             CombatLog.Line(_logger, $"The traps take nothing from {session.Name} {session.Id.Value} in {TrapPlacement.InVainAfter.TotalSeconds:F0} s: round to a clear line, if there is a wall between.");
+        if (inFlight <= 0 && TrapPlacement.Blind(missing, standing, profile.Style.Traps, spot, traps, seeing))
+        {
+            // (Round to a clear line, or another that is in one: LineOfSight's, at the next look. In a clear line themselves, there is nothing more to try.)
+            if (vain is { TooLong: true })
+                return TacticResult.End("no shot");
+            CombatLog.Line(_logger, $"The traps by {session.Name} {session.Id.Value} stand behind something and do not see it: no more laid there.");
+            session.TrapsInVain = (life, now, true);
+            return TacticResult.Handled;
+        }
+
         if (TrapPlacement.OneBeside(session.TrapsUnhurt.Looks, spot, target.Position, seeing))
             missing = 1;
         // (And those that shoot at one beside it their fire does nothing to laid anew, where there is a spot for it.)

@@ -601,6 +601,22 @@ public sealed partial class FightEngineTests
         Assert.False(TrapPlacement.InVain((100, start, true), 80, true, start.AddSeconds(9)).TooLong);
     }
 
+    // (A Wraith in the Jail's wall: four traps laid anew every second in the place of the four before, for 12 s; run4437 14:51:25, 29 December 2026.)
+    [Theory]
+    [InlineData(4, 0, 4, true)]
+    [InlineData(4, 1, 3, false)] // one short there: laid
+    [InlineData(4, 1, 4, true)]
+    [InlineData(2, 3, 2, false)] // most of them see it
+    [InlineData(0, 5, 0, false)]
+    public void Traps_by_the_spot_that_see_nothing_of_the_target_are_not_laid_again(int missing, int seeing, int blind, bool noMore)
+    {
+        var spot = new Point(100, 100);
+        var seen = Enumerable.Range(1, seeing).Select(i => Foe((uint)i, new Point(110, 100))).ToList();
+        var traps = seen.Concat(Enumerable.Range(20, blind).Select(i => Foe((uint)i, new Point(103, 100)))).ToList();
+        Assert.Equal(noMore, TrapPlacement.Blind(missing, seeing, 5, spot, traps, seen));
+        Assert.False(TrapPlacement.Blind(missing, seeing, 5, new Point(80, 100), traps, seen)); // laid elsewhere
+    }
+
     // (30 runs round rocks for one cast; run4247, 27 December 2026.)
     [Theory]
     [InlineData(20, false, false)]

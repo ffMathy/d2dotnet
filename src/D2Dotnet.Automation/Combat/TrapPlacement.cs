@@ -143,6 +143,12 @@ public static class TrapPlacement
             : !seen ? (was.Life, now, false)
             : was with { TooLong = now - was.Since >= InVainAfter };
 
+    // Whether as many as are missing stand by the spot already, none of them with a line to the target: more thrown there land beside them, and see it as little.
+    // (A Wraith in the wall of the Jail: four Lightning Sentries laid again every second for 12 s, each time in the place of the four just laid 3 off the spot, not a point of its life
+    // lost, and the mercenary beaten down by the Death Clan beside it meanwhile; run4437 14:51:25-14:51:39, 29 December 2026.)
+    internal static bool Blind(int missing, int standing, int count, Point spot, IEnumerable<Monster> traps, IReadOnlyList<Monster> seeing) =>
+        missing > 0 && standing * 2 < count && traps.Count(t => t.Position.DistanceTo(spot) <= SpotRadius && !seeing.Contains(t)) >= missing;
+
     // Whether one more trap goes to the spot though none is missing: the target lost no life at so many looks, and no trap that sees it stands beside it.
     internal static bool OneBeside(int looksUnhurt, Point spot, Point target, IEnumerable<Monster> seeing) =>
         looksUnhurt >= Unhurt && spot.DistanceTo(target) <= SpotRadius && seeing.All(t => t.Position.DistanceTo(target) > SpotRadius);
