@@ -399,7 +399,9 @@ public sealed class AreaClearer : INearbyFight
         var at = player.Position;
         const int hop = OutOfThePack.Reach;
         var walked = movement.Can(D2Dotnet.Automation.Movement.MobilityKind.Blink, new D2Dotnet.Automation.Movement.MoveContext(player)) ? null
-            : grid.ReachableFrom(at, new Rect(at.X - hop, at.Y - hop, 2 * hop + 1, 2 * hop + 1));
+            // (Nor behind them: 15 past seven Scarabs in a lane of the Maggot Lair, walked into them and stalled, 84 % to 57 % of the character's life in 3 s; run4428
+            // 12:58:10-12:58:13, 29 December 2026.)
+            : grid.ReachablePast(at, near.Select(m => m.Position), new Rect(at.X - hop, at.Y - hop, 2 * hop + 1, 2 * hop + 1));
         Func<Point, bool>? reached = walked is null ? null : walked.Contains;
         // (On along the way first: five times clear of thirty Sand Warriors across the Far Oasis, to and fro by the way in, 100 % to 59 % of the character's life in 25 s and
         // no nearer the Maggot Lair; run4427 12:38:36-12:38:54, 29 December 2026.)

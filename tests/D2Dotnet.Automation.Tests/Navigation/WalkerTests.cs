@@ -773,6 +773,32 @@ public sealed class WalkerTests
         Assert.False(session.GoesRound(new Point(104, 100), Way(104, 1)));
     }
 
+    // (A spot behind the Scarabs in a lane: run4428 12:58:10, 29 December 2026.)
+    [Theory]
+    [InlineData(true, 90, true)]
+    [InlineData(true, 115, false)] // behind them
+    [InlineData(false, 115, true)] // room beside them
+    public void Behind_monsters_in_a_lane_no_spot_is_reached(bool lane, int x, bool reached)
+    {
+        var at = new Point(100, 100);
+        var ground = (lane ? Corridor(99, 101) : Open()).ReachablePast(at, [new Point(102, 100), new Point(106, 101)], new Rect(75, 75, 51, 51));
+        Assert.Equal(reached, ground.Contains(new Point(x, 100)));
+        Assert.Contains(at, ground);
+    }
+
+    // (Eight steps off and back again, four times, with the monsters left where they stood; run4428 12:55:56-12:56:02, 29 December 2026.)
+    [Theory]
+    [InlineData(8, false)]
+    [InlineData(3, true)] // not left yet: the same way round, looked at again
+    public void Back_where_they_went_round_monsters_the_same_ones_are_fought(int off, bool round)
+    {
+        static List<Point> Way(int from, int step) => [.. Enumerable.Range(0, 30).Select(i => new Point(from + i * step, 100))];
+        var session = new WalkSession(new Point(200, 200), "Akara");
+        Assert.True(session.GoesRound(new Point(118, 100), Way(118, -1)));
+        session.At(new Point(118 - off, 100));
+        Assert.Equal(round, session.GoesRound(new Point(118, 100), Way(118, -1)));
+    }
+
     // ---- Fixture ----
 
     private static InterjectionContext Context()

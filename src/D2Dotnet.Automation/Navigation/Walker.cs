@@ -358,6 +358,7 @@ public sealed partial class Walker : IWalker
         _panels.ClosePanels();
         var near = 0;
         var (fightThrough, immunesMet) = (0, 0);
+        Point? saidRound = null;
         // Fights from here at a pack where the next hop lands that thinned it out not at all (monsters out of reach of
         // their bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
@@ -486,6 +487,7 @@ public sealed partial class Walker : IWalker
                     path = RoundHazards(grid, session, path);
                 _walk.ShowRoute(path);
                 session.OnFoot(path.Count);
+                session.At(Player().Position);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
                 // (Near along the way, not only as the crow flies: the far side of a bench is two steps off and ten to walk; run3945 19:45:41,
@@ -501,6 +503,9 @@ public sealed partial class Walker : IWalker
                 {
                     if (blocked.Around is { } around && session.GoesRound(Player().Position, around))
                     {
+                        if (saidRound is not { } said || said.DistanceTo(Player().Position) > 4)
+                            Log($"{blocked.Count} monsters on the way to {target}: round them, {around.Count} steps instead of {path.Count}.");
+                        saidRound = Player().Position;
                         path = around;
                     }
                     else

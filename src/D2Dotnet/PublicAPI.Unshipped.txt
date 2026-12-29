@@ -41,3 +41,4 @@ D2Dotnet.Data.MonsterInfo.CastsCold.init -> void
 D2Dotnet.Data.ShopSupply.AlwaysHas(D2Dotnet.Game.MonsterId vendor, D2Dotnet.ItemId kind) -> bool
 D2Dotnet.Data.SkillTrait.InTown.get -> bool
 D2Dotnet.Data.SkillTrait.InTown.init -> void
+D2Dotnet.Maps.MapGrid.ReachablePast(D2Dotnet.Point start, System.Collections.Generic.IEnumerable<D2Dotnet.Point>! shut, D2Dotnet.Rect within) -> System.Collections.Generic.HashSet<D2Dotnet.Point>!

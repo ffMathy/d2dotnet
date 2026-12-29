@@ -78,14 +78,23 @@ public sealed class WalkSession
     // Where the character stood each time this walk went round monsters on its way.
     private readonly List<Point> _roundFrom = [];
 
+    // Those of them the character has walked away from since.
+    private readonly HashSet<Point> _leftSince = [];
+
+    /// <summary>The character stands at <paramref name="me"/> at the head of a round of this walk.</summary>
+    internal void At(Point me) => _leftSince.UnionWith(_roundFrom.Where(from => from.DistanceTo(me) > 4));
+
     /// <summary>
     /// Whether the way <paramref name="around"/> monsters from <paramref name="me"/> is a new one, noted then; false when it leads back to where the
     /// character went round others before: with monsters on both ways the character went from one to the other and back, each way clear for
     /// the 25 steps looked at until they had walked to it, and the trip through town began anew (Jail Level 2, run3946
-    /// 19:54:43-19:54:48, 23 December 2026).
+    /// 19:54:43-19:54:48, 23 December 2026). False too back where the character went round some and walked off: eight steps along the way round, those
+    /// it was for were too far along to count, and the short way led back to them, until the walk ended (Maggot Lair, run4428 12:55:56-12:56:02, 29 December 2026).
     /// </summary>
     internal bool GoesRound(Point me, IReadOnlyList<Point> around)
     {
+        if (_leftSince.Any(from => from.DistanceTo(me) <= 4))
+            return false;
         if (_roundFrom.Any(from => from.DistanceTo(me) > 4 && around.Take(25).Any(p => p.DistanceTo(from) <= 2)))
             return false;
         if (_roundFrom.Count == 0 || _roundFrom[^1].DistanceTo(me) > 4)

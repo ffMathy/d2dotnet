@@ -390,6 +390,31 @@ public sealed partial class MapGrid
     }
 
     /// <summary>
+    /// The walkable subtiles of <paramref name="within"/> reached on foot from <paramref name="start"/> (as <see cref="ReachableFrom"/>) without a step
+    /// onto or beside any of <paramref name="shut"/>: those a monster stands on. A narrow passage ends at them.
+    /// </summary>
+    /// <param name="start">Where the walk begins, whoever stands beside it.</param>
+    /// <param name="shut">The subtiles nobody passes.</param>
+    /// <param name="within">The part of the grid looked at.</param>
+    public HashSet<Point> ReachablePast(Point start, IEnumerable<Point> shut, Rect within)
+    {
+        ArgumentNullException.ThrowIfNull(shut);
+        if (!within.Contains(start) || !IsWalkable(start))
+            return [];
+        var seen = new HashSet<Point> { start };
+        foreach (var at in shut)
+        {
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                for (var dx = -1; dx <= 1; dx++)
+                    seen.Add(new Point(at.X + dx, at.Y + dy));
+            }
+        }
+
+        return Flood(start, within, seen);
+    }
+
+    /// <summary>
     /// The largest walkable part of <paramref name="within"/> (the grid's <see cref="Bounds"/> when null): its subtiles
     /// reached from one another on foot (as <see cref="ReachableFrom"/>), so small pockets walled off from the rest are
     /// left out. Of parts of the same size, the first met row by row from the top-left; empty when nothing is walkable.
