@@ -169,8 +169,9 @@ public sealed class WaypointTraveler : IWaypointActivation
 
     /// <summary>
     /// The waypoint to take towards <paramref name="area"/>: the player's level has one, the player has the waypoint
-    /// that leaves the fewest levels to walk, and it saves at least two of them, close enough for what it saves. Null
-    /// when there is none; nothing is done.
+    /// that leaves the fewest levels to walk, and it saves at least two of them, close enough for what it saves; from town also
+    /// one that saves a single level, when it lies nearer the way on than the way in on foot does. Null when there is none;
+    /// nothing is done.
     /// </summary>
     public WaypointChoice? WaypointTowards(AreaId area)
     {
@@ -186,7 +187,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         // The activated waypoints are not in memory's list (Reign of the Warlock): the bot's own record of them counts.
         var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
         var best = Nearest(player, player.Area, area);
-        if (best.Area == default || best.Left > walking - 2)
+        if (best.Area == default || best.Left > walking - 2 && !(best.Left == walking - 1 && player.Area.IsTown() && NearerTheWayOn(player.Area, area, best.Area)))
             return null;
         // Only a waypoint close enough for what it saves: the walk to this level's exit, and 60 subtiles for each level saved past this
         // one, the least it takes to cross one (a walk across a level to one, through its monsters, is no shortcut for one level). In
@@ -200,6 +201,23 @@ public sealed class WaypointTraveler : IWaypointActivation
         if (!player.Area.IsTown() && toWaypoint > toExit + 60.0 * (walking - best.Left - 1))
             return null;
         return new WaypointChoice(best.Area, best.Left, walking);
+    }
+
+    // The least a waypoint of the next level has to save of the walk through it to be taken from town (subtiles): the walk to the town's own waypoint and its menu.
+    private const int WorthTheMenu = 60;
+
+    // Whether the next level's own waypoint lies nearer to where the way goes on than the way in on foot does.
+    // (Hell's Spider Forest, 925 steps from the docks to the Great Marsh and driven out of it time after time, its waypoint halfway: walked from the docks each time, as the
+    // waypoint saved one level only; run4445 17:13:41, 29 December 2026.)
+    private bool NearerTheWayOn(AreaId town, AreaId area, AreaId waypoint)
+    {
+        var act = _act.Act;
+        if (act.FindRoute(town, area) is not { Count: >= 2 } onFoot || onFoot[0].To.Id != waypoint || onFoot[0].To.Waypoints is not [var spot, ..])
+            return false;
+        var way = act.FindRoute(waypoint, area) is [var next, ..] ? next.Exits.Select(e => e.Position).ToList() : [];
+        var ways = onFoot[0].To.Exits.Where(e => e.Destination == town).Select(e => e.Position).ToList();
+        return way.Count > 0 && ways.Count > 0
+            && way.Min(e => e.DistanceTo(spot.Position)) + WorthTheMenu <= way.Min(e => ways.Min(e.DistanceTo));
     }
 
     // The waypoint the character has, other than that of <paramref name="from"/>, with the fewest levels left to walk to <paramref name="area"/>.

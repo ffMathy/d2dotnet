@@ -9,7 +9,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 
 ## Where the character goes
 
-- **The quickest way there**: a waypoint the character has is taken whenever it saves walking, and where their own level has none,
+- **The quickest way there**: a waypoint the character has is taken whenever it saves walking (from town also the one of the very next level, when it lies nearer the way on), and where their own level has none,
   the character walks first to the nearest level that has one when that and the waypoint leave at least two levels fewer to walk,
   out from town and home to it alike.
   With town portal scrolls to spare, the character also goes by way of town, a portal home and a waypoint on, when that leaves

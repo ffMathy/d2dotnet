@@ -581,6 +581,33 @@ public sealed class TravelerTests
         Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 0, 2), f.Waypoints.WaypointTowards(AreaId.ColdPlains));
     }
 
+    [Theory]
+    [InlineData(500, true)] // (halfway to the marsh; run4445 17:13:41, 29 December 2026)
+    [InlineData(900, false)] // (by the way in: the walk is as long)
+    public void From_town_the_next_level_s_waypoint_is_taken_when_it_lies_nearer_the_way_on(int at, bool taken)
+    {
+        var f = new Fixture();
+        PresetUnit Stone(int y) => new(PresetKind.Object, (int)ObjectId.Act1WildernessWaypoint, new Point(200, y));
+        f.Navigation.Act = new GeneratedAct
+        {
+            Act = ActId.Act3, Seed = 7,
+            Levels =
+            [
+                new MapLevel { Id = AreaId.KurastDocks, Bounds = new Rect(1000, 1000, 64, 40), Waypoints = [Stone(50)], Exits = [new LevelExit(AreaId.SpiderForest, new Point(200, 20), ExitKind.Seam)] },
+                new MapLevel
+                {
+                    Id = AreaId.SpiderForest, Bounds = new Rect(1000, 808, 64, 192), Waypoints = [Stone(at)],
+                    Exits = [new LevelExit(AreaId.KurastDocks, new Point(200, 940), ExitKind.Seam), new LevelExit(AreaId.GreatMarsh, new Point(200, 20), ExitKind.Seam)],
+                },
+                new MapLevel { Id = AreaId.GreatMarsh, Bounds = new Rect(1000, 616, 64, 192), Exits = [new LevelExit(AreaId.SpiderForest, new Point(200, 940), ExitKind.Seam)] },
+            ],
+        };
+        f.Movement.Area = AreaId.KurastDocks;
+        f.Registry.Areas.Add(AreaId.SpiderForest);
+        Assert.Equal(taken ? new WaypointChoice(AreaId.SpiderForest, 1, 2) : null, f.Waypoints.WaypointTowards(AreaId.GreatMarsh));
+        Assert.Null(f.Waypoints.WaypointTowards(AreaId.SpiderForest));
+    }
+
     [Fact]
     public void A_waypoint_that_failed_is_not_taken_nor_one_that_leads_to_a_stuck_warp_while_another_leads_round_it()
     {
