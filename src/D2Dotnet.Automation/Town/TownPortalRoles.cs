@@ -121,6 +121,11 @@ public sealed class TownPortalRoles
     /// <summary>Blinds the monsters about (<see cref="Combat.BlindTheCrowd"/>) as the character comes out of a portal among them, when their build can; not when not given.</summary>
     public Func<CancellationToken, Task>? BlindCrowd { get; init; }
 
+    /// <summary>
+    /// Holds those who hem the character in (<see cref="Combat.StunTheCrowd.HoldAsync"/>) before a portal home is opened among them; false when it cannot. Not when not given.
+    /// </summary>
+    public Func<CancellationToken, Task<bool>>? StunCrowd { get; init; }
+
     /// <summary>Told as the character has teleported clear of the monsters round them, so that the watch on their life forgets what struck them there; null: not told.</summary>
     public Action? LandedClear { get; init; }
 

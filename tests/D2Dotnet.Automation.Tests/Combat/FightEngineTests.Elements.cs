@@ -417,6 +417,8 @@ public sealed partial class FightEngineTests
             var tactic = new StunTheCrowd(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
                 new CharacterProfileProvider([profile]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
             var context = f.Context(f.World.Monsters[0]);
+            // (Before a portal home: held when stunned now or already, not when nobody hems them in.)
+            Assert.Equal(about >= StunTheCrowd.Crowd && type == MonsterType.Normal && on.Length > 0, on.Length > 0 && await tactic.HoldAsync(f.Roles.Character));
             var first = await tactic.TryAsync(context);
             Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
             return first;

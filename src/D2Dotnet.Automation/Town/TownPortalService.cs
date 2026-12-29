@@ -928,6 +928,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
             return;
+        // On foot nobody gets out of a ring: held where they stand, and the portal opened there, up and gone through within the stun's two seconds.
+        // (Nine Flayers round Kessra in their dungeon: four of them thrown back one by one, each replaced at once, the character on the same spot for 4 s, 80 % to 49 % with
+        // three rejuvenations drunk, and the game left; run4447 17:57:31-17:57:36, 29 December 2026.)
+        if (leaving && !hops && _roles.StunCrowd is { } stun && await stun(cancellationToken).ConfigureAwait(false))
+        {
+            Log(_logger, $"{said}, hemmed in by {pack.Count} monsters: stunned, and the portal opened among them.");
+            return;
+        }
+
         // Back beside the boss alone, a character who fights at arm's length strikes at once. (Aldren walked clear of Duriel, opened the
         // way out and walked back up to them: 2 s of a visit of 3.5, stunned meanwhile, home at 57, 64 and 43 % life with no blow struck in
         // three visits of four, run3954 21:27:32-21:28:11, 23 December 2026.)

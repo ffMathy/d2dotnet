@@ -70,19 +70,39 @@ public sealed class StunTheCrowd : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var player = context.Player;
+        return await CastAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
+    }
+
+    /// <summary>
+    /// Holds those who hem the character in: true when they stand stunned, by a cast now or by the last one. False when nobody hems the character in, or they
+    /// cannot be stunned.
+    /// </summary>
+    /// <param name="player">The character, as just read.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    public async Task<bool> HoldAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (_profiles.For(player).CrowdStun is not { } stun)
+            return false;
+        var free = AtArmsLength(_monsters, player.Position, stun.State);
+        return HemsIn(free) ? await CastAsync(player, cancellationToken).ConfigureAwait(false)
+            : HemsIn(_monsters.Enemies(player.Position, Close).Where(m => m.States.Contains(stun.State)).Concat(free));
+    }
+
+    private async Task<bool> CastAsync(MainPlayer player, CancellationToken cancellationToken)
+    {
         if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < Every
             // (Act bosses and named monsters are not counted: a stun does not hold them.)
             || AtArmsLength(_monsters, player.Position, stun.State) is var crowd && !HemsIn(crowd)
             || !_mana.CanCast(player, stun.Skill) || !_cast.CanSelect(player, stun.Skill))
-            return TacticResult.Pass;
+            return false;
         var at = crowd.MaxBy(m => crowd.Count(o => o.Position.DistanceTo(m.Position) <= Together))!;
         var name = SkillWords.Of(stun.Skill);
         await _steps.MarkAsync($"stunning the {crowd.Count} round them with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, at, stun.Skill, "StunTheCrowd", cancellationToken).ConfigureAwait(false))
-            return TacticResult.Pass;
+            return false;
         _last = _time.GetUtcNow();
         CombatLog.Line(_logger, $"{name} cast at {at.Class}: {crowd.Count} not stunned within {Close} of them (life {player.LifePercent}%).");
-        return TacticResult.Handled;
+        return true;
     }
 }

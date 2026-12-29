@@ -111,6 +111,7 @@ public static partial class AutomationServiceCollectionExtensions
                     OutOfSight = OutOfSightOf(sp),
                     Ready = ct => ReadyToLeaveTownAsync(sp, ct),
                     LandedClear = () => sp.Get<PotionDrinker>().LandedClear(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),
+                    StunCrowd = ct => sp.Get<D2Dotnet.Automation.Combat.StunTheCrowd>().HoldAsync(sp.Get<HeartbeatPlayer>().Player(), ct),
                     BlindCrowd = async ct => await sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().BlindAsync(sp.Get<HeartbeatPlayer>().Player(), goingOn: true, ct).ConfigureAwait(false),
                     HoldBoss = (player, boss, cancellationToken) => sp.Get<D2Dotnet.Automation.Combat.SummonAtTheBoss>().HoldAsync(player, boss, sp.Get<IPlayerGrid>().GridHere(), sp.Get<D2Dotnet.Data.GameDatabase>().Localization[boss.Class] ?? "the boss", cancellationToken),
                     LeftByWaypoint = area => sp.Get<D2Dotnet.Automation.Navigation.WaypointTraveler>().WaypointTowards(area)?.Left,

@@ -281,6 +281,9 @@ public static partial class AutomationServiceCollectionExtensions
         // The one blinding of a crowd, the fight's tactic and the first thing done on coming out of a portal among one (its last cast counts for both).
         services.TryAddSingleton(sp => new BlindTheCrowd(sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
             sp.Get<IGameClock>(), sp.Get<StepScope>(), sp.Log<BlindTheCrowd>()));
+        // The one stun of a crowd, the fight's tactic and the first thing done before a portal home among one.
+        services.TryAddSingleton(sp => new StunTheCrowd(sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
+            sp.Get<IGameClock>(), sp.Get<StepScope>(), sp.Log<StunTheCrowd>()));
         services.TryAddSingleton(sp => new PushAside(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<PushAside>()));
         return services;
     }
@@ -324,7 +327,7 @@ public static partial class AutomationServiceCollectionExtensions
             new BeltRunsDry(sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(), clock) { Profiles = profiles, Monsters = sp.Get<MonsterQueries>() },
             new PotionsWhileClear(monsters, () => sp.Get<TownTripCheck>().OutOfPotions(), ct => sp.Get<TownTripCheck>().PotionTripAsync(ct)),
             sp.Get<BlindTheCrowd>(),
-            new StunTheCrowd(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<StunTheCrowd>()),
+            sp.Get<StunTheCrowd>(),
             new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),
             new WayOutKeptNear(ct => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().BringPortalIntoFightAsync(ct)),

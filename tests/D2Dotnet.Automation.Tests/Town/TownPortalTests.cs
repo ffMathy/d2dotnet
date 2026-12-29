@@ -613,6 +613,31 @@ public sealed class TownPortalTests
         Assert.All(movement.Hops, to => Assert.True(to.DistanceTo(new Point(at.X + off, at.Y)) > 15));
     }
 
+    // (Nine Flayers round Kessra, thrown back one by one and each replaced at once, the portal never opened: run4447 17:57:31, 29 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Hemmed_in_on_foot_the_ring_is_stunned_and_the_portal_opened_where_the_character_stands(bool stuns)
+    {
+        var movement = new Hopping { OnFoot = true };
+        var (service, legacy, game) = Make(hops: movement);
+        legacy.Stuns = stuns;
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh, life: 54);
+        var at = game.Player.Position;
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.Monsters = [.. Enumerable.Range(0, 6).Select(i => Monster(i, MonsterId.Flayer, MonsterType.Normal) with { Position = new Point(at.X + 2, at.Y + i - 3) })];
+
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+
+        Assert.Equal(1, legacy.Calls.Count(c => c == "stun the crowd"));
+        Assert.Equal(stuns ? 0 : 1, movement.Hops.Count); // (Walked clear only where the ring is not held.)
+    }
+
     // (At their own portal, the step out of the beam took the time of the click home: run3969 00:46:37, 24 December 2026.)
     [Fact]
     public async Task The_way_home_through_a_portal_that_stands_already_is_the_way_out_of_the_lightning()
@@ -714,7 +739,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader, hurt: legacy), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { BlindCrowd = legacy.BlindCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         return (service, legacy, game);
@@ -871,6 +896,14 @@ public sealed class TownPortalTests
 
         public void WaitWhileLoading() => Calls.Add("loading");
 
+        public bool Stuns { get; set; }
+
+        public Task<bool> StunCrowd(CancellationToken cancellationToken)
+        {
+            Calls.Add("stun the crowd");
+            return Task.FromResult(Stuns);
+        }
+
         public Task BlindCrowd(CancellationToken cancellationToken)
         {
             Calls.Add("blind the crowd");
@@ -970,11 +1003,13 @@ public sealed class TownPortalTests
     {
         public List<Point> Hops { get; } = [];
 
-        public bool Can(MobilityKind kind) => true;
+        public bool OnFoot { get; init; }
 
-        public bool Can(MobilityKind kind, MoveContext context) => true;
+        public bool Can(MobilityKind kind) => !OnFoot;
 
-        public bool Has(MobilityKind kind) => true;
+        public bool Can(MobilityKind kind, MoveContext context) => !OnFoot;
+
+        public bool Has(MobilityKind kind) => !OnFoot;
 
         public IReadOnlyList<SkillId> RequiredSkills => [];
 
@@ -985,7 +1020,7 @@ public sealed class TownPortalTests
         public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
         {
             Hops.Add(request.CastTo ?? request.To);
-            return Task.FromResult<MobilityKind?>(MobilityKind.Blink);
+            return Task.FromResult<MobilityKind?>(OnFoot ? MobilityKind.Walk : MobilityKind.Blink);
         }
     }
 
