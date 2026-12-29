@@ -130,6 +130,7 @@ public static partial class AutomationServiceCollectionExtensions
             return new CastReach(sp.Get<ICharacterProfileProvider>(), () => sp.Get<GameDatabase>().SkillTraits, () => attack.Value)
             {
                 TrapsSee = trap => TrapPlacement.Reach(sp.Get<GameDatabase>(), trap),
+                TrapDoesNothing = (player, monster, trap) => TrapPlacement.DoesNothingTo(sp.Get<MonsterQueries>(), player, monster, trap),
                 Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty,
                 Mana = sp.Get<SkillMana>(),
                 Weapons = sp.Get<WeaponSkills>(),

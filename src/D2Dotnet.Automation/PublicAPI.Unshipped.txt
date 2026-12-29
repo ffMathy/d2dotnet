@@ -1813,3 +1813,6 @@ D2Dotnet.Automation.Combat.BlowUpTheDead
 D2Dotnet.Automation.Combat.BlowUpTheDead.BlowUpTheDead(D2Dotnet.Automation.Combat.DeathTraps! traps, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Combat.BlowUpTheDead.Order.get -> int
 D2Dotnet.Automation.Combat.BlowUpTheDead.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.CastReach.TrapDoesNothing.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.SkillId, bool>?
+D2Dotnet.Automation.Combat.CastReach.TrapDoesNothing.init -> void
+static D2Dotnet.Automation.Combat.TrapPlacement.DoesNothingTo(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.SkillId trap) -> bool

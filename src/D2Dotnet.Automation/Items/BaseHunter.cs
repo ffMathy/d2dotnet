@@ -230,7 +230,7 @@ public sealed partial class BaseHunter
             {
                 await _shops.On(ui).ShownAsync("TownChores.InspectShops", cancellationToken).ConfigureAwait(false);
                 var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-                phases.Ended("open and read");
+                phases.Ended("walked to, opened and read");
                 if (Mover is { } mover)
                     await mover.ReserveInBagAsync(ui, cancellationToken).ConfigureAwait(false);
                 phases.Ended("room in the bag");

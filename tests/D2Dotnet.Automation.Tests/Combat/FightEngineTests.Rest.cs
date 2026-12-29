@@ -599,9 +599,10 @@ public sealed partial class FightEngineTests
 
     // (Three Rock Worms round a corner, 30 s of traps at each for nothing; run4436 14:31:57-14:33:27, 29 December 2026.)
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public async Task A_trapper_stays_behind_a_wall_their_traps_see_past_until_those_do_nothing(bool inVain, bool walks)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)] // immune to the traps: the Fire Blast wants a clear line; run4457 20:44:18
+    public async Task A_trapper_stays_behind_a_wall_their_traps_see_past_until_those_do_nothing(bool inVain, bool immune, bool walks)
     {
         var f = new Fixture(grid: Walled(Enumerable.Range(97, 7).Select(y => new Point(105, y))));
         f.Roles.Character = f.Roles.Character with { Class = CharacterClass.Assassin, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LightningSentry] = new(20, 0, 0) } };
@@ -609,7 +610,7 @@ public sealed partial class FightEngineTests
         var target = Foe(1, new Point(110, 100));
         f.World.Monsters.Add(target);
         var tactic = new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18)
-            { Shots = new CastReach(profiles, () => throw new InvalidOperationException("No table is read here."), () => null) { TrapsSee = _ => 25 } };
+            { Shots = new CastReach(profiles, () => throw new InvalidOperationException("No table is read here."), () => null) { TrapsSee = _ => 25, TrapDoesNothing = (_, _, _) => immune } };
         var context = f.Context(target);
         context.Session.TrapsInVain = (100, default, inVain);
         Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));

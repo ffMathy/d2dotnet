@@ -97,9 +97,8 @@ public sealed class LayTraps : IFightTactic
                 ?? (session.TrapsBarred ? null : TrapPlacement.Spot(player.Position, target.Position, context.Grid))) is not { } spot)
             return TacticResult.Pass;
         // One the traps' fire does nothing to, with an attack kept for such: that one's (AttackTarget).
-        var resisted = SkillTableAttack.ResistanceOf(trap);
-        bool Hurt(Monster m) => Monsters is not { } known || !known.IsImmune(player, m) && (resisted is not { } stat || known.Resistance(player, m, stat) < 95);
-        if (Monsters is { } them && !Hurt(target) && !them.IsImmune(player, target)
+        bool Hurt(Monster m) => Monsters is not { } known || !known.IsImmune(player, m) && !TrapPlacement.DoesNothingTo(known, player, m, trap);
+        if (Monsters is { } them && TrapPlacement.DoesNothingTo(them, player, target, trap)
             && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
             return await ForThoseAboutAsync(context, trap, traps, Hurt, now, cancellationToken).ConfigureAwait(false);
         // (Where the target is nearest the traps, not one their fire does nothing to.)

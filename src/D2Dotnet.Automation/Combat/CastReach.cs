@@ -135,10 +135,16 @@ public sealed class CastReach
     /// <summary>How far a trap looks for a target (<see cref="TrapPlacement.Reach"/>); null: traps are laid from the build's range only.</summary>
     public Func<SkillId, int>? TrapsSee { get; init; }
 
+    /// <summary>Whether a trap does nothing to a monster that another attack of the character's hurts (<see cref="TrapPlacement.DoesNothingTo"/>); null: every trap hurts every monster.</summary>
+    // (Three Fire Blasts at a Temple Guard, immune to lightning, burst on the wall between: 76 % of its life through 12 casts in 14 s, as the traps would have seen past it;
+    // run4457 20:44:04-20:44:18, 29 December 2026.)
+    public Func<MainPlayer, Monster, SkillId, bool>? TrapDoesNothing { get; init; }
+
     /// <summary>Whether a trapper lays traps from where the character stands that shoot at <paramref name="target"/>, however far past their build's range it is.</summary>
     internal bool TrapsGetTo(MainPlayer player, Monster target, MapGrid grid) =>
         TrapsSee is { } sees && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
         && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0 && Mana?.CanCast(player, s, false) != false) is { } trap
+        && TrapDoesNothing?.Invoke(player, target, trap) != true
         && TrapPlacement.Spot(player.Position, target.Position, grid, trapper.Style.CastRange, sees(trap)) is not null;
 
     private bool GoesOnThrough(MainPlayer player, Monster target) =>

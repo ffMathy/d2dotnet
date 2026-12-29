@@ -254,6 +254,20 @@ public static class TrapPlacement
         return table.Where(s => !IsTrap(s)).Any(usable);
     }
 
+    /// <summary>
+    /// Whether <paramref name="trap"/> does nothing to <paramref name="monster"/> while another attack of the character's does (a trap Assassin's Fire Blast at what is immune
+    /// to lightning): that attack is the fight's then, with all it asks for, a clear line above all.
+    /// </summary>
+    /// <param name="monsters">What the character's attacks do to them.</param>
+    /// <param name="player">The character.</param>
+    /// <param name="monster">The monster.</param>
+    /// <param name="trap">The trap the character lays.</param>
+    public static bool DoesNothingTo(World.MonsterQueries monsters, MainPlayer player, Monster monster, SkillId trap)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        return !monsters.IsImmune(player, monster) && SkillTableAttack.ResistanceOf(trap) is { } stat && monsters.Resistance(player, monster, stat) >= 95;
+    }
+
     /// <summary>The first trap skill of <paramref name="table"/> the character can lay now (<paramref name="usable"/>), or null.</summary>
     public static SkillId? SkillFrom(IEnumerable<SkillId> table, Func<SkillId, bool> usable)
     {
