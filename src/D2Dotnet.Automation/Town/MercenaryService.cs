@@ -519,8 +519,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if ((KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
             && gold >= ResurrectionCostAtMost() + SwapGold())
             return KnownKind() == false ? "of the wrong kind, their gear wanted for the next" : "in gear, their kind not seen yet";
+        // (With the gold for two of them there, 99,029, one more was bought for the walk, and a gold hunt of eight minutes gone with it: run4471 23:26:01, 29 December 2026.)
         if (DiesOnTheWay())
-            return gold >= ResurrectionCostAtMost() + GoldForThem() ? "the gold for another after this one is there" : null;
+            return gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() ? "their price is small change" : null;
         if (life is not { Died: { } died } last)
             return "no death of theirs known";
         if (died - last.Back >= WorthALife)

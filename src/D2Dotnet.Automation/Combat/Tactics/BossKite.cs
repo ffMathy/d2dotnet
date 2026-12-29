@@ -197,7 +197,8 @@ public sealed class BossKite : IFightTactic
             return;
         session.StoodBesideAt = session.Attacks;
         Log($"No walk from {boss.Class}, {player.Position.DistanceTo(boss.Position):0.#} away: slower than them {_monsters.IsSlower(boss, player)} (their speed {player.GetStat(StatId.VelocityPercent)} %, mode {player.Mode}, "
-            + $"states [{string.Join(", ", player.States)}]; it comes {_monsters.Comes(boss, 1):0.#} a second), traps at work {TrapsWork(player, boss)}, walks {session.BossKites}, followed {session.BossWalksFollowed}, reach {context.Reach}.");
+            + $"states [{string.Join(", ", player.States)}]; it comes {_monsters.Comes(boss, 1):0.#} a second), traps at work {TrapsWork(player, boss)}, walks {session.BossKites}, followed {session.BossWalksFollowed}, reach {context.Reach}, "
+            + $"keeps up {_monsters.KeepsUp(boss, player)}, nearly dead {NearlyDead?.Invoke(player, boss) == true}, dry {Dry?.Invoke(player) == true}, others about {_monsters.Enemies(player.Position, 30).Count(m => m.Id != boss.Id)}.");
     }
 
     // Off each boss as far as it is to be kept, and six off the others.

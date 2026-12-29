@@ -233,6 +233,7 @@ public sealed class ResurrectionTests
     [InlineData(3, 75, 35_000, false)]
     [InlineData(null, 75, 35_000, false)] // bound for another act: how far is not known yet
     [InlineData(1, 75, 35_000, true)] // a waypoint nearby
+    [InlineData(3, 75, 60_000, false)] // twice their price: run4471 23:26:01
     [InlineData(3, 75, 1_000_000, true)] // gold to spare
     [InlineData(3, 12, 35_000, true)] // cheap
     public void Who_dies_on_a_long_walk_is_not_brought_back_in_town_for_the_boss_at_its_end(int? onFoot, int level, int stash, bool back)
