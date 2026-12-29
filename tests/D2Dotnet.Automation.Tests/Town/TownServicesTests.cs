@@ -123,6 +123,15 @@ public sealed class TownServicesTests
         Assert.Equal(thawings, plan.Thawings());
     }
 
+    [Theory]
+    [InlineData(2, 1, false)] // one left of two: with the next walk there
+    [InlineData(2, 0, true)]
+    [InlineData(4, 2, true)] // a boss ahead asks for four
+    [InlineData(4, 4, false)]
+    [InlineData(0, 0, false)]
+    public void A_second_seller_is_walked_to_only_for_what_has_run_out_or_a_boss_ahead_asks_for(int planned, int had, bool worth) =>
+        Assert.Equal(worth, RestockService.WorthTheWalk(planned, had));
+
     // (Ormus never has any, and Alkor in the same town does.)
     [GoldenFact]
     public void What_the_towns_potion_seller_never_has_is_bought_from_another_there()

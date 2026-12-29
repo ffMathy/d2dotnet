@@ -450,7 +450,7 @@ public sealed partial class RestockService
             }
             .Where(w => SpecialPotionsFitting(w.Planned, w.Had) > 0 && (w.Planned > ForLoot || BackToTheFight?.Invoke() != true))
             .Select(w => (w.Kind, w.Planned, w.Had, Seller: AnotherSeller(_reader.Database.ShopSupply, town, w.Kind))).ToList();
-        foreach (var at in wanted.Where(w => w.Seller is not null).GroupBy(w => w.Seller!.Value).ToList())
+        foreach (var at in wanted.Where(w => w.Seller is not null).GroupBy(w => w.Seller!.Value).Where(g => g.Any(w => WorthTheWalk(w.Planned, w.Had))).ToList())
         {
             Log(_logger, $"To {at.Key} for what {ShopService.PotionVendor(town)} never has: {string.Join(", ", at.Select(w => $"{w.Planned - w.Had} {w.Kind}"))}.");
             if (!await _shops.OpenTradeAsync(at.Key, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -471,6 +471,13 @@ public sealed partial class RestockService
             }
         }
     }
+
+    /// <summary>
+    /// Whether a kind is worth the walk to a second seller: it has run out, or a boss ahead asks for more of it than any trip does. What else is short of
+    /// is bought there too, then.
+    /// </summary>
+    // (11 s to Alkor and back for the second antidote and the second stamina potion, one of each in the bag: run4455 19:48:34-19:48:45, 29 December 2026.)
+    internal static bool WorthTheWalk(int planned, int had) => had < planned && (had == 0 || planned > ForLoot);
 
     /// <summary>Who in the town always has <paramref name="kind"/> where the town's potion seller never does; null when that one has it, or nobody does.</summary>
     internal static MonsterId? AnotherSeller(ShopSupply supply, AreaId town, ItemId kind) =>
