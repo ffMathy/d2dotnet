@@ -211,3 +211,19 @@ static D2Dotnet.Overlay.OverlayText.Task(string! task) -> string!
 *REMOVED*static D2Dotnet.Overlay.OverlayEvent.operator !=(D2Dotnet.Overlay.OverlayEvent? left, D2Dotnet.Overlay.OverlayEvent? right) -> bool
 *REMOVED*static D2Dotnet.Overlay.OverlayEvent.operator ==(D2Dotnet.Overlay.OverlayEvent? left, D2Dotnet.Overlay.OverlayEvent? right) -> bool
 *REMOVED*D2Dotnet.Overlay.OverlayScene.Events.set -> void
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Vitals.get -> D2Dotnet.Overlay.OverlayVitals?
+*REMOVED*D2Dotnet.Overlay.OverlayVitals
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.Deconstruct(out int Life, out int Mana) -> void
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.Equals(D2Dotnet.Overlay.OverlayVitals other) -> bool
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.Life.get -> int
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.Life.init -> void
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.Mana.get -> int
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.Mana.init -> void
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.OverlayVitals() -> void
+*REMOVED*D2Dotnet.Overlay.OverlayVitals.OverlayVitals(int Life, int Mana) -> void
+*REMOVED*override D2Dotnet.Overlay.OverlayVitals.GetHashCode() -> int
+*REMOVED*static D2Dotnet.Overlay.OverlayVitals.operator !=(D2Dotnet.Overlay.OverlayVitals left, D2Dotnet.Overlay.OverlayVitals right) -> bool
+*REMOVED*static D2Dotnet.Overlay.OverlayVitals.operator ==(D2Dotnet.Overlay.OverlayVitals left, D2Dotnet.Overlay.OverlayVitals right) -> bool
+*REMOVED*~override D2Dotnet.Overlay.OverlayVitals.Equals(object obj) -> bool
+*REMOVED*~override D2Dotnet.Overlay.OverlayVitals.ToString() -> string
+*REMOVED*D2Dotnet.Overlay.OverlayScene.Vitals.set -> void

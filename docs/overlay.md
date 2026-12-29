@@ -6,11 +6,11 @@ them, the act's quests, and the level's map with the ways the character takes. T
 ![Kurast Docks with the overlay: the act's quests along the top, what the character does and why, the map with the way they walk, their skills, their gear and their bag](images/town.webp)
 
 What the character is at, the quest and its tree of tasks, is a card of its own at the top of the screen's middle, under the name of
-the monster the character aims at; their life, their figures and the wishlist are on the left, and stay put while tasks begin and end.
+the monster the character aims at; their figures and the wishlist are on the left, and stay put while tasks begin and end.
 With a mercenary or summons they stand under the row of portraits the game shows of them, however long it is.
 The wishlist is what the character is after. It shows each thing a goal takes once, with how many the character has ("3" beside a jewel, not three jewels).
 
-The game shows the bottom row of the belt; the potions in the rows above it are right over it, each in line with its column. What
+Life and mana are not drawn: the game's own orbs show them. The game shows the bottom row of the belt; the potions in the rows above it are right over it, each in line with its column. What
 the character holds is beside them.
 
 The panel speaks of the character in neutral words, whatever the class: "the character", "they", "their" ("Worn by them", "In
@@ -20,7 +20,7 @@ While the game loads, from the first moment of its loading screen, and between t
 
 Up close:
 
-![The overlay's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](images/panels.webp)
+![The overlay's panels: what the character does and why, their figures and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](images/panels.webp)
 
 ## The minimap
 

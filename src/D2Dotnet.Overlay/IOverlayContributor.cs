@@ -11,7 +11,7 @@ namespace D2Dotnet.Overlay;
 /// </summary>
 /// <remarks>
 /// The overlay's own: <see cref="Contributors.CharacterPanel"/> (the quest, the step and why, life and mana, the
-/// character), <see cref="Contributors.WorldMarkers"/> (their halo and the monsters near them),
+/// character), <see cref="Contributors.WorldMarkers"/> (where the character stands and the monsters near them),
 /// <see cref="Contributors.TargetLines"/>
 /// (a line to where the character aims each kind of attack, its skill's icon at its end) and <see cref="Contributors.ActQuests"/>
 /// (the act's quests along the top).

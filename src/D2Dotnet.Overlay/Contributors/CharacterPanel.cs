@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Overlay.Contributors;
 
 // Moved at stage 68 of the architecture's migration: the status GoalHost.Run.cs made (Overlay.Status, read once a second by
-// Overlay.StatusLines), the life and mana (Overlay.Vitals), the step and why (Bot.Step and Bot.Why, the reporter's) and
+// Overlay.StatusLines), the step and why (Bot.Step and Bot.Why, the reporter's) and
 // the quest (Overlay.Quest, set by the SampleBot's goal runner; now its ActivityStarted event).
 
 /// <summary>
@@ -56,7 +56,6 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         scene.Why = _reporter.Why;
         scene.Tasks = _reporter.Reasons;
         scene.Rewards = _rewards;
-        scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
         scene.Character = _character.Get(context.Now, last =>
         {
             try

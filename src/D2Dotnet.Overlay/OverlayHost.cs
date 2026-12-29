@@ -55,9 +55,9 @@ public sealed class OverlayHost
             {
                 contributor.Contribute(context);
             }
-            catch (Exception error) when (error is not AutomationInterruptedException)
+            catch (Exception error) when (error is not AutomationInterruptedException || error is NotInGameException)
             {
-                // (A read while the game loads: none of this part this time.)
+                // (A read while the game loads or is left: none of this part this time.)
             }
         }
 
@@ -74,7 +74,7 @@ public sealed class OverlayHost
             (at, area) = (context.Player?.Position, context.Player?.Area);
             flag = at is null || _state.Menus.LoadingScreen;
         }
-        catch (Exception error) when (error is not AutomationInterruptedException)
+        catch (Exception error) when (error is not AutomationInterruptedException || error is NotInGameException)
         {
             // (Nothing to be read: the game loads.)
         }

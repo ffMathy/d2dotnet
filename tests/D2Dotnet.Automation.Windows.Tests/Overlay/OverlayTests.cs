@@ -140,7 +140,6 @@ public sealed class OverlayTests
         Assert.Equal("Den of Evil", scene.Quest);
         Assert.Equal("walking to Akara", scene.Step);
         Assert.Equal(reporter.Why, scene.Why);
-        Assert.Equal(new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0), scene.Vitals);
         Assert.Equal([$"Level 12 Sorceress · {1500:N0} gold", "RogueEncampment"], scene.Character!.Facts);
     }
 
@@ -214,7 +213,6 @@ public sealed class OverlayTests
         Assert.Equal(4, Compose(panel, state, T0.AddSeconds(1)).Character!.Level);
         state.Snapshot = new GameSnapshot();
         Assert.Null(Compose(panel, state, T0.AddSeconds(2)).Character);
-        Assert.Null(Compose(panel, state, T0.AddSeconds(2)).Vitals);
     }
 
     [Fact]

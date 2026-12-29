@@ -183,7 +183,7 @@ public sealed class OverlayLayoutTests
         return new OverlayScene
         {
             Now = now, Quest = "Terror's End", Step = "a Meteor on the Storm Casters", Why = "they stand between them and the last seal (Terror's End)",
-            Vitals = new OverlayVitals(82, 64), Me = character, Menus = menus, Rewards = "Rewards waiting: Larzuk's sockets",
+            Me = character, Menus = menus, Rewards = "Rewards waiting: Larzuk's sockets",
             ActQuests = new ActQuestStrip("Act 4", [true, true, false]),
             Enemies = [(character.X + 120, character.Y - 60), (character.X + 160, character.Y - 20)],
             Map = MinimapTests.Sample,

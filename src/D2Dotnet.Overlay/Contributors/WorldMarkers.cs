@@ -6,7 +6,7 @@ namespace D2Dotnet.Overlay.Contributors;
 // monsters are the bot's Enemies(me.Position, 30) (MonsterQueries.Enemies), read from the overlay's own game state.
 
 /// <summary>
-/// Where the character stands (the halo round them) and the monsters near them (a ring on each), in the overlay's pixels; the
+/// Where the character stands (what they do is written above their head) and the monsters near them (a ring on each), in the overlay's pixels; the
 /// monsters read ten times a second at most, none in town.
 /// </summary>
 public sealed class WorldMarkers : IOverlayContributor
@@ -44,7 +44,7 @@ public sealed class WorldMarkers : IOverlayContributor
 
     // Where the character stands and the monsters near them, in the client's pixels. (A side panel open moves their view: the inventory
     // or skill tree on the right puts them left of the middle by a third of the height, a panel on the left puts them right
-    // of it; both, in the middle again. Without this the halo and the rings stood a third of a screen away from them while
+    // of it; both, in the middle again. Without this the line above their head and the rings stood a third of a screen away from them while
     // the inventory was open.)
     private (int X, int Y) InClient(OverlayContext context, Point player, Point target)
     {

@@ -19,7 +19,7 @@ public sealed class OverlayScene
     /// <summary>The quest (or errand) the character is on, as its title; empty before the first.</summary>
     public string Quest { get; set; } = "";
 
-    /// <summary>What the character does now, as the activity reporter says it (the panel and the halo say it in a few words).</summary>
+    /// <summary>What the character does now, as the activity reporter says it (the panel and the line above their head say it in a few words).</summary>
     public string Step { get; set; } = "";
 
     /// <summary>Why the character does it: the reason given for it, and the quest it serves.</summary>
@@ -33,9 +33,6 @@ public sealed class OverlayScene
 
     /// <summary>The quest rewards the character has not collected yet ("Rewards waiting: Charsi's imbue"); empty: none.</summary>
     public string Rewards { get; set; } = "";
-
-    /// <summary>Their life and mana, in percent: the bars of the panel and the arcs of the halo.</summary>
-    public OverlayVitals? Vitals { get; set; }
 
     /// <summary>Their character (level, gold, stats, resistances, skills), or null when the character was not read.</summary>
     public CharacterPanelModel? Character { get; set; }
@@ -55,7 +52,7 @@ public sealed class OverlayScene
     /// <summary>How many portraits the game shows at the top left: their mercenary and each kind of their summons.</summary>
     public int Companions { get; set; }
 
-    /// <summary>Where the character stands (for the halo round them).</summary>
+    /// <summary>Where the character stands (for the line above their head).</summary>
     public (int X, int Y)? Me { get; set; }
 
     /// <summary>The monsters near them (a small red ring on each).</summary>
@@ -75,14 +72,9 @@ public sealed class OverlayScene
         other is not null && Loading == other.Loading && Companions == other.Companions
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
-        && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me
+        && Targets.SequenceEqual(other.Targets) && Me == other.Me
         && (Map?.SameAs(other.Map) ?? other.Map is null) && Enemies.SequenceEqual(other.Enemies) && Equals(ActQuests, other.ActQuests);
 }
-
-/// <summary>Their life and mana, in percent.</summary>
-/// <param name="Life">Life, 0 to 100.</param>
-/// <param name="Mana">Mana, 0 to 100.</param>
-public readonly record struct OverlayVitals(int Life, int Mana);
 
 /// <summary>The act the character is in and its quests in order (by <see cref="QuestId"/>), done or not.</summary>
 /// <param name="Act">The act, in words ("Act 3").</param>

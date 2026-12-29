@@ -42,7 +42,7 @@ public sealed class HangProbe(GameReader reader, IActivityReporter reporter, Inp
                     log.Write($"Hang probe: no input for {(DateTime.UtcNow - since).TotalSeconds:F0} s with {monsters.Enemies(me.Position, 12).Count()} monsters within 12 (life {me.LifePercent}%); where: {reporter.Where}; the step: {reporter.Step}.");
                     screenshots.Screenshot("hang probe");
                 }
-                catch (Exception e) when (e is not AutomationInterruptedException)
+                catch (Exception e) when (e is not AutomationInterruptedException || e is NotInGameException)
                 {
                     log.Write($"Hang probe: {e.Message}");
                 }

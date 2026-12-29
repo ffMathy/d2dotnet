@@ -239,14 +239,18 @@ internal sealed class ItemsView
         static RectangleF Moved(RectangleF box, Point by) => new(box.X + by.X, box.Y + by.Y, box.Width, box.Height);
     }
 
+    // How far apart the goals of the wishlist stand, so that each one's names and pictures are seen to go together.
+    internal const int Apart = 10;
+
     // The card's rows from its corner: a name, broken between words where it is longer than the card is wide, then small
     // pictures after it, or on rows of their own where there is no room after it.
     private List<WishRow> RowsOf(IReadOnlyList<WishGoal> wishes, Func<string, float> width, out float height)
     {
-        var (pad, icon) = (6 * Zoom, Row);
+        var (pad, icon, apart) = (6 * Zoom, Row, Apart * Zoom);
         var (rows, y, right) = (new List<WishRow>(), pad + Row, WishWidth - pad);
         foreach (var goal in wishes.OrderBy(w => w.ForMercenary))
         {
+            y += apart;
             var top = y;
             var name = new List<(PointF, string)>();
             var words = goal.ForMercenary ? $"{goal.What} (mercenary)" : goal.What;

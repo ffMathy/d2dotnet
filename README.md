@@ -44,7 +44,7 @@ More in [How the character plays](docs/explanation/how-the-character-plays.md).
 
 ![In Kurast Docks: what the character does and why, the map with the way they walk, their skills, their gear and their bag over the game](docs/images/town.webp)
 
-![The bot's panels: what the character does and why, their life and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](docs/images/panels.webp)
+![The bot's panels: what the character does and why, their figures and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](docs/images/panels.webp)
 
 A card at the top of the screen's middle, under the name of the monster the character aims at, shows what the character is at as a tree of
 tasks, up to ten levels deep (it grows downwards only, so the cards on the sides never move with it): the quest at the top, each task inside it a

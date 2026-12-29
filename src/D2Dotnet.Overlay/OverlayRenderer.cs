@@ -12,7 +12,7 @@ namespace D2Dotnet.Overlay;
 /// Draws an <see cref="OverlayScene"/>, in the game's own fonts when given: the text font (Formal436BT,
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
-/// status), a halo round them (life and mana arcs, what the character does now above their head), the monsters near them marked.
+/// status), what the character does now above their head, the monsters near them marked.
 /// The level's map is in the top right corner, the skills stand under it, their items and the
 /// mercenary's as the game's inventory has them where there is room, with the game's tooltip of the one the user's pointer is on.
 /// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
@@ -76,7 +76,7 @@ public sealed partial class OverlayRenderer : IDisposable
         DrawEnemies(g, scene, world);
         DrawTargets(g, scene, world);
         var layout = OverlayLayout.Of(size, scene.Menus, scene.Me is { } me ? new Point(me.X, me.Y) : null, scene.Companions);
-        DrawHalo(g, scene, (float)layout.Scale);
+        DrawIntent(g, scene, (float)layout.Scale);
         var state = g.Save();
         g.ScaleTransform((float)layout.Scale, (float)layout.Scale);
         DrawStrip(g, layout, scene, gold);
@@ -157,7 +157,7 @@ public sealed partial class OverlayRenderer : IDisposable
     // The width of the card of the tree of tasks: wider than a side card, so its tasks wrap less.
     private const int TasksWidth = 560;
 
-    // The chip: life and mana side by side, then the character's facts one to a line (level and area, gold, resistances as
+    // The chip: the character's facts one to a line (level and area, gold, resistances as
     // four coloured figures), each cut short rather than wrapped. Its height changes only with what the character is (the tasks are in
     // their own card), so the cards under it stay where they are.
     private void DrawChip(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
@@ -165,7 +165,7 @@ public sealed partial class OverlayRenderer : IDisposable
         const int pad = 12, width = OverlayLayout.CardWidth;
         var character = scene.Character;
         IReadOnlyList<string> facts = character?.Facts ?? [];
-        var height = pad + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
+        var height = pad + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
                      + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
         // (Whole or not at all; the one card that moves aside for a panel of the game's.)
         if (layout.Place(OverlaySide.Left, height, height, mayMove: true) is not { } box)
@@ -174,14 +174,6 @@ public sealed partial class OverlayRenderer : IDisposable
         using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
         var y = box.Y + pad - 2;
         var inner = width - 2 * pad;
-        if (scene.Vitals is { } v)
-        {
-            var half = (inner - 10) / 2;
-            Bar(g, box.X + pad, y + 4, half, 13, v.Life, Color.FromArgb(225, 176, 40, 40), "Life");
-            Bar(g, box.X + pad + half + 10, y + 4, half, 13, v.Mana, Color.FromArgb(225, 52, 82, 200), "Mana");
-            y += 24;
-        }
-
         using var blue = new SolidBrush(Color.FromArgb(200, 205, 240));
         foreach (var fact in facts)
         {
@@ -368,31 +360,20 @@ public sealed partial class OverlayRenderer : IDisposable
         return [tasks[0], null, .. tasks.Skip(tasks.Count - (room - 2))];
     }
 
-    // Round them: life (left) and mana (right) as arcs, and what the character does now above their head.
-    private void DrawHalo(Graphics g, OverlayScene scene, float scale)
+    // What the character does now, above their head.
+    private void DrawIntent(Graphics g, OverlayScene scene, float scale)
     {
-        if (scene.Me is not { } me || scene.Vitals is not { } v)
+        if (scene.Me is not { } me)
             return;
         var state = g.Save();
         g.TranslateTransform(me.X, me.Y);
         g.ScaleTransform(scale, scale);
-        const int r = 46;
-        var rect = new Rectangle(-r, -r - 30, 2 * r, 2 * r);
-        using var track = new Pen(Color.FromArgb(50, 255, 255, 255), 4f);
-        using var life = new Pen(Color.FromArgb(220, 196, 60, 60), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        using var mana = new Pen(Color.FromArgb(220, 74, 100, 216), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        // Two arcs of 140 degrees from the bottom up: life on their left, mana on their right.
-        g.DrawArc(track, rect, 110, 140);
-        g.DrawArc(track, rect, 290, 140);
-        if (v.Life > 0)
-            g.DrawArc(life, rect, 110, 140f * Math.Clamp(v.Life, 0, 100) / 100);
-        if (v.Mana > 0)
-            g.DrawArc(mana, rect, 70, -140f * Math.Clamp(v.Mana, 0, 100) / 100);
+        const int aboveTheHead = 76;
         var intent = OverlayText.Short(scene.Step);
         if (intent.Length > 0)
         {
             var size = g.MeasureString(intent, _small);
-            var at = new PointF(-size.Width / 2, rect.Top - size.Height - 4);
+            var at = new PointF(-size.Width / 2, -aboveTheHead - size.Height - 4);
             using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
             g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
             g.DrawString(intent, _small, Brushes.White, at);
@@ -407,22 +388,6 @@ public sealed partial class OverlayRenderer : IDisposable
         using var mark = new Pen(Color.FromArgb(200, 230, 90, 60), 2f * scale);
         foreach (var (x, y) in scene.Enemies)
             g.DrawEllipse(mark, x - 7 * scale, y - 4 * scale, 14 * scale, 8 * scale);
-    }
-
-    // A bar filled to the percent, its label and percent on it.
-    private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill, string label)
-    {
-        using var empty = new SolidBrush(Color.FromArgb(150, 30, 26, 22));
-        using var full = new SolidBrush(fill);
-        using var edge = new Pen(Color.FromArgb(90, 200, 170, 110));
-        g.FillRectangle(empty, x, y, width, height);
-        g.FillRectangle(full, x, y, width * Math.Clamp(percent, 0, 100) / 100, height);
-        g.DrawRectangle(edge, x, y, width, height);
-        using var text = new SolidBrush(Color.FromArgb(240, 245, 238, 220));
-        using var font = new Font(_small.FontFamily, 10.7f, FontStyle.Regular, GraphicsUnit.Pixel);
-        g.DrawString(label, font, text, x + 4, y);
-        var percentText = $"{percent}%";
-        g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
     }
 
     /// <summary>Lets the fonts go.</summary>

@@ -55,9 +55,10 @@ public sealed class SurvivalWatch(Lazy<SurvivalCheck> check, Heartbeat heartbeat
                 {
                     Look();
                 }
-                catch (Exception error) when (error is not AutomationInterruptedException)
+                catch (Exception error) when (error is not AutomationInterruptedException || error is NotInGameException)
                 {
-                    // (A read torn by a load or a game left: the next look reads anew. No interrupt comes here: a beat on
+                    // (A read torn by a load or a game left: the next look reads anew. The level's map asked for as the character leaves the game says so by an interrupt, which ended
+                    // the process from this thread; run4411 08:28:39, 29 December 2026. No other comes here: a beat on
                     // this thread runs no guard, Heartbeat.WatchOnThisThread.)
                     _logger.LogDebug(error, "The survival watch's look failed");
                 }
