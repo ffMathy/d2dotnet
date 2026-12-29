@@ -83,7 +83,7 @@ public sealed class LayTraps : IFightTactic
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
                 && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
-            || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
+            || TrapPlacement.Spot(player.Position, target.Position, context.Grid, profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap)) is not { } spot)
             return TacticResult.Pass;
         // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
         var traps = _reader.ReadTraps();

@@ -298,10 +298,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         Choose(player) is { } skill && TryResistance(skill, out var element) ? element : null;
 
     /// <inheritdoc/>
-    public bool StopsAtFirstHit(MainPlayer player, Monster target) => Choose(player, target) is not { } skill || !PassOver.Contains(skill);
+    // (A trap needs no free line from the character: it shoots from where it stands. Kessra walked round one of the dead after another for "a clear shot" at Blood Raven;
+    // run4414 09:22:52-09:22:56, 29 December 2026.)
+    public bool StopsAtFirstHit(MainPlayer player, Monster target) => Choose(player, target) is { } skill ? !PassOver.Contains(skill) : TrapNow(player) is null;
 
     /// <inheritdoc/>
-    public bool StopsAtFirstHit(MainPlayer player) => Choose(player) is not { } skill || !PassOver.Contains(skill);
+    public bool StopsAtFirstHit(MainPlayer player) => Choose(player) is { } skill ? !PassOver.Contains(skill) : TrapNow(player) is null;
 
     /// <inheritdoc/>
     public async Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default)
@@ -343,7 +345,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         {
             var trapper = _profiles.For(player);
             var ground = Grid?.GridHere();
-            var spot = (ground is null ? null : TrapPlacement.Spot(player.Position, target.Position, ground)) ?? target.Position;
+            var spot = (ground is null ? null : TrapPlacement.Spot(player.Position, target.Position, ground, trapper.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap))) ?? target.Position;
             _selected = trap;
             if (TrapPlacement.Missing(trap, target.Position, TrapPlacement.Seeing(_reader.ReadTraps(), target.Position, ground), trapper.Style.Traps, TrapPlacement.Reach(_reader.Database, trap)) > 0)
             {

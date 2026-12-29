@@ -61,6 +61,34 @@ public static class TrapPlacement
         return grid.IsWalkable(target) ? target : null;
     }
 
+    /// <summary>
+    /// The spot the traps go for a <paramref name="target"/> however far off: by it when the character throws that far, else as far towards it as they
+    /// throw, when the traps see it from there; null when no such spot is.
+    /// </summary>
+    /// <param name="character">Where the character stands.</param>
+    /// <param name="target">Where the target stands.</param>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="farthest">How far off the character lays a trap (their build's range).</param>
+    /// <param name="reach">How far a trap looks for a target (<see cref="Reach"/>).</param>
+    // (Blood Raven in Hell, 13 to 25 off behind the dead the boss raises: "not walking into them" 20 times in half a minute, thirty of the dead round Kessra at the end and
+    // out of the game with 93 % of the boss's life left, though a sentry shoots 25 off, through all between; run4414 09:22:32-09:23:19, 29 December 2026.)
+    public static Point? Spot(Point character, Point target, MapGrid grid, int farthest, int reach)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var d = character.DistanceTo(target);
+        if (d - FromTarget <= farthest)
+            return Spot(character, target, grid);
+        // (Well within what they see, as Missing counts them.)
+        for (var off = farthest; off > 0 && d - off <= reach - FromTarget; off--)
+        {
+            var at = new Point(character.X + (int)Math.Round((target.X - character.X) * off / d), character.Y + (int)Math.Round((target.Y - character.Y) * off / d));
+            if (grid.IsWalkable(at) && grid.IsLineClear(character, at) && grid.IsLineClear(at, target))
+                return at;
+        }
+
+        return null;
+    }
+
     /// <summary>How many traps of <paramref name="skill"/> are missing at <paramref name="spot"/> (<see cref="MaxTraps"/> less those standing within <see cref="SpotRadius"/>).</summary>
     public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters) => Missing(skill, spot, monsters, MaxTraps);
 

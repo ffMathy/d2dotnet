@@ -172,6 +172,10 @@ public sealed class NewRolesTests
         var target = new Point(110, 100);
         Assert.Equal(new Point(107, 100), TrapPlacement.Spot(Character, target, Open()));
         Assert.Equal(target, TrapPlacement.Spot(new Point(108, 100), target, Open()));
+        // One further off than the character throws: as far towards it as they do, while the traps see it from there.
+        Assert.Equal(new Point(107, 100), TrapPlacement.Spot(Character, target, Open(), 15, 25));
+        Assert.Equal(new Point(115, 100), TrapPlacement.Spot(Character, new Point(130, 100), Open(), 15, 25));
+        Assert.Null(TrapPlacement.Spot(Character, new Point(138, 100), Open(), 15, 25));
         var spot = new Point(107, 100);
         Monster Sentry(uint id, Point at) => Foe(id, at) with { Class = MonsterId.LightningSentry };
         Assert.Equal(5, TrapPlacement.Missing(SkillId.LightningSentry, spot, []));

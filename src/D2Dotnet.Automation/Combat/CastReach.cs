@@ -132,6 +132,15 @@ public sealed class CastReach
         && grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth, StoppedBy(player, target))
         && (GoesOnThrough(player, target) || World.MonsterQueries.InTheWay(player.Position, target, monsters.Enemies(player.Position, (int)away + 5)) is null);
 
+    /// <summary>How far a trap looks for a target (<see cref="TrapPlacement.Reach"/>); null: traps are laid from the build's range only.</summary>
+    public Func<SkillId, int>? TrapsSee { get; init; }
+
+    /// <summary>Whether a trapper lays traps from where the character stands that shoot at <paramref name="target"/>, however far past their build's range it is.</summary>
+    internal bool TrapsGetTo(MainPlayer player, Monster target, MapGrid grid) =>
+        TrapsSee is { } sees && _profiles.For(player) is { Style.Kind: CombatKind.Trapper } trapper
+        && TrapPlacement.SkillFrom(trapper.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0 && Mana?.CanCast(player, s, false) != false) is { } trap
+        && TrapPlacement.Spot(player.Position, target.Position, grid, trapper.Style.CastRange, sees(trap)) is not null;
+
     private bool GoesOnThrough(MainPlayer player, Monster target) =>
         _attack() is { } attack && !(attack is IAttackByTarget by ? by.StopsAtFirstHit(player, target) : attack.StopsAtFirstHit(player));
 

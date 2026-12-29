@@ -211,7 +211,7 @@ public sealed class Approach : IFightTactic
                 // Shot at meanwhile when the shot gets there and the mana is not short: a wind Druid, whose Tornado is cast from within 8, let the High
                 // Council come for 26 s with three casts and nearly all their mana, the mercenary killed 10 to 15 off (run4081
                 // 11:02:58-11:03:20, 25 December 2026).
-                if (player.ManaPercent >= ManaToSpare && Shots?.GetsTo(player, monster, grid, _monsters) == true)
+                if (player.ManaPercent >= ManaToSpare && (Shots?.GetsTo(player, monster, grid, _monsters) == true || Shots?.TrapsGetTo(player, monster, grid) == true))
                     return TacticResult.Pass;
 
                 // (By the clock, not by looks: twelve looks were to be half a second and took 2.5, some 200 ms each, 16 times in twenty minutes of Hell's Jail; run4389 23:37:24-23:37:30,
@@ -272,6 +272,10 @@ public sealed class Approach : IFightTactic
                 && Shooters?.ToWalkUpTo(monster, others, player.Area, castRange) != true
                 && !GoesIn(player, castRange, others) && !ToARaiser(player, monster, grid))
             {
+                // A trapper's traps shoot at it from as far towards it as the character throws them: nothing to walk for.
+                if (Shots?.TrapsGetTo(player, monster, grid) == true)
+                    return TacticResult.Pass;
+
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times
                 // over (Travincal, Hell, 17 December 2026).

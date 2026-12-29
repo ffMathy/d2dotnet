@@ -1710,3 +1710,6 @@ D2Dotnet.Automation.Interaction.ObjectInteractor.Ready.get -> System.Func<System
 D2Dotnet.Automation.Interaction.ObjectInteractor.Ready.init -> void
 D2Dotnet.Automation.Navigation.RouteLeg.Ready.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.RouteLeg.Ready.init -> void
+D2Dotnet.Automation.Combat.CastReach.TrapsSee.get -> System.Func<D2Dotnet.SkillId, int>?
+D2Dotnet.Automation.Combat.CastReach.TrapsSee.init -> void
+static D2Dotnet.Automation.Combat.TrapPlacement.Spot(D2Dotnet.Point character, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid, int farthest, int reach) -> D2Dotnet.Point?

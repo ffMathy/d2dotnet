@@ -129,6 +129,7 @@ public static partial class AutomationServiceCollectionExtensions
             var attack = sp.Late<IAttackStrategy>();
             return new CastReach(sp.Get<ICharacterProfileProvider>(), () => sp.Get<GameDatabase>().SkillTraits, () => attack.Value)
             {
+                TrapsSee = trap => TrapPlacement.Reach(sp.Get<GameDatabase>(), trap),
                 Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty,
                 Mana = sp.Get<SkillMana>(),
                 Weapons = sp.Get<WeaponSkills>(),
