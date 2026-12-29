@@ -75,7 +75,7 @@
   Normal Gold Ground 12617,11022: left
   Normal Gold Ground 12610,11021: left
 #14 fight in TowerCellarLevel5 (level 56): 6 cells free
-  Normal StaminaPotion Ground 12558,11036: left
+  Normal StaminaPotion Ground 12558,11036: picked up
   Normal GreaterHealingPotion Ground 12552,11037: picked up
 #15 loot in TowerCellarLevel5 (level 56): 6 cells free
   Magic Defender Ground 12536,11067: picked up
