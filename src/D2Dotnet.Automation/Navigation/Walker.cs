@@ -501,7 +501,8 @@ public sealed partial class Walker : IWalker
                     walled = LooksForWalled(fight, TeleportTravel(Player()), session.Failures, fightThrough) && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
                 if (walled is { } blocked)
                 {
-                    if (blocked.Around is { } around && session.GoesRound(Player().Position, around))
+                    var (seen, held) = HeldByImmunes(path);
+                    if (blocked.Around is { } around && session.GoesRound(Player().Position, around, held))
                     {
                         if (saidRound is not { } said || said.DistanceTo(Player().Position) > 4)
                             Log($"{blocked.Count} monsters on the way to {target}: round them, {around.Count} steps instead of {path.Count}.");
@@ -511,7 +512,6 @@ public sealed partial class Walker : IWalker
                     else
                     {
                         fightThrough++;
-                        var (seen, held) = HeldByImmunes(path);
                         if (fightThrough == 1)
                             immunesMet = seen;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters{(blocked.Around is null ? "" : ", and the way round leads back")}: fighting through.");

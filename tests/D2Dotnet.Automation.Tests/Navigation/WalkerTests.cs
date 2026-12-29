@@ -788,15 +788,16 @@ public sealed class WalkerTests
 
     // (Eight steps off and back again, four times, with the monsters left where they stood; run4428 12:55:56-12:56:02, 29 December 2026.)
     [Theory]
-    [InlineData(8, false)]
-    [InlineData(3, true)] // not left yet: the same way round, looked at again
-    public void Back_where_they_went_round_monsters_the_same_ones_are_fought(int off, bool round)
+    [InlineData(8, false, false)]
+    [InlineData(3, false, true)] // not left yet: the same way round, looked at again
+    [InlineData(8, true, true)] // none of their skills hurts them: round again, run4429 13:06:51
+    public void Back_where_they_went_round_monsters_the_same_ones_are_fought(int off, bool held, bool round)
     {
         static List<Point> Way(int from, int step) => [.. Enumerable.Range(0, 30).Select(i => new Point(from + i * step, 100))];
         var session = new WalkSession(new Point(200, 200), "Akara");
         Assert.True(session.GoesRound(new Point(118, 100), Way(118, -1)));
         session.At(new Point(118 - off, 100));
-        Assert.Equal(round, session.GoesRound(new Point(118, 100), Way(118, -1)));
+        Assert.Equal(round, session.GoesRound(new Point(118, 100), Way(118, -1), held));
     }
 
     // ---- Fixture ----

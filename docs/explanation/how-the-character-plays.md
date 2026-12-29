@@ -277,7 +277,8 @@ when the monsters are no danger to the character.
 - **One in the only way on**: a monster that stands in a passage is fought from there, or left to the mercenary, and never taken for a wall to walk round. When the way stays shut and
   the waypoint would only lead to the same passage, the character comes back by their own portal, so what they killed stays dead.
 - **A way held for good**: when only monsters none of the character's skills hurts stand in a narrow passage, with no living mercenary, and three
-  tries kill none of them, the character starts a new game, where other monsters stand there.
+  tries kill none of them, the character starts a new game, where other monsters stand there. Where a way round them
+  is known, they take that instead.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Blinding a crowd**: with four or more monsters shooting or coming from beyond arm's length, a trap Assassin casts Cloak of Shadows: archers stop shooting and most

@@ -351,15 +351,16 @@ public sealed partial class FightEngineTests
 
     // Laid once by the same dead, first of all the traps, and not at all without a point in it.
     [GoldenTheory]
-    [InlineData(1, 1)]
-    [InlineData(0, 0)]
-    public async Task A_death_sentry_is_laid_once_by_the_same_dead(int points, int laid)
+    [InlineData(1, CorpseExplosionFollowUp.DeadMode, 1)]
+    [InlineData(1, 0, 1)] // still falling
+    [InlineData(0, CorpseExplosionFollowUp.DeadMode, 0)]
+    public async Task A_death_sentry_is_laid_once_by_the_same_dead(int points, uint mode, int laid)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = With(f, (SkillId.DeathSentry, points)) with { Class = CharacterClass.Assassin };
         var at = f.Roles.Character.Position;
         f.World.Monsters.Add(Foe(1, new Point(at.X + 9, at.Y)));
-        f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y)) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y)) with { Mode = mode });
         var input = new Clicks();
         var traps = new DeathTraps(f.Reader, f.Monsters, f.Roles, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock),
             f.Clock.Time, CharacterProfileProvider.Default, new StepScope(f.Reporter), f.Lines);

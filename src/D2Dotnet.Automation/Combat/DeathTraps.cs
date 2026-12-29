@@ -70,6 +70,12 @@ public sealed class DeathTraps
     private (DateTimeOffset At, IReadOnlyDictionary<UnitId, int> Lives)? _blast;
     private static readonly TimeSpan BlastsOver = TimeSpan.FromSeconds(3);
 
+    // A monster's mode while its death is played.
+    private const uint Falling = 0;
+
+    // When it was last told why none is laid.
+    private DateTimeOffset _toldNone;
+
     private void TellTheBlast(MainPlayer player)
     {
         if (_blast is not { } blast || _time.GetUtcNow() - blast.At < BlastsOver)
@@ -111,7 +117,8 @@ public sealed class DeathTraps
         }
 
         TellTheBlast(player);
-        var dead = _reader.ReadCorpses().Where(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && !_used.Contains(c.Id)).ToList();
+        // (One still falling too: the trap flies, stands for five blasts and takes them as they lie. The spell that blows up a corpse needs it lying first.)
+        var dead = _reader.ReadCorpses().Where(c => c.Mode is Falling or CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && !_used.Contains(c.Id)).ToList();
         if (dead.Count == 0 || !_mana.CanCast(player, trap, false) || !_cast.CanSelect(player, trap))
             return false;
         var now = _time.GetUtcNow();
@@ -123,7 +130,17 @@ public sealed class DeathTraps
             return false;
         var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).ToList();
         if (Spot(player.Position, [.. dead.Select(c => c.Position)], [.. living.Select(m => m.Position)], standing, _grid.GridHere(), range, reach, radius) is not { } pick)
+        {
+            if (living.Count > 0 && now - _toldNone >= BlastsOver)
+            {
+                _toldNone = now;
+                CombatLog.Line(_logger, $"No {SkillWords.Of(trap)} by the dead: {dead.Count} lie {string.Join(", ", dead.Take(4).Select(c => $"{c.Position.DistanceTo(player.Position):F0} off with {living.Count(m => m.Position.DistanceTo(c.Position) <= radius)} round them"))}; "
+                    + $"thrown {range} far, it sees {reach}, {standing.Count} standing.");
+            }
+
             return false;
+        }
+
         await _steps.MarkAsync($"laying a {SkillWords.Of(trap)} by the dead, {pick.Caught} monster{(pick.Caught == 1 ? "" : "s")} round them", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtSpotAsync(player, pick.At, trap, "DeathTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;

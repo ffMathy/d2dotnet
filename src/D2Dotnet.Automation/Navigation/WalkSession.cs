@@ -90,12 +90,15 @@ public sealed class WalkSession
     /// the 25 steps looked at until they had walked to it, and the trip through town began anew (Jail Level 2, run3946
     /// 19:54:43-19:54:48, 23 December 2026). False too back where the character went round some and walked off: eight steps along the way round, those
     /// it was for were too far along to count, and the short way led back to them, until the walk ended (Maggot Lair, run4428 12:55:56-12:56:02, 29 December 2026).
+    /// True all the same when the fight is of no use (<paramref name="held"/>: only monsters none of their skills hurts, and no mercenary): there the way round is all there is.
     /// </summary>
-    internal bool GoesRound(Point me, IReadOnlyList<Point> around)
+    // (In the open desert of the Far Oasis, a way round Sand Warriors immune to lightning known and no longer than the straight one, they were fought through three times
+    // for nothing and the game was left as if they held the only way on; run4429 13:06:51, 29 December 2026.)
+    internal bool GoesRound(Point me, IReadOnlyList<Point> around, bool held = false)
     {
-        if (_leftSince.Any(from => from.DistanceTo(me) <= 4))
+        if (!held && _leftSince.Any(from => from.DistanceTo(me) <= 4))
             return false;
-        if (_roundFrom.Any(from => from.DistanceTo(me) > 4 && around.Take(25).Any(p => p.DistanceTo(from) <= 2)))
+        if (!held && _roundFrom.Any(from => from.DistanceTo(me) > 4 && around.Take(25).Any(p => p.DistanceTo(from) <= 2)))
             return false;
         if (_roundFrom.Count == 0 || _roundFrom[^1].DistanceTo(me) > 4)
             _roundFrom.Add(me);
