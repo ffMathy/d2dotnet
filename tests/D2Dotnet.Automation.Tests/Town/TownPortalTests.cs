@@ -413,6 +413,10 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
         Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1, type: MonsterType.Champion));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: true, scrolls: 10, onFoot: true, away: 30));
+        // For two only where the last one is too far to flee to, and never for one.
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 2));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 45, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 2));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 45, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
     }
 
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)

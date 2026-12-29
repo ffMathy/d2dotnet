@@ -702,7 +702,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (Nor for a straggler or two, who send nobody home: 19 opened in five minutes of Hell's Jail, fights of 0 to 1 % of a life; run4389 23:21-23:22, 28 December 2026.)
         // (Nor as soon as a pack is in sight, 45 off: the character ran on to it, and the portal just opened stood 41 behind them among ten in the Chaos Sanctuary, too far to flee
         // to at 56 % of their life; run4400 03:51:31-03:51:47, 29 December 2026.)
-        if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, FoughtHere)]))
+        // (But for two once the last is no way out any more: two archers fought 47 steps past it, a unique Infidel and its pack come up to them, and out of the game at 56 % with
+        // a dozen killed for nothing; run4406 05:55:08-05:55:20, 29 December 2026.)
+        var outOfReach = OwnPortalHere(player, WalkedTo) is null && !(_tracker.Opened is { } last && last.Area == player.Area && player.Position.DistanceTo(last.At) <= WalkedTo);
+        if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, FoughtHere)], outOfReach ? AFew : APack))
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
@@ -711,8 +714,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _bringNotBefore = Now().AddSeconds(10);
     }
 
-    private static bool WorthAWayOut(IReadOnlyCollection<Monster> inSight) =>
-        inSight.Count >= APack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique);
+    private static bool WorthAWayOut(IReadOnlyCollection<Monster> inSight, int pack) =>
+        inSight.Count >= pack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique);
 
     // Back among several that shoot, whom a level with nobody in it keeps where the character left them: out of their lines before the next way out is
     // opened, which the character then also comes back by. (Out beside three of Baal's cold mages, half a second spent opening it there, and at each of the next three
@@ -752,7 +755,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and the character opened 5 in 7 s
     // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
     // (A pack within FoughtHere is met some OnFootWithin steps on at the farthest: they are struck at, or strike, from a few steps off.)
-    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, FoughtHere = OnFootWithin + 7, ClearToOpen = 15, ScrollsKept = 3, APack = 3;
+    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, FoughtHere = OnFootWithin + 7, ClearToOpen = 15, ScrollsKept = 3, APack = 3, AFew = 2;
+
+    // As far as one who walks still flees to it (the survival policy's own "close").
+    private const int WalkedTo = 40;
 
     // Within how far of the portal come out of two monsters are a pack to be clear of by a whole hop: what runs up in the second the next portal takes.
     private const int PackAbout = 25;

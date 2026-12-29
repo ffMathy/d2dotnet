@@ -226,7 +226,9 @@ public abstract partial class CastBlinkMobility : IMobility
         }
         if (!_mana.CanCast(player, Skill, fleeing))
         {
-            Log(_logger, $"No {Name}: not the mana for it ({player.GetStat(StatId.Mana)}).");
+            // (One without the skill at all is asked too, a Druid with 706 mana driven off by a pack, and is no word worth.)
+            if (player.Skills.ContainsKey(Skill))
+                Log(_logger, $"No {Name}: not the mana for it ({player.GetStat(StatId.Mana)}).");
             return false;
         }
 
