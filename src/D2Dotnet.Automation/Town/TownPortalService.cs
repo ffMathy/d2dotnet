@@ -169,15 +169,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         }
 
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
-        var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
+        var fromTown = FromTown(destination);
         // (By waypoint from town where one leads nearer, counted as a level itself: back through the portal to the Flayer Jungle,
         // three levels from the Ruined Temple, with the Kurast Bazaar's waypoint theirs, one from it; home again and there by the
         // waypoint, 13 s for nothing, run3867 18:50:59-18:51:12, 22 December 2026.)
-        if (_roles.LeftByWaypoint?.Invoke(destination) is { } left && left < fromTown)
-            fromTown = left + 1;
         // (A boss's level the way from town leads through anyway is no detour into a lair: with Izual dead beside their portal the character walked
         // four levels to Hell's Forge, the Plains of Despair among them, where it was two from the portal; run4026 21:16:58, 24 December 2026.)
-        var lairs = _tracker.BesideBoss is null && RouteLength(Town, there) is { } toThere && toThere + fromThere == fromTown
+        // (By waypoint as well: the River of Flame's leads into it, and the Chaos Sanctuary lies beyond; its portals were refused at every trip home of eight, and the 80 steps from
+        // the waypoint walked anew; run4395 01:16:46-01:21:55, 29 December 2026.)
+        var lairs = _tracker.BesideBoss is null && fromThere != int.MaxValue && FromTown(there) + fromThere == fromTown
             ? new HashSet<AreaId>() : _retreat.Options.HitAndRunAreas;
         if (WorthTakingBack(there, destination, fromThere, fromTown, lairs, () => true))
             await IntoSightAsync(cancellationToken).ConfigureAwait(false);
@@ -965,6 +965,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     // How many levels the act's map takes from one to the other, or null without a way (was the seam's RouteLength:
     // the bot's ActMapCache.RouteLength).
+    // The levels from town, a waypoint counted as one; int.MaxValue: no way.
+    private int FromTown(AreaId to)
+    {
+        var onFoot = RouteLength(Town, to) ?? int.MaxValue;
+        return _roles.LeftByWaypoint?.Invoke(to) is { } left && left < onFoot ? left + 1 : onFoot;
+    }
+
     private int? RouteLength(AreaId from, AreaId to) => _roles.Act.Act.FindRoute(from, to)?.Count;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

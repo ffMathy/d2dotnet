@@ -132,11 +132,13 @@ public sealed class TownPortalTests
 
     // (Izual dead beside it, Hell's Forge two levels on, and the whole way walked from town: run4026 21:16:58, 24 December 2026.)
     [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)] // (the boss lives and stood at it)
-    public async Task A_boss_s_level_the_way_leads_through_anyway_is_gone_back_to(bool bossBeside, bool taken)
+    [InlineData(false, null, true)]
+    [InlineData(true, null, false)] // (the boss lives and stood at it)
+    [InlineData(false, 1, true)] // (a waypoint in it: the River of Flame on the way to the Chaos Sanctuary, run4395 01:21:55, 29 December 2026)
+    public async Task A_boss_s_level_the_way_leads_through_anyway_is_gone_back_to(bool bossBeside, int? leftByWaypoint, bool taken)
     {
         var (service, _, game) = Make(lairs: new RetreatOptions { HitAndRunAreas = new HashSet<AreaId> { AreaId.BlackMarsh } });
+        (game.LeftByWaypoint, game.OneBefore) = (leftByWaypoint, AreaId.BlackMarsh);
         game.Objects.Add(Portal(1, new Point(100, 104), "Ayla"));
         if (bossBeside)
             service.Tracker.CameOut(AreaId.BlackMarsh, MonsterId.Izual);
@@ -574,7 +576,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = _ => game.LeftByWaypoint, FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         return (service, legacy, game);
@@ -603,6 +605,9 @@ public sealed class TownPortalTests
         public bool WaypointNear { get; set; }
 
         public int? LeftByWaypoint { get; set; }
+
+        /// <summary>The level the waypoint's way comes to one before the others.</summary>
+        public AreaId? OneBefore { get; set; }
 
         public bool FightsBesideBosses { get; set; }
 
