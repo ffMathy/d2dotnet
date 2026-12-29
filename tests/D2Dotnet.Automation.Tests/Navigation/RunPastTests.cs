@@ -10,6 +10,26 @@ namespace D2Dotnet.Automation.Tests.Navigation;
 /// <summary>A level run through past its monsters: round them, not into those who fill the way.</summary>
 public sealed class RunPastTests
 {
+    // (Six tries in the River of Flame fought from its first steps, 300 steps short of its waypoint; run4473 23:46-23:51, 29 December 2026.)
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    public async Task A_waypoint_to_keep_is_run_for_where_any_other_way_would_be_fought(bool runThrough, bool forGood, bool runs)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is WalkTo)
+                world.At = new Point(world.At.X + 30, 100);
+        });
+        var run = new RunPast(world.Heart, bus, _ => runThrough, _ => Task.CompletedTask) { Monsters = world.Queries(true), ForGood = _ => forGood };
+
+        Assert.Equal(runThrough, await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way out"));
+        world.At = new Point(60, 100);
+        Assert.Equal(runs, await run.RunForGoodAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
+    }
+
     // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)
     [Theory]
     [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk")]

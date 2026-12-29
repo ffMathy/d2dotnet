@@ -144,7 +144,7 @@ public sealed class WaypointTraveler : IWaypointActivation
 
         Log($"On the way to the {player.Area} waypoint, to activate it.");
         if (Past is { } past)
-            await past.RunAsync(_grid.GridHere(), spot, 6, "the waypoint", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await past.RunForGoodAsync(_grid.GridHere(), spot, 6, "the waypoint", cancellationToken).ConfigureAwait(false);
         await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 6, Fight: true, What: "the waypoint"), cancellationToken).ConfigureAwait(false);
         var used = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
             && await _bus.InvokeAsync<bool>(new Interaction.UseObject(waypoint, Until: () => _reader.ReadMenus().Waypoint), cancellationToken).ConfigureAwait(false);

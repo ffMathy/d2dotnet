@@ -162,7 +162,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new RunPast(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(),
             player => sp.Get<PortalTracker>().IsRunThrough(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
-            { Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
+            { ForGood = player => sp.Get<PortalTracker>().ComesAlong(player.Area) && !sp.Get<PortalTracker>().WasDrivenOutOf(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
+                Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
                 LittleHurt = LittleHurt(sp),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct), PortalWaits = () => sp.Get<TownPortalService>().WaitsForRoom(),

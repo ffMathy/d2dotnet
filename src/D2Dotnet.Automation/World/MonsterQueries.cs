@@ -668,6 +668,9 @@ public sealed class MonsterQueries
     // (Below half their life, what is round them wins; one ordinary monster alone is theirs to kill. As near as the character's shots reach.)
     private const int MercenaryInNeed = 50, NeedByElites = 75, MercenaryBeside = 25, MercenaryReached = 8, MercenaryPack = 2;
 
+    /// <summary>Whether <paramref name="monster"/> hits hard (<see cref="StrikesHard"/>) from as far as its shots reach (<see cref="MonsterStrength.ShotReach"/>).</summary>
+    internal bool ShootsHard(MainPlayer player, Monster monster) => ShootsFar(monster) && StrikesHard(player, monster);
+
     // One that hits from afar by the game's tables (Quill Rats, archers, mages).
     private bool ShootsFar(Monster monster)
     {

@@ -762,6 +762,31 @@ public sealed class WalkerTests
         Assert.Equal(round, Assert.IsAssignableFrom<IReadOnlyList<Point>>(way).Any(p => p.Y > 100 + gap - 4));
     }
 
+    // (Past Burning Souls 20 steps off, 91 % to 49 % of the character's life in 2 s; run4472 23:40:43, 29 December 2026.)
+    [Theory]
+    [InlineData(200, true)] // the open: round their fire
+    [InlineData(2, false)] // a lane: through it all the same
+    public void A_walk_without_a_fight_keeps_out_of_the_fire_of_those_who_hit_hard_from_afar(int wide, bool round)
+    {
+        Assert.Equal(1.5f, Walker.UnderFire(new Point(0, 0), [new Point(0, 0)]), 3);
+        Assert.Equal(0f, Walker.UnderFire(new Point(0, 0), [new Point(22, 0)]));
+        Assert.Equal(6f, Walker.UnderFire(new Point(0, 0), [.. Enumerable.Repeat(new Point(1, 0), 8)]));
+        var grid = MoveWorld.OpenGrid();
+        for (var x = 0; x < 200; x++)
+        {
+            for (var y = 0; y < 200; y++)
+            {
+                if (Math.Abs(y - 100) > wide)
+                    grid.Block(new Point(x, y), radius: 0);
+            }
+        }
+
+        List<Point> souls = [new(100, 88), new(102, 86), new(98, 87)];
+        var way = Assert.IsAssignableFrom<IReadOnlyList<Point>>(grid.FindPath(new Point(50, 100), new Point(150, 100), p => Walker.Danger(p, souls) + Walker.UnderFire(p, souls)));
+
+        Assert.Equal(round, way.Min(p => souls.Min(m => p.DistanceTo(m))) > 15);
+    }
+
     [Fact]
     public void No_monster_on_the_way_is_nothing()
     {

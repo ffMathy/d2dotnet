@@ -241,6 +241,15 @@ public sealed class RunPast
             ? [.. near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) < 2))] : [];
     }
 
+    /// <summary>Whether what is reached and kept for good (a waypoint) is run for whatever stands about, as the run has to succeed only once; null: as any other way.</summary>
+    public Func<MainPlayer, bool>? ForGood { get; init; }
+
+    /// <summary>Runs to a waypoint not theirs yet, as <see cref="RunAsync"/> does, also where another way would be fought (<see cref="ForGood"/>).</summary>
+    // (Four levels in a row run through at the first try, the City of the Damned's waypoint at the end of it, and then six tries in the River of Flame fought from its first steps, each
+    // out among Urdars and Maw Fiends 300 steps short of its waypoint; run4473 23:43:53-23:51:39, 29 December 2026.)
+    internal Task<bool> RunForGoodAsync(MapGrid grid, Point target, int arriveWithin, string what, CancellationToken cancellationToken = default) =>
+        RunWhereAsync(grid, target, arriveWithin, what, null, player => _where(player) || ForGood?.Invoke(player) == true, cancellationToken);
+
     /// <summary>Runs to within <paramref name="arriveWithin"/> of <paramref name="target"/>, or until <paramref name="until"/> holds: true when the character is there, still well.</summary>
     /// <param name="grid">The level's walkable grid.</param>
     /// <param name="target">Where to.</param>
@@ -248,7 +257,10 @@ public sealed class RunPast
     /// <param name="what">What is there, by name, for the panel and the log.</param>
     /// <param name="until">Ends the run, as there, once it holds.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> RunAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    public Task<bool> RunAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        RunWhereAsync(grid, target, arriveWithin, what, until, _where, cancellationToken);
+
+    private async Task<bool> RunWhereAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool>? until, Func<MainPlayer, bool> where, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(grid);
         var from = _player.Player();
@@ -261,7 +273,7 @@ public sealed class RunPast
             || BlowsUp is { } blowsUp && Monsters?.Enemies(now.Position, AmongThem).Any(blowsUp) == true);
         if (!Well())
             return false;
-        var noUse = !_where(from);
+        var noUse = !where(from);
         if (noUse && !IsFightNoUse())
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: {(noUse ? "most of it takes no harm from them" : "the way on counts for more")}.");

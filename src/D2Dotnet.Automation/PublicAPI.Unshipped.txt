@@ -1849,3 +1849,5 @@ D2Dotnet.Automation.Navigation.WaypointTraveler.LevelsOnFoot(D2Dotnet.AreaId are
 D2Dotnet.Automation.Navigation.RunPast.PortalWaits.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.PortalWaits.init -> void
 D2Dotnet.Automation.Town.TownPortalService.WaitsForRoom() -> bool
+D2Dotnet.Automation.Navigation.RunPast.ForGood.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Navigation.RunPast.ForGood.init -> void

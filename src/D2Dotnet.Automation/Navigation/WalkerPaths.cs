@@ -84,6 +84,20 @@ public sealed partial class Walker
     }
 
     /// <summary>
+    /// How much a subtile within the shots of <paramref name="shooters"/>, who hit hard from afar, costs a walk without a fight beside <see cref="Danger"/>: up to 1.5 for one, nothing from
+    /// as far as a shot flies, and at most 6 for a pack: round their fire where the ground leaves room for it, and through it where only that leads on.
+    /// </summary>
+    // (Past Burning Souls at some 20 steps in the open Plains of Despair, nothing within 10 of the way: 91 % to 49 % of their life in 2 s, and 100 % to 65 % in the first second back;
+    // run4472 23:40:43 and 23:41:01, 29 December 2026.)
+    internal static float UnderFire(Point p, IReadOnlyList<Point> shooters)
+    {
+        var cost = 0f;
+        foreach (var m in shooters)
+            cost += Math.Max(0, 1 - (float)p.DistanceTo(m) / Data.MonsterStrength.ShotReach) * 1.5f;
+        return Math.Min(6, cost);
+    }
+
+    /// <summary>
     /// How much a subtile near <paramref name="monsters"/> costs a walk without a fight: up to 3 for one next to a monster, nothing from 10 away, and at most 15 for a pack: right
     /// past one is worth some thirty steps of a way round, through a pack one of some two hundred.
     /// </summary>

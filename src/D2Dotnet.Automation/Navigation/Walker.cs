@@ -433,6 +433,7 @@ public sealed partial class Walker : IWalker
                 // (One that stuns counts twice there; to a fight as well, on foot, the way keeps some steps off it.)
                 var about = session.Met.Look(Player().Position, Enemies(Player().Position, MetOnWay.Reads));
                 var dangers = fight ? [] : about.SelectMany(m => Enumerable.Repeat(m.Position, _monsters.Stuns(m) ? 2 : 1)).ToList();
+                var shooters = fight ? [] : about.Where(m => _monsters.ShootsHard(Player(), m)).Select(m => m.Position).ToList();
                 var stunners = fight && !TeleportTravel(Player()) ? about.Where(_monsters.Stuns).Select(m => m.Position).ToList() : [];
                 // (A barricade's gate shut across the way: round by the next gap, unless that is much longer than breaking it.)
                 var gates = TeleportTravel(Player()) ? [] : about.Where(m => m.Class is MonsterId.BarricadeDoor or MonsterId.BarricadeDoor2).Select(m => m.Position).ToList();
@@ -451,7 +452,7 @@ public sealed partial class Walker : IWalker
                 if (found is null)
                 {
                     using (Timed($"finding the path to {target}"))
-                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + Shut(p, gates))
+                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + UnderFire(p, shooters) + Shut(p, gates))
                             : stunners.Count + gates.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");
