@@ -40,7 +40,7 @@ public sealed partial class NpcDialog
     /// <param name="input">The keys and the clicks.</param>
     /// <param name="player">Reads the player afresh (where the character stands).</param>
     /// <param name="clock">The waits.</param>
-    /// <param name="heights">The height of each NPC's option learned in earlier runs (trade-heights.txt).</param>
+    /// <param name="heights">The height of each NPC's option learned since the bot started.</param>
     /// <param name="opener">Opens and closes the dialog (the NpcInteractor; through Lazy, as it is made after this).</param>
     /// <param name="aim">Aims the clicks and keys.</param>
     /// <param name="logger">Where a menu the keys could not pick is logged.</param>
