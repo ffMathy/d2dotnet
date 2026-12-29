@@ -12,8 +12,8 @@ public static partial class Profiles
     /// Evil's reset into the sentries (Lightning Sentry, Death Sentry, Charged Bolt Sentry), Burst of Speed, Cloak of Shadows
     /// and Mind Blast, then Lightning Sentry and Charged Bolt Sentry maxed, a point in Fade for Hell, Shock Web and Fire Blast maxed. Fire Blast thrown from
     /// afar; from 12 two Wake of Fire traps laid by the target, Fire Blast thrown while they burn; after the respec five
-    /// Lightning Sentries at one spot and the character waits by them. Burst of Speed kept up, Fade in its place once learned; a monster their element does not hurt
-    /// gets a Death Sentry by a corpse beside it, Lower Resist from the wand on their weapon swap, else the mercenary.
+    /// Lightning Sentries at one spot, one or two Death Sentries as soon as monsters lie dead among others (<c>DeathTraps</c>), and the character waits by them. Burst of Speed kept up, Fade in its place once learned; a monster their element does not hurt
+    /// gets one of those by a corpse beside it, Lower Resist from the wand on their weapon swap, else the mercenary.
     /// Proven live: Kessra played every quest of Normal with it, Baal killed at level 30 (22 December 2026).
     /// </summary>
     /// <remarks>
@@ -21,10 +21,7 @@ public static partial class Profiles
     /// Fire "for crowds" have no form (a profile has one table a phase, with no boss skill of its own), so from 12 the traps
     /// are laid at every fight, a boss's too, and Fire Blast is thrown while they burn; the quests' points Wake of Fire cannot
     /// take yet wait and go to Fire Blast at 31, not at once (CharacterBuild spends in plan order and does not skip a capped
-    /// step, as for the Javazon and the Wind Druid); the Death Sentries "once corpses exist" are cast only at a monster
-    /// their lightning does not hurt, by a corpse beside it (the immunity's AtCorpse, as the Bone Necromancer's Corpse
-    /// Explosion), not in every fight: the game's cap of five traps is shared, so a Death Sentry laid among the Lightning
-    /// Sentries would take the place of one; the respec spends 42 points (the guide's 10 in Charged Bolt Sentry counts
+    /// step, as for the Javazon and the Wind Druid); the respec spends 42 points (the guide's 10 in Charged Bolt Sentry counts
     /// Nightmare's Radament: 9, then 10 at 39); the cast range of Fire Blast and of the traps is unproven live; no Leaf staff
     /// at 19 nor the guide's Pike from Halbu for the mercenary (no role buys a runeword's base for a level or a mercenary's
     /// weapon); the life and mana a point of Vitality and Energy gives stay GearEvaluator.NeedsOf's (charstats.txt's 1.75

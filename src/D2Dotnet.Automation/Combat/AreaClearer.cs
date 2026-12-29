@@ -261,7 +261,7 @@ public sealed class AreaClearer : INearbyFight
         foreach (var stalled in left)
             _blacklist.GiveUp(stalled.Id, MercenaryLongest);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
-            ? $"Their mercenary killed the monsters immune to their skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
+            ? $"The monsters immune to their skills were killed by their mercenary{(ByTheDead is null ? "" : " or the blasts of the dead")} in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
             : $"Their mercenary did not get them: {left.Count} immune to their skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}).");
         return false;
     }

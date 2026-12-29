@@ -38,6 +38,9 @@ public sealed class DeathTraps
     private (DateTimeOffset At, Point Spot)? _thrown;
     private static readonly TimeSpan Landing = TimeSpan.FromSeconds(1);
 
+    // The most that stand round the character at once: each takes one of the game's five traps from those that shoot on their own.
+    private const int Most = 2;
+
     /// <summary>Lays them through <paramref name="cast"/>.</summary>
     /// <param name="reader">The dead, and the traps standing.</param>
     /// <param name="monsters">The living round a corpse.</param>
@@ -95,10 +98,12 @@ public sealed class DeathTraps
         if (dead.Count == 0 || !_mana.CanCast(player, trap, false) || !_cast.CanSelect(player, trap))
             return false;
         var now = _time.GetUtcNow();
-        var (range, reach, radius) = (profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap), Radius(points.Level));
+        var (range, reach, radius) = (profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap), Radius(_mana.LevelOf(player, trap)));
         var standing = _reader.ReadTraps().Where(t => t.Class == TrapPlacement.Units[trap]).Select(t => t.Position).ToList();
         if (_thrown is { } thrown && now - thrown.At < Landing)
             standing.Add(thrown.Spot);
+        if (standing.Count(t => t.DistanceTo(player.Position) <= range + reach) >= Most)
+            return false;
         var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).Select(m => m.Position).ToList();
         if (Spot(player.Position, [.. dead.Select(c => c.Position)], living, standing, _grid.GridHere(), range, reach, radius) is not { } pick)
             return false;
