@@ -342,8 +342,11 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // first. 2026-12-16: picking up gold, monsters took them dangerously low, looked at only before each item.) The
             // pick-up is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
+            // A quest's own item by nothing: it is one click, what the quest is for is theirs then, and a life that runs low takes the character out all the same.
+            // (Khalim's Brain lay at their feet, Witch Doctor Endugu dead: broken off four times in four seconds at 80 % of their life, "their life fell by 13% in 1 s",
+            // by four Soul Killers nothing of theirs hurts, and the game left without it; run4451 18:57:02-18:57:07, 29 December 2026.)
             var quest = IsFetched(item);
-            var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
+            var breakOff = QuestItems.Contains(item.Class) || item.IsQuestItem ? null : Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
             var run = await Steps.RunForAsync(async ct =>
             {
                 using (Steps.Task($"picking up the {WantedGuard.NameOf(item)}"))

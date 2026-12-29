@@ -853,6 +853,27 @@ public sealed partial class InteractionTests
         Assert.Equal(["Picked up StaffOfKings.", "Picked up Gold."], f.LootLines.Lines);
     }
 
+    // (Khalim's Brain at their feet, broken off four times at 80 % of their life: run4451 18:57:02-18:57:07, 29 December 2026.)
+    [Theory]
+    [InlineData(ItemId.StaffOfKings, ItemTypeCode.Quest, true)]
+    [InlineData(ItemId.Gold, ItemTypeCode.Gold, false)] // it waits
+    [InlineData(ItemId.FalRune, "rune", false)] // so does a treasure
+    public async Task A_quest_item_is_picked_up_under_blows_other_loot_waits(ItemId what, string type, bool taken)
+    {
+        var f = new Fixture();
+        f.Scene.Inventory = new Inventory { Items = [Ground(what, type, 1, 1) with { Id = new UnitId(71), Position = new Point(102, 101) }] };
+        f.Navigation.OnClick = id =>
+        {
+            f.Scene.Inventory = new Inventory();
+            return true;
+        };
+        f.Vitals.Add(f.Clock.Time.GetUtcNow().UtcDateTime, 100);
+        f.Movement.Life = 85;
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(taken, f.Navigation.Calls.Count > 0);
+        Assert.Contains(f.LootLines.Lines, l => l.Contains(taken ? "Picked up" : "their life fell by 15%"));
+    }
+
     // (The Scroll of Inifuss left lying beside the character for a minute, the bag full and no monster about: run4317 06:17:57-06:18:57, 28 December 2026.)
     [Theory]
     [InlineData(ItemId.ScrollOfInifuss, 2, 2)]
@@ -1720,13 +1741,15 @@ public sealed partial class InteractionTests
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<IRepairBudget>(Rules), reader, Portals, RecordingBus.Over(Portals, Rules), Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Of((command, ct) => command is MakeRoom room ? Rules.MakeRoomForAsync(room.Width, room.Height, room.DropKept, room.KeepPotions)
                     : walker.WalkToAsync(((WalkTo)command).Grid, ((WalkTo)command).Target, ((WalkTo)command).ArriveWithin, ((WalkTo)command).Fight, ((WalkTo)command).Until, ((WalkTo)command).What, ct)),
-                reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
+                reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement, Peril = new PerilWatch(Vitals) };
             Shrines = new ShrineUser(Movement.Heart, Movement.Queries(Rules), Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
 
         public TellingReporter? Reporter { get; }
 
         public MoveWorld Movement { get; } = new() { Mode = 2 };
+
+        public VitalsHistory Vitals { get; } = new();
 
         public FakeNavigation Navigation { get; } = new();
 
