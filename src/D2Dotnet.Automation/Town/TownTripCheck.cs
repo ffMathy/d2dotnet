@@ -107,6 +107,10 @@ public sealed partial class TownTripCheck
     /// <summary>Whether a pack that is a danger to the character stands round them (<see cref="TownPortalService.BesetHere"/>); null: never.</summary>
     public Func<bool>? Beset { get; init; }
 
+    /// <summary>Whether a boss's fight is under way in this game that is gone on with first; null: never.</summary>
+    // (Four of Baal's waves beaten and the fifth hurt, and 51 s to town and back for a magic helm on the way there; run4413 09:02:26-09:03:03, 29 December 2026.)
+    public Func<bool>? BossWaits { get; init; }
+
     // The one the wait was last told for.
     private UnitId? _waitsFor;
 
@@ -265,6 +269,7 @@ public sealed partial class TownTripCheck
         var notNow = _walk.Retreating ? "the character is on the way out"
             : _portals.ScrollsCarried() == 0 ? "no town portal is carried"
             : once ? null
+            : item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossWaits?.Invoke() == true ? "the boss under way comes first"
             : Now() <= _nextSellingTrip && !_field.NoPotions && !SellsForTheTrip(item) ? "the last trip to sell was under five minutes ago"
             : NothingNewToSell() ? "nothing to sell came into the bag since the last trip"
             : null;

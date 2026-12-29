@@ -667,6 +667,21 @@ public sealed class Act5QuestsTests
 
     // ---- The Eve of Destruction and the BaalWavesTactic ----
 
+    // (Lister's eight fought 27 from the throne, cursed: none killed; 58 from it: all of them; run4413 09:01-09:05, 29 December 2026.)
+    [Theory]
+    [InlineData(27, false, true, null, true)]
+    [InlineData(27, false, false, 13, true)]
+    [InlineData(27, false, false, null, false)]
+    [InlineData(27, false, true, 22, false)]
+    [InlineData(58, false, true, 40, false)]
+    [InlineData(32, true, true, null, false)]
+    [InlineData(32, true, false, 13, true)]
+    public void A_wave_is_drawn_out_of_Baals_curse_unless_it_is_on_the_character_already(int south, bool fromAfar, bool called, int? wave, bool back)
+    {
+        var throne = new Point(15090, 5011);
+        Assert.Equal(back, BaalWavesTactic.FallsBack(throne, new Point(throne.X, throne.Y + south), fromAfar, called, wave is { } off ? [new Point(throne.X, throne.Y + off)] : []));
+    }
+
     [Fact]
     public async Task The_Eve_of_Destruction_waits_beside_the_throne_through_the_waves_then_takes_the_portal_and_kills_Baal()
     {

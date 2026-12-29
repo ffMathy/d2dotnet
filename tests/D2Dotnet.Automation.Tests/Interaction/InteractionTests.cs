@@ -265,6 +265,24 @@ public sealed partial class InteractionTests
         Assert.True(await trips.NoRoomForAsync(ring));
     }
 
+    // (Out of the way back to Lister's pack for a magic helm: run4413 09:02:26, 29 December 2026.)
+    [Fact]
+    public async Task No_trip_to_sell_while_a_boss_waits_but_for_a_unique()
+    {
+        var f = new Fixture();
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            BossWaits = () => true,
+        };
+        Assert.False(await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Empty(f.Portals.Calls);
+        Assert.Equal("No room for the Rare Ring: left lying for now, the boss under way comes first.", Assert.Single(f.TripLines.Lines));
+        Assert.True(await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
+    }
+
     [Fact]
     public async Task A_valuable_find_with_no_room_goes_to_town_to_sell_and_back_once_in_five_minutes()
     {

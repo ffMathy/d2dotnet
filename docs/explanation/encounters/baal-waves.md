@@ -17,6 +17,12 @@ from afar stands a cast's reach off instead, 32 south of the throne: the second 
 Between the waves the character does not pick anything up, for the same reason: the loot lies where the next wave comes out. It is
 collected when the portal is open.
 
+## Out of Baal's curse
+
+Who fights in sight of the throne is cursed by Baal: slower, and hit half as hard again. So as a wave comes out the character
+goes back down the aisle, 50 subtiles from the throne, lets the wave come there and fights it with the corridor behind. One who
+fights from afar lays the area skill on the wave first. With one of them on the character already they fight where they stand.
+
 ## Ready for the next wave
 
 The fifth wave, Lister and their Minions of Destruction, is the hardest: their blows stun, and a stunned character casts nothing. So the

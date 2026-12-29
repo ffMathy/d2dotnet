@@ -55,6 +55,28 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             : new Point(character.X + (int)Math.Truncate((middle.X - character.X) * WaitsOff / off), character.Y + (int)Math.Truncate((middle.Y - character.Y) * WaitsOff / off));
     }
 
+    // Baal curses who fights in sight of their throne (Decrepify: slower by half, and every blow half as hard again). So a wave is drawn down the aisle, out of their sight, and
+    // fought there. (Lister's eight met 27 south of the throne: cursed, 100 % to 61 % of the life in four seconds, twice, none killed; the same eight met 58 south of it: all
+    // killed, no curse; run4413 09:01:25-09:01:53 and 09:04:23-09:05:41, 29 December 2026. Of 14 such fights in the logs, the curse was on the character in 3 of 4 within 30 of
+    // the throne, and in 1 of 10 beyond 40. Guides draw the waves out of the room for the same reason: segmentnext.com/diablo-2-resurrected-baal-boss.)
+    private const int CursedWithin = 40, FallsBackTo = 50;
+
+    // Nor with one of them this near already: a back turned to it takes its blows.
+    private const int UponThem = 8;
+
+    // Fallen back, the character lets them come for so long before going up to those that do not.
+    private static readonly TimeSpan LetsThemCome = TimeSpan.FromSeconds(6);
+
+    // One wave takes longer than this to beat, and the next comes later: one step back a wave.
+    private static readonly TimeSpan OnceIn = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    /// Whether the character falls back down the aisle before a wave: where Baal's curse reaches, and none of <paramref name="wave"/> on them yet. One who waits near goes as the
+    /// wave is <paramref name="called"/>; one who <paramref name="fromAfar"/> lays their area skill on it first, and goes once it is out.
+    /// </summary>
+    internal static bool FallsBack(Point throne, Point character, bool fromAfar, bool called, IReadOnlyCollection<Point> wave) =>
+        character.DistanceTo(throne) <= CursedWithin && (wave.Count > 0 || called && !fromAfar) && !wave.Any(m => m.DistanceTo(character) <= UponThem);
+
     private const string WhereItComesOut = "where Baal's next wave comes out";
 
     // The last area skill laid where they come out.
@@ -270,7 +292,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         var afar = _services.Acts.Profile().Style.FightsFromAfar;
         bool InSight() => afar && bot.Player().Position is var here && StopsOnTheWayIn(afar, here, _services.Enemies(here, StopsAt).Where(InTheRoom).Select(m => m.Position));
         // The room's own, and before the waves those beside a character who fights from afar too: they came after it.
-        Func<Monster, bool> Theirs() => afar && !wavesBegun && bot.Player().Position is var here ? m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && m.Position.DistanceTo(here) <= Followed : InTheRoom;
+        // (A wave drawn down the aisle is out of the room too.)
+        Func<Monster, bool> Theirs() => (afar || wavesBegun) && bot.Player().Position is var here ? m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && m.Position.DistanceTo(here) <= Followed : InTheRoom;
         if (afar && !wavesBegun && bot.Player() is { ManaPercent: < LittleMana } low && throne is { } seat0 && low.Position.DistanceTo(seat0) > ThroneRoom + StopsAt)
             await _services.TopUpManaAsync(ManaForTheRoom, cancellationToken).ConfigureAwait(false);
         // (Levelling too, their portal open: the waves were beaten before the character came, in the same game kept over a restart.)
@@ -279,6 +302,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // (Told once a wave: what is thrown is in sight for a while, and ends one wait only.)
         bool Told() => Now() - Progress.BegunAt <= LayEvery;
         bool WaveComing() => bot.ReadMissiles().Any(m => m.Name is { } name && name.StartsWith(WaveIsThrown, StringComparison.OrdinalIgnoreCase));
+        DateTimeOffset? fellBack = null;
+        bool JustFellBack() => Now() - fellBack <= LetsThemCome;
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
             if (WaveComing())
@@ -308,7 +333,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             if (throne is { } at && WaitsAt(at, afar) is var (waits, within) && bot.Player().Position.DistanceTo(waits) is var toGo
                 && _services.NearestWalkable(afar && toGo > within ? NextStepIn(at, waits, bot.Player().Position) : waits, 10) is { } aside
                 && bot.Player().Position.DistanceTo(aside) > within && !(endedShort is { } end && bot.Player().Position.DistanceTo(end) <= 2)
-                && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
+                && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom) && !JustFellBack()
                 // (Nor while they stand between them and it, or on it: got clear of the Doom Knights 20 off, the character teleported
                 // straight back through them to the spot and left the game at 45 %, run2881 09:18:28.)
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => InTheRoom(m) && (m.Position.DistanceTo(aside) <= 15
@@ -342,7 +367,16 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // (Asked once more, before a fight with them and not after it.)
             if (OtherMonstersWanted())
                 AskForOtherMonsters();
-            await _services.FightNearbyAsync(afar && !wavesBegun ? FightsAt : WholeRoom, Theirs(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (wavesBegun && !(Now() - fellBack <= OnceIn) && bot.UnitOf(MonsterId.BaalThrone) is { } sits && bot.Player().Position is var stands0
+                && FallsBack(sits, stands0, afar, WaveComing(), [.. _services.Enemies(stands0, 80).Where(InTheRoom).Select(m => m.Position)])
+                && _services.NearestWalkable(new Point(sits.X, sits.Y + FallsBackTo), 10) is { } aisle)
+            {
+                Log("Eve of Destruction: back down the aisle, out of Baal's curse; the wave is fought there.");
+                await bot.WalkAsync(aisle, arriveWithin: 5, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                fellBack = Now();
+            }
+
+            await _services.FightNearbyAsync(JustFellBack() ? Followed : afar && !wavesBegun ? FightsAt : WholeRoom, Theirs(), cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to their throne, where their portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave the character stood 40 off, waiting in silence.)
             // (From beyond those 30 only: from beyond 20 it took them off their waiting spot, 27 from the throne, and back,
