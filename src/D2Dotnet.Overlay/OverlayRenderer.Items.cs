@@ -127,15 +127,6 @@ public sealed partial class OverlayRenderer
             DrawGround(g, view, panel, box, items!, gold);
         }
 
-        if (panel == ItemPanel.Bag && view.Stash.Width > 0)
-        {
-            using var ground = new SolidBrush(Color.FromArgb(170, 12, 10, 8));
-            using var edge = new Pen(Lines);
-            g.FillRectangle(ground, view.Stash);
-            g.DrawRectangle(edge, view.Stash.X, view.Stash.Y, view.Stash.Width - 1, view.Stash.Height - 1);
-            Write(g, $"Stash: {items!.Stash.Sum(s => s.Count)} items", gold, view.Stash.X + 6, view.Stash.Y + (view.Stash.Height - view.Row) / 2, view.Zoom);
-        }
-
         foreach (var spot in view.Spots.Where(s => s.Panel == panel))
         {
             if (spot.Subject is ItemIcon icon)

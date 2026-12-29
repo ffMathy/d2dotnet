@@ -7,10 +7,11 @@ them, the act's quests, and the level's map with the ways the character takes. T
 
 What the character is at, the quest and its tree of tasks, is a card of its own at the top of the screen's middle, under the name of
 the monster the character aims at; their life, their figures and what the character is after are on the left, and stay put while tasks begin and end.
+With a mercenary or summons they stand under the row of portraits the game shows of them, however long it is.
 What the character is after shows each thing a goal takes once, with how many the character has ("3" beside a jewel, not three jewels).
 
 The game shows the bottom row of the belt; the potions in the rows above it are right over it, each in line with its column. What
-the character holds is beside them, and the stash's count of items is under the bag.
+the character holds is beside them.
 
 The panel speaks of the character in neutral words, whatever the class: "the character", "they", "their" ("What the
 character is after", "Worn by them").
@@ -32,8 +33,12 @@ the game's own, such as the inventory, is open there.
   levels that touch it dimmer round it.
 - **The character** is the white dot in the blue ring, always in the middle.
 - **The way walked** is the white dashed line, its end a cross; **the teleports** are the violet line, a diamond at each landing.
+- **How much it shows** goes by the way ahead: all of it is in sight from where the character stands, so the map draws
+  near as they come nearer to its end, down to 160 subtiles from top to bottom, and is at its nearest while they stand and
+  fight. Out it goes to 1600 at most.
 - **Monsters** show as soon as the library reads them from the game, however far off: red, champions blue, uniques and
-  bosses gold with their name. The mercenary and the summons are green.
+  bosses gold. Those of one name that stand together have it written once, and every name in sight is written. The
+  mercenary and the summons are green.
 - **Exits** (with where they lead), **waypoints**, **shrines** not used yet, **chests** not opened yet, **portals** and the
   people of a town each have a mark; the line at the bottom says which is which.
 

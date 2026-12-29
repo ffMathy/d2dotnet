@@ -55,8 +55,9 @@ internal sealed class OverlayLayout
         // The game's parts, from its layout files (data/global/ui/layouts/*hd.json), in its 2160-high units.
         // The mercenary's portrait and those of summoned companions, each 120 wide from (46, 41), 204 apart in a row, the
         // name under each (hireablespanelhd). (Taken as a column, the second one, a Warlock's Goatman beside their mercenary,
-        // was under the character's card, its name over their strength: 19 December 2026.)
-        Portraits = Part(40, 30, 136 + (204 * (Math.Max(1, companions) - 1)), 830);
+        // was under the character's card, its name over their strength: 19 December 2026.) The cards are under the row, never beside it: a
+        // summoner's allies take the whole width of the window.
+        Portraits = companions > 0 ? Part(40, 30, 136 + (204 * (companions - 1)), 210) : Rectangle.Empty;
         // The name and life of the monster aimed at, its traits under them and what it is immune to under those (hudmonsterhealthhd): as wide as the name.
         // (Two lines were kept clear, and a unique's immunities in Hell stood behind the card of what the character does: 28 December 2026.)
         MonsterName = Part(middle - 620, 50, 1240, 195);
@@ -67,7 +68,9 @@ internal sealed class OverlayLayout
         // Over the game's belt (hudpanelhd: its first cell at 262 from the middle, 125 from one to the next), between the globes, down to
         // the experience bar: free, though within the box round the globes.
         OverBelt = Part(middle + 249, GameHeight - 397, 500, 180);
-        _taken.AddRange([Portraits, MonsterName, Controls, PointButtons]);
+        if (companions > 0)
+            _taken.Add(Portraits);
+        _taken.AddRange([MonsterName, Controls, PointButtons]);
         // The game's name, the area and the difficulty at the top right while the map is shown (hudwarningshd).
         if (menus.MapShown)
             _taken.Add(Part(right - 760, 0, 760, 420));
@@ -99,7 +102,7 @@ internal sealed class OverlayLayout
     /// <summary>The window's height, in units.</summary>
     public int Height { get; }
 
-    /// <summary>The column of the mercenary's and companions' portraits.</summary>
+    /// <summary>The row of the mercenary's and companions' portraits; empty with none.</summary>
     public Rectangle Portraits { get; }
 
     /// <summary>Where the game writes the name of the monster aimed at.</summary>
@@ -170,7 +173,7 @@ internal sealed class OverlayLayout
     public Rectangle? Place(OverlaySide side, int wanted, int least, bool fromBottom = false, bool mayMove = false)
     {
         var covered = (side == OverlaySide.Left ? _left : _right) is not null;
-        var reach = mayMove && covered ? Width - CardWidth - Gap : Math.Max(Gap, Math.Min(Portraits.Right + 2 * Gap, Width - CardWidth - Gap));
+        var reach = mayMove && covered ? Width - CardWidth - Gap : Gap;
         Rectangle? best = null;
         for (var step = Gap; step < reach + 4; step += 4)
         {
@@ -180,7 +183,7 @@ internal sealed class OverlayLayout
             {
                 var height = Math.Min(wanted, bottom - top);
                 var y = fromBottom ? bottom - height : top;
-                // (The most of the card first, then nearest the top, or the bottom: beside the portraits, not under them.)
+                // (The most of the card first, then nearest the top, or the bottom.)
                 if (height < least || best is { } had && (height < had.Height || height == had.Height && (fromBottom ? y <= had.Y : y >= had.Y)))
                     continue;
                 best = new Rectangle(x, y, CardWidth, height);
@@ -231,7 +234,7 @@ internal sealed class OverlayLayout
         var edge = Width - Gap - width;
         for (var x = edge; x == edge || x >= Width * (1 + middle) / 2; x -= width + Gap)
             yield return x;
-        edge = Math.Min(Portraits.Right + 2 * Gap, Width - Gap - width);
+        edge = Gap;
         for (var x = edge; x == edge || x + width <= Width * (1 - middle) / 2; x += width + Gap)
             yield return x;
     }

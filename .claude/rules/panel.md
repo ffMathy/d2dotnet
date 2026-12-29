@@ -10,3 +10,11 @@ What the user has decided about what it shows (28 December 2026):
 - The level's map is on the game, part of the overlay, never a window of its own.
 - The belt's potions are right over the game's own belt, in line with its columns, not among the cards at the side.
 - No list of the last events (kills, loot, potions): it was removed to make room, and is not brought back.
+
+And on 29 December 2026:
+
+- The cards on the left stay at the left edge: with an ally present they go one row down, under the game's portraits, and never
+  aside, so any number of allies has room.
+- No count of the stash's items.
+- The map writes the monsters' names, once for a group of the same name; every name in sight is on it.
+- The map zooms out so that the whole way ahead is in sight, and in as the character comes nearer, between a nearest and a farthest.

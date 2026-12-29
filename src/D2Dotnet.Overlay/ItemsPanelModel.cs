@@ -29,16 +29,13 @@ public sealed record ItemsPanelModel
     /// <summary>What the character holds on the cursor, or null.</summary>
     public ItemIcon? InHand { get; init; }
 
-    /// <summary>What the stash's tabs hold, each kind once (as far as the game has read them).</summary>
-    public IReadOnlyList<Supply> Stash { get; init; } = [];
-
     /// <inheritdoc/>
     public bool Equals(ItemsPanelModel? other) =>
         other is not null && BeltRows == other.BeltRows && HasMercenary == other.HasMercenary && Equals(InHand, other.InHand) && Worn.SequenceEqual(other.Worn)
-        && Carried.SequenceEqual(other.Carried) && Belt.SequenceEqual(other.Belt) && Mercenary.SequenceEqual(other.Mercenary) && Stash.SequenceEqual(other.Stash);
+        && Carried.SequenceEqual(other.Carried) && Belt.SequenceEqual(other.Belt) && Mercenary.SequenceEqual(other.Mercenary);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(Worn.Count, Carried.Count, Belt.Count, Mercenary.Count, Stash.Count);
+    public override int GetHashCode() => HashCode.Combine(Worn.Count, Carried.Count, Belt.Count, Mercenary.Count);
 }
 
 /// <summary>An item as its picture in the game's inventory.</summary>

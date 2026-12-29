@@ -101,8 +101,6 @@ D2Dotnet.Overlay.ItemsPanelModel.Belt.get -> System.Collections.Generic.IReadOnl
 D2Dotnet.Overlay.ItemsPanelModel.Belt.init -> void
 D2Dotnet.Overlay.ItemsPanelModel.Mercenary.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.ItemIcon!>!
 D2Dotnet.Overlay.ItemsPanelModel.Mercenary.init -> void
-D2Dotnet.Overlay.ItemsPanelModel.Stash.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.Supply!>!
-D2Dotnet.Overlay.ItemsPanelModel.Stash.init -> void
 D2Dotnet.Overlay.ItemsPanelModel.BeltRows.get -> int
 D2Dotnet.Overlay.ItemsPanelModel.BeltRows.init -> void
 D2Dotnet.Overlay.ItemsPanelModel.HasMercenary.get -> bool

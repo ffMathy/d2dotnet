@@ -7,7 +7,7 @@ namespace D2Dotnet.Overlay.Minimap;
 
 /// <summary>
 /// Fills the overlay's minimap (<see cref="OverlayScene.Map"/>): the level the character is in, from the generated map; its exits, waypoint and shrines; every chest, shrine, portal, monster and townsman
-/// the game holds in memory now, however far off; and the paths the character follows.
+/// the game holds in memory now, however far off; and the paths the character follows, the whole of which is in sight (<see cref="MinimapZoom"/>).
 /// </summary>
 internal sealed class MinimapComposer : IOverlayContributor
 {
@@ -21,6 +21,7 @@ internal sealed class MinimapComposer : IOverlayContributor
     private readonly TimeProvider _time;
     // Ten times a second: the game itself moves its units 25 times a second.
     private readonly Throttled<MinimapScene?> _scene = new(TimeSpan.FromMilliseconds(100), null);
+    private readonly MinimapZoom _zoom = new();
     private GeneratedAct? _spentIn;
 
     // The shrines used in this map: the game forgets an object once the character is far from it, and the generated map does not know.
@@ -51,14 +52,17 @@ internal sealed class MinimapComposer : IOverlayContributor
         var level = act?.Find(me.Area) is { Collision: not null } found ? found : null;
         var routes = _routes?.Read();
         var now = _time.GetUtcNow().UtcDateTime;
+        IReadOnlyList<Point> walk = routes is null ? [] : ShownRoutes.Walk(routes, me.Position, now);
+        IReadOnlyList<Point> teleports = routes is null ? [] : ShownRoutes.Teleports(routes, me.Position, now);
         return new MinimapScene
         {
             Level = level,
             Beside = level is null ? [] : [.. level.Exits.Where(e => e.Kind == ExitKind.Seam).Select(e => act!.Find(e.Destination)).OfType<MapLevel>().Where(l => l.Collision is not null).Distinct()],
             Name = _names?[me.Area] ?? me.Area.ToString(),
             Me = me.Position,
-            Walk = routes is null ? [] : ShownRoutes.Walk(routes, me.Position, now),
-            Teleports = routes is null ? [] : ShownRoutes.Teleports(routes, me.Position, now),
+            Walk = walk,
+            Teleports = teleports,
+            Shown = _zoom.Next(me.Area, me.Position, walk.Concat(teleports), (float)OverlayLayout.CardWidth / OverlayRenderer.MapHeight, now),
             Marks = [.. Marks(state, act, level).OrderBy(m => m.Kind)],
         };
     }
@@ -97,7 +101,7 @@ internal sealed class MinimapComposer : IOverlayContributor
         foreach (var monster in state.Monsters)
         {
             if (Of(monster) is { } kind)
-                yield return new MinimapMark(kind, monster.Position, kind is MinimapKind.Unique or MinimapKind.Npc ? _names?[monster.Class] : null);
+                yield return new MinimapMark(kind, monster.Position, kind is MinimapKind.Friend ? null : _names?[monster.Class]);
         }
     }
 

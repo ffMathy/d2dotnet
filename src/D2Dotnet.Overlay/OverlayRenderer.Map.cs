@@ -9,7 +9,7 @@ namespace D2Dotnet.Overlay;
 public sealed partial class OverlayRenderer
 {
     // How high the map is, in the cards' units.
-    private const int MapHeight = 290;
+    internal const int MapHeight = 290;
 
     private MinimapRenderer? _map;
     private Bitmap? _mapPicture;

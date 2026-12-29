@@ -83,7 +83,6 @@ public sealed class Possessions : IOverlayContributor
         IReadOnlyList<ItemIcon> Icons(IEnumerable<Item> items) => [.. items.OrderBy(i => i.Position.Y).ThenBy(i => i.Position.X).Select(Icon)];
         // (Nobody can wear what is not identified: one read as worn all the same is a misread, and not shown as worn.)
         IReadOnlyList<ItemIcon> Dressed(ItemLocation on) => [.. Icons(In(on)).Where(i => i.About.IsIdentified)];
-        var carriesCube = In(ItemLocation.Inventory).Any(i => i.Class == ItemId.HoradricCube);
         var model = new ItemsPanelModel
         {
             Worn = Dressed(ItemLocation.Equipped),
@@ -93,8 +92,6 @@ public sealed class Possessions : IOverlayContributor
             Mercenary = Dressed(ItemLocation.Mercenary),
             HasMercenary = mercenary is not null || In(ItemLocation.Mercenary).Any(),
             InHand = In(ItemLocation.Cursor).Select(Icon).FirstOrDefault(),
-            // (With the cube in the stash, what is in the cube is there too.)
-            Stash = Kinds(inventory.Items.Where(i => i.SocketedIn is null && (i.Location is ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.StackedStash || i.Location == ItemLocation.Cube && !carriesCube))),
         };
         _told = kept;
         var there = inventory.Items.Select(i => i.Id).ToHashSet();

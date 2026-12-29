@@ -128,7 +128,6 @@ internal static class OverlayItems
         {
             Worn = [.. ItemsView.Slots.Keys.Order().Select(p => Icon("Storm Loop", p == 4 ? 60 : 3, p))], Mercenary = [.. ItemsView.MercenarySlots.Keys.Order().Select(p => Icon("Havoc Song", 2, p))], HasMercenary = true,
             Carried = [.. Enumerable.Range(0, 10).Select(x => Icon("Charm", 1, x, 0, 1, 3))], Belt = [.. Enumerable.Range(0, 16).Select(i => Icon("Potion", 0, i))], BeltRows = 4,
-            Stash = [.. Enumerable.Range(1, 80).Select(i => new Supply($"Perfect Topaz of the kind {i}", i))],
         };
     }
 

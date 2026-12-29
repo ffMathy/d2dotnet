@@ -169,7 +169,6 @@ internal static class TipWords
     {
         ItemIcon item => Of(item),
         WishGoal goal => Of(goal),
-        IReadOnlyList<Supply> stash => [One($"In the stash: {stash.Sum(s => s.Count)}", Gold), Kinds(stash)],
         _ => [],
     };
 

@@ -44,11 +44,14 @@ internal sealed record MinimapScene
     /// <summary>The teleport path followed now: where the character stands, then each landing.</summary>
     public IReadOnlyList<Point> Teleports { get; init; } = [];
 
+    /// <summary>How much of the ground it shows, in subtiles one way and the other from top to bottom.</summary>
+    public float Shown { get; init; } = MinimapZoom.Nearest;
+
     /// <summary>What is marked on it.</summary>
     public IReadOnlyList<MinimapMark> Marks { get; init; } = [];
 
     /// <summary>Whether it draws the same picture as <paramref name="other"/>.</summary>
     public bool SameAs(MinimapScene? other) =>
-        other is not null && ReferenceEquals(Level, other.Level) && Name == other.Name && Me == other.Me
+        other is not null && ReferenceEquals(Level, other.Level) && Name == other.Name && Me == other.Me && Shown == other.Shown
         && Walk.SequenceEqual(other.Walk) && Teleports.SequenceEqual(other.Teleports) && Marks.SequenceEqual(other.Marks);
 }

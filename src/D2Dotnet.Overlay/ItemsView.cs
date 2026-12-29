@@ -26,7 +26,7 @@ internal enum ItemPanel
 
 /// <summary>A place the pointer can be on.</summary>
 /// <param name="Box">Where, in the layout's units.</param>
-/// <param name="Subject">What is there: an <see cref="ItemIcon"/>, the stash's <see cref="Supply"/> list or a <see cref="WishGoal"/>.</param>
+/// <param name="Subject">What is there: an <see cref="ItemIcon"/> or a <see cref="WishGoal"/>.</param>
 /// <param name="Panel">The part it is on.</param>
 internal sealed record ItemSpot(RectangleF Box, object Subject, ItemPanel Panel);
 
@@ -96,9 +96,6 @@ internal sealed class ItemsView
     /// <summary>The rows of the wish card, and its title's place.</summary>
     public IReadOnlyList<WishRow> Wishes { get; private set; } = [];
 
-    /// <summary>Where the stash's line is; empty without one.</summary>
-    public RectangleF Stash { get; private set; }
-
     /// <summary>Where what the character holds is drawn; empty when the character holds nothing.</summary>
     public RectangleF InHand { get; private set; }
 
@@ -125,7 +122,7 @@ internal sealed class ItemsView
             if (items is not null)
             {
                 parts.Add((ItemPanel.Character, new Size(across, (int)Math.Ceiling(CharacterInGame.Height * view.Unit + view.Row))));
-                parts.Add((ItemPanel.Bag, new Size(across, (int)Math.Ceiling(BagInGame.Height * view.Unit + view.Row + (items.Stash.Count > 0 ? view.StashLine + 4 : 0)))));
+                parts.Add((ItemPanel.Bag, new Size(across, (int)Math.Ceiling(BagInGame.Height * view.Unit + view.Row))));
                 if (items.HasMercenary)
                     parts.Add((ItemPanel.Mercenary, new Size(across, (int)Math.Ceiling(MercenaryInGame.Height * view.Unit + view.Row))));
             }
@@ -204,8 +201,6 @@ internal sealed class ItemsView
 
     private float Unit => Cell / GameCell;
 
-    private float StashLine => Row + 6;
-
     private int WishWidth => (int)(230 * Zoom);
 
     private void Fill(ItemsPanelModel? items, IReadOnlyList<WishRow> rows)
@@ -214,16 +209,8 @@ internal sealed class ItemsView
         {
             if (_panels.ContainsKey(ItemPanel.Character))
                 _spots.AddRange(items.Worn.Where(i => Slots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Character, Slots[i.X]), i, ItemPanel.Character)));
-            if (_panels.TryGetValue(ItemPanel.Bag, out var bag))
-            {
+            if (_panels.ContainsKey(ItemPanel.Bag))
                 _spots.AddRange(items.Carried.Select(i => new ItemSpot(Cells(i.X, i.Y, i.Width, i.Height), i, ItemPanel.Bag)));
-                if (items.Stash.Count > 0)
-                {
-                    Stash = new RectangleF(bag.X, bag.Bottom - StashLine, bag.Width, StashLine);
-                    _spots.Add(new ItemSpot(Stash, items.Stash, ItemPanel.Bag));
-                }
-            }
-
             if (_panels.ContainsKey(ItemPanel.Mercenary))
                 _spots.AddRange(items.Mercenary.Where(i => MercenarySlots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Mercenary, MercenarySlots[i.X]), i, ItemPanel.Mercenary)));
             if (_panels.TryGetValue(ItemPanel.Belt, out var belt))

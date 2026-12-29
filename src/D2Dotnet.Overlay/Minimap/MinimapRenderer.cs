@@ -9,9 +9,6 @@ namespace D2Dotnet.Overlay.Minimap;
 /// <summary>Draws a <see cref="MinimapScene"/>: the map with the character in the middle, their paths and all that is marked on it.</summary>
 internal sealed class MinimapRenderer : IDisposable
 {
-    // How many subtiles one way and the other the map shows from top to bottom.
-    private const float Shown = 200;
-
     // (The game is seen through it.)
     private static readonly Color Dark = Color.FromArgb(150, 11, 11, 16);
     private readonly Dictionary<MapLevel, Task<MinimapGround>> _grounds = new(ReferenceEqualityComparer.Instance);
@@ -30,7 +27,7 @@ internal sealed class MinimapRenderer : IDisposable
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         var me = scene.Me;
         // From the ground's pictures to the map's pixels, the character in the middle.
-        var scale = size.Height / (Shown * MinimapGround.Scale / 2);
+        var scale = size.Height / (scene.Shown * MinimapGround.Scale / 2);
         var middle = MinimapGround.Flat(me.X + 0.5, me.Y + 0.5);
         PointF At(Point world)
         {
@@ -44,8 +41,8 @@ internal sealed class MinimapRenderer : IDisposable
         foreach (var mark in scene.Marks)
             DrawMark(g, mark.Kind, At(mark.At), unit);
         DrawCharacter(g, At(me), unit);
-        DrawNames(g, size, scene, At, unit);
-        DrawLegend(g, size, scene, unit);
+        var title = DrawLegend(g, size, scene, unit);
+        DrawNames(g, size, scene, At, unit, title);
         g.SmoothingMode = SmoothingMode.Default;
     }
 
@@ -81,7 +78,11 @@ internal sealed class MinimapRenderer : IDisposable
             if (part.Width <= 0 || part.Height <= 0)
                 continue;
             var to = new RectangleF((part.X - left) * scale, (part.Y - top) * scale, part.Width * scale, part.Height * scale);
-            g.DrawImage(ground.Picture, [to.Location, new PointF(to.Right, to.Top), new PointF(to.Left, to.Bottom)], part, GraphicsUnit.Pixel, ReferenceEquals(at, level) ? null : dim);
+            // (Drawn smaller than half, every other line of the ground would be lost.)
+            var picture = scale < 0.6 ? ground.Half : ground.Picture;
+            if (picture == ground.Half)
+                part = new RectangleF(part.X / 2, part.Y / 2, part.Width / 2, part.Height / 2);
+            g.DrawImage(picture, [to.Location, new PointF(to.Right, to.Top), new PointF(to.Left, to.Bottom)], part, GraphicsUnit.Pixel, ReferenceEquals(at, level) ? null : dim);
         }
     }
 
@@ -181,36 +182,36 @@ internal sealed class MinimapRenderer : IDisposable
         Dot(g, at, 4 * unit, Color.FromArgb(235, 248, 255));
     }
 
-    private void DrawNames(Graphics g, Size size, MinimapScene scene, Func<Point, PointF> at, float unit)
+    private void DrawNames(Graphics g, Size size, MinimapScene scene, Func<Point, PointF> at, float unit, RectangleF title)
     {
         using var font = Small(unit);
-        var written = new List<RectangleF>();
-        // (The last mark is the one on top: its name first, and one that would cover it left out.)
-        foreach (var mark in scene.Marks.Where(m => m.Name is not null).Reverse())
+        using var shade = new SolidBrush(Color.FromArgb(150, 11, 11, 16));
+        var legend = new RectangleF(0, size.Height - 24 * unit, size.Width, 24 * unit);
+        foreach (var name in MinimapNames.Of(scene.Marks, at, text => g.MeasureString(text, font), size, unit, [title, legend]))
         {
-            var spot = at(mark.At);
-            if (spot.X < 0 || spot.Y < 0 || spot.X > size.Width || spot.Y > size.Height)
-                continue;
-            var room = g.MeasureString(mark.Name, font);
-            var place = new RectangleF(Math.Min(spot.X + 8 * unit, size.Width - room.Width), spot.Y - room.Height / 2, room.Width, room.Height);
-            if (written.Exists(w => w.IntersectsWith(place)))
-                continue;
-            written.Add(place);
-            using var shade = new SolidBrush(Color.FromArgb(150, 11, 11, 16));
-            using var text = new SolidBrush(ColourOf(mark.Kind));
-            g.FillRectangle(shade, place);
-            g.DrawString(mark.Name, font, text, place.Location);
+            var colour = ColourOf(name.Kind);
+            if (name.IsAway)
+            {
+                using var lead = new Pen(Color.FromArgb(130, colour), unit);
+                g.DrawLine(lead, name.Of, new PointF(Math.Clamp(name.Of.X, name.Box.Left, name.Box.Right), Math.Clamp(name.Of.Y, name.Box.Top, name.Box.Bottom)));
+            }
+
+            using var text = new SolidBrush(colour);
+            g.FillRectangle(shade, name.Box);
+            g.DrawString(name.Text, font, text, name.Box.Location);
         }
     }
 
-    // The level's name at the top, and at the bottom what each mark in sight means.
-    private void DrawLegend(Graphics g, Size size, MinimapScene scene, float unit)
+    // The level's name at the top (where, is told), and at the bottom what each mark in sight means.
+    private RectangleF DrawLegend(Graphics g, Size size, MinimapScene scene, float unit)
     {
         using var title = _title is null ? new Font("Georgia", 13 * unit, FontStyle.Bold, GraphicsUnit.Pixel) : new Font(_title, 13 * unit, GraphicsUnit.Pixel);
         using var font = Small(unit);
         using var gold = new SolidBrush(Color.FromArgb(224, 184, 90));
         using var text = new SolidBrush(Color.FromArgb(205, 200, 190));
-        g.DrawString(scene.Level is null ? $"{scene.Name}: its map is being made" : scene.Name, title, gold, 8 * unit, 6 * unit);
+        var name = scene.Level is null ? $"{scene.Name}: its map is being made" : scene.Name;
+        var at = new PointF(8 * unit, 6 * unit);
+        g.DrawString(name, title, gold, at);
         var x = 14 * unit;
         var y = size.Height - 14 * unit;
         foreach (var kind in scene.Marks.Select(m => m.Kind).Distinct())
@@ -223,6 +224,8 @@ internal sealed class MinimapRenderer : IDisposable
             g.DrawString(word, font, text, x + 7 * unit, y - 7 * unit);
             x += g.MeasureString(word, font).Width + 20 * unit;
         }
+
+        return new RectangleF(at, g.MeasureString(name, title));
     }
 
     private Font Small(float unit) => _text is null ? new Font("Segoe UI", 9.5f * unit, GraphicsUnit.Pixel) : new Font(_text, 10 * unit, GraphicsUnit.Pixel);

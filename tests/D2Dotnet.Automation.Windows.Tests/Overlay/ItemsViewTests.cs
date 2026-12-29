@@ -33,7 +33,6 @@ public sealed class ItemsViewTests
         Assert.Equal(14, model.Carried.Single(i => i.About.Name == "Tome of Town Portal").Count);
         Assert.Equal((8, 4), (model.Belt.Count, model.BeltRows));
         Assert.All([.. model.Worn, .. model.Carried, .. model.Belt, .. model.Mercenary], i => Assert.NotNull(i.Picture));
-        Assert.Equal([new Supply("Perfect Ruby", 1), new Supply("Perfect Topaz", 2)], model.Stash);
         Assert.Equal([new Supply("Perfect Amethyst", 1)], model.Carried.Single(i => i.Holds.Count > 0).Holds);
         Assert.StartsWith("Kept for Spirit", model.Carried.Single(i => i.About.Name == "Crystal Sword").Note, StringComparison.Ordinal);
     }
@@ -72,7 +71,7 @@ public sealed class ItemsViewTests
             using var renderer = OverlayLayoutTests.Renderer();
             using var picture = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
             using var g = Graphics.FromImage(picture);
-            renderer.Draw(g, picture.Size, new OverlayScene { Now = T0, Items = items with { Stash = [new Supply("Perfect Ruby", 17)] } });
+            renderer.Draw(g, picture.Size, new OverlayScene { Now = T0, Items = items });
             var view = renderer.View!;
             var cells = view.Spots.Where(s => s.Subject is ItemIcon).Select(s => s.Box).ToList();
             Assert.Equal(12, cells.Count);

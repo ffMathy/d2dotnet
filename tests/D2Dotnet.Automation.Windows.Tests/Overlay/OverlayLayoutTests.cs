@@ -69,6 +69,29 @@ public sealed class OverlayLayoutTests
         Assert.False(card.IntersectsWith(layout.Portraits));
     }
 
+    // (With a mercenary, two kinds of wolves, a spirit and a bear the left cards stood in the middle of the fight, 1100 pixels from the edge: 29 December 2026.)
+    [Theory]
+    [InlineData(4500, 3000)]
+    [InlineData(1920, 1080)]
+    [InlineData(1280, 720)]
+    public void The_left_cards_stay_at_the_edge_however_many_allies_there_are_one_row_down_with_any(int width, int height)
+    {
+        Rectangle Card(int allies, out OverlayLayout layout)
+        {
+            layout = OverlayLayout.Of(new Size(width, height), companions: allies);
+            return Assert.NotNull(layout.Place(OverlaySide.Left, 120, 100));
+        }
+
+        Assert.Equal(new System.Drawing.Point(OverlayLayout.Gap, OverlayLayout.Gap), Card(0, out _).Location);
+        var one = Card(1, out var row);
+        Assert.Equal(new System.Drawing.Point(OverlayLayout.Gap, row.Portraits.Bottom + OverlayLayout.Gap), one.Location);
+        foreach (var many in new[] { 2, 5, 9, 30 })
+        {
+            Assert.Equal(one, Card(many, out var layout));
+            Assert.All(layout.PlaceAll([new Size(200, 80)], 0.4, orSome: true)!, p => Assert.False(p?.IntersectsWith(layout.Portraits)));
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Windows))]
     public void No_card_covers_a_part_of_the_game_another_card_or_them(int width, int height, string open)

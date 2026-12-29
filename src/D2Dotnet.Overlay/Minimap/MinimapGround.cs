@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using D2Dotnet.Maps;
@@ -20,10 +21,13 @@ internal sealed class MinimapGround : IDisposable
     private readonly Point _origin;
     private readonly int _height;
 
-    private MinimapGround(Bitmap picture, Point origin, int height) => (Picture, _origin, _height) = (picture, origin, height);
+    private MinimapGround(Bitmap picture, Bitmap half, Point origin, int height) => (Picture, Half, _origin, _height) = (picture, half, origin, height);
 
     /// <summary>The picture, see-through where the level has nothing.</summary>
     public Bitmap Picture { get; }
+
+    /// <summary>The picture at half its size, for a map that shows much of the level: its walls stay whole lines.</summary>
+    public Bitmap Half { get; }
 
     /// <summary>Where a world position is on any level's picture, before its corner is taken off: x right, y down.</summary>
     public static PointF Flat(double x, double y) => new((float)((x - y) * Scale), (float)((x + y) * Scale / 2));
@@ -56,7 +60,15 @@ internal sealed class MinimapGround : IDisposable
         var data = picture.LockBits(new Rectangle(0, 0, picture.Width, picture.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
         Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
         picture.UnlockBits(data);
-        return new MinimapGround(picture, level.Origin, height);
+        var half = new Bitmap(Math.Max(1, picture.Width / 2), Math.Max(1, picture.Height / 2), PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(half))
+        {
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(picture, new Rectangle(default, half.Size), 0, 0, picture.Width, picture.Height, GraphicsUnit.Pixel);
+        }
+
+        return new MinimapGround(picture, half, level.Origin, height);
     }
 
     private static int Colour(CollisionMap map, byte[] away, int x, int y, double fx, double fy)
@@ -110,6 +122,10 @@ internal sealed class MinimapGround : IDisposable
         return away;
     }
 
-    /// <summary>Lets the picture go.</summary>
-    public void Dispose() => Picture.Dispose();
+    /// <summary>Lets the pictures go.</summary>
+    public void Dispose()
+    {
+        Picture.Dispose();
+        Half.Dispose();
+    }
 }

@@ -89,10 +89,58 @@ public sealed class MinimapTests
         using var g = Graphics.FromImage(picture);
         using var renderer = new MinimapRenderer();
         await DrawWholeAsync(renderer, g, picture.Size, scene);
-        // The character in the middle; the walk goes down to the right of them, the teleport down to the left.
+        // The character in the middle; the walk goes down to the right of them, the teleport down to the left, ten subtiles.
         Assert.True(picture.GetPixel(240, 240).B > 200);
-        var landing = picture.GetPixel(240 - 24, 240 + 12);
+        var landing = picture.GetPixel(240 - 60, 240 + 30);
         Assert.True(landing.B > landing.G, $"{landing}");
+    }
+
+    // Names as wide as they are long, on a map of 400 by 290 whose positions are world positions.
+    private static List<MinimapName> Names(params MinimapMark[] marks) =>
+        [.. MinimapNames.Of(marks, p => new PointF(p.X, p.Y), t => new SizeF(6 * t.Length, 12), new Size(400, 290), 1, [new RectangleF(0, 0, 400, 20)])];
+
+    [Fact]
+    public void Monsters_of_one_name_standing_together_share_it_and_a_group_apart_has_its_own()
+    {
+        var names = Names(new(MinimapKind.Monster, new(100, 100), "Zombie"), new(MinimapKind.Monster, new(130, 110), "Zombie"), new(MinimapKind.Monster, new(160, 120), "Zombie"),
+            new(MinimapKind.Monster, new(300, 250), "Zombie"), new(MinimapKind.Unique, new(130, 105), "Fallen"), new(MinimapKind.Monster, new(500, 100), "Ghost"));
+        Assert.Equal(["Fallen", "Zombie", "Zombie"], names.Select(n => n.Text).Order());
+        Assert.Contains(names, n => n.Text == "Zombie" && n.Of == new PointF(130, 110));
+        Assert.Contains(names, n => n.Text == "Zombie" && n.Of == new PointF(300, 250));
+    }
+
+    [Fact]
+    public void Every_name_in_sight_is_written_once_at_least_none_over_another_or_the_levels()
+    {
+        // (Ten kinds on one spot, in the corner.)
+        var names = Names([.. Enumerable.Range(0, 10).Select(i => new MinimapMark(MinimapKind.Monster, new(390 + i, 25), $"Monster {i}"))]);
+        Assert.Equal(10, names.Count);
+        Assert.All(names, n => Assert.True(new RectangleF(0, 20, 400, 270).Contains(n.Box), $"{n}"));
+        Assert.All(names, n => Assert.DoesNotContain(names, o => o != n && o.Box.IntersectsWith(n.Box)));
+        Assert.Contains(names, n => n.IsAway);
+    }
+
+    [Theory]
+    [InlineData(5, 0, MinimapZoom.Nearest)]
+    [InlineData(150, 150, 769)]
+    [InlineData(150, -150, 966)]
+    [InlineData(3000, 0, MinimapZoom.Farthest)]
+    public void The_whole_way_ahead_is_in_sight_within_the_two_ends(int x, int y, float shown) =>
+        Assert.Equal(shown, MinimapZoom.Of(new(500, 500), [new(500, 500), new(500 + x, 500 + y)], 400 / 290f), 1f);
+
+    [Fact]
+    public void The_map_glides_out_as_a_way_is_set_and_in_as_the_character_comes_nearer_and_starts_anew_in_a_level()
+    {
+        var zoom = new MinimapZoom();
+        float At(double seconds, int left, AreaId area = AreaId.StonyField) => zoom.Next(area, new(0, 0), [new(left, 0)], 400 / 290f, T0.AddSeconds(seconds));
+        Assert.Equal(MinimapZoom.Nearest, At(0, 10));
+        var gliding = At(0.1, 300);
+        Assert.InRange(gliding, MinimapZoom.Nearest + 20, 600);
+        Assert.InRange(At(0.3, 300), gliding + 50, 768);
+        var there = At(5, 300);
+        Assert.Equal(MinimapZoom.Of(new(0, 0), [new(300, 0)], 400 / 290f), there, 5f);
+        Assert.InRange(At(5.5, 150), MinimapZoom.Of(new(0, 0), [new(150, 0)], 400 / 290f), there - 50);
+        Assert.Equal(MinimapZoom.Nearest, At(5.6, 10, AreaId.DarkWood));
     }
 
     /// <summary>A real level, drawn as a player would see it: the picture for the docs is written with <c>D2DOTNET_PICTURES</c> set to a folder.</summary>
