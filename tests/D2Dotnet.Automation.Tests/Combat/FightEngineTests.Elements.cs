@@ -1285,7 +1285,9 @@ public sealed partial class FightEngineTests
             return;
         // (One beside it that they do hurt: laid for that one first, and not again while those are in the air; run4457 20:31:33, 29 December 2026.)
         f.World.Monsters.Add(Foe(2, new Point(108, 102)) with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]) });
-        Assert.Equal(TacticResult.Handled, await traps.TryAsync(f.Context(target)));
+        // (And before the character steps off the target's own lightning; the same day 21:27:14.)
+        var before = new TrapThoseAbout(traps);
+        Assert.Equal(TacticResult.Handled, await before.TryAsync(f.Context(target)));
         Assert.Equal(TacticResult.Pass, await traps.TryAsync(f.Context(target)));
     }
 

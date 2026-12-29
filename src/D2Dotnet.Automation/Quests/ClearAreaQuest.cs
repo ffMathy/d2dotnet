@@ -73,6 +73,9 @@ public class ClearAreaQuest : QuestActivity
             (them.NeededAgainstImmunes, them.BossNeedsThem) = (true, true);
     }
 
+    // The most runs begun anew on the way to a boss.
+    private const int MostRuns = 3;
+
     // The goal is met once the quest log has moved on to the reward (or the quest is done): QuestActivity's IsDone.
     // (The rule moved to D2Dotnet.Game.QuestStatusExtensions.IsGoalMet, stage 11.)
     private bool Done() => Services.QuestState(_quest).IsGoalMet();
@@ -114,7 +117,17 @@ public class ClearAreaQuest : QuestActivity
             if (boss is { } placed && bot.PresetMonster(placed) is { } lair)
             {
                 q.Log($"{name} is placed at {lair}: going there.");
-                await bot.GoToAsync(lair, arriveWithin: 20, name, until: BossInSight, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Past guards the character's fighting does nothing to: run4461 21:24:36-21:30:44, 29 December 2026, see RunPast.LittleHurt. Those it hurts are fought where they stand, as
+                // the High Council heals Mephisto once it is led to them.)
+                bool NoUse() => bot.Acts.Past?.IsFightNoUse() == true;
+                for (var runs = 0; ; runs++)
+                {
+                    var last = runs == MostRuns;
+                    await bot.GoToAsync(lair, arriveWithin: 20, name, until: () => BossInSight() || !last && NoUse(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    if (last || BossInSight() || !NoUse())
+                        break;
+                    await bot.Acts.Past!.RunAsync(bot.Grid.GridHere(), lair, 20, name, BossInSight, cancellationToken).ConfigureAwait(false);
+                }
             }
 
             // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of

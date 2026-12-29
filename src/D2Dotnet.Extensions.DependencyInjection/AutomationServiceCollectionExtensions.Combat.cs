@@ -312,6 +312,7 @@ public static partial class AutomationServiceCollectionExtensions
                     Until: () => clock.Time.GetUtcNow() >= until, What: "a corner to stand behind"), token).ConfigureAwait(false);
             },
             Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
+        var layTraps = new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters };
         return
         [
             new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())
@@ -374,6 +375,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>(), Shooters = shooters },
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock) { Monsters = monsters },
             new BlowUpTheDead(sp.Get<DeathTraps>(), clock),
+            new TrapThoseAbout(layTraps),
             new ArmsLengthAttacker(monsters, attack, clock),
             new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>())
             {
@@ -381,7 +383,7 @@ public static partial class AutomationServiceCollectionExtensions
             }, profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()) { Steps = sp.Get<StepScope>(), GroundStops = sp.Get<SkillTableAttack>().GroundStops, ShotsStopped = sp.Get<ShotsInFlight>().StoppedShort },
             new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles) { Weapons = sp.Get<WeaponSkills>(), ChanceToHit = (player, monster) => sp.Get<SkillOnTarget>().ChanceToHit(player, monster) },
-            new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters },
+            layTraps,
             new EnoughOnItsWay(sp.Get<ShotsInFlight>(), monsters, sp.Get<TargetBlacklist>(), clock),
             new AttackTarget(attack, reporter, clock) { Steps = sp.Get<StepScope>() },
         ];

@@ -180,10 +180,11 @@ public sealed class RunPastTests
     // (One Sand Maggot fought among nine Sand Warriors immune to lightning, 21 s; run4429 13:06:25-13:06:52, 29 December 2026.)
     [Theory]
     [InlineData(5, false, 100, "run")]
+    [InlineData(5, true, 100, "run", true)] // next to nothing: Mephisto's guards, by an Assassin whose traps they are immune to; run4461 21:24:36-21:30:44
     [InlineData(5, true, 100, "fight")] // the character hurts them
     [InlineData(2, false, 100, "fight")] // two are fought past
     [InlineData(5, false, 40, "fight")] // hurt already
-    public async Task Where_most_about_take_no_harm_the_way_is_run_without_being_driven_out_first(int about, bool hurts, int life, string does)
+    public async Task Where_most_about_take_no_harm_the_way_is_run_without_being_driven_out_first(int about, bool hurts, int life, string does, bool little = false)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false, Life = life };
         world.More.AddRange(Enumerable.Range(0, about).Select(i => new Monster
@@ -199,7 +200,7 @@ public sealed class RunPastTests
             if (walk.Until?.Invoke() != true)
                 world.At = new Point(90, 100);
         });
-        var run = new RunPast(world.Heart, bus, _ => false, _ => Task.CompletedTask) { Monsters = world.Queries(hurts) };
+        var run = new RunPast(world.Heart, bus, _ => false, _ => Task.CompletedTask) { Monsters = world.Queries(hurts), LittleHurt = (_, _) => little };
 
         Assert.Equal(does == "run", await run.OrFightAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down", () => false));
         Assert.Equal(does, done[0]);

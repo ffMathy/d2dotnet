@@ -81,8 +81,7 @@ public sealed class LayTraps : IFightTactic
         if (profile.Style.Kind != CombatKind.Trapper)
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
-        if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
-                && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap)
+        if (TrapOf(player, profile) is not { } trap)
             return TacticResult.Pass;
         // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
         var traps = _reader.ReadTraps();
@@ -97,10 +96,9 @@ public sealed class LayTraps : IFightTactic
                 ?? (session.TrapsBarred ? null : TrapPlacement.Spot(player.Position, target.Position, context.Grid))) is not { } spot)
             return TacticResult.Pass;
         // One the traps' fire does nothing to, with an attack kept for such: that one's (AttackTarget).
-        bool Hurt(Monster m) => Monsters is not { } known || !known.IsImmune(player, m) && !TrapPlacement.DoesNothingTo(known, player, m, trap);
-        if (Monsters is { } them && TrapPlacement.DoesNothingTo(them, player, target, trap)
-            && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
-            return await ForThoseAboutAsync(context, trap, traps, Hurt, now, cancellationToken).ConfigureAwait(false);
+        bool Hurt(Monster m) => HurtBy(player, m, trap);
+        if (LeftToTheReserve(player, target, profile, trap))
+            return await ForThoseAboutAsync(context, trap, traps, now, cancellationToken).ConfigureAwait(false);
         // (Where the target is nearest the traps, not one their fire does nothing to.)
         IReadOnlyList<Point> unhurt = Monsters is { } about
             ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && !Hurt(m)).Select(m => m.Position)] : [];
@@ -201,20 +199,36 @@ public sealed class LayTraps : IFightTactic
         return TacticResult.Handled;
     }
 
+    private SkillId? TrapOf(MainPlayer player, CharacterProfile profile) => TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
+        && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s));
+
+    private bool HurtBy(MainPlayer player, Monster m, SkillId trap) => Monsters is not { } known || !known.IsImmune(player, m) && !TrapPlacement.DoesNothingTo(known, player, m, trap);
+
+    private bool LeftToTheReserve(MainPlayer player, Monster target, CharacterProfile profile, SkillId trap) => Monsters is { } them && TrapPlacement.DoesNothingTo(them, player, target, trap)
+        && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s));
+
+    /// <summary>With a target the traps do nothing to: laid for those about it that they hurt (<see cref="TrapThoseAbout"/>); passes for any other target.</summary>
+    internal ValueTask<TacticResult> ForOthersAsync(FightContext context, CancellationToken cancellationToken)
+    {
+        var (player, profile) = (context.Player, _profiles.For(context.Player));
+        return profile.Style.Kind == CombatKind.Trapper && TrapOf(player, profile) is { } trap && LeftToTheReserve(player, context.Target, profile, trap)
+            ? ForThoseAboutAsync(context, trap, _reader.ReadTraps(), _clock.Time.GetUtcNow().UtcDateTime, cancellationToken) : new(TacticResult.Pass);
+    }
+
     // How often in one fight with a monster the traps do nothing to they are laid for the others: those walk off, and the monster is fought too.
     private const int ForOthers = 3;
 
     // The target is one the traps do nothing to, others about it are not: with no trap at work on any of them, the traps go down for the nearest first.
     // (Six seconds among thirteen at Travincal, not a trap laid, as the one fought was a Temple Guard, immune to lightning: 94 % to 36 % of Kessra's life and out of the game;
     // run4457 20:31:33-20:31:39, 29 December 2026.)
-    private async ValueTask<TacticResult> ForThoseAboutAsync(FightContext context, SkillId trap, IReadOnlyList<Monster> traps, Func<Monster, bool> hurt, DateTime now,
+    private async ValueTask<TacticResult> ForThoseAboutAsync(FightContext context, SkillId trap, IReadOnlyList<Monster> traps, DateTime now,
         CancellationToken cancellationToken)
     {
         var (player, session, style) = (context.Player, context.Session, _profiles.For(context.Player).Style);
         var reach = TrapPlacement.Reach(_reader.Database, trap);
         if (session.TrapsForOthers >= ForOthers || _thrown.Any(t => now - t.At <= Landing))
             return TacticResult.Pass;
-        var others = Monsters!.Enemies(player.Position, style.CastRange + TrapPlacement.SpotRadius).Where(m => m.Id != context.Target.Id && hurt(m))
+        var others = Monsters!.Enemies(player.Position, style.CastRange + TrapPlacement.SpotRadius).Where(m => m.Id != context.Target.Id && HurtBy(player, m, trap))
             .OrderBy(m => m.Position.DistanceTo(player.Position)).ToList();
         if (others.Count == 0 || others.Any(m => TrapPlacement.Seeing(traps, m.Position, context.Grid).Any(t => t.Position.DistanceTo(m.Position) <= reach))
             || TrapPlacement.Spot(player.Position, others[0].Position, context.Grid, style.CastRange, reach) is not { } spot)

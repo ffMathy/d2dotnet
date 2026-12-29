@@ -159,6 +159,8 @@ public static partial class AutomationServiceCollectionExtensions
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
             { Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
+                LittleHurt = (me, m) => D2Dotnet.Automation.Combat.TrapPlacement.SkillFrom(sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).Skills.Attacks,
+                    s => me.Skills.TryGetValue(s, out var points) && points.Learned > 0) is { } trap && D2Dotnet.Automation.Combat.TrapPlacement.DoesNothingTo(sp.Get<MonsterQueries>(), me, m, trap),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct),
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())

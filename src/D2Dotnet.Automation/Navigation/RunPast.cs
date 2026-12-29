@@ -123,6 +123,13 @@ public sealed class RunPast
     /// <summary>Whether a living mercenary is with the character, who kills what the character's own skills do not hurt; null: taken for so.</summary>
     public Func<bool>? MercenaryLives { get; init; }
 
+    /// <summary>Whether a monster takes next to nothing from the character, only what an attack kept in reserve does; null: who is not immune is hurt.</summary>
+    // (Bremm Sparkfist's guard before Mephisto, immune to the traps, a Fire Blast taking 1 % of them and their life back between: seven visits to them in six minutes, and no way on;
+    // run4461 21:24:36-21:30:44, 29 December 2026.)
+    public Func<MainPlayer, Monster, bool>? LittleHurt { get; init; }
+
+    private bool Unhurt(MainPlayer me, Monster m) => Monsters!.IsImmune(me, m) || LittleHurt?.Invoke(me, m) == true;
+
     // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
     // their life to 23 % in 2 s, no portal in sight; run4366 18:27:07-18:27:10, 28 December 2026.)
     private List<Monster> InTheWay(HashSet<UnitId> fought)
@@ -140,7 +147,7 @@ public sealed class RunPast
         // Oasis, not one trap laid, while 27 came up, and out of the game at 66 % life; run4438 15:00:39-15:00:46, 29 December 2026.)
         // (Nor for more of them than a mercenary gets rid of: six Fetishes "fought from here", left to the mercenary, and 41 monsters round them two seconds later;
         // run4440 15:59:52-15:59:54, the same day.)
-        var unhurt = filling.Count(m => Monsters.IsImmune(me, m));
+        var unhurt = filling.Count(m => Unhurt(me, m));
         if (2 * unhurt >= filling.Count && (unhurt > Combat.AreaClearer.MostForTheMercenary || MercenaryLives?.Invoke() == false))
             return [];
         return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
@@ -163,7 +170,7 @@ public sealed class RunPast
         if (Monsters is null || Hops?.Invoke() == true || _player.Player() is not { LifePercent: >= Above } me)
             return false;
         var about = Monsters.Enemies(me.Position, About).ToList();
-        var unhurt = about.Count(m => Monsters.IsImmune(me, m));
+        var unhurt = about.Count(m => Unhurt(me, m));
         return unhurt >= Few && 2 * unhurt >= about.Count;
     }
 
