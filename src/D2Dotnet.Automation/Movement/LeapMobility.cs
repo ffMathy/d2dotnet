@@ -225,9 +225,9 @@ public sealed partial class LeapMobility : IMobility
             hoveredAtCast = await GroundCasts.UntilNoMonsterHoveredAsync(hovered, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
         // (Still in a swing, a blow's recovery or a cast: the right click is lost. Mode 7, a swing, at the cast of each leap out
         // of a poison cloud that did not move them, run3678 23:28:03. Clicked as soon as it ends, as the teleport does; the
-        // second caps a mode the game never leaves.)
+        // longest action caps a mode the game never leaves.)
         if (_player.Player().IsInAction)
-            await _clock.UntilAsync(() => !_player.Player().IsInAction, TimeSpan.FromSeconds(1), "LeapTo.ActionEnds", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => !_player.Player().IsInAction, GameFrames.LongestAction, "LeapTo.ActionEnds", cancellationToken).ConfigureAwait(false);
         // (The mana asked again after the waits: one that drains it took it all meanwhile, and the leap went out at 0 %, "I
         // need mana", a second lost in the lightning; an Apparition, run3691 01:43:49.)
         if (!_mana.CanCast(_player.Player(), SkillId.Leap, fleeing: true))

@@ -971,13 +971,16 @@ public sealed class MovementTests
     }
 
     // (The whole 0.6 s of a step went by in one throw, and the next 16 flew from the same spot; run4176 14:43:50, 26 December 2026.)
-    [Fact]
-    public async Task A_step_asked_in_the_middle_of_a_throw_is_taken_once_it_ends()
+    // (An Arctic Blast blows for 35 frames at one press; run4410 07:26:44, 29 December 2026.)
+    [Theory]
+    [InlineData(700, 11u)]
+    [InlineData(1500, 18u)]
+    public async Task A_step_asked_in_the_middle_of_a_throw_or_a_blast_is_taken_once_it_ends(int lasts, uint mode)
     {
         var (walk, legacy, input, clock, _) = Walk();
         var start = clock.Time.GetUtcNow();
-        bool Throwing() => clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(700);
-        legacy.ModeNow = () => Throwing() ? 11u : 1u;
+        bool Throwing() => clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(lasts);
+        legacy.ModeNow = () => Throwing() ? mode : 1u;
         input.OnKey = key =>
         {
             if (key == ForceMoveKey && !Throwing())

@@ -19,6 +19,14 @@ public static class GameFrames
     /// </summary>
     public static TimeSpan ClickTaken { get; } = Of(2);
 
+    /// <summary>
+    /// The longest a player's action keeps the character from the next: one press of Inferno or Arctic Blast blows for 35 frames at least (Param1 in
+    /// skills.txt), and its beginning and end take some more. The cap of a wait that ends as the game's own mode leaves the action.
+    /// </summary>
+    // (Given up on after 25 frames, the step's keys went into the blast that still blew and were lost, a Death Mauler's tentacles under them: five times in the
+    // fights of run4410 07:26:44-07:28:55, 29 December 2026.)
+    internal static TimeSpan LongestAction { get; } = Of(45);
+
     /// <summary><paramref name="frames"/> of the game's frames.</summary>
     public static TimeSpan Of(double frames) => TimeSpan.FromSeconds(frames / PerSecond);
 }

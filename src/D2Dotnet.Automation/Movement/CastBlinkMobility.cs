@@ -276,9 +276,9 @@ public abstract partial class CastBlinkMobility : IMobility
         // (Still in an action the game finishes before it takes another (a cast, an attack, a blow's recovery): the click would
         // be lost, then waited on until that action ended and clicked again, 650 ms for a hop of 330 with Hephasto at their heels,
         // run3541 13:12:33 to 13:12:55, a third of their hops. Clicked as soon as it ends instead, its end read from their mode; the
-        // cap is the cast's own wait, for a mode the game never leaves.)
+        // cap is the longest action's, for a mode the game never leaves.)
         if (_player.Player().IsInAction)
-            await _clock.UntilAsync(() => !_player.Player().IsInAction, MoveWait(quick), "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => !_player.Player().IsInAction, GameFrames.LongestAction, "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
 
         // (And still cooling, by the game's own word: the click would be lost.)
         if (Casts is { } casts && casts.Cooling(Skill))

@@ -51,9 +51,6 @@ public sealed class SkillCast
     /// </summary>
     public Func<MainPlayer>? Character { get; init; }
 
-    // The longest such action: a slow cast's or blow's some 16 frames (their end is the game's own mode; this caps a mode that never ends).
-    private static readonly TimeSpan LongestAction = GameFrames.Of(16);
-
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
     public static readonly TimeSpan ClickSettle = TimeSpan.FromMilliseconds(90);
 
@@ -119,7 +116,7 @@ public sealed class SkillCast
     private async ValueTask HandsFreeAsync(string why, CancellationToken cancellationToken)
     {
         if (Character is { } character)
-            await _clock.UntilAsync(() => !character().IsInAction, LongestAction, why, cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => !character().IsInAction, GameFrames.LongestAction, why, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<bool> SelectAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken)
