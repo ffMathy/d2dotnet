@@ -1854,3 +1854,5 @@ D2Dotnet.Automation.Navigation.RunPast.ForGood.init -> void
 D2Dotnet.Automation.Combat.BuffMoment.Running = 4 -> D2Dotnet.Automation.Combat.BuffMoment
 D2Dotnet.Automation.Characters.BuffSpec.ForRuns.get -> bool
 D2Dotnet.Automation.Characters.BuffSpec.ForRuns.init -> void
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry?
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Waypoints.init -> void

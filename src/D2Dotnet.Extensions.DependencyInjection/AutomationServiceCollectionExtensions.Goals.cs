@@ -122,6 +122,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>())
             {
                 Mercenary = sp.Get<MercenaryState>(),
+                Waypoints = sp.Get<IWaypointRegistry>(),
             };
             return new SafePlacePolicy(tries, sp.Get<IPlaceDanger>(), () => sp.Get<IActMap>().Act.Difficulty, () => sp.Get<GameReader>().ReadMainPlayer(), sp.Log<SafePlacePolicy>());
         });

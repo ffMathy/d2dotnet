@@ -342,10 +342,12 @@ public sealed class LevellingFundsFarmingTests
 
         public EscalatingLevelPolicy Policy { get; }
 
+        public Registry Registry { get; } = new();
+
         public PolicyRig(IGameFileProvider? files = null)
         {
             Memory = new AreaDifficultyMemory();
-            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(files ?? new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger);
+            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(files ?? new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger) { Waypoints = Registry };
         }
 
         // A flight, a minute and a second after the last (past the debounce).
@@ -563,6 +565,38 @@ public sealed class LevellingFundsFarmingTests
         rig.Bot.Me = Character(14);
         Assert.Equal(9, rig.Policy.RequiredLevel(andariel, Context()));
         Assert.Contains("Act1SistersToTheSlaughter: driven out 6 times; levelling to 9 first.", rig.Logger.Lines);
+    }
+
+    // (The River of Flame's waypoint won at the sixth try for the Hellforge, 30 December 2026.)
+    [Fact]
+    public void A_waypoint_more_begins_the_count_of_the_tries_anew()
+    {
+        var rig = new PolicyRig();
+        rig.Bot.Me = Character(8);
+        var den = new QuestStep(QuestId.Act1DenOfEvil, minimum: 3);
+        for (var i = 0; i < EscalatingLevelPolicy.TriesFirst; i++)
+            rig.DrivenOut(den);
+        rig.Registry.Areas.Add(AreaId.ColdPlains);
+        rig.DrivenOut(den);
+        Assert.Equal("Act1DenOfEvil: driven out 1 times; tried again as the character is, up to 5 times.", rig.Logger.Lines[^1]);
+        Assert.Equal(3, rig.Policy.RequiredLevel(den, Context()));
+    }
+
+    private sealed class Registry : IWaypointRegistry
+    {
+        public HashSet<AreaId> Areas { get; } = [AreaId.RogueEncampment];
+
+        public IReadOnlySet<AreaId> Known(MainPlayer player) => Areas;
+
+        public bool Has(MainPlayer player, AreaId area) => Areas.Contains(area);
+
+        public bool HasBeenInAct(ActId act, ActId current) => act <= current;
+
+        public IReadOnlyList<AreaId> WaypointsOf(ActId act) => [];
+
+        public void Remember(AreaId area) => Areas.Add(area);
+
+        public bool Forget(AreaId area) => Areas.Remove(area);
     }
 
     private sealed class ExperienceFile : IGameFileProvider

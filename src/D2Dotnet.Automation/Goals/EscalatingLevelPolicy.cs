@@ -62,6 +62,14 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
     /// <summary>What is kept of the mercenary: one missed on a try that drove the character out is brought back for the next (null: not told).</summary>
     public Town.MercenaryState? Mercenary { get; init; }
 
+    /// <summary>The waypoints the character has: one more of them since the last flight begins the count of a quest's tries anew (null: not told).</summary>
+    public IWaypointRegistry? Waypoints { get; init; }
+
+    // How many waypoints were theirs when the last flight of a quest was counted.
+    // (Four flights on the 430 steps to the River of Flame's waypoint, then it was theirs, 154 steps from the Hellforge: the fifth and sixth from there would have sent
+    // Kessra levelling for a way they need not walk again; run4474 00:08-00:16, 30 December 2026.)
+    private readonly Dictionary<string, int> _waypointsAt = [];
+
     private DateTimeOffset Now => _time.GetUtcNow();
 
     // How often each act boss's quest has ended with the character driven out at low life by the boss: every second time
@@ -293,6 +301,13 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
 
         _lastBeating[key] = Now;
         MercenaryMissed();
+        var waypoints = Waypoints?.Known(player).Count ?? 0;
+        if (_waypointsAt.TryGetValue(key, out var had) && waypoints > had && _hardTries.Remove(key))
+        {
+            _hardTriedAt.Remove(key);
+            Log(_logger, $"{NameOf(quest)}: a waypoint more is theirs since the last flight, so the tries are counted anew.");
+        }
+        _waypointsAt[key] = waypoints;
         _hardTriedAt.TryAdd(key, player.Level);
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
         Log(_logger, tries > TriesFirst
