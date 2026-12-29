@@ -145,9 +145,12 @@ public sealed class RunPastTests
     [InlineData(true, true, true, "walk fight walk")]
     [InlineData(true, false, true, "walk fight walk")] // there still: the run is over, and the rest of the way fought for
     [InlineData(false, true, true, "walk")] // room beside it
+    [InlineData(false, true, true, "walk walk", true)] // room beside it, and the way's end far off, two stretches of the run: run4467 22:37:51-22:40:38
+    [InlineData(true, true, true, "walk fight walk walk", true)]
     [InlineData(true, true, false, "walk")] // none of their skills hurts it: run4428 12:52:04-12:52:09
-    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, bool hurts, string does)
+    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, bool hurts, string does, bool far = false)
     {
+        var target = new Point(far ? 180 : 90, 100);
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
         var done = new List<string>();
@@ -158,7 +161,7 @@ public sealed class RunPastTests
                 case WalkTo walk:
                     done.Add("walk");
                     if (walk.Until?.Invoke() != true)
-                        world.At = new Point(world.At.X + 30, 100);
+                        world.At = far ? target : new Point(world.At.X + 30, 100);
                     break;
                 case ClearAround:
                     done.Add("fight");
@@ -173,7 +176,7 @@ public sealed class RunPastTests
         };
 
         // (Ended on its way, it is no way run: told as one, the rest was walked with nobody fought, 30 Flayers behind them at its end; run4450 18:19:27-18:20:04, 29 December 2026.)
-        Assert.Equal(dies || !lane || !hurts, await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down"));
+        Assert.Equal(dies || !lane || !hurts, await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), target, 3, "the way down"));
         Assert.Equal(does, string.Join(' ', done));
     }
 

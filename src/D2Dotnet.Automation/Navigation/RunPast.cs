@@ -229,7 +229,12 @@ public sealed class RunPast
         var near = Monsters.Enemies(me.Position, Ahead + Beside).Where(m => BlowsUp?.Invoke(m) != true && !Monsters.IsImmune(me, m)).ToList();
         if (now - _stood.Since >= PressedFor && near.Where(m => m.Position.DistanceTo(me.Position) <= Against && ahead.Any(p => p.DistanceTo(m.Position) <= Moved)).ToList() is { Count: > 0 } pressed)
             return pressed;
-        return near.Count > 0 && Walker.MonstersOnWay(grid, me.Position, [.. near.Select(m => m.Position)], ahead, target) is { Around: null }
+        // (Round them to where the way goes on behind them, not to its far end: that is never within 40 steps of these 25, so no way round was ever found, and whoever stood within 2 of
+        // the way in the open "filled" it: a Flesh Beast, a Pit Lord alone, fought from there with the rest coming up behind, nine times on the way to the City of the Damned and
+        // driven home from the fights; run4466 22:36:02-22:36:35, run4467 22:37:51-22:40:38, 29 December 2026.)
+        var positions = near.Select(m => m.Position).ToList();
+        var behind = way.Skip(at + Ahead).Take(Beside).Where(p => positions.TrueForAll(m => p.DistanceTo(m) >= 2)).Select(p => (Point?)p).FirstOrDefault() ?? target;
+        return near.Count > 0 && Walker.MonstersOnWay(grid, me.Position, positions, ahead, behind) is { Around: null }
             ? [.. near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) < 2))] : [];
     }
 
