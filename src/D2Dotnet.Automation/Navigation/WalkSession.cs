@@ -72,6 +72,9 @@ public sealed class WalkSession
     /// <summary>Whether the moves of this walk undo one another.</summary>
     internal ToAndFro ToAndFro { get; } = new();
 
+    /// <summary>The monsters met on this walk, which its way is weighed by.</summary>
+    internal MetOnWay Met { get; } = new();
+
     /// <summary>What was used to get it out of the way on this walk (a barrel), once each.</summary>
     internal HashSet<D2Dotnet.Game.UnitId> Cleared { get; } = [];
 

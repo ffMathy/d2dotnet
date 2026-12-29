@@ -428,7 +428,7 @@ public sealed partial class Walker : IWalker
 
                 // Not fighting (a retreat): keep away from the monsters where the map leaves room.
                 // (One that stuns counts twice there; to a fight as well, on foot, the way keeps some steps off it.)
-                var about = Enemies(Player().Position, 40).ToList();
+                var about = session.Met.Look(Player().Position, Enemies(Player().Position, MetOnWay.Reads));
                 var dangers = fight ? [] : about.SelectMany(m => Enumerable.Repeat(m.Position, _monsters.Stuns(m) ? 2 : 1)).ToList();
                 var stunners = fight && !TeleportTravel(Player()) ? about.Where(_monsters.Stuns).Select(m => m.Position).ToList() : [];
                 // (A barricade's gate shut across the way: round by the next gap, unless that is much longer than breaking it.)

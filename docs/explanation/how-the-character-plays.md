@@ -277,6 +277,7 @@ when the monsters are no danger to the character.
 - **Clear of them, and onward**: a character on their way somewhere who steps clear of monsters none of their skills hurts picks a spot farther along their way where there is one.
 - **One in the only way on**: a monster that stands in a passage is fought from there, or left to the mercenary, and never taken for a wall to walk round. When the way stays shut and
   the waypoint would only lead to the same passage, the character goes to town, is healed there, has the mercenary brought back and comes back by their own portal, so what they killed stays dead.
+- **Two ways on**: which of them is freer is told by every monster met on the walk, also those out of sight again, so the character does not turn from one to the other.
 - **A way held for good**: when only monsters none of the character's skills hurts stand in a narrow passage, with no living mercenary, and three
   tries kill none of them, the character starts a new game, where other monsters stand there. Where a way round them
   is known, they take that instead.
