@@ -7,7 +7,7 @@ namespace D2Dotnet.Overlay.Minimap;
 
 /// <summary>
 /// Fills the overlay's minimap (<see cref="OverlayScene.Map"/>): the level the character is in, from the generated map; its exits, waypoint and shrines; every chest, shrine, portal, monster and townsman
-/// the game holds in memory now, however far off; and the paths the character follows, the whole of which is in sight (<see cref="MinimapZoom"/>).
+/// the game holds in memory now, however far off; and the paths the character follows, the whole of which is in sight as large as it goes (<see cref="MinimapZoom"/>).
 /// </summary>
 internal sealed class MinimapComposer : IOverlayContributor
 {
@@ -62,7 +62,7 @@ internal sealed class MinimapComposer : IOverlayContributor
             Me = me.Position,
             Walk = walk,
             Teleports = teleports,
-            Shown = _zoom.Next(me.Area, me.Position, walk.Concat(teleports), (float)OverlayLayout.CardWidth / OverlayRenderer.MapHeight, now),
+            Frame = _zoom.Next(me.Area, me.Position, walk.Concat(teleports), (float)OverlayLayout.CardWidth / OverlayRenderer.MapHeight, now),
             Marks = [.. Marks(state, act, level).OrderBy(m => m.Kind)],
         };
     }

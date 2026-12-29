@@ -24,18 +24,19 @@ Up close:
 
 ## The minimap
 
-![A fight with the High Council in Travincal, the minimap in the top right corner: the level's floor and walls, the monsters, the exits, a shrine and the portal left standing, the character in the middle](images/minimap.webp)
+![A fight with the High Council in Travincal, the minimap in the top right corner: the level's floor and walls, the monsters, the exits, a shrine and the portal left standing](images/minimap.webp)
 
 The minimap is in the top right corner of the game, see-through, with the skills and the gear under it. It makes way while a panel of
 the game's own, such as the inventory, is open there.
 
 - **The ground** is the whole level as the game's seed makes it, drawn before the character has seen any of it, with the outdoor
   levels that touch it dimmer round it.
-- **The character** is the white dot in the blue ring, always in the middle.
+- **The character** is the white dot in the blue ring.
 - **The way walked** is the white dashed line, its end a cross; **the teleports** are the violet line, a diamond at each landing.
-- **How much it shows** goes by the way ahead: all of it is in sight from where the character stands, so the map draws
-  near as they come nearer to its end, down to 160 subtiles from top to bottom, and is at its nearest while they stand and
-  fight. Out it goes to 1600 at most.
+- **What it shows** goes by the way ahead: while the character follows one, the map holds that way from where they stand to
+  its end, one near one edge and the other near the other, as large as it goes with both in sight, so it draws near as
+  they come nearer. Else the character is in the middle and the map at its nearest, 100 subtiles from top to bottom. It
+  shows 1600 at most.
 - **Monsters** show as soon as the library reads them from the game, however far off: red, champions blue, uniques and
   bosses gold. Those of one name that stand together have it written once, and every name in sight is written. The
   mercenary and the summons are green.

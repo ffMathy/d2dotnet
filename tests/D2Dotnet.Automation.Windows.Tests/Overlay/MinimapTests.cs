@@ -89,9 +89,9 @@ public sealed class MinimapTests
         using var g = Graphics.FromImage(picture);
         using var renderer = new MinimapRenderer();
         await DrawWholeAsync(renderer, g, picture.Size, scene);
-        // The character in the middle; the walk goes down to the right of them, the teleport down to the left, ten subtiles.
-        Assert.True(picture.GetPixel(240, 240).B > 200);
-        var landing = picture.GetPixel(240 - 60, 240 + 30);
+        // The two ways in the middle, the character above it; the walk goes down to the right of them, the teleport down to the left, ten subtiles.
+        Assert.True(picture.GetPixel(240, 240 - 24).B > 200);
+        var landing = picture.GetPixel(240 - 96, 240 + 24);
         Assert.True(landing.B > landing.G, $"{landing}");
     }
 
@@ -120,27 +120,67 @@ public sealed class MinimapTests
         Assert.Contains(names, n => n.IsAway);
     }
 
+    // Where a spot is on the map, 0 to 1 from its left and its top.
+    private static PointF On(MinimapFrame frame, Point at)
+    {
+        var (right, down) = (at.X - at.Y - (frame.Middle.X - frame.Middle.Y), at.X + at.Y - (frame.Middle.X + frame.Middle.Y));
+        return new PointF(0.5f + 2 * right / (frame.Shown * 400 / 290f), 0.5f + down / frame.Shown);
+    }
+
+    // "It should also be nearer to the edge zoom wise, so that it zooms as much as it can without hiding the player and the destination." (29 December 2026)
     [Theory]
-    [InlineData(5, 0, MinimapZoom.Nearest)]
-    [InlineData(150, 150, 769)]
-    [InlineData(150, -150, 966)]
-    [InlineData(3000, 0, MinimapZoom.Farthest)]
-    public void The_whole_way_ahead_is_in_sight_within_the_two_ends(int x, int y, float shown) =>
-        Assert.Equal(shown, MinimapZoom.Of(new(500, 500), [new(500, 500), new(500 + x, 500 + y)], 400 / 290f), 1f);
+    [InlineData(300, 0)]
+    [InlineData(0, 300)]
+    [InlineData(-150, -150)]
+    [InlineData(150, -150)]
+    [InlineData(-40, 200)]
+    public void A_way_is_shown_as_large_as_it_goes_with_the_character_and_its_end_in_sight_across_from_each_other(int x, int y)
+    {
+        Point me = new(500, 500), end = new(500 + x, 500 + y);
+        var frame = MinimapZoom.Of(me, [me, end], 400 / 290f);
+        var (from, to) = (On(frame, me), On(frame, end));
+        Assert.All(new[] { from, to }, p => Assert.True(p.X is > 0.03f and < 0.97f && p.Y is > 0.09f and < 0.91f, $"{p}"));
+        Assert.True(Math.Abs(from.X - to.X) > 0.9f || Math.Abs(from.Y - to.Y) > 0.78f, $"{from} to {to}");
+        Assert.Equal((1f, 1f), (MathF.Round(from.X + to.X, 2), MathF.Round(from.Y + to.Y, 2)));
+    }
+
+    [Fact]
+    public void With_no_way_the_character_is_in_the_middle_and_on_one_too_long_they_stay_in_sight()
+    {
+        Assert.Equal(new MinimapFrame(new PointF(500, 500), MinimapZoom.Nearest), MinimapZoom.Of(new(500, 500), [], 400 / 290f));
+        var wide = MinimapZoom.Of(new(500, 500), [new(4500, 500)], 400 / 290f);
+        Assert.Equal(MinimapZoom.Farthest, wide.Shown);
+        var at = On(wide, new(500, 500));
+        Assert.True(at.X is > 0.03f and < 0.97f && at.Y is > 0.09f and < 0.91f, $"{at}");
+    }
 
     [Fact]
     public void The_map_glides_out_as_a_way_is_set_and_in_as_the_character_comes_nearer_and_starts_anew_in_a_level()
     {
         var zoom = new MinimapZoom();
-        float At(double seconds, int left, AreaId area = AreaId.StonyField) => zoom.Next(area, new(0, 0), [new(left, 0)], 400 / 290f, T0.AddSeconds(seconds));
-        Assert.Equal(MinimapZoom.Nearest, At(0, 10));
+        MinimapFrame At(double seconds, int left, AreaId area = AreaId.StonyField) => zoom.Next(area, new(0, 0), [new(left, 0)], 400 / 290f, T0.AddSeconds(seconds));
+        static MinimapFrame There(int left) => MinimapZoom.Of(new(0, 0), [new(left, 0)], 400 / 290f);
+        Assert.Equal(There(10), At(0, 10));
         var gliding = At(0.1, 300);
-        Assert.InRange(gliding, MinimapZoom.Nearest + 20, 600);
-        Assert.InRange(At(0.3, 300), gliding + 50, 768);
+        Assert.InRange(gliding.Shown, MinimapZoom.Nearest + 20, There(300).Shown - 50);
+        Assert.InRange(At(0.3, 300).Shown, gliding.Shown + 50, There(300).Shown - 1);
         var there = At(5, 300);
-        Assert.Equal(MinimapZoom.Of(new(0, 0), [new(300, 0)], 400 / 290f), there, 5f);
-        Assert.InRange(At(5.5, 150), MinimapZoom.Of(new(0, 0), [new(150, 0)], 400 / 290f), there - 50);
-        Assert.Equal(MinimapZoom.Nearest, At(5.6, 10, AreaId.DarkWood));
+        Assert.Equal(There(300).Shown, there.Shown, 5f);
+        Assert.Equal(There(300).Middle.X, there.Middle.X, 1f);
+        Assert.InRange(At(5.5, 150).Shown, There(150).Shown, there.Shown - 50);
+        Assert.Equal(There(10), At(5.6, 10, AreaId.DarkWood));
+    }
+
+    [Fact]
+    public void The_character_stays_in_sight_while_the_map_glides_after_them()
+    {
+        var zoom = new MinimapZoom();
+        for (var i = 0; i < 40; i++)
+        {
+            Point me = new(25 * i, 10 * i);
+            var at = On(zoom.Next(AreaId.StonyField, me, i % 7 < 4 ? [me, new(1200, 300)] : [], 400 / 290f, T0.AddSeconds(i * 0.1)), me);
+            Assert.True(at.X is > 0.03f and < 0.97f && at.Y is > 0.09f and < 0.91f, $"{i}: {at}");
+        }
     }
 
     /// <summary>A real level, drawn as a player would see it: the picture for the docs is written with <c>D2DOTNET_PICTURES</c> set to a folder.</summary>

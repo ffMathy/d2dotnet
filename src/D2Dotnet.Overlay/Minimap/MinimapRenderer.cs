@@ -6,7 +6,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Overlay.Minimap;
 
-/// <summary>Draws a <see cref="MinimapScene"/>: the map with the character in the middle, their paths and all that is marked on it.</summary>
+/// <summary>Draws a <see cref="MinimapScene"/>: the map, the character on it, their paths and all that is marked on it.</summary>
 internal sealed class MinimapRenderer : IDisposable
 {
     // (The game is seen through it.)
@@ -26,9 +26,10 @@ internal sealed class MinimapRenderer : IDisposable
         g.Clear(Dark);
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         var me = scene.Me;
-        // From the ground's pictures to the map's pixels, the character in the middle.
-        var scale = size.Height / (scene.Shown * MinimapGround.Scale / 2);
-        var middle = MinimapGround.Flat(me.X + 0.5, me.Y + 0.5);
+        // From the ground's pictures to the map's pixels.
+        var frame = scene.Frame ?? new MinimapFrame(new PointF(me.X, me.Y), MinimapZoom.Nearest);
+        var scale = size.Height / (frame.Shown * MinimapGround.Scale / 2);
+        var middle = MinimapGround.Flat(frame.Middle.X + 0.5, frame.Middle.Y + 0.5);
         PointF At(Point world)
         {
             var flat = MinimapGround.Flat(world.X + 0.5, world.Y + 0.5);

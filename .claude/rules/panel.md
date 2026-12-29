@@ -20,3 +20,5 @@ And on 29 December 2026:
 - The card of the runewords and gear the character wants is called "Wishlist", with clear space between one item of it and the next.
 - The map writes the monsters' names, once for a group of the same name; every name in sight is on it.
 - The map zooms out so that the whole way ahead is in sight, and in as the character comes nearer, between a nearest and a farthest.
+- While a path is followed, the character is not the map's middle: the path is, as large as it goes without hiding the character or the
+  destination, which stand near its edges.

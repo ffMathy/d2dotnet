@@ -60,8 +60,8 @@ area skills, with the skill's own icon from the game at its end.
 ![A fight with the High Council in Travincal, the minimap in the top right corner: the level's floor and walls, the monsters, the exits, a shrine and the portal left standing](docs/images/minimap.webp)
 
 In the top right corner of the game, see-through, the minimap: the whole level from the game's seed, its exits, waypoint,
-shrines and chests, every monster as soon as it is read, each kind with its name, the character in the middle, and the way they
-walk (white) or teleport (violet), zoomed so that all of it is in sight.
+shrines and chests, every monster as soon as it is read, each kind with its name, the character, and the way they walk
+(white) or teleport (violet), as large as it goes with both the character and the way's end in sight.
 
 ## The maps, from the seed alone
 
