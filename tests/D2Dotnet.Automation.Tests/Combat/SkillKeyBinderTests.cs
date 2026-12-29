@@ -83,6 +83,26 @@ public sealed class SkillKeyBinderTests
         Assert.Null(Make().Binder.LenderFor(player, SkillId.SummonSpiritWolf));
     }
 
+    // Nine skills of the trap Assassin's: the trap by the dead has its key, the throw out of the way borrows it and gives it back. (Run4446-4453, 29 December 2026.)
+    [Fact]
+    public async Task The_trap_by_the_dead_keeps_its_key_and_lends_it_for_a_throw_out_of_the_way()
+    {
+        SkillId[] cast = [SkillId.TomeOfTownPortal, SkillId.LightningSentry, SkillId.ChargedBoltSentry, SkillId.FireBlast, SkillId.Fade, SkillId.MindBlast, SkillId.CloakOfShadows,
+            SkillId.DeathSentry, SkillId.PsychicHammer];
+        var player = new MainPlayer { Class = CharacterClass.Assassin, Skills = cast.ToDictionary(s => s, s => new SkillPoints((ushort)(s == SkillId.LightningSentry ? 20 : 8), 0, 0)).ToFrozenDictionary() };
+        Assert.Equal(cast, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], player).Where(player.Skills.ContainsKey).OrderBy(s => Array.IndexOf(cast, s)));
+        Assert.Equal(SkillId.PsychicHammer, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], player).Last(player.Skills.ContainsKey));
+        var game = new EightKeys(cast[..8]);
+        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = game };
+        var binder = new SkillKeyBinder(game, new KeyBindingsCache(reader), () => Profiles.Trapsin, () => new Standing());
+
+        Assert.Equal(SkillId.DeathSentry, binder.LenderFor(player, SkillId.PsychicHammer));
+        Assert.True(await binder.LendAsync(player, SkillId.PsychicHammer));
+        Assert.True(await binder.LendAsync(player, SkillId.DeathSentry));
+        Assert.Equal(cast[..8], game.OnKeys);
+        Assert.Null(binder.LenderFor(player, SkillId.WakeOfFire));
+    }
+
     /// <summary>A game with eight skill keys, and the hotkeys' own rule: one earlier in the list without a key takes that of the last later one that has one.</summary>
     private sealed class EightKeys(IEnumerable<SkillId> bound) : ISkillHotkeys, IGameReadSource
     {

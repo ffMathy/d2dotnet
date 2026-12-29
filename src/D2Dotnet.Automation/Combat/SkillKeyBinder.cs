@@ -94,6 +94,10 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
             return null;
         var profile = _profile();
         var quiet = profile.Summons.Where(s => !s.InFight).SelectMany(s => s.AllSkills).Where(s => s != skill && Has(s)).ToHashSet();
+        // (The one that throws back who stands in the way is wanted once in a while, the trap by the dead in every fight: it borrows that one's key for the throw. The other way
+        // round no Death Sentry was laid in eight runs, a dozen Soul Killers round their own dead and only Fire Blast to hurt them: "No key left for DeathSentry", run4446-4453, 29 December 2026.)
+        if (skill == profile.PushAside && profile.Immunity.AtCorpse is { } blast && Has(blast))
+            quiet.Add(blast);
         if (_lentTo is { } last && last != skill)
             quiet.Add(last);
         if (quiet.Count == 0)

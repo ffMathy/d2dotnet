@@ -131,7 +131,7 @@ public sealed class TrapsinProfileTests
     {
         Assert.Equal(
             [SkillId.TomeOfTownPortal, SkillId.FireBlast, SkillId.WakeOfFire, SkillId.LightningSentry, SkillId.ChargedBoltSentry,
-                SkillId.BurstOfSpeed, SkillId.Fade, SkillId.MindBlast, SkillId.CloakOfShadows, SkillId.PsychicHammer, SkillId.DeathSentry, SkillId.LowerResist],
+                SkillId.BurstOfSpeed, SkillId.Fade, SkillId.MindBlast, SkillId.CloakOfShadows, SkillId.DeathSentry, SkillId.LowerResist, SkillId.PsychicHammer],
             SkillTableAttack.SkillsToBind(Assassin, []));
     }
 

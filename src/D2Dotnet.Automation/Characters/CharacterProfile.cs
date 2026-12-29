@@ -654,6 +654,6 @@ public sealed record CharacterProfile
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
             .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(TravelAura is { } travel ? [travel] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
-            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(CrowdStun is { } stun ? [stun.Skill] : []).Concat(CrowdBlind is { } blind ? [blind.Skill] : []).Concat(PackWall is { } wall ? [wall] : []).Concat(PushAside is { } push ? [push] : []).Concat(Immunity.Skills)
+            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(CrowdStun is { } stun ? [stun.Skill] : []).Concat(CrowdBlind is { } blind ? [blind.Skill] : []).Concat(PackWall is { } wall ? [wall] : []).Concat(Immunity.Skills).Concat(PushAside is { } push ? [push] : [])
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }
