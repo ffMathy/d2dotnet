@@ -143,6 +143,15 @@ public sealed class LayTraps : IFightTactic
             return TacticResult.Handled;
         }
 
+        // (All standing, in a clear line, and for nothing: all of them anew from another side, which then have as long.)
+        if (session.TrapsInVain is { TooLong: true } && missing == 0 && inFlight <= 0 && context.Grid.IsLineClear(player.Position, target.Position)
+            && TrapPlacement.Elsewhere(player.Position, target.Position, context.Grid, profile.Style.CastRange, reach, [.. seeing.Select(t => t.Position)]) is { } elsewhere)
+        {
+            CombatLog.Line(_logger, $"The traps by {session.Name} {session.Id.Value} are laid again from another side, {elsewhere.DistanceTo(target.Position):F0} off it.");
+            (spot, missing) = (elsewhere, Math.Clamp(profile.Style.Traps, 1, TrapPlacement.MaxTraps));
+            session.TrapsInVain = (life, now, false);
+        }
+
         if (TrapPlacement.OneBeside(session.TrapsUnhurt.Looks, spot, target.Position, seeing))
             missing = 1;
         // (And those that shoot at one beside it their fire does nothing to laid anew, where there is a spot for it.)

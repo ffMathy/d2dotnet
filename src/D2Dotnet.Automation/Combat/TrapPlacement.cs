@@ -143,6 +143,25 @@ public static class TrapPlacement
             : !seen ? (was.Life, now, false)
             : was with { TooLong = now - was.Since >= InVainAfter };
 
+    // How far from those that take nothing the next ones go: past the wall's edge or the doorway they stand at, whatever holds their fire there.
+    internal const int ElsewhereBy = 5;
+
+    // The spot for traps laid anew once those standing where they see the target take nothing from it: the nearest to the target that is apart from all of them, and sees it too.
+    // (Five Lightning Sentries 2 off a Devilkin in a doorway of the Tower Cellar, nothing between them on the map: 10 s waited by them at full mana, its life at 85 % at the end, and the
+    // mercenary dead among eight monsters meanwhile; run4440 16:06:10-16:06:20, 29 December 2026.)
+    internal static Point? Elsewhere(Point character, Point target, MapGrid grid, int farthest, int reach, IReadOnlyList<Point> inVain)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var about = Math.Min(reach - FromTarget, 2 * ElsewhereBy);
+        return (from dx in Enumerable.Range(-about, 2 * about + 1)
+                from dy in Enumerable.Range(-about, 2 * about + 1)
+                let at = new Point(target.X + dx, target.Y + dy)
+                where at.DistanceTo(target) >= FromTarget && at.DistanceTo(target) <= about && at.DistanceTo(character) <= farthest
+                    && inVain.All(p => p.DistanceTo(at) >= ElsewhereBy) && grid.IsWalkable(at)
+                orderby at.DistanceTo(target), at.DistanceTo(character)
+                select at).Where(at => grid.IsLineClear(character, at) && Sees(grid, at, target)).Select(at => (Point?)at).FirstOrDefault();
+    }
+
     // Whether as many as are missing stand by the spot already, none of them with a line to the target: more thrown there land beside them, and see it as little.
     // (A Wraith in the wall of the Jail: four Lightning Sentries laid again every second for 12 s, each time in the place of the four just laid 3 off the spot, not a point of its life
     // lost, and the mercenary beaten down by the Death Clan beside it meanwhile; run4437 14:51:25-14:51:39, 29 December 2026.)

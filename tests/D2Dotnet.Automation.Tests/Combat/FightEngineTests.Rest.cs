@@ -617,6 +617,21 @@ public sealed partial class FightEngineTests
         Assert.False(TrapPlacement.Blind(missing, seeing, 5, new Point(80, 100), traps, seen)); // laid elsewhere
     }
 
+    // (Five traps in a doorway of the Tower Cellar for nothing; run4440 16:06:10, 29 December 2026.)
+    [Fact]
+    public void Traps_that_take_nothing_are_laid_anew_apart_from_where_they_stand()
+    {
+        var (character, target) = (new Point(100, 100), new Point(111, 100));
+        var before = TrapPlacement.Spot(character, target, Walled([]))!.Value;
+        var at = TrapPlacement.Elsewhere(character, target, Walled([]), 15, 25, [before])!.Value;
+        Assert.InRange(at.DistanceTo(before), TrapPlacement.ElsewhereBy, 20);
+        Assert.InRange(at.DistanceTo(target), TrapPlacement.FromTarget, 10);
+        Assert.InRange(at.DistanceTo(character), 0, 15);
+        // A wall one step past the target, and one on each side of the lane: nowhere else to lay them.
+        var lane = Enumerable.Range(90, 40).SelectMany(x => new[] { new Point(x, 98), new Point(x, 102) }).Concat(Enumerable.Range(98, 5).Select(y => new Point(112, y)));
+        Assert.Null(TrapPlacement.Elsewhere(character, target, Walled(lane), 15, 25, [before, new Point(102, 100)]));
+    }
+
     // (30 runs round rocks for one cast; run4247, 27 December 2026.)
     [Theory]
     [InlineData(20, false, false)]
