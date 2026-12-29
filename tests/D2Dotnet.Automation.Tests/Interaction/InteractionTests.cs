@@ -1133,6 +1133,30 @@ public sealed partial class InteractionTests
         Assert.Equal([false, true], over);
     }
 
+    // (Seven seconds of casting beyond Anya's portal, the dead there coming; run4409 06:49:54, 29 December 2026.)
+    [Theory]
+    [InlineData(AreaId.Harrogath, ObjectId.PermanentTownPortal, true)]
+    [InlineData(AreaId.Harrogath, ObjectId.LargeChestRight, false)]
+    [InlineData(AreaId.ArcaneSanctuary, ObjectId.PermanentTownPortal, false)]
+    public async Task What_can_be_cast_in_town_is_cast_before_a_red_portal_out_of_it(AreaId area, ObjectId kind, bool cast)
+    {
+        var f = new Fixture();
+        f.Movement.Area = area;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = kind, Position = new Point(101, 100), IsSelectable = true });
+        var casts = 0;
+        var objects = new ObjectInteractor(f.Movement.Heart, f.Movement, f.Movement, f.Navigation, f.Navigation, f.Navigation, f.Navigation.Proof, RecordingBus.Of(_ => { }),
+            f.Scene.Reader, new GameDatabase(new NoFiles()), f.Clock, f.ObjectLines)
+        {
+            Ready = _ =>
+            {
+                casts++;
+                return Task.CompletedTask;
+            },
+        };
+        Assert.True(await objects.UseObjectAsync(kind, until: () => true));
+        Assert.Equal(cast ? 1 : 0, casts);
+    }
+
     [Fact]
     public async Task An_object_out_of_sight_with_no_preset_is_a_failure()
     {

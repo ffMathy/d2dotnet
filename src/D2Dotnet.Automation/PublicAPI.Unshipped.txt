@@ -1702,3 +1702,7 @@ D2Dotnet.Automation.Town.TownPortalRoles.Ready.get -> System.Func<System.Threadi
 D2Dotnet.Automation.Town.TownPortalRoles.Ready.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.Ready.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.WaypointTraveler.Ready.init -> void
+D2Dotnet.Automation.Interaction.ObjectInteractor.Ready.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Interaction.ObjectInteractor.Ready.init -> void
+D2Dotnet.Automation.Navigation.RouteLeg.Ready.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.RouteLeg.Ready.init -> void

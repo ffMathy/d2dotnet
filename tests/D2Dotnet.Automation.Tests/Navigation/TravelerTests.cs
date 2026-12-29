@@ -465,6 +465,30 @@ public sealed class TravelerTests
         Assert.NotNull(leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1));
     }
 
+    [Theory]
+    [InlineData(AreaId.RogueEncampment, 1)]
+    [InlineData(AreaId.StonyField, 0)]
+    public async Task What_can_be_cast_in_town_is_cast_before_the_walk_out_of_it(AreaId from, int casts)
+    {
+        var f = new Fixture();
+        var c = With(Level(from, 0), new LevelExit(AreaId.UndergroundPassageLevel1, new Point(10, 10), ExitKind.Warp));
+        f.Navigation.Act = new GeneratedAct { Seed = 8, Levels = [c, Level(AreaId.UndergroundPassageLevel1, 10), .. from == AreaId.StonyField ? new[] { Level(AreaId.RogueEncampment, 40) } : []] };
+        f.Movement.Area = from;
+        var cast = 0;
+        using var over = new CancellationTokenSource();
+        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals, RecordingBus.Over(f.Portals))
+        {
+            Ready = _ =>
+            {
+                cast++;
+                return Task.CompletedTask;
+            },
+        };
+        await over.CancelAsync();
+        await Record.ExceptionAsync(() => leg.TryTravelAsync(f.State(AreaId.UndergroundPassageLevel1), over.Token));
+        Assert.Equal(casts, cast);
+    }
+
     [Fact]
     public async Task No_route_is_left_to_the_fallbacks()
     {

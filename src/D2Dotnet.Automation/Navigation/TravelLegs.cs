@@ -357,6 +357,9 @@ public sealed class RouteLeg : ITravelLeg
     /// <summary>The waypoints, for a level walked to first for its waypoint (null: the route is always walked).</summary>
     public WaypointTraveler? Waypoints { get; init; }
 
+    /// <summary>What the character puts on and calls in town before the character walks out of it (null: nothing).</summary>
+    public Func<CancellationToken, Task>? Ready { get; init; }
+
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <summary>
@@ -421,6 +424,8 @@ public sealed class RouteLeg : ITravelLeg
 
         var step = route[0];
         Log($"{here} -> {step.To.Id}{(route.Count > 1 ? $" (then {string.Join(", ", route.Skip(1).Select(s => s.To.Id))})" : "")}.");
+        if (Ready is { } ready && here.IsTown() && !step.To.Id.IsTown())
+            await ready(cancellationToken).ConfigureAwait(false);
         // The warp's own steps (its marks the journey's), or the walk over the seam as one step.
         NavigationStuckException? stuck = null;
         try

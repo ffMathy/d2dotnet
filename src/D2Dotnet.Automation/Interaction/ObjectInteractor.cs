@@ -42,6 +42,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     /// </summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
+    /// <summary>What the character puts on and calls in town before a red portal takes them out of it (null: nothing).</summary>
+    public Func<CancellationToken, Task>? Ready { get; init; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
     private readonly IPlayerGrid _grid;
@@ -173,6 +176,10 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
             // (Opened on the way up to it, by a fight that broke into the walk: no click on an open door.)
             if (target.IsDoor && until?.Invoke() == true)
                 return true;
+
+            // (Anya's portal into Nihlathak's Temple: seven seconds of casting on the other side, the dead there coming; run4409 06:49:54, 29 December 2026.)
+            if (attempt == 0 && target.IsRedPortal && Ready is { } ready && Player().Area.IsTown())
+                await ready(cancellationToken).ConfigureAwait(false);
 
             for (var click = 0; click < clicksFromOneSide; click++)
             {

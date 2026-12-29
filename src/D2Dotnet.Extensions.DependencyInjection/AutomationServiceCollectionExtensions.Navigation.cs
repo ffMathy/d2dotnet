@@ -175,7 +175,8 @@ public static partial class AutomationServiceCollectionExtensions
             new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<TownPortalHomeLeg>()) { Waypoints = sp.Get<WaypointTraveler>() },
             new PortalBackLeg(sp.Get<IMessageBus>()),
             new WaypointShortcutLeg(sp.Get<WaypointTraveler>()),
-            new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<RouteLeg>()) { Waypoints = sp.Get<WaypointTraveler>() },
+            new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<RouteLeg>())
+            { Waypoints = sp.Get<WaypointTraveler>(), Ready = ct => ReadyToLeaveTownAsync(sp, ct) },
             new RedPortalLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<RedPortalLeg>()),
             new NoRoutePortalHomeLeg(sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<NoRoutePortalHomeLeg>()),
             new WaypointHomeLeg(sp.Get<WaypointTraveler>()),
@@ -209,7 +210,8 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The objects the character uses: walked up to and clicked through the game's memory.
         services.TryAddSingleton(sp => new ObjectInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
-            sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Log<ObjectInteractor>()) { Steps = sp.Get<StepScope>() });
+            sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Log<ObjectInteractor>())
+        { Steps = sp.Get<StepScope>(), Ready = ct => ReadyToLeaveTownAsync(sp, ct) });
         services.TryAddRole<IObjectUse, ObjectInteractor>();
         // The town NPCs: their dialogs opened and closed.
         services.TryAddSingleton(sp => new NpcInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),
