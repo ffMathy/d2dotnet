@@ -185,6 +185,9 @@ public sealed class FightSession
     /// <summary>Whether a round of traps thrown past what cannot be walked on brought none: they are laid on the character's own side of it from then on.</summary>
     internal bool TrapsBarred { get; set; }
 
+    /// <summary>How many rounds of traps brought none though nothing the map knows was in between: the game takes none from there.</summary>
+    internal int TrapsRefused { get; set; }
+
     /// <summary>How often traps were laid for others about, the target being one they do nothing to.</summary>
     internal int TrapsForOthers { get; set; }
 

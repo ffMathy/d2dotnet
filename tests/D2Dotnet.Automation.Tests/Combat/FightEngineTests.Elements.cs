@@ -326,6 +326,34 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // (62 rounds in 60 s in the Tower Cellar; run4461 21:37:27-21:38:28, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(false, 2)]
+    [InlineData(true, 4)]
+    public async Task One_by_whom_no_trap_comes_to_stand_is_left_after_two_rounds(bool lands, int looks)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 20)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        var target = Foe(90, new Point(at.X + 9, at.Y));
+        f.World.Monsters.Add(target);
+        var input = new Clicks();
+        var context = f.Context(target);
+        List<Monster> standing = [];
+        var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
+            f.Lines, new CharacterProfileProvider([Profiles.Trapsin])) { Monsters = f.Monsters, Standing = () => standing };
+        var handled = 0;
+        while (handled < 4 && await tactic.TryAsync(context) == TacticResult.Handled)
+        {
+            handled++;
+            if (lands && handled == 1)
+                standing.AddRange(Enumerable.Range(0, 5).Select(i => Foe((uint)(10 + i), target.Position) with { Class = MonsterId.LightningSentry }));
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.1));
+        }
+
+        Assert.Equal(looks, handled);
+    }
+
     // One goes by the corpse with the most of the living round it; none where one that sees the corpse stands, nor by a corpse with nobody round it.
     // (Not one laid in eight runs in Hell, three Scarabs immune to lightning at the Maggot Lair's door for four minutes: run4422 11:29:20, 29 December 2026.)
     [Theory]

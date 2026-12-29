@@ -59,6 +59,9 @@ public sealed class LayTraps : IFightTactic
     // the game; run4102 16:54:14-16:54:16, 25 December 2026.)
     public MonsterQueries? Monsters { get; init; }
 
+    // Their traps standing, for a test, whose world reads none (null: read from the game).
+    internal Func<IReadOnlyList<Monster>>? Standing { get; init; }
+
     /// <inheritdoc/>
     public int Order => 1650;
 
@@ -84,12 +87,25 @@ public sealed class LayTraps : IFightTactic
         if (TrapOf(player, profile) is not { } trap)
             return TacticResult.Pass;
         // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)
-        var traps = _reader.ReadTraps();
+        var traps = Standing?.Invoke() ?? _reader.ReadTraps();
         var now = _clock.Time.GetUtcNow().UtcDateTime;
         if (!session.TrapsBarred && _thrown.Any(t => t.For == session.Id && now - t.At > Landing && TrapPlacement.NothingLanded(player.Position, t.Spot, context.Grid, traps)))
         {
             CombatLog.Line(_logger, $"No trap came to stand by {session.Name} {session.Id.Value}, past what cannot be walked on: laid on this side of it.");
             session.TrapsBarred = true;
+        }
+        // Nor any where the map has nothing in between: round to a clear line (LineOfSight), and let go of when none comes from there either. (Looked at right after they should stand:
+        // later on they may have come and gone.)
+        // (Round a wall's end in the Tower Cellar, a portal just opened there: 62 rounds at two champions of the Blood Clan in 60 s, not a trap and not a point of mana spent;
+        // run4461 21:37:27-21:38:28, 29 December 2026.)
+        else if (_thrown.Any(t => t.For == session.Id && now - t.At > Landing && now - t.At < 3 * Landing && TrapPlacement.NoneStands(t.Spot, traps)))
+        {
+            session.TrapsRefused++;
+            CombatLog.Line(_logger, $"No trap came to stand by {session.Name} {session.Id.Value}, and nothing is seen between: {(session.TrapsRefused < Refused ? "round to a clearer line" : "left for now")}.");
+            _thrown.RemoveAll(t => t.For == session.Id);
+            if (session.TrapsRefused >= Refused)
+                return TacticResult.End("no shot");
+            session.TrapsInVain = (target.LifePercent ?? 100, now, true);
         }
 
         if ((TrapPlacement.Spot(player.Position, target.Position, context.Grid, profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap), session.TrapsBarred)
@@ -212,8 +228,11 @@ public sealed class LayTraps : IFightTactic
     {
         var (player, profile) = (context.Player, _profiles.For(context.Player));
         return profile.Style.Kind == CombatKind.Trapper && TrapOf(player, profile) is { } trap && LeftToTheReserve(player, context.Target, profile, trap)
-            ? ForThoseAboutAsync(context, trap, _reader.ReadTraps(), _clock.Time.GetUtcNow().UtcDateTime, cancellationToken) : new(TacticResult.Pass);
+            ? ForThoseAboutAsync(context, trap, Standing?.Invoke() ?? _reader.ReadTraps(), _clock.Time.GetUtcNow().UtcDateTime, cancellationToken) : new(TacticResult.Pass);
     }
+
+    // The rounds the game takes nothing of, before the one they are for is left.
+    private const int Refused = 2;
 
     // How often in one fight with a monster the traps do nothing to they are laid for the others: those walk off, and the monster is fought too.
     private const int ForOthers = 3;

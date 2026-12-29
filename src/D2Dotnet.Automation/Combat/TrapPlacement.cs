@@ -116,7 +116,10 @@ public static class TrapPlacement
 
     // Whether a round thrown to a spot past what cannot be walked on brought no trap at all: the game takes no throw there.
     internal static bool NothingLanded(Point character, Point thrownTo, MapGrid grid, IEnumerable<Monster> traps) =>
-        !Lays(grid, character, thrownTo, barred: true) && traps.All(t => t.Position.DistanceTo(thrownTo) > SpotRadius);
+        !Lays(grid, character, thrownTo, barred: true) && NoneStands(thrownTo, traps);
+
+    // Whether none of theirs stands at a spot.
+    internal static bool NoneStands(Point spot, IEnumerable<Monster> traps) => traps.All(t => t.Position.DistanceTo(spot) > SpotRadius);
 
     // Whether a trap there shoots at the target sooner than at any of those its fire does nothing to: a trap shoots at whoever stands nearest it.
     private static bool ShootsAtIt(Point at, Point target, IEnumerable<Point> unhurt, int margin) =>
