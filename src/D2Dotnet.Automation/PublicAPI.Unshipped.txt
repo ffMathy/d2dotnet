@@ -1769,3 +1769,5 @@ override D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath.NeedsNoOther.get -> bo
 D2Dotnet.Automation.Town.MercenaryService.BringBackForTheWay() -> string?
 D2Dotnet.Automation.Navigation.Walker.BringBack.get -> System.Func<string?>?
 D2Dotnet.Automation.Navigation.Walker.BringBack.init -> void
+D2Dotnet.Automation.Navigation.RunPast.MercenaryLives.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.RunPast.MercenaryLives.init -> void

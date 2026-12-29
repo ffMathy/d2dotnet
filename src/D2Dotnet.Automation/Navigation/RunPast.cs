@@ -76,6 +76,9 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>Whether a living mercenary is with the character, who kills what the character's own skills do not hurt; null: taken for so.</summary>
+    public Func<bool>? MercenaryLives { get; init; }
+
     // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
     // their life to 23 % in 2 s, no portal in sight; run4366 18:27:07-18:27:10, 28 December 2026.)
     private List<Monster> InTheWay(HashSet<UnitId> fought)
@@ -89,6 +92,10 @@ public sealed class RunPast
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
         var ahead = way.Skip(at).Take(Ahead).ToList();
         var filling = near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) <= Beside)).ToList();
+        // (Not stopped for where most of them take no harm from the character and nobody else is there to kill them: 3 s among two Undead Scavengers and a Sand Warrior in the Far
+        // Oasis, not one trap laid, while 27 came up, and out of the game at 66 % life; run4438 15:00:39-15:00:46, 29 December 2026.)
+        if (MercenaryLives?.Invoke() == false && 2 * filling.Count(m => Monsters.IsImmune(me, m)) >= filling.Count)
+            return [];
         return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
     }
 

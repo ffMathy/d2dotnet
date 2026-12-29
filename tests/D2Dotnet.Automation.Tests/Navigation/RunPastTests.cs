@@ -66,6 +66,37 @@ public sealed class RunPastTests
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }
 
+    // (Undead Scavengers and a Sand Warrior, immune to lightning, stopped for with the mercenary dead; run4438 15:00:39, 29 December 2026.)
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)] // the mercenary kills them
+    [InlineData(true, false, true)] // theirs to kill
+    public async Task A_pack_nobody_can_hurt_is_not_stopped_for(bool hurts, bool mercenary, bool stops)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.AddRange(Enumerable.Range(0, 4).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.UndeadScavenger, Position = new Point(80 + i, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var fights = 0;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is WalkTo walk && walk.Until?.Invoke() != true)
+                world.At = new Point(world.At.X + 30, 100);
+            if (command is not ClearAround)
+                return;
+            fights++;
+            world.More.Clear();
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(hurts), Threats = new EngagementTests.Says(() => ThreatGrade.Danger), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            MercenaryLives = () => mercenary,
+        };
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way on"));
+        Assert.Equal(stops, fights > 0);
+    }
+
     // (A Sand Maggot across a lane of the Maggot Lair, no danger by itself: pressed against for 11 s, out of the game at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
     [Theory]
     [InlineData(true, true, true, "walk fight walk")]
