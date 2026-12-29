@@ -131,7 +131,7 @@ public sealed class DeathTraps
         var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).ToList();
         if (Spot(player.Position, [.. dead.Select(c => c.Position)], [.. living.Select(m => m.Position)], standing, _grid.GridHere(), range, reach, radius) is not { } pick)
         {
-            if (living.Count > 0 && now - _toldNone >= BlastsOver)
+            if (now - _toldNone >= BlastsOver && !standing.Any(t => t.DistanceTo(player.Position) <= range + reach) && dead.Any(c => living.Any(m => m.Position.DistanceTo(c.Position) <= radius)))
             {
                 _toldNone = now;
                 CombatLog.Line(_logger, $"No {SkillWords.Of(trap)} by the dead: {dead.Count} lie {string.Join(", ", dead.Take(4).Select(c => $"{c.Position.DistanceTo(player.Position):F0} off with {living.Count(m => m.Position.DistanceTo(c.Position) <= radius)} round them"))}; "
