@@ -1740,3 +1740,5 @@ D2Dotnet.Automation.Combat.AreaClearer.ShutDoor.get -> System.Func<D2Dotnet.Poin
 D2Dotnet.Automation.Combat.AreaClearer.ShutDoor.init -> void
 D2Dotnet.Automation.Combat.AreaClearer.Reader.get -> D2Dotnet.Memory.GameReader?
 D2Dotnet.Automation.Combat.AreaClearer.Reader.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Time.get -> System.TimeProvider!
+D2Dotnet.Automation.Navigation.RunPast.Time.init -> void

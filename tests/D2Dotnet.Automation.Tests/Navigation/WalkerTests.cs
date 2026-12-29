@@ -852,7 +852,7 @@ public sealed class WalkerTests
     }
 
     // Only the rows from top to bottom (inclusive) are open.
-    private static MapGrid Corridor(int top, int bottom)
+    internal static MapGrid Corridor(int top, int bottom)
     {
         var cells = new ushort[200 * 200];
         for (var y = 0; y < 200; y++)

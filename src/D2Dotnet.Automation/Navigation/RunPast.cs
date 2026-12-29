@@ -92,6 +92,37 @@ public sealed class RunPast
         return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
     }
 
+    /// <summary>The time, for how long the character has stood pressed against somebody.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    // Pressed against somebody this long, nobody is run past: some four steps' time.
+    private static readonly TimeSpan PressedFor = TimeSpan.FromMilliseconds(700);
+
+    // As far as one has to come for not standing still, and as near as the one stands who is in the way.
+    private const int Moved = 2, Against = 5;
+
+    private (Point At, DateTimeOffset Since) _stood;
+
+    // Those who close a passage the way leads through, however few and whatever they are to them: none gets past them on foot. Told by there being no way round, or by the character standing
+    // pressed against them. (A Sand Maggot fills the lanes of the Maggot Lair: run against for 11 s with Sand Warriors coming up behind, the portal then rose beyond it, and the game was left
+    // at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
+    private List<Monster> Closing(MapGrid grid, Point target)
+    {
+        var me = _player.Player();
+        var now = Time.GetUtcNow();
+        if (_stood.Since == default || _stood.At.DistanceTo(me.Position) > Moved)
+            _stood = (me.Position, now);
+        if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null)
+            return [];
+        var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
+        var ahead = way.Skip(at).Take(Ahead).ToList();
+        var near = Monsters.Enemies(me.Position, Ahead + Beside).Where(m => BlowsUp?.Invoke(m) != true).ToList();
+        if (now - _stood.Since >= PressedFor && near.Where(m => m.Position.DistanceTo(me.Position) <= Against && ahead.Any(p => p.DistanceTo(m.Position) <= Moved)).ToList() is { Count: > 0 } pressed)
+            return pressed;
+        return near.Count > 0 && Walker.MonstersOnWay(grid, me.Position, [.. near.Select(m => m.Position)], ahead, target) is { Around: null }
+            ? [.. near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) < 2))] : [];
+    }
+
     /// <summary>Runs to within <paramref name="arriveWithin"/> of <paramref name="target"/>, or until <paramref name="until"/> holds: true when the character is there, still well.</summary>
     /// <param name="grid">The level's walkable grid.</param>
     /// <param name="target">Where to.</param>
@@ -121,12 +152,15 @@ public sealed class RunPast
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];
+            _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
-                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (filling = InTheWay(fought)).Count > 0,
+                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0,
                 What: what), cancellationToken).ConfigureAwait(false);
             if (filling.Count > 0 && Well())
             {
                 var ids = filling.Select(m => m.Id).ToHashSet();
+                if (ids.IsSubsetOf(fought))
+                    break; // (fought, and there still: the rest of the way is fought for)
                 fought.UnionWith(ids); // (once: whoever is left after it is run past)
                 NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here.");
                 await _bringPortal(cancellationToken).ConfigureAwait(false);

@@ -66,6 +66,41 @@ public sealed class RunPastTests
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }
 
+    // (A Sand Maggot across a lane of the Maggot Lair, no danger by itself: pressed against for 11 s, out of the game at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
+    [Theory]
+    [InlineData(true, true, "walk fight walk")]
+    [InlineData(true, false, "walk fight walk")] // there still: the run is over, and the rest of the way fought for
+    [InlineData(false, true, "walk")] // room beside it
+    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var done = new List<string>();
+        var bus = RecordingBus.Of(command =>
+        {
+            switch (command)
+            {
+                case WalkTo walk:
+                    done.Add("walk");
+                    if (walk.Until?.Invoke() != true)
+                        world.At = new Point(world.At.X + 30, 100);
+                    break;
+                case ClearAround:
+                    done.Add("fight");
+                    if (dies)
+                        world.More.Clear();
+                    break;
+            }
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Monsters, Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+        };
+
+        Assert.True(await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down"));
+        Assert.Equal(does, string.Join(' ', done));
+    }
+
     // (Back through their portal among eleven, cursed at once, and fought with: dead in 6 s; run4367 18:38:29-18:38:35, 28 December 2026.)
     [Theory]
     [InlineData(0, 100, true, false, false)] // cursed with nobody near: fought for
