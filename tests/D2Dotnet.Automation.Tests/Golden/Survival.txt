@@ -92,8 +92,8 @@
 #4 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Steady: DrinkMana (need Mana, belt column 3) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #4 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #4 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
-#4 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Steady: LeaveGame "18% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second."
-#4 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second."
+#4 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Steady: Retreat (fleeing to town) "18% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
+#4 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #4 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Falling: LeaveGame "55% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second."
 #4 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second."
 #4 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 10 monsters about, the best the character can drink heals 23 a second."
@@ -106,8 +106,8 @@
 #4 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 3) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #4 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #4 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
-#4 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: LeaveGame "18% life, losing N a second with 10 monsters about, cursed (4 of 10 within 10), the best the character can drink heals 23 a second."
-#4 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 10 monsters about, cursed (4 of 10 within 10), the best the character can drink heals 23 a second."
+#4 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 10 monsters about, cursed (4 of 10 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
+#4 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 10 monsters about, cursed (4 of 10 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #5 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Steady: Continue
 #5 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 3) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #5 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -129,7 +129,7 @@
 #5 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #5 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #5 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#5 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#5 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #6 loot in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #6 loot in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: Continue
 #6 loot in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -173,7 +173,7 @@
 #7 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #7 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #7 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#7 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#7 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #8 town in RogueEncampment (level 56) life 100% mana 100% Steady: Continue
 #8 town in RogueEncampment (level 56) life 100% mana 3% Steady: Continue
 #8 town in RogueEncampment (level 56) life 55% mana 100% Steady: Continue
@@ -283,7 +283,7 @@
 #12 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 2) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #12 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 2) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #12 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#12 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#12 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #13 loot in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #13 loot in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: Continue
 #13 loot in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 2) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -481,7 +481,7 @@
 #21 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #21 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #21 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 2 monsters about: a teleport clear of them, their potions drunk there."
-#21 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 2 monsters about, the best the character can drink heals 23 a second."
+#21 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 2 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #22 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #22 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 3) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #22 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -489,7 +489,7 @@
 #22 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #22 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #22 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 18 monsters about: a teleport clear of them, their potions drunk there."
-#22 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 18 monsters about, the best the character can drink heals 23 a second."
+#22 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 18 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #22 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 18 monsters about: a teleport clear of them, their potions drunk there."
 #22 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 18 monsters about, the best the character can drink heals 23 a second."
 #22 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 18 monsters about, the best the character can drink heals 23 a second."
@@ -503,7 +503,7 @@
 #22 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #22 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #22 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 18 monsters about, cursed (5 of 18 within 10): a teleport clear of them, their potions drunk there."
-#22 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 18 monsters about, cursed (5 of 18 within 10), the best the character can drink heals 23 a second."
+#22 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 18 monsters about, cursed (5 of 18 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #23 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #23 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4) "Greater Mana Potion, losing N mana a second, needs N: it gives 59"
 #23 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -511,7 +511,7 @@
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #23 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
-#23 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
+#23 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #23 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
 #23 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
@@ -525,7 +525,7 @@
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #23 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
-#23 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
+#23 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #24 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #24 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4) "Greater Mana Potion, losing N mana a second, needs N: it gives 59"
 #24 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -745,7 +745,7 @@
 #33 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #33 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #33 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#33 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#33 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #34 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #34 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #34 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -775,7 +775,7 @@
 #35 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #35 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #35 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
-#35 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
+#35 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #35 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
 #35 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
 #35 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
@@ -789,7 +789,7 @@
 #35 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #35 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #35 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
-#35 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
+#35 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #36 loot in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #36 loot in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: Continue
 #36 loot in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -855,7 +855,7 @@
 #38 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #38 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #38 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#38 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#38 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #39 field in TowerCellarLevel4 (level 56) life 100% mana 100% Steady: Continue
 #39 field in TowerCellarLevel4 (level 56) life 100% mana 3% Steady: Continue
 #39 field in TowerCellarLevel4 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -921,7 +921,7 @@
 #41 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #41 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #41 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#41 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#41 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #42 loot in TowerCellarLevel1 (level 56) life 100% mana 100% Steady: Continue
 #42 loot in TowerCellarLevel1 (level 56) life 100% mana 3% Steady: Continue
 #42 loot in TowerCellarLevel1 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -951,7 +951,7 @@
 #43 fight in TowerCellarLevel2 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #43 fight in TowerCellarLevel2 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #43 fight in TowerCellarLevel2 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 7 monsters about: a teleport clear of them, their potions drunk there."
-#43 fight in TowerCellarLevel2 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 7 monsters about, the best the character can drink heals 23 a second."
+#43 fight in TowerCellarLevel2 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 7 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #43 fight in TowerCellarLevel2 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 7 monsters about: a teleport clear of them, their potions drunk there."
 #43 fight in TowerCellarLevel2 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 7 monsters about, the best the character can drink heals 23 a second."
 #43 fight in TowerCellarLevel2 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 7 monsters about, the best the character can drink heals 23 a second."
@@ -965,7 +965,7 @@
 #43 fight in TowerCellarLevel2 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #43 fight in TowerCellarLevel2 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #43 fight in TowerCellarLevel2 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 7 monsters about, cursed (4 of 7 within 10): a teleport clear of them, their potions drunk there."
-#43 fight in TowerCellarLevel2 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 7 monsters about, cursed (4 of 7 within 10), the best the character can drink heals 23 a second."
+#43 fight in TowerCellarLevel2 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 7 monsters about, cursed (4 of 7 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #44 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #44 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4) "Greater Mana Potion, losing N mana a second, needs N: it gives 59"
 #44 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -987,7 +987,7 @@
 #44 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #44 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #44 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#44 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#44 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #45 loot in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #45 loot in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: Continue
 #45 loot in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1031,7 +1031,7 @@
 #46 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #46 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #46 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#46 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#46 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #47 loot in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #47 loot in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: Continue
 #47 loot in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1083,7 +1083,7 @@
 #49 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #49 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #49 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 8 monsters about: a teleport clear of them, their potions drunk there."
-#49 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 8 monsters about, the best the character can drink heals 23 a second."
+#49 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 8 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #49 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 8 monsters about: a teleport clear of them, their potions drunk there."
 #49 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 8 monsters about, the best the character can drink heals 23 a second."
 #49 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 8 monsters about, the best the character can drink heals 23 a second."
@@ -1097,7 +1097,7 @@
 #49 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #49 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #49 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 8 monsters about, cursed (3 of 8 within 10): a teleport clear of them, their potions drunk there."
-#49 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 8 monsters about, cursed (3 of 8 within 10), the best the character can drink heals 23 a second."
+#49 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 8 monsters about, cursed (3 of 8 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #50 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #50 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #50 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1193,7 +1193,7 @@
 #54 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #54 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #54 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 5 monsters about: a teleport clear of them, their potions drunk there."
-#54 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 5 monsters about, the best the character can drink heals 23 a second."
+#54 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 5 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #54 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 5 monsters about: a teleport clear of them, their potions drunk there."
 #54 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 5 monsters about, the best the character can drink heals 23 a second."
 #54 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 5 monsters about, the best the character can drink heals 23 a second."
@@ -1207,7 +1207,7 @@
 #54 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #54 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #54 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 5 monsters about: a teleport clear of them, their potions drunk there."
-#54 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 5 monsters about, the best the character can drink heals 23 a second."
+#54 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 5 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #55 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #55 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #55 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1229,7 +1229,7 @@
 #55 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #55 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #55 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 3 monsters about: a teleport clear of them, their potions drunk there."
-#55 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 3 monsters about, the best the character can drink heals 23 a second."
+#55 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 3 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #56 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #56 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #56 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1251,7 +1251,7 @@
 #56 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #56 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #56 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#56 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#56 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #57 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #57 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #57 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1273,7 +1273,7 @@
 #57 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #57 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #57 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 1 monsters about: a teleport clear of them, their potions drunk there."
-#57 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second."
+#57 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 1 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #58 loot in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #58 loot in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: Continue
 #58 loot in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1361,7 +1361,7 @@
 #61 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #61 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #61 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 2 monsters about: a teleport clear of them, their potions drunk there."
-#61 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 2 monsters about, the best the character can drink heals 23 a second."
+#61 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 2 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #62 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #62 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4) "Greater Mana Potion, losing N mana a second, needs N: the weakest that keeps up, gives 59"
 #62 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1405,7 +1405,7 @@
 #63 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #63 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #63 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 3 monsters about: a teleport clear of them, their potions drunk there."
-#63 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 3 monsters about, the best the character can drink heals 23 a second."
+#63 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 3 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #64 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #64 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: it gives 59"
 #64 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1413,7 +1413,7 @@
 #64 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #64 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #64 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Steady: HopAway "18% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
-#64 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: LeaveGame "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
+#64 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: Retreat (fleeing to town) "18% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #64 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Falling: HopAway "55% life, losing N a second with 4 monsters about: a teleport clear of them, their potions drunk there."
 #64 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Falling: LeaveGame "55% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
 #64 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Falling: LeaveGame "33% life, losing N a second with 4 monsters about, the best the character can drink heals 23 a second."
@@ -1425,9 +1425,9 @@
 #64 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #64 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: it gives 59"
 #64 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: HopAway "33% life, losing N a second with 4 monsters about, cursed (2 of 4 within 10): a teleport clear of them, their potions drunk there."
-#64 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: LeaveGame "33% life, losing N a second with 4 monsters about, cursed (2 of 4 within 10), the best the character can drink heals 23 a second."
+#64 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: Retreat (fleeing to town) "33% life, losing N a second with 4 monsters about, cursed (2 of 4 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #64 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 4 monsters about, cursed (2 of 4 within 10): a teleport clear of them, their potions drunk there."
-#64 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 4 monsters about, cursed (2 of 4 within 10), the best the character can drink heals 23 a second."
+#64 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 4 monsters about, cursed (2 of 4 within 10), the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #65 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #65 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2) "Greater Mana Potion, losing N mana a second, needs N: it gives 59"
 #65 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
@@ -1449,7 +1449,7 @@
 #65 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #65 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
 #65 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: HopAway "18% life, losing N a second with 2 monsters about: a teleport clear of them, their potions drunk there."
-#65 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "18% life, losing N a second with 2 monsters about, the best the character can drink heals 23 a second."
+#65 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: Retreat (fleeing to town) "18% life, losing N a second with 2 monsters about, the best the character can drink heals 23 a second: to town to heal, by portal (what was killed stays dead)."
 #66 loot in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #66 loot in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: Continue
 #66 loot in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3) "Greater Healing Potion, losing N life a second, needs N: the strongest in the belt, gives 23"
