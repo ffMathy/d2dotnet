@@ -108,8 +108,8 @@ public readonly record struct ResistWorth(double Fire, double Cold, double Light
 /// </summary>
 /// <remarks>
 /// A point of the score is about a point of life. The weights: a level of a used skill is what the needs say (its percents
-/// of damage, each a percent of their life); a percent of faster cast rate 1.5 for a caster; resistance 1.2 a point below the cap (fire,
-/// cold, lightning; poison 0.6) and 0.05 above it; defence what the needs say (<see cref="GearNeeds.Defense"/>).
+/// of damage, each a percent of their life); a percent of faster cast rate 1.5 for a caster; resistance below the cap what the needs say
+/// (<see cref="GearNeeds.Resist"/>; 1.2 a point where nothing is known of the monsters, poison 0.6) and 0.05 above it; defence what the needs say (<see cref="GearNeeds.Defense"/>).
 /// </remarks>
 public static class GearValue
 {

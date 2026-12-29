@@ -11,14 +11,16 @@ namespace D2Dotnet.Automation.Items;
 /// the threat assessment has them (<see cref="IThreatAssessment.AssessArea"/>).
 /// </summary>
 /// <remarks>
-/// Half of each weight stays the usual one, as other acts come after this; the other half is shared out by what each
-/// resistance spares them. All four together are worth what they were. It is the same whatever the character wears (asked of them without any
-/// resistance), and all through an act, so that no two sets of gear each look better while the other is worn.
+/// In points of life, as <see cref="DefenseNeeds"/> has it for defence: gear that spares them a tenth of what the act does to them is worth a
+/// tenth of their life, whether it does so by defence or by a resistance. Weighed on the last half of the way to the cap, where gear is
+/// chosen. Never less than the usual worth, half of it for each resistance and half shared out by what each spares them, as other acts
+/// come after this. It is the same whatever the character wears (their life without gear, and each resistance half way to the cap), and all
+/// through an act, so that no two sets of gear each look better while the other is worn.
 /// </remarks>
 public sealed class ResistNeeds
 {
-    // How much of a resistance is tried: half the way to the cap, and more than one good piece gives.
-    private const int Tried = 50;
+    // Between these two on their screen a resistance is tried: the last half of the way to the cap, and more than one good piece gives.
+    private const int From = 25, Tried = GearValue.ResistCap - From;
 
     // Levels after which it is asked again: their level moves the chance to be hit, and that little.
     private const int LevelsAlike = 10;
@@ -139,20 +141,23 @@ public sealed class ResistNeeds
         var all = fire + cold + lightning + poison;
         if (all <= 0)
             return usual;
-        double Shared(double before, double spared) => Math.Round(before / 2 + usual.Sum / 2 * spared / all, 2);
+        // (Only shared out, twenty of fire counted for 54 life among Venom Lords whose fire was half of what hit Kessra, 45 % resisted: a belt with them lay in the stash under
+        // one with 58 life more, and the fire drove them out of the City of the Damned twice in a minute; run4467 22:40:38 and 22:41:37, 29 December 2026.)
+        var life = player.BaseStats.GetValue(StatId.MaxLife) is { } own and > 0 ? own : SkillWorth.UsualLife;
+        double Shared(double before, double spared) => Math.Round(Math.Max(before / 2 + usual.Sum / 2 * spared / all, life * spared / without / Tried), 2);
         var worth = new ResistWorth(Shared(usual.Fire, fire), Shared(usual.Cold, cold), Shared(usual.Lightning, lightning), Shared(usual.Poison, poison));
         _logger.LogInformation("Resistances by what this act's monsters do to them: fire {Fire}, cold {Cold}, lightning {Lightning}, poison {Poison} a point.",
             worth.Fire, worth.Cold, worth.Lightning, worth.Poison);
         return worth;
     }
 
-    // Them with none of the four on their screen, but for the one tried.
+    // Them with each of the four half way to the cap on their screen, and the one tried at it.
     private static MainPlayer With(MainPlayer character, Difficulty difficulty, StatId? tried)
     {
         StatId[] four = [StatId.FireResist, StatId.ColdResist, StatId.LightningResist, StatId.PoisonResist];
         return character with
         {
-            Stats = new StatList([.. character.Stats.Where(s => !four.Contains(s.Id)), .. four.Select(s => new Stat(s, GearValue.ResistPenalty(difficulty) + (s == tried ? Tried : 0)))]),
+            Stats = new StatList([.. character.Stats.Where(s => !four.Contains(s.Id)), .. four.Select(s => new Stat(s, GearValue.ResistPenalty(difficulty) + From + (s == tried ? Tried : 0)))]),
         };
     }
 }

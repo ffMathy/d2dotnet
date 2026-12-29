@@ -23,7 +23,7 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
             {
                 var worth = needs.For(character with { Area = town });
                 output.WriteLine($"{character.Class} {town}: {worth}");
-                Assert.InRange(worth.Sum, ResistWorth.Usual.Sum - 0.05, ResistWorth.Usual.Sum + 0.05);
+                Assert.True(worth.Sum >= ResistWorth.Usual.Sum - 0.05);
                 Assert.True(worth.Fire >= 0.6 && worth.Cold >= 0.6 && worth.Lightning >= 0.6 && worth.Poison >= 0.3);
                 // (Other gear on, the same answer.)
                 var bare = character with { Area = town, Stats = new StatList(character.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist))) };
@@ -35,6 +35,21 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
             // Diablo's act burns: the fire of its demons before its cold.
             Assert.True(seen[3].Fire > seen[3].Cold);
         }
+    }
+
+    // (A belt with 20 of fire stayed in the stash for 58 life, with 45 % fire resistance among Venom Lords: run4467, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Assassin)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void Fire_among_demons_that_breathe_it_is_worth_the_life_it_spares(CharacterClass characterClass)
+    {
+        var character = ThreatAssessmentTests.Barbarian65(AreaId.PandemoniumFortress) with { Class = characterClass };
+        ResistWorth With(int life) => new ResistNeeds(Data, ThreatAssessmentTests.Threat(Difficulty.Hell), new ThreatAssessmentTests.Acts(Difficulty.Hell)) { Scheduler = new BesideOwnPlay() }
+            .For(character with { BaseStats = new StatList([new Stat(StatId.MaxLife, life)]) });
+        var (weak, strong) = (With(500), With(1500));
+        output.WriteLine($"{characterClass}: {weak}; {strong}");
+        Assert.True(strong.Fire * 20 > 58 && strong.Fire > strong.Cold);
+        Assert.True(strong.Fire > weak.Fire);
     }
 
     // (The crafted amulet changed in Nightmare, on a hunt for Hell's gold, for one of 81 life, and sold: run4306 04:12:29, 28 December 2026.)
