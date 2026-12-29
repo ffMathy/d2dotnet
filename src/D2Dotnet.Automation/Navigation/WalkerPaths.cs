@@ -48,14 +48,17 @@ public sealed partial class Walker
             return false;
         }
 
-        var ahead = path.Take(25).ToList();
+        // (From a step off them on: whoever stands beside the character, or behind, is on the very spot every way begins at, and none led round them. A Zealot that had come up to Kessra
+        // "filled" the open ground before the Council's temple, 60 wide, and the run past them all became a fight with them all; run4461 21:16:03, 29 December 2026.)
+        bool Ahead(Point p) => p.DistanceTo(me) >= 2;
+        var ahead = path.Take(25).Where(Ahead).ToList();
         var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
         if (blocking.Count == 0)
             return null;
         // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
         // them, the whole Chaos Sanctuary was searched, 0.9 s.)
         var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
-        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
+        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => Ahead(p) && On(p, monsters));
         return (blocking.Count, clear ? around : null);
     }
 

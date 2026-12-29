@@ -787,6 +787,23 @@ public sealed class WalkerTests
         Assert.Null(walled.Value.Around);
     }
 
+    // (A Zealot come up to them "filled the way" across open ground: run4461 21:16:03, 29 December 2026.)
+    [Theory]
+    [InlineData(99, false)] // behind them
+    [InlineData(100, false)] // beside them
+    [InlineData(101, true)] // before them: round it, or through it in a corridor
+    public void One_who_stands_beside_the_character_is_on_the_way_only_when_before_them(int x, bool onIt)
+    {
+        var path = Enumerable.Range(0, 50).Select(i => new Point(100 + i, 100)).ToList();
+        var at = new[] { new Point(x, x == 100 ? 101 : 100) };
+
+        var open = Walker.MonstersOnWay(Open(), new Point(100, 100), at, path, path[^1]);
+
+        Assert.Equal(onIt, open is not null);
+        Assert.True(open is null || open.Value.Around is not null);
+        Assert.Equal(onIt, Walker.MonstersOnWay(Corridor(99, 101), new Point(100, 100), at, path, path[^1]) is { Around: null });
+    }
+
     // (run3946 19:54:43-19:54:48, 23 December 2026: to and fro in Jail Level 2 with monsters on both ways, then all the way by town.)
     [Fact]
     public void A_way_round_monsters_that_leads_back_to_where_they_went_round_others_is_none()
