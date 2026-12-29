@@ -1788,3 +1788,6 @@ D2Dotnet.Automation.Navigation.RunPast.PortalAmongThem.get -> System.Func<System
 D2Dotnet.Automation.Navigation.RunPast.PortalAmongThem.init -> void
 D2Dotnet.Automation.Goals.DrainersInTheWay.RanPast.get -> System.Func<D2Dotnet.AreaId, bool>?
 D2Dotnet.Automation.Goals.DrainersInTheWay.RanPast.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Refresh.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Navigation.RunPast.Refresh.init -> void
+static D2Dotnet.Automation.Navigation.RunPast.IsTiring(D2Dotnet.Game.MainPlayer! player) -> bool

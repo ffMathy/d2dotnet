@@ -158,6 +158,8 @@ public static partial class AutomationServiceCollectionExtensions
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct),
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area),
+                Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())
+                    && await sp.Get<PotionDrinker>().DrinkAsync(PotionType.Stamina, ct).ConfigureAwait(false),
                 SeenByACrowd = () => sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().IsWanted(sp.Get<HeartbeatPlayer>().Player()),
                 Blind = async ct => await sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().BlindAsync(sp.Get<HeartbeatPlayer>().Player(), ct).ConfigureAwait(false),
                 MercenaryLives = () => sp.Get<GameReader>().ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) });

@@ -840,15 +840,17 @@ public sealed class DefaultSurvivalPolicyTests
 
     // (Kessra across the Spider Forest: run4440 15:46:17, 29 December 2026.)
     [Theory]
-    [InlineData(20, true, 0, true)]
-    [InlineData(20, true, 8, false)] // the bag is not opened among monsters
-    [InlineData(20, false, 0, false)]
-    [InlineData(60, true, 0, false)]
-    public void Nearly_out_of_stamina_with_nothing_near_a_potion_of_it_is_drunk(int stamina, bool carried, int foeAt, bool drinks)
+    [InlineData(20, true, 0, false, true)]
+    [InlineData(20, true, 8, false, false)] // the bag is not opened among monsters
+    [InlineData(20, true, 8, true, true)] // but among blinded ones
+    [InlineData(20, true, 3, true, false)] // with none of them beside the character
+    [InlineData(20, false, 0, false, false)]
+    [InlineData(60, true, 0, false, false)]
+    public void Nearly_out_of_stamina_with_nothing_near_a_potion_of_it_is_drunk(int stamina, bool carried, int foeAt, bool blinded, bool drinks)
     {
         var context = Context(life: 100) with
         {
-            Stamina = stamina, Carried = carried ? [CarriedOf(PotionType.Stamina)] : [], Enemies = foeAt > 0 ? [Foe(foeAt)] : [],
+            Stamina = stamina, Carried = carried ? [CarriedOf(PotionType.Stamina)] : [], Enemies = foeAt > 0 ? [Foe(foeAt)] : [], States = blinded ? [StateId.CloakOfShadows] : [],
         };
         Assert.Equal(drinks, Policy.Evaluate(context).Action == SurvivalAction.DrinkStamina);
     }

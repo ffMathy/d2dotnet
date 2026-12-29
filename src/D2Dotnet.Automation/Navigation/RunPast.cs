@@ -89,6 +89,34 @@ public sealed class RunPast
     // theirs in sight" and out of the game; run4442 16:26:50-16:27:07, 29 December 2026.)
     public Func<CancellationToken, Task>? PortalAmongThem { get; init; }
 
+    /// <summary>
+    /// Drinks a potion of stamina where the character is tiring and carries one: at each stretch of a run with nobody near, and once those about are blinded and none is beside them. All of
+    /// it is back then, and none lost for half a minute; false when none was drunk. Null: never.
+    /// </summary>
+    // (The bites of the Suckers of the Spider Forest take it all: 1, 13, 19 and 45 left of 502 in the steps back of two runs, walked at that, with a potion of it in the bag, as there
+    // was never nothing within 25; out of the game with 12 round them; run4443 16:38:19-16:41:03, 29 December 2026.)
+    public Func<CancellationToken, Task<bool>>? Refresh { get; init; }
+
+    // Under this much of it (percent) the character is tiring: half of it lasts some ten seconds of running.
+    private const int Tiring = 50;
+
+    /// <summary>Whether a potion of stamina does the character good on a run: under half of it left, and none at work.</summary>
+    /// <param name="player">The character.</param>
+    public static bool IsTiring(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return player.GetStat(StatId.MaxStamina) is > 0 and var most && 100 * (player.GetStat(StatId.Stamina) ?? 0) < Tiring * most && !player.States.Contains(StateId.StaminaPotion);
+    }
+
+    // The bag is opened for it, for about a second: with nobody this near, some two seconds' run off.
+    private const int Unhurried = 15;
+
+    private async Task RefreshAsync(int clearOf, CancellationToken cancellationToken)
+    {
+        if (Refresh is { } refresh && Monsters?.Enemies(_player.Player().Position, clearOf).Any() != true && await refresh(cancellationToken).ConfigureAwait(false))
+            NavigationLog.Line(_logger, "Tiring on the run: a stamina potion drunk.");
+    }
+
     /// <summary>Told of each level a run is begun in.</summary>
     public Action<AreaId>? Begun { get; init; }
 
@@ -230,6 +258,7 @@ public sealed class RunPast
             if (Protect is { } protect)
                 await protect(cancellationToken).ConfigureAwait(false);
             await _bringPortal(cancellationToken).ConfigureAwait(false);
+            await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];
             var seen = false;
@@ -244,6 +273,8 @@ public sealed class RunPast
                 // (Most stand still for a few seconds now: the half second a portal takes is theirs.)
                 if (blinds && PortalAmongThem is { } open)
                     await open(cancellationToken).ConfigureAwait(false);
+                if (blinds)
+                    await RefreshAsync(Against, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 

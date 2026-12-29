@@ -99,8 +99,8 @@ public sealed class RunPastTests
 
     // (21 monsters lightning does not hurt round them after a minute's run, and Cloak of Shadows never cast; run4441 16:15:44, 29 December 2026.)
     [Theory]
-    [InlineData(true, "walk blind portal walk")]
-    [InlineData(false, "walk blind walk")] // (it did not go off: the run goes on without it)
+    [InlineData(true, "drink walk blind portal drink drink walk")]
+    [InlineData(false, "drink walk blind drink walk")] // (it did not go off: the run goes on without it)
     public async Task A_crowd_that_sees_them_is_blinded_and_the_run_goes_on(bool goesOff, string does)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
@@ -128,6 +128,11 @@ public sealed class RunPastTests
                 done.Add("blind");
                 seen = !goesOff;
                 return Task.FromResult(goesOff);
+            },
+            Refresh = _ =>
+            {
+                done.Add("drink");
+                return Task.FromResult(true);
             },
         };
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way on"));

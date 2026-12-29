@@ -515,7 +515,8 @@ when the monsters are no danger to the character.
   under nothing, for as long as any are carried. Ormus has none, nor antidotes or stamina potions, so in Kurast they are bought from Alkor. One is drunk as the boss
   comes near, or as anyone that casts cold does while that resistance is under nothing, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
   if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.
-  A character who goes on foot carries two stamina potions, and drinks one with under a quarter of their stamina left and nothing within 25 steps, so that they can still run when the next pack comes.
+  A character who goes on foot carries two stamina potions, and drinks one with under a quarter of their stamina left and nothing within 25 steps (or everything about blinded, and none of it beside them), so that they can still run when the next pack comes.
+  On a run past monsters one is drunk sooner, at half of it: with nobody within 15 steps, or as soon as the crowd is blinded.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. With fewer than four scrolls left in the tome,
   the character goes to the seller for them alone, whatever else is full. A quest's item lying among
   monsters is fought for until it is picked up.
