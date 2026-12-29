@@ -99,7 +99,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     public const int SuperChestReach = 2;
 
     private bool Beset(MainPlayer player, Point spot, int range) =>
-        (Engagement is { } e ? e.At(player, spot, 15, ThreatStay.Working).IsDanger : _monsters.Enemies(spot, range).Any()) || _monsters.OnTheMercenary(player).Count > 0;
+        (Engagement is { } e ? e.At(player, spot, 15, ThreatStay.Working).IsDanger : _monsters.Enemies(spot, range).Any()) || _monsters.OnTheMercenary(player).Count > 0
+        || Peril?.StruckOfLate(player, Now(), _monsters) == true;
 
     /// <summary>A new game: its unit ids are other chests and shrines, none of them used.</summary>
     public void ForgetGame() => _usedObjects.Clear();

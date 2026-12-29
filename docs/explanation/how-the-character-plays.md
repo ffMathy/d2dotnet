@@ -530,7 +530,7 @@ when the monsters are no danger to the character.
 - **A pick-up or a chest breaks off on peril**: picking up, opening a chest or a shrine stops the moment their life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. The character stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
-  chest's lid and its drop; a click already sent is let finish.
+  chest's lid and its drop; a click already sent is let finish. None is begun until their life has held for four seconds, or no monster is about.
 - **A quest tried again goes past the plain chests** on its way: only the sparkling ones are opened, as each stop draws monsters that need not be met.
 - **A new game only when still needed**: with the game's menu open (the game stands still), their life is looked at once
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.

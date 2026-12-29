@@ -122,7 +122,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private bool Beset(MainPlayer player, Point spot) =>
         _monsters.Enemies(spot, Engagement is null ? 10 : 14).Concat(_monsters.ComingToBurst(spot)).DistinctBy(m => m.Id).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
         && (Engagement?.Of(player, spot, near, ThreatStay.Working).IsDanger ?? true)
-        || _monsters.OnTheMercenary(player).Count > 0;
+        || _monsters.OnTheMercenary(player).Count > 0 || Peril?.StruckOfLate(player, Now(), _monsters) == true;
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems { get; } = [];

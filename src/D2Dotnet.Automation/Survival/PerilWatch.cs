@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
@@ -63,6 +64,16 @@ public sealed class PerilWatch
         ArgumentNullException.ThrowIfNull(player);
         return FallOf(player, now) ?? (threat?.Invoke() == true ? "monsters that are a danger came near" : null);
     }
+
+    // How long after such a fall no action of this kind is begun, and how near the monsters stand that may have struck the character: as far as they shoot.
+    private static readonly TimeSpan Settles = TimeSpan.FromSeconds(4);
+    private const int Shooters = 25;
+
+    /// <summary>Whether the character has lost so much life these last seconds, with monsters about still, that no such action is begun.</summary>
+    // (Each action's break-off begins anew: broken off at a chest in the Jail at 13 % lost, the next chest was opened a second later and its gold picked up, eight Bone Mages
+    // 10 to 15 off shooting on, no danger by the look at who stands near; 100 % to 34 % of the character's life in 4 s. Run4431 13:40:57-13:41:01, 29 December 2026.)
+    internal bool StruckOfLate(MainPlayer player, DateTime now, MonsterQueries monsters) =>
+        player.LifePercent is { } life && _vitals.HighestWithin(now, Settles, life) - life >= 100 * _options.Fall && monsters.Enemies(player.Position, Shooters).Any();
 
     // Their life lost within the window, when that is the share that breaks such an action off. (In percent, as the history
     // keeps it: their points against its percents read a Warlock of 59 life at full health as falling by 35, and broke off
