@@ -772,6 +772,34 @@ public sealed partial class CombatTests
         Assert.True(f.Blacklist.GivenUp(new UnitId(1)));
     }
 
+    // (Three Scarabs 15 off, the mercenary by the character for 8 s: run4431 13:38:16-13:38:24, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(102, true)] // by the character
+    [InlineData(112, false)] // at them already
+    public async Task A_mercenary_who_stands_idle_is_brought_up_to_those_left_to_them(int mercenary, bool brought)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(115, 100), kind: MonsterId.Scarab));
+        f.World.Monsters.Add(Foe(2, new Point(mercenary, 100), kind: MonsterId.Guard));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Reader = f.World.Reader(GoldenGame.Install!.Data), Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false },
+        };
+        var fight = clearer.FightNearbyAsync(20);
+        for (var i = 0; i < 1000 && !fight.IsCompleted; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Yield();
+        }
+
+        await fight;
+        if (brought)
+            Assert.InRange(f.Movement.Moves[0].To.DistanceTo(new Point(115, 100)), MercenaryBossFight.Close, MercenaryBossFight.Close + 2);
+        else
+            Assert.Empty(f.Movement.Moves);
+    }
+
     // (Two Doom Knights side by side, and the mercenary fell to them with four potions in the bag: run4040 23:34:27, 24 December 2026.)
     [Fact]
     public void Two_side_by_side_are_gone_up_to_and_more_or_a_champion_are_not()

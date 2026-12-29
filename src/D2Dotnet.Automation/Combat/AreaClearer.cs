@@ -122,6 +122,9 @@ public sealed class AreaClearer : INearbyFight
     // So near the mercenary, one is at them; and so far off the character still stands by for it.
     private const int BesideMercenary = 10, StandsBy = 40;
 
+    // Where the living mercenary stands; null: none, or not known.
+    private Point? MercenaryAt => Reader?.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.LifePercent > 0)?.Position;
+
     /// <summary>The trap that blows up the dead among the monsters their attacks do not hurt (null: not laid).</summary>
     public DeathTraps? ByTheDead { get; init; }
 
@@ -153,7 +156,7 @@ public sealed class AreaClearer : INearbyFight
             var (me, grid) = (_player.Player(), _grid.GridHere());
             // (And those at the mercenary, however far the character has got clear: eleven Sand Warriors in the Maggot Lair fell out of reach with each step clear of them,
             // were taken for killed, and were walked into again, four times in 15 s, 86 % to 59 % of the character's life; run4425 12:07:55-12:08:09, 29 December 2026.)
-            var mercenary = Reader?.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.LifePercent > 0)?.Position;
+            var mercenary = MercenaryAt;
             return _monsters.Enemies(me.Position, Math.Max(range + ImmuneClose, mercenary is null ? 0 : StandsBy))
             // (Not the trapped souls in the walls, which no mercenary hurts either: 8 s of waiting for three of them beside Izual,
             // run3870 19:37:50-19:37:58, 22 December 2026.)
@@ -251,8 +254,12 @@ public sealed class AreaClearer : INearbyFight
             // of eight such waits, their mercenary got the immune one once; the other seven were 8 s of "keeping clear" with
             // them by their side, a Devilkin and the Countess 20 to 40 off.)
             // Never in among others (MonsterQueries.Crowding): there the character stands clear and lets them come to them.
-            else if (Movement is { } comeUp && left[0] is var nearest && _player.Player().Position is var at && at.DistanceTo(nearest.Position) > MercenaryBossFight.Far
-                     && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near
+            // (Nearer still while the mercenary is at none of them: three Scarabs 15 to 19 off in a lane of the Maggot Lair, within the band, and the mercenary stood by the
+            // character for 8 s, none of them hurt; run4431 13:38:16-13:38:24, 29 December 2026. Nine of the 22 such waits that got none ended so.)
+            else if (Movement is { } comeUp && _player.Player().Position is var at && left.MinBy(m => at.DistanceTo(m.Position))! is var nearest
+                     && MercenaryAt is var them && (them is { } idle && !left.Any(m => m.Position.DistanceTo(idle) <= BesideMercenary)) is var stands
+                     && at.DistanceTo(nearest.Position) > (stands ? MercenaryBossFight.Close + 2 : MercenaryBossFight.Far)
+                     && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, stands ? MercenaryBossFight.Close + 1 : (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near
                      && _monsters.Crowding(near, nearest.Id).Count == 0)
             {
                 await Steps.MarkAsync($"bringing their mercenary to the {nearest.Class}, which their skills cannot hurt", cancellationToken).ConfigureAwait(false);
@@ -282,7 +289,7 @@ public sealed class AreaClearer : INearbyFight
             _blacklist.GiveUp(stalled.Id, MercenaryLongest);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
             ? $"None of the {met.Count} monsters immune to their skills left{(killed is { } gone ? $", {gone} of them killed by their mercenary or the blasts of the dead" : "")}, after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
-            : $"Their mercenary did not get them: {left.Count} immune to their skills left{(killed is { } some ? $" and {some} killed" : "")} after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}).");
+            : $"Their mercenary did not get them: {left.Count} immune to their skills left{(killed is { } some ? $" and {some} killed" : "")} after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from them, life {m.LifePercent}%"))}{(MercenaryAt is { } stood && left.Count > 0 ? $"; the mercenary {left.Min(m => m.Position.DistanceTo(stood)):0} from the nearest" : "")}).");
         return false;
     }
 
