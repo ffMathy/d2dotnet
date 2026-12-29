@@ -81,6 +81,9 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held)
             return;
         Log(_logger, $"Holding {held.Class}: putting it back.");
+        // (Closed again only if it was closed: with the bag the stash goes too. A diamond the full stack refused, put back in the middle of storing, and the ruby after it was
+        // clicked for in a closed bag, 2 s at each of nine visits; run4395 01:31:51-01:37:15, 29 December 2026.)
+        var wasOpen = _reader.ReadMenus().Inventory;
         await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await PutAwayAsync(held, cancellationToken).ConfigureAwait(false);
 
@@ -116,7 +119,8 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             }
         }
 
-        await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!wasOpen || CursorItem.Held(_reader) is not null)
+            await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor))
         {
             // No room: drop it at the player's feet.
