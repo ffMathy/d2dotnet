@@ -112,9 +112,11 @@ public sealed class SeamCrosser
         var inside = path[^1];
         // (Driven out of the Outer Steppes in Hell, and fought through them again for two minutes, the mercenary worn down on the way, as only warps and waypoints were run to; run4377
         // 20:24:28-20:26:29, 28 December 2026.)
-        if (fight && Past is { } past && await past.RunAsync(grid, inside, 4, step.To.Id.ToString(), () => Player().Area == step.To.Id, cancellationToken).ConfigureAwait(false))
-            fight = false;
-        await _bus.InvokeAsync(new Navigation.WalkTo(grid, inside, ArriveWithin: 4, fight, Until: () => Player().Area == step.To.Id), cancellationToken).ConfigureAwait(false);
+        bool Across() => Player().Area == step.To.Id;
+        if (fight && Past is { } past)
+            await past.OrFightAsync(grid, inside, 4, step.To.Id.ToString(), Across, cancellationToken: cancellationToken).ConfigureAwait(false);
+        else
+            await _bus.InvokeAsync(new Navigation.WalkTo(grid, inside, ArriveWithin: 4, fight, Until: Across), cancellationToken).ConfigureAwait(false);
         if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {
             // Into another level on the way (back over a border close by: the Monastery Gate's to the Tamoe

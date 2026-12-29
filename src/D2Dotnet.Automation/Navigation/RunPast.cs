@@ -92,6 +92,55 @@ public sealed class RunPast
         return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
     }
 
+    /// <summary>Whether the character hops past what stands about anyway, and never runs; null: they walk.</summary>
+    public Func<bool>? Hops { get; init; }
+
+    // As far off as those about count for whether a fight is of use, and as few of them as are fought all the same.
+    private const int About = 40, Few = 3;
+
+    /// <summary>
+    /// Whether the way on is better run than fought for: of those about, three at the least and half of them or more take no harm from the character. A fight with the others
+    /// among them leaves these at the character and their mercenary all the while. Not once the character is hurt, nor for one who hops.
+    /// </summary>
+    // (One Sand Maggot fought for 21 s in the Far Oasis among nine Sand Warriors immune to lightning: the mercenary dead of them and the game left, with nothing gained, where three runs
+    // across the same level had cost next to nothing; run4429 13:06:25-13:06:52, run4428 12:54:52-12:57:59, 29 December 2026.)
+    public bool IsFightNoUse()
+    {
+        if (Monsters is null || Hops?.Invoke() == true || _player.Player() is not { LifePercent: >= Above } me)
+            return false;
+        var about = Monsters.Enemies(me.Position, About).ToList();
+        var unhurt = about.Count(m => Monsters.IsImmune(me, m));
+        return unhurt >= Few && 2 * unhurt >= about.Count;
+    }
+
+    // The most runs begun anew on one way.
+    private const int MostRuns = 3;
+
+    /// <summary>
+    /// Walks to within <paramref name="arriveWithin"/> of <paramref name="target"/>, or until <paramref name="until"/> holds: run past what stands about where the level is run through
+    /// (<see cref="RunAsync"/>), else fought for, and run from where a fight turns out to be of no use (<see cref="IsFightNoUse"/>). True when the character ran all the way.
+    /// </summary>
+    /// <param name="grid">The level's walkable grid.</param>
+    /// <param name="target">Where to.</param>
+    /// <param name="arriveWithin">How near is there.</param>
+    /// <param name="what">What is there, by name, for the panel and the log.</param>
+    /// <param name="until">Ends the way, as there, once it holds.</param>
+    /// <param name="words">The step on the panel while the way is fought for; null: the walk's own.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> OrFightAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool> until, Func<IDisposable>? words = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(until);
+        for (var runs = 1; ; runs++)
+        {
+            var ran = await RunAsync(grid, target, arriveWithin, what, until, cancellationToken).ConfigureAwait(false);
+            var again = false;
+            using (words?.Invoke())
+                await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: !ran, Until: () => until() || (again = !ran && runs < MostRuns && IsFightNoUse())), cancellationToken).ConfigureAwait(false);
+            if (!again || until())
+                return ran;
+        }
+    }
+
     /// <summary>The time, for how long the character has stood pressed against somebody.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
@@ -141,9 +190,12 @@ public sealed class RunPast
         bool Well() => _player.Player() is var now && (now.LifePercent >= Above
                 && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, Ahead).Any() == true)
             || BlowsUp is { } blowsUp && Monsters?.Enemies(now.Position, AmongThem).Any(blowsUp) == true);
-        if (!_where(from) || !Well())
+        if (!Well())
             return false;
-        NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: the way on counts for more.");
+        var noUse = !_where(from);
+        if (noUse && !IsFightNoUse())
+            return false;
+        NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: {(noUse ? "most of it takes no harm from them" : "the way on counts for more")}.");
         var fought = new HashSet<UnitId>();
         while (Well() && until?.Invoke() != true)
         {

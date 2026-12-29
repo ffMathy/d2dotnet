@@ -139,9 +139,11 @@ public sealed class WarpTraveler
             {
                 bool Loaded() => _reader.ReadWarps().Any(w => w.Position.DistanceTo(warp) <= 40);
                 // (Run up to: no fight at the way in either.)
-                if (fight && Past is { } past && await past.RunAsync(grid, warp, 6, $"the way into {Name(step.To.Id)}", Loaded, cancellationToken).ConfigureAwait(false))
-                    fight = false;
-                using (Steps.Task($"walking to the way into {Name(step.To.Id)}"))
+                IDisposable Walking() => Steps.Task($"walking to the way into {Name(step.To.Id)}");
+                if (fight && Past is { } past)
+                    fight = !await past.OrFightAsync(grid, warp, 6, $"the way into {Name(step.To.Id)}", Loaded, Walking, cancellationToken).ConfigureAwait(false);
+                else
+                    using (Walking())
                     // (Until the game has loaded the warp: from then on the character walks to the warp itself. The map's spot of a tomb's
                     // way in lies in the entrance the game does not walk into: 3.5 to 3.8 s of "Walk stalled" by its brazier
                     // each time, the warp loaded long before, run3685 00:50:00-08, run3687 01:02:13-17, run3689 01:12:24-31.)

@@ -1748,3 +1748,7 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.Bus.get -> Wolverine.IMessag
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Bus.init -> void
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Monsters.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Hops.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.RunPast.Hops.init -> void
+D2Dotnet.Automation.Navigation.RunPast.IsFightNoUse() -> bool
+D2Dotnet.Automation.Navigation.RunPast.OrFightAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>! until, System.Func<System.IDisposable!>? words = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

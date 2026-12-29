@@ -102,6 +102,34 @@ public sealed class RunPastTests
         Assert.Equal(does, string.Join(' ', done));
     }
 
+    // (One Sand Maggot fought among nine Sand Warriors immune to lightning, 21 s; run4429 13:06:25-13:06:52, 29 December 2026.)
+    [Theory]
+    [InlineData(5, false, 100, "run")]
+    [InlineData(5, true, 100, "fight")] // the character hurts them
+    [InlineData(2, false, 100, "fight")] // two are fought past
+    [InlineData(5, false, 40, "fight")] // hurt already
+    public async Task Where_most_about_take_no_harm_the_way_is_run_without_being_driven_out_first(int about, bool hurts, int life, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false, Life = life };
+        world.More.AddRange(Enumerable.Range(0, about).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.SandWarrior, Position = new Point(75, 80 + i), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var done = new List<string>();
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            done.Add(walk.Fight ? "fight" : "run");
+            if (walk.Until?.Invoke() != true)
+                world.At = new Point(90, 100);
+        });
+        var run = new RunPast(world.Heart, bus, _ => false, _ => Task.CompletedTask) { Monsters = world.Queries(hurts) };
+
+        Assert.Equal(does == "run", await run.OrFightAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down", () => false));
+        Assert.Equal(does, done[0]);
+    }
+
     // (Back through their portal among eleven, cursed at once, and fought with: dead in 6 s; run4367 18:38:29-18:38:35, 28 December 2026.)
     [Theory]
     [InlineData(0, 100, true, false, false)] // cursed with nobody near: fought for
