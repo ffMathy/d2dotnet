@@ -981,6 +981,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // 40 ms (a click during a cast or a stun is ignored, so none is wasted) until the tome loses a charge, then only
     // the wait for the portal. (One key press, a wait for the switch and one click lost the click to a stun, and the
     // portal came seconds later.) True once the portal stands by them; false when the tome has no key or none opened.
+    // How long after its charge a portal is there to see, at most: of 3,452 opened in Hell, 99 % stood within a second of the first key, the cast's own half second in it.
+    // (A cap: the game says nothing of a cast struck short.)
+    private static readonly TimeSpan OpensWithin = TimeSpan.FromMilliseconds(500);
+
     private async Task<bool> CastTownPortalAsync(Item book, CancellationToken cancellationToken = default)
     {
         if (book.Class != ItemId.TomeOfTownPortal || _caster.KeyFor(SkillId.TomeOfTownPortal) is not { } key)
@@ -993,6 +997,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (Travincal, 17 December 2026: cast at 19:10:14, four hydra step-outs of 10 to 20, and 4 s of waiting by them for a
         // portal standing where the character had been.)
         Point? castAt = null;
+        var castSeen = DateTime.MaxValue;
         var started = Now();
         Last = new PortalTimes { Cast = started };
         var deadline = started.AddSeconds(4);
@@ -1011,7 +1016,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
             await _roles.Upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!cast && Charges() < before)
-                (cast, castAt) = (true, me.Position);
+                (cast, castAt, castSeen) = (true, me.Position, Now());
+            // Struck out of the cast after the charge went: none comes of it, so cast again at once, with the charges left.
+            // (3 s waited for it among five Scarabs, 40 % to 6 % of Kessra's life; run4423 11:52:53-11:52:57, 29 December 2026.)
+            if (cast && me.Mode != Combat.CastSign.Casting && Now() - castSeen >= OpensWithin && Charges() is > 0 and var left)
+            {
+                Log(_logger, $"No town portal of the cast {(Now() - castSeen).TotalMilliseconds:F0} ms after its charge went (mode {me.Mode}): cast again.");
+                (cast, before) = (false, left);
+            }
+
             if (cast)
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);

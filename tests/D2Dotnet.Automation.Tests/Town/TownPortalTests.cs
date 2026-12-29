@@ -626,6 +626,24 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (Struck out of the cast by Scarabs, the charge gone, and 3 s of waiting for a portal: run4423 11:52:53, 29 December 2026.)
+    [Fact]
+    public async Task A_portal_cast_struck_short_is_cast_again_at_once()
+    {
+        var (service, _, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        game.TomeKey = 5;
+        game.CastsStruckShort = 1;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(0, game.CastsStruckShort);
+        Assert.Contains(game.Objects, o => o.Id == new UnitId(99));
+        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+    }
+
     [Fact]
     public async Task No_scroll_and_no_portal_standing_is_no_way_home()
     {
@@ -694,6 +712,9 @@ public sealed class TownPortalTests
 
         /// <summary>The portal cast is seen rising first (mode 1), not open at once.</summary>
         public bool PortalRises { get; set; }
+
+        // How many casts of the tome are struck short: the charge gone, and no portal.
+        public int CastsStruckShort { get; set; }
 
         public Func<List<Missile>> Missiles { get; set; } = static () => [];
 
@@ -998,6 +1019,14 @@ public sealed class TownPortalTests
         public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
             CancellationToken cancellationToken = default)
         {
+            if (game.CastsStruckShort > 0)
+            {
+                game.CastsStruckShort--;
+                game.Inventory = game.Inventory with { Items = [.. game.Inventory.Items.Select(i => i.Class == ItemId.TomeOfTownPortal
+                    ? i with { Stats = new StatList([new Stat(StatId.Quantity, (i.GetStat(StatId.Quantity) ?? 0) - 1)]) } : i)] };
+                return Task.FromResult(true);
+            }
+
             game.Objects.RemoveAll(o => o.Owner == player.Name);
             game.Objects.Add(Portal(99, new Point(player.Position.X + 2, player.Position.Y), player.Name) with { Mode = game.PortalRises ? 1u : 2u });
             return Task.FromResult(true);

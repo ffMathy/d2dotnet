@@ -357,6 +357,10 @@ public sealed class AreaClearer : INearbyFight
         // steps back from it in 25 s at 100 % life, and the way on begun anew each time; run4328 08:43:10-08:43:35, 28 December 2026.)
         if (immunes < OutOfThePack.Pack && !IsStruck(player))
             return false;
+        // (The dead among them blown up first, also with no mercenary to leave them to: a Death Sentry shoots on while the character gets clear.
+        // A Sand Maggot Young lay among five Scarabs, and none was laid; run4423 11:52:42, 29 December 2026.)
+        if (ByTheDead is { } dead)
+            await dead.LayAsync(player, cancellationToken).ConfigureAwait(false);
         // (Said only with such a one near: the panel said it over Fetishes a Fire Ball had just killed, each time a fight was over.)
         await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
         var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).ToList();
