@@ -1720,7 +1720,7 @@ D2Dotnet.Automation.Combat.BlindTheCrowd.TryAsync(D2Dotnet.Automation.Combat.Fig
 static readonly D2Dotnet.Automation.Combat.BlindTheCrowd.Every -> System.TimeSpan
 const D2Dotnet.Automation.Combat.BlindTheCrowd.Crowd = 4 -> int
 const D2Dotnet.Automation.Combat.BlindTheCrowd.Within = 20 -> int
-D2Dotnet.Automation.Combat.BlindTheCrowd.BlindAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+D2Dotnet.Automation.Combat.BlindTheCrowd.BlindAsync(D2Dotnet.Game.MainPlayer! player, bool goingOn, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 D2Dotnet.Automation.Town.TownPortalRoles.BlindCrowd.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Town.TownPortalRoles.BlindCrowd.init -> void
 D2Dotnet.Automation.Combat.DeathTraps
@@ -1775,7 +1775,7 @@ D2Dotnet.Automation.Survival.SurvivalContext.Stamina.get -> int?
 D2Dotnet.Automation.Survival.SurvivalContext.Stamina.init -> void
 D2Dotnet.Automation.Town.RestockService.OnFoot.get -> System.Func<bool>?
 D2Dotnet.Automation.Town.RestockService.OnFoot.init -> void
-D2Dotnet.Automation.Combat.BlindTheCrowd.IsWanted(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.BlindTheCrowd.IsWanted(D2Dotnet.Game.MainPlayer! player, bool goingOn) -> bool
 D2Dotnet.Automation.Navigation.RunPast.SeenByACrowd.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.SeenByACrowd.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Blind.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
@@ -1791,3 +1791,12 @@ D2Dotnet.Automation.Goals.DrainersInTheWay.RanPast.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Refresh.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Navigation.RunPast.Refresh.init -> void
 static D2Dotnet.Automation.Navigation.RunPast.IsTiring(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Characters.CharacterProfile.PushAside.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.PushAside.init -> void
+D2Dotnet.Automation.Combat.PushAside
+D2Dotnet.Automation.Combat.PushAside.PushAside(D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.PushAside!>? logger = null) -> void
+D2Dotnet.Automation.Combat.PushAside.TryAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! who, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.MercenaryLives.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.MercenaryLives.init -> void
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.Push.get -> System.Func<D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.Push.init -> void

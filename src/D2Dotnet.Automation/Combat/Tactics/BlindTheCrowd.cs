@@ -55,34 +55,37 @@ public sealed class BlindTheCrowd : IFightTactic
     // (Before the stun of those at arm's length, 555: those further off are more, and it lasts longer.)
     public int Order => 552;
 
-    // Those it can blind that still see: not champions, uniques and bosses, and not those at arm's length, who strike blind too.
-    internal static List<Monster> Seeing(MonsterQueries monsters, Point from, StateId blinded) =>
+    // Those it can blind that still see: not champions, uniques and bosses, and not those at arm's length, who strike blind too, unless the character is about to go away from them: they
+    // do not come after. (Out of their portal with six at arm's length, "none to blind": 1,162 life to 636 in 3 s before the first Cloak of Shadows; run4443 16:44:06-16:44:09, 29 December 2026.)
+    internal static List<Monster> Seeing(MonsterQueries monsters, Point from, StateId blinded, bool goingOn = false) =>
         [.. monsters.Enemies(from, Within).Where(m => m.Type is MonsterType.Normal or MonsterType.Minion && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class)
-            && m.Position.DistanceTo(from) > StunTheCrowd.Close && !m.States.Contains(blinded))];
+            && (goingOn || m.Position.DistanceTo(from) > StunTheCrowd.Close) && !m.States.Contains(blinded))];
 
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return await BlindAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
+        return await BlindAsync(context.Player, goingOn: false, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 
     /// <summary>Whether enough of those about see, and the character can blind them now.</summary>
     /// <param name="player">The character, as just read.</param>
-    public bool IsWanted(MainPlayer player)
+    /// <param name="goingOn">Whether they go away from those about, not on fighting them: those at arm's length count as well then.</param>
+    public bool IsWanted(MainPlayer player, bool goingOn)
     {
         ArgumentNullException.ThrowIfNull(player);
         return _profiles.For(player).CrowdBlind is { } blind && player.Level >= blind.From && _time.GetUtcNow() - _last >= Every
-            && Seeing(_monsters, player.Position, blind.State).Count >= Crowd && _mana.CanCast(player, blind.Skill) && _cast.CanSelect(player, blind.Skill);
+            && Seeing(_monsters, player.Position, blind.State, goingOn).Count >= Crowd && _mana.CanCast(player, blind.Skill) && _cast.CanSelect(player, blind.Skill);
     }
 
     /// <summary>Blinds those about when they are enough, in a fight or as the character comes out of a portal among them; true when it was cast.</summary>
     /// <param name="player">The character, as just read.</param>
+    /// <param name="goingOn">Whether they go away from those about, not on fighting them: those at arm's length count as well then.</param>
     /// <param name="cancellationToken">Cancels it.</param>
-    public async ValueTask<bool> BlindAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    public async ValueTask<bool> BlindAsync(MainPlayer player, bool goingOn, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (!IsWanted(player) || _profiles.For(player).CrowdBlind is not { } blind || Seeing(_monsters, player.Position, blind.State) is not { Count: > 0 } crowd)
+        if (!IsWanted(player, goingOn) || _profiles.For(player).CrowdBlind is not { } blind || Seeing(_monsters, player.Position, blind.State, goingOn) is not { Count: > 0 } crowd)
             return false;
         var at = crowd.MinBy(m => m.Position.DistanceTo(player.Position))!;
         var name = SkillWords.Of(blind.Skill);

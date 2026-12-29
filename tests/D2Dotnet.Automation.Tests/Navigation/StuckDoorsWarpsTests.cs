@@ -134,13 +134,40 @@ public sealed class StuckDoorsWarpsTests
         var fights = 0;
         var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
         {
-            Monsters = f.Movement.Monsters, Bus = RecordingBus.Of(command => fights += command is D2Dotnet.Automation.Combat.ClearAround ? 1 : 0),
+            Monsters = f.Movement.Queries(true), Bus = RecordingBus.Of(command => fights += command is D2Dotnet.Automation.Combat.ClearAround ? 1 : 0),
         };
         var grid = WalkerTests.Corridor(100 - halfWidth, 100 + halfWidth);
         var session = new WalkSession(new Point(140, 100), "the way down") { Failures = failures };
         Assert.Equal(StuckResolution.Handled, await handler.TryAsync(new StuckContext(grid, session, PathAhead())));
         Assert.Equal(cleared, fights);
         Assert.Equal(cleared == 1, grid.IsWalkable(new Point(104, 100)));
+    }
+
+    // (Between two Jungle Hunters whom lightning does not hurt, "cleared from here" 40 times in 53 s; run4443 16:47:25-16:48:18, 29 December 2026.)
+    [Theory]
+    [InlineData(true, false, "pushed", 1, StuckResolution.Handled)]
+    [InlineData(false, true, "fought", 1, StuckResolution.Handled)] // (their mercenary kills it)
+    [InlineData(false, false, "", 1, StuckResolution.NotMine)] // (the walk's tenth failed step ends it)
+    [InlineData(false, false, "", 3, StuckResolution.Handled)]
+    public async Task One_in_the_only_way_on_that_nothing_hurts_is_thrown_back(bool pushes, bool mercenary, string does, int failures, StuckResolution said)
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.JungleHunter, Position = new Point(104, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var done = "";
+        var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
+        {
+            Monsters = f.Movement.Queries(false), MercenaryLives = () => mercenary,
+            Bus = RecordingBus.Of(command => done += command is D2Dotnet.Automation.Combat.ClearAround ? "fought" : ""),
+            Push = (_, _) =>
+            {
+                done += pushes ? "pushed" : "";
+                return Task.FromResult(pushes);
+            },
+        };
+        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = failures };
+        Assert.Equal(said, await handler.TryAsync(new StuckContext(WalkerTests.Corridor(99, 101), session, PathAhead())));
+        Assert.Equal(does, done);
     }
 
     [Fact]

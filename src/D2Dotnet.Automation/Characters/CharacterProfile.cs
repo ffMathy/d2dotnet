@@ -489,6 +489,9 @@ public sealed record CharacterProfile
     /// <summary>The ring of walls cast round a named monster's pack as it runs up (<see cref="Combat.WallThePack"/>); none: no such skill.</summary>
     public SkillId? PackWall { get; init; }
 
+    /// <summary>The skill that throws back a monster that stands in the way and that nothing of the character's hurts (<see cref="Combat.PushAside"/>); none: no such skill.</summary>
+    public SkillId? PushAside { get; init; }
+
     /// <summary>The summons the character keeps up.</summary>
     public IReadOnlyList<SummonSpec> Summons { get; init; } = [];
 
@@ -645,12 +648,12 @@ public sealed record CharacterProfile
 
     /// <summary>
     /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, fight buffs (stage 48), summons and
-    /// auras (with them the plain attack: <see cref="OnLeft"/>), then the one cast at corpses, the curse for a boss, the stun and the blinding for a crowd, the wall for a pack and those its immunity fallback casts (stage 45: none for the builds before it).
+    /// auras (with them the plain attack: <see cref="OnLeft"/>), then the one cast at corpses, the curse for a boss, the stun and the blinding for a crowd, the wall for a pack, the one that throws back who stands in the way and those its immunity fallback casts (stage 45: none for the builds before it).
     /// </summary>
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
             .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(TravelAura is { } travel ? [travel] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
-            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(CrowdStun is { } stun ? [stun.Skill] : []).Concat(CrowdBlind is { } blind ? [blind.Skill] : []).Concat(PackWall is { } wall ? [wall] : []).Concat(Immunity.Skills)
+            .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(CrowdStun is { } stun ? [stun.Skill] : []).Concat(CrowdBlind is { } blind ? [blind.Skill] : []).Concat(PackWall is { } wall ? [wall] : []).Concat(PushAside is { } push ? [push] : []).Concat(Immunity.Skills)
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }

@@ -482,6 +482,12 @@ public sealed class SidestepStuckHandler : IStuckHandler
     /// <summary>Fights them, as a command; null: never.</summary>
     public Wolverine.IMessageBus? Bus { get; init; }
 
+    /// <summary>Throws one back who stands in the way and whom nothing of the character's hurts (<see cref="Combat.PushAside"/>), false when it cannot; null: never.</summary>
+    public Func<Monster, CancellationToken, Task<bool>>? Push { get; init; }
+
+    /// <summary>Whether a living mercenary is with the character, who kills what the character does not hurt; null: taken for so.</summary>
+    public Func<bool>? MercenaryLives { get; init; }
+
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
 
@@ -514,14 +520,30 @@ public sealed class SidestepStuckHandler : IStuckHandler
         // (A monster dies or moves on, a wall does not: one Scarab at 78 % life in a lane of the Maggot Lair was marked as a wall, no path was left, and all that was killed behind them
         // was given up for the way by the waypoint, to the same lane; run4428 12:50:54-12:51:29, 29 December 2026. A walk's tenth failed step still ends it.)
         // (At the first failed step, each a second pressed against them: looked for at every third only, 3 to 6 s each time, eight times in four minutes; run4430 13:30:00-13:33:56.)
-        if (Monsters is { } monsters && Bus is { } bus && monsters.Enemies(here, FoughtWithin).Where(m => m.Position.DistanceTo(ahead) <= InTheWay).Select(m => m.Position).ToList() is { Count: > 0 and var standing } there
-            && OnlyWayBy(grid, here, context.Target, [ahead, .. there]))
+        if (Monsters is { } monsters && Bus is { } bus && monsters.Enemies(here, FoughtWithin).Where(m => m.Position.DistanceTo(ahead) <= InTheWay).ToList() is { Count: > 0 and var standing } there
+            && OnlyWayBy(grid, here, context.Target, [ahead, .. there.Select(m => m.Position)]))
         {
+            // (Those nothing of the character's hurts are thrown back; where that cannot be, and no mercenary is there to kill them, they are gone round as anything else is, and the walk's
+            // tenth failed step ends it: "cleared from here" 40 times in 53 s between two Jungle Hunters; run4443 16:47:25-16:48:18, 29 December 2026.)
+            if (_player.Player() is var me && there.TrueForAll(m => monsters.IsImmune(me, m)))
+            {
+                if (Push is { } push && await push(there.MinBy(m => m.Position.DistanceTo(here))!, cancellationToken).ConfigureAwait(false))
+                    return StuckResolution.Handled;
+                if (MercenaryLives?.Invoke() == false)
+                    return await AsideAsync(context, here, ahead, cancellationToken).ConfigureAwait(false);
+            }
+
             NavigationLog.Line(_logger, $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}: cleared from here.");
             await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
             return StuckResolution.Handled;
         }
 
+        return await AsideAsync(context, here, ahead, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<StuckResolution> AsideAsync(StuckContext context, Point here, Point ahead, CancellationToken cancellationToken)
+    {
+        var grid = context.Grid;
         if (context.Failures % 3 != 0)
             return StuckResolution.NotMine;
         // Something the map does not show is in the way (a unit, a barrel): step back a little in a free

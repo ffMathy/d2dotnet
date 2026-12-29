@@ -880,6 +880,11 @@ public sealed class TownServicesTests
         Assert.False(CubeUpgrades.IsCrowded(Of(1, Page(ItemLocation.Stash, 0, ItemId.ElRune))));
         Assert.Equal(110, CubeUpgrades.FreeCells(Of(1, Page(ItemLocation.Stash, 0, ItemId.ElRune))));
         Assert.False(CubeUpgrades.IsCrowded(Of(0, Page(ItemLocation.Stash, 0, ItemId.Ring), [Stashed(ItemId.ElRune, "rune", 1, 1, ItemLocation.StackedStash)])));
+        // Of those on a page and those on the stash's stacks, only what lies on a page. (One gem there, and 39 perfect ones made of the stacks': run4444, 29 December 2026.)
+        List<Item> stacks = [.. Enumerable.Range(0, 20).Select(i => Stashed(ItemId.TalRune, "rune", 1, 1, ItemLocation.StackedStash))];
+        Assert.Equal(ItemId.ElRune, CubeUpgrades.NextForRoom(Of(0, Page(ItemLocation.Stash, 0, ItemId.ElRune), stacks), _ => 0, new HashSet<CubeUpgrade>())?.Main);
+        Assert.Null(CubeUpgrades.NextForRoom(Of(0, [.. Page(ItemLocation.Stash, 0, ItemId.Ring), Stashed(ItemId.ElRune, "rune", 1, 1, ItemLocation.Stash)], stacks), _ => 0, new HashSet<CubeUpgrade>()));
+        Assert.Null(CubeUpgrades.NextForRoom(Of(1, Page(ItemLocation.Stash, 0, ItemId.ElRune), stacks), _ => 0, new HashSet<CubeUpgrade>()));
         // Two pages with ten cells free each are room enough.
         Assert.False(CubeUpgrades.IsCrowded(Of(1, Page(ItemLocation.Stash, 0, ItemId.Ring), Page(ItemLocation.SharedStash, 1, ItemId.ElRune))));
     }

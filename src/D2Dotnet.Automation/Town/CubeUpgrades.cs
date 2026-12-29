@@ -108,6 +108,23 @@ public sealed partial class CubeUpgrades
     }
 
     /// <summary>
+    /// The next recipe that makes room the character lacks: one of whose main input some lies on the stash's own page, and only while the stash is crowded (<see cref="IsCrowded"/>).
+    /// </summary>
+    /// <param name="inventory">All the character has.</param>
+    /// <param name="needed">As many of a kind as are wanted.</param>
+    /// <param name="skipped">The recipes left out.</param>
+    // (One gem on a page and seven cells free: 39 perfect gems made of 117 from the stash's stacks, which take no cell, in two and a half minutes at the stash, and not one cell freed;
+    // run4443 16:49:17-16:50:04 and run4444 to 16:52, 29 December 2026.)
+    internal static CubeUpgrade? NextForRoom(Inventory inventory, Func<ItemId, int> needed, IReadOnlySet<CubeUpgrade> skipped)
+    {
+        if (!IsCrowded(inventory))
+            return null;
+        var onThePage = inventory.Items.Where(i => i.Location == ItemLocation.Stash).Select(i => i.Class).ToHashSet();
+        return NextKeeping(inventory.Items.Where(i => i.IsOwned).GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count()), needed,
+            Recipes.Where(r => !onThePage.Contains(r.Main)).Concat(skipped).ToHashSet());
+    }
+
+    /// <summary>
     /// The next step to the perfect gem a base's sockets want: three of a grade of a colour kept for it, while there is no
     /// perfect one of the colour yet (the highest grade first; none is held back).
     /// </summary>
@@ -172,11 +189,12 @@ public sealed partial class CubeUpgrades
         var skipped = new HashSet<CubeUpgrade>();
         while (made < MaxTransmutes)
         {
-            var items = _reader.ReadInventory().Items;
+            var had = _reader.ReadInventory();
+            var items = had.Items;
             var owned = items.Where(i => i.IsOwned)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
             bool Keeps(ItemId gem) => SocketBases?.KeepsGem(gem) == true || Crafts?.KeepsGem(gem) == true;
-            var recipe = (SocketBases is null ? null : NextForSockets(owned, Keeps, skipped) ?? NextForRejuvenations(owned, Keeps, skipped)) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
+            var recipe = (SocketBases is null ? null : NextForSockets(owned, Keeps, skipped) ?? NextForRejuvenations(owned, Keeps, skipped)) ?? NextForRoom(had, rune => Wishes?.Needed(rune) ?? 0, skipped);
             if (recipe is null)
                 break;
 
@@ -242,7 +260,8 @@ public sealed partial class CubeUpgrades
         foreach (var kind in recipe.Inputs.GroupBy(i => i))
         {
             var carried = items.Count(i => i.Location == ItemLocation.Inventory && i.Class == kind.Key);
-            missing.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == kind.Key).Take(Math.Max(0, kind.Count() - carried)));
+            // (Those on the stash's page before those on its stacks: only they free a cell.)
+            missing.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == kind.Key).OrderBy(i => i.Location == ItemLocation.StackedStash).Take(Math.Max(0, kind.Count() - carried)));
         }
 
         if (missing.Count > 0)

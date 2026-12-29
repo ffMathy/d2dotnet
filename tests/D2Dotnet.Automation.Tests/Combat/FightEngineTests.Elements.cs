@@ -446,6 +446,8 @@ public sealed partial class FightEngineTests
             var tactic = new BlindTheCrowd(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
                 new CharacterProfileProvider([profile]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
             var context = f.Context(f.World.Monsters[0]);
+            // (One who goes away from them has those at arm's length blinded too: they do not come after.)
+            Assert.Equal(about >= BlindTheCrowd.Crowd && type != MonsterType.Champion && on.Length == 0, tactic.IsWanted(f.Roles.Character, goingOn: true));
             var first = await tactic.TryAsync(context);
             Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
             return first;
@@ -457,6 +459,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(4, off: 2)); // at arm's length they strike blind too
         Assert.Equal(TacticResult.Pass, await Fight(4, type: MonsterType.Champion));
         Assert.Equal(TacticResult.Pass, await Fight(4, on: blinded));
+    }
+
+    [Theory]
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, 1, true)]
+    [InlineData(CharacterClass.Sorceress, SkillId.Telekinesis, 1, true)] // (whichever class has one)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, 0, false)] // not learned
+    [InlineData(CharacterClass.Assassin, null, 1, false)]
+    public async Task One_that_stands_in_the_way_is_thrown_back_by_who_has_the_skill(CharacterClass characterClass, SkillId? skill, int points, bool thrown)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, points > 0 ? [(skill ?? SkillId.PsychicHammer, points)] : []) with { Class = characterClass };
+        var input = new Clicks();
+        var push = new PushAside(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock),
+            new CharacterProfileProvider([Profiles.Generic(characterClass) with { PushAside = skill }]), new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));
+        var at = f.Roles.Character.Position;
+        Assert.Equal(thrown, await push.TryAsync(f.Roles.Character, Foe(1, new Point(at.X + 3, at.Y))));
+        Assert.Equal(thrown ? 1 : 0, input.RightClicks);
     }
 
     // (Seven Minions of Destruction at their side within 3 s, and twenty points in Bone Prison never cast: run4118 22:51:04, 25 December 2026.)

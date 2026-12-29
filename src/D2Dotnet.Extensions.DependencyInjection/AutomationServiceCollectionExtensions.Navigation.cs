@@ -160,8 +160,8 @@ public static partial class AutomationServiceCollectionExtensions
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())
                     && await sp.Get<PotionDrinker>().DrinkAsync(PotionType.Stamina, ct).ConfigureAwait(false),
-                SeenByACrowd = () => sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().IsWanted(sp.Get<HeartbeatPlayer>().Player()),
-                Blind = async ct => await sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().BlindAsync(sp.Get<HeartbeatPlayer>().Player(), ct).ConfigureAwait(false),
+                SeenByACrowd = () => sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().IsWanted(sp.Get<HeartbeatPlayer>().Player(), goingOn: true),
+                Blind = async ct => await sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().BlindAsync(sp.Get<HeartbeatPlayer>().Player(), goingOn: true, ct).ConfigureAwait(false),
                 MercenaryLives = () => sp.Get<GameReader>().ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) });
         // The waypoints: activated on the way, taken towards where the character goes.
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
@@ -286,7 +286,11 @@ public static partial class AutomationServiceCollectionExtensions
         new HiddenWallStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>(), sp.Get<IReadOnlyList<IMobility>>(), sp.Log<HiddenWallStuckHandler>()),
         new MercenaryInWayStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IStraightWalk>(), sp.Get<IGameClock>(), sp.Log<MercenaryInWayStuckHandler>()),
         new NoRoomStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Log<NoRoomStuckHandler>()),
-        new SidestepStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IStraightWalk>(), logger: sp.Log<SidestepStuckHandler>()) { Monsters = sp.Get<MonsterQueries>(), Bus = sp.Get<IMessageBus>() },
+        new SidestepStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IStraightWalk>(), logger: sp.Log<SidestepStuckHandler>())
+        {
+            Push = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct),
+            MercenaryLives = () => sp.Get<GameReader>().ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0),
+            Monsters = sp.Get<MonsterQueries>(), Bus = sp.Get<IMessageBus>() },
         new GiveUpStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>()),
     ]);
 

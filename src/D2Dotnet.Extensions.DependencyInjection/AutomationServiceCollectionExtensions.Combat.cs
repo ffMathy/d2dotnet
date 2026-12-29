@@ -281,6 +281,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The one blinding of a crowd, the fight's tactic and the first thing done on coming out of a portal among one (its last cast counts for both).
         services.TryAddSingleton(sp => new BlindTheCrowd(sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
             sp.Get<IGameClock>(), sp.Get<StepScope>(), sp.Log<BlindTheCrowd>()));
+        services.TryAddSingleton(sp => new PushAside(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<PushAside>()));
         return services;
     }
 
