@@ -284,6 +284,11 @@ public sealed partial class GameDatabase
 
     private SkillLengths? _skillLengths;
 
+    /// <summary>What a skill puts on its caster while it lasts, in stats.</summary>
+    public SkillGifts SkillGifts => _skillGifts ??= new SkillGifts(this);
+
+    private SkillGifts? _skillGifts;
+
     /// <summary>The missiles that make the ground dangerous and who makes them, from missiles.txt, skills.txt and monstats.txt.</summary>
     public MissileHazards MissileHazards => _missileHazards ??= new MissileHazards(this);
 

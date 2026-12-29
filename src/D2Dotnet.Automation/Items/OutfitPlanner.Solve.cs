@@ -63,7 +63,7 @@ public sealed partial class OutfitPlanner
             mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue, needs,
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Mercenary)])
         {
-            SlotOf = i => _gear.MercenarySlotOf(i, mercenary.Class), More = i => _gear.Extra(i, needs) + GearEvaluator.AurasWorth(i), Allowed = _ => true,
+            SlotOf = i => _gear.MercenarySlotOf(i, mercenary.Class), More = i => _gear.Extra(i, needs) + _gear.MercenaryExtra(i, needs), Allowed = _ => true,
         };
 
     private const string CharacterKey = "them";

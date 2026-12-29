@@ -42,3 +42,7 @@ D2Dotnet.Data.ShopSupply.AlwaysHas(D2Dotnet.Game.MonsterId vendor, D2Dotnet.Item
 D2Dotnet.Data.SkillTrait.InTown.get -> bool
 D2Dotnet.Data.SkillTrait.InTown.init -> void
 D2Dotnet.Maps.MapGrid.ReachablePast(D2Dotnet.Point start, System.Collections.Generic.IEnumerable<D2Dotnet.Point>! shut, D2Dotnet.Rect within) -> System.Collections.Generic.HashSet<D2Dotnet.Point>!
+D2Dotnet.Data.GameDatabase.SkillGifts.get -> D2Dotnet.Data.SkillGifts!
+D2Dotnet.Data.SkillGifts
+D2Dotnet.Data.SkillGifts.Of(D2Dotnet.SkillId skill, int level, System.Func<D2Dotnet.SkillId, int>! points) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Stat>!
+D2Dotnet.Data.SkillGifts.SkillGifts(D2Dotnet.Data.GameDatabase! data) -> void

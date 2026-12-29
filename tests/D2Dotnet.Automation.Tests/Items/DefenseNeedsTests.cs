@@ -87,6 +87,26 @@ public sealed class DefenseNeedsTests(ITestOutputHelper output)
         Assert.True(them.Of(500) > character.Of(500) && character.Of(500) > 0);
     }
 
+    // (No Treachery was planned for a guard who died every few minutes in the Maggot Lair of Hell, the runes for it at hand; 29 December 2026.)
+    [GoldenFact]
+    public void What_gear_casts_on_the_mercenary_when_struck_counts()
+    {
+        var fade = Data.SkillGifts.Of(SkillId.Fade, 15, _ => 0);
+        foreach (var resistance in new[] { StatId.FireResist, StatId.ColdResist, StatId.LightningResist, StatId.PoisonResist })
+            Assert.InRange(fade.Single(s => s.Id == resistance).Value, 55, 65);
+        Assert.Contains(fade, s => s.Id == StatId.DamageReduced && s.Value > 0);
+        // A curse for whoever strikes gives the one struck nothing.
+        Assert.Empty(Data.SkillGifts.Of(SkillId.Terror, 10, _ => 0));
+
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        gear.Difficulty = Difficulty.Hell;
+        var needs = gear.MercenaryNeeds(Them(MonsterId.Guard));
+        double Worth(string runeword) => gear.MercenaryScore(Data.RunewordCatalog.Simulate(Data.Runewords.First(r => r.Name == runeword), RunewordPlanner.Planned(Data.FindItem("chn")!, 3), GemSlot.Helm))!.Value;
+        output.WriteLine($"Treachery {Worth("Treachery"):F0}, Smoke {Worth("Smoke"):F0}, Stealth {Worth("Stealth"):F0}");
+        Assert.True(gear.MercenaryExtra(Data.RunewordCatalog.Simulate(Data.Runewords.First(r => r.Name == "Treachery"), RunewordPlanner.Planned(Data.FindItem("chn")!, 3), GemSlot.Helm), needs) > 50);
+        Assert.True(Worth("Treachery") > Worth("Smoke"));
+    }
+
     [GoldenFact]
     public void Their_outfit_takes_the_defence_that_saves_more_than_the_life_beside_it()
     {

@@ -828,8 +828,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
     /// </remarks>
     public double? MercenaryScore(Item item) =>
         Score(item ?? throw new ArgumentNullException(nameof(item)), MercenaryNeeds()) is { } score
-            // An aura they carry (Insight's Meditation: mana back for them, fast): a lot, by its level.
-            ? score + AurasWorth(item)
+            // An aura they carry (Insight's Meditation: mana back for them, fast): a lot, by its level; and what it casts on them when struck.
+            ? score + MercenaryExtra(item, MercenaryNeeds())
             : null;
 
     // As MercenaryScore, for this mercenary: their kind and level are what defence is worth by.

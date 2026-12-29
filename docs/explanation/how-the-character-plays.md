@@ -84,7 +84,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **A shut door between the character and a monster** is opened by the fight, also when the walk was about to open it.
 - **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
 - **An aura on the mercenary's gear counts for what it does**: an Insight's Meditation, which brings the character's mana back, or an aura that helps
-  kill weighs much; Thorns, Vigor and the like weigh little.
+  kill weighs much; Thorns, Vigor and the like weigh little. What it casts on them when they are struck counts too: Treachery's Fade, some 60 to each resistance and
+  less damage taken for five minutes.
 - **A mercenary who dies on the way through a level** is fetched as soon as no monster is near, when the character has their price
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **On a trip to town for potions** the town's healer is seen first when the character or the mercenary is hurt: what the healer heals takes no potion.
