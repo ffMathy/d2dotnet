@@ -1822,3 +1822,5 @@ D2Dotnet.Automation.Combat.BlowUpTheDead.TryAsync(D2Dotnet.Automation.Combat.Fig
 D2Dotnet.Automation.Combat.CastReach.TrapDoesNothing.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.SkillId, bool>?
 D2Dotnet.Automation.Combat.CastReach.TrapDoesNothing.init -> void
 static D2Dotnet.Automation.Combat.TrapPlacement.DoesNothingTo(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.SkillId trap) -> bool
+D2Dotnet.Automation.Survival.GoldHunt.LittleHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Survival.GoldHunt.LittleHurt.init -> void

@@ -103,7 +103,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MonsterExperience(sp.Get<GameDatabase>()));
         services.TryAddSingleton<ThreatOptions>();
         services.TryAddSingleton<GoldHuntOptions>();
-        services.TryAddSingleton(sp => new GoldHunt(sp.Get<IGameClock>(), sp.Get<GoldHuntOptions>()) { Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty });
+        services.TryAddSingleton(sp => new GoldHunt(sp.Get<IGameClock>(), sp.Get<GoldHuntOptions>())
+            { Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty, LittleHurt = LittleHurt(sp) });
         services.TryAddSingleton<IThreatAssessment>(sp => new ThreatAssessment(sp.Get<GameDatabase>(), sp.Get<MonsterStrength>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>(),
             sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>())
             { Measured = sp.Get<FoughtPlaces>().Measured, MeasuredKind = sp.Get<FoughtKinds>().Measured, StrikeShare = sp.Get<StrikeShares>().Of });

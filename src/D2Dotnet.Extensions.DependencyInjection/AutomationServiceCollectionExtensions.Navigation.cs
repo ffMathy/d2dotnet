@@ -35,6 +35,11 @@ public static partial class AutomationServiceCollectionExtensions
     private static bool WallsStopTeleport(IServiceProvider sp) =>
         sp.Get<CachedGameState>().PlayerOrNull is { } character && sp.Get<GameDatabase>().Levels.Find(character.Area)?.WallsStopTeleport == true;
 
+    // Whether the character's traps do next to nothing to a monster, so that only an attack kept in reserve hurts it.
+    private static Func<MainPlayer, Monster, bool> LittleHurt(IServiceProvider sp) => (me, m) =>
+        TrapPlacement.SkillFrom(sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).Skills.Attacks,
+            s => me.Skills.TryGetValue(s, out var points) && points.Learned > 0) is { } trap && TrapPlacement.DoesNothingTo(sp.Get<MonsterQueries>(), me, m, trap);
+
     // A hop goes at the ground, whatever is under the cursor (no targeter registered: waited off).
     private static Func<IDisposable?> HoverNone(IServiceProvider sp) => () => sp.GetService<IUnitTargeter>()?.HoldNone();
 
@@ -159,8 +164,7 @@ public static partial class AutomationServiceCollectionExtensions
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
             { Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
-                LittleHurt = (me, m) => D2Dotnet.Automation.Combat.TrapPlacement.SkillFrom(sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).Skills.Attacks,
-                    s => me.Skills.TryGetValue(s, out var points) && points.Learned > 0) is { } trap && D2Dotnet.Automation.Combat.TrapPlacement.DoesNothingTo(sp.Get<MonsterQueries>(), me, m, trap),
+                LittleHurt = LittleHurt(sp),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct),
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())

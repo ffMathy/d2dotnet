@@ -347,13 +347,13 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>Takes a monster given up on up again, once the character goes back to it (<see cref="TargetBlacklist.TakeUpAgain"/>).</summary>
     public Action<UnitId>? TakeUpAgain { get; init; }
 
-    // (After gold, not those that drove the character out of the last hunts: GoldHunt.LetsBe.)
+    // (After gold, not those a hunt passes by: GoldHunt.PassesBy.)
     // The nearest the character came for in sight that the character has not gone to twice already (one that cannot be fought from there either).
     private Monster? Wanted(Point here, Dictionary<UnitId, int> goneTo)
     {
         var me = Player();
         return Enemies(here, 70).Where(m => Engagement!.IsWanted(m) && goneTo.GetValueOrDefault(m.Id) < 2 && LeftAlone?.Invoke(m.Id) != true && !_monsters.IsImmune(me, m)
-                && !(Hunt is { On: true } hunt && hunt.LetsBe(m.Class)))
+                && Hunt?.PassesBy(me, m) != true)
             .MinBy(m => here.DistanceTo(m.Position));
     }
 

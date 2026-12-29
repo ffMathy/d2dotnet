@@ -74,6 +74,19 @@ public class GoldHuntTests
         Assert.False(hunt.LetsBe(archer.Class)); // an hour later the character may well be stronger
     }
 
+    // (Pitspawn Fouldog's pack, whom the traps do nothing to: the mercenary dead there for 1,960 gold; run4464 22:07:28-22:08:10, 29 December 2026.)
+    [Fact]
+    public void Those_the_character_scarcely_hurts_are_passed_by_while_a_hunt_is_on()
+    {
+        var (hurt, unhurt) = (Of(1, MonsterType.Champion), Of(2, MonsterType.Champion));
+        var hunt = new GoldHunt(_clock) { LittleHurt = (_, m) => m.Id == unhurt.Id };
+        var me = FakeGame.Alive(AreaId.JailLevel1);
+        Assert.False(hunt.PassesBy(me, unhurt)); // no hunt on
+        hunt.BeginRound();
+        Assert.True(hunt.PassesBy(me, unhurt));
+        Assert.False(hunt.PassesBy(me, hurt));
+    }
+
     [Fact]
     public void Magic_items_are_left_after_the_first_part_of_the_hunt_and_while_the_bag_is_nearly_full()
     {

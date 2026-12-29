@@ -594,7 +594,8 @@ when the monsters are no danger to the character.
 - **A boss the game did not count**: with a quest's boss killed, or nowhere to be found in the level, and the quest log still where it was after the talk in town,
   a new game is begun, where the boss stands again: an emptied level is not searched twice.
 - **Gold where it is easy**: gold is farmed in the spot that pays the most among those whose monsters are well below the character's level (in Hell: not above it), champions, uniques and
-  chests only. A kind that drove the character out of two such hunts within the hour is not gone after in the next ones, until one of its leaders falls. The gold is farmed in the difficulty the character plays. Only
+  chests only. A kind that drove the character out of two such hunts within the hour is not gone after in the next ones, until one of its leaders falls, and one whom only a
+  spare attack of the character's hurts (those immune to lightning, for a Trap Assassin) is not gone after for gold at all. The gold is farmed in the difficulty the character plays. Only
   once every spot of it threw them out twice without paying are the rounds played in the difficulty below, one after another until the gold is there, and then it is back to the
   quests.
 - **Nothing that begins a new game while Diablo's seals stand open or some of Baal's waves are beaten, or while a town portal stands by a boss not yet dead or leads back to a quest
