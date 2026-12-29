@@ -312,6 +312,32 @@ public sealed class CorpseAndDeathTests
         Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
     }
 
+    // (124 life, Save and Exit clicked, the closing game read with no life, "Died in FlayerJungle", and the bot stopped: run4448 18:13:22, 29 December 2026.)
+    [Fact]
+    public async Task A_game_being_left_is_not_judged_for_a_death_by_the_heartbeat()
+    {
+        var (game, legacy, clock, corpses) = Make();
+        var input = new KeptInput();
+        var guard = new DeathGuard(new AutomationEventBus());
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        var heldAtTheMenu = new List<bool>();
+        input.OnKey = _ =>
+        {
+            heldAtTheMenu.Add(guard.Suspended);
+            game.Player = null; // (out of the game)
+        };
+        var session = new GameSessionManager(new GameEntry(game.Reader, input, new Area(), clock, new ChosenDifficulties(Path.GetTempPath())), game.Reader, input, clock,
+            new FakeTransitions(), Death(game, input, clock, guard, corpses, legacy), new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(new NoDialogs()), [],
+            new D2Dotnet.Automation.Steps.Panels.PanelCloser(game.Reader, input, clock),
+            RecordingBus.Of(_ => throw new InvalidOperationException("No healing here.")), _ => { });
+
+        await session.SaveAndExitAsync();
+
+        Assert.NotEmpty(heldAtTheMenu);
+        Assert.DoesNotContain(false, heldAtTheMenu);
+        Assert.False(guard.Suspended);
+    }
+
     [Fact]
     public async Task Play_is_clicked_in_the_middle_of_the_screen_first()
     {

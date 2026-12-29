@@ -102,24 +102,33 @@ public sealed partial class DeathRecovery
     public async Task<bool> ComeBackAsync(CancellationToken cancellationToken = default)
     {
         _corpses.Died(_reader.ReadMainPlayer()?.Area ?? AreaId.None);
-        _deathGuard.Suspended = true;
-        try
+        using var held = HoldGuard();
+        var deadline = Now().AddSeconds(30);
+        while (Now() < deadline && _reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
         {
-            var deadline = Now().AddSeconds(30);
-            while (Now() < deadline && _reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
-            {
-                _input.PressKey(VirtualKeys.Escape);
-                // (Until the character is alive; 1.5 s caps an Escape the game did not take, and the next one goes.)
-                await _clock.UntilAsync(() => _reader.ReadMainPlayer() is not { } q || (q.GetStat(StatId.Life) ?? 0) > 0, TimeSpan.FromMilliseconds(1500),
-                    "ComeBackFromDeath", cancellationToken).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            _deathGuard.Suspended = false;
+            _input.PressKey(VirtualKeys.Escape);
+            // (Until the character is alive; 1.5 s caps an Escape the game did not take, and the next one goes.)
+            await _clock.UntilAsync(() => _reader.ReadMainPlayer() is not { } q || (q.GetStat(StatId.Life) ?? 0) > 0, TimeSpan.FromMilliseconds(1500),
+                "ComeBackFromDeath", cancellationToken).ConfigureAwait(false);
         }
 
         return _reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0;
+    }
+
+    /// <summary>
+    /// Holds the heartbeat's death guard until disposed, then leaves it as it was: while a game is being left, which looks for a death itself
+    /// (<see cref="GameSessionManager"/>) and whose last reads are of a character half gone.
+    /// </summary>
+    internal IDisposable HoldGuard() => new Held(_deathGuard);
+
+    private sealed class Held : IDisposable
+    {
+        private readonly DeathGuard _guard;
+        private readonly bool _before;
+
+        public Held(DeathGuard guard) => (_guard, _before, guard.Suspended) = (guard, guard.Suspended, true);
+
+        public void Dispose() => _guard.Suspended = _before;
     }
 
     /// <summary>

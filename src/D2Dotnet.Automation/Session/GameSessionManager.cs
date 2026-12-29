@@ -244,6 +244,9 @@ public sealed partial class GameSessionManager : INewGames
     // Save and Exit; false when stillLeaving, asked with the menu open, called it off (the menu closed again).
     private async Task<bool> LeaveGameAsync(Func<bool>? stillLeaving, CancellationToken cancellationToken)
     {
+        // (A game that closes is read half gone, the level there still and no life: taken for a death with the menu open at 124 life and Save and Exit clicked,
+        // no Escape brought back who was not there, and the bot stopped; no corpse in the next game. Run4448 18:13:21-18:13:27, 29 December 2026.)
+        using var held = _death.HoldGuard();
         // Tries for up to 45 s: dead as it leaves (a boss's last blow), Escape first brings them back in town; the menu's
         // button is clicked only once the menu is open. (Into town after a death is a loading screen of 10 s and more,
         // which takes no Escape: three quick tries all went into it, and the bot stopped, twice.)
