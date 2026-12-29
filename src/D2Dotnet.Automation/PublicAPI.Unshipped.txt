@@ -1692,3 +1692,13 @@ D2Dotnet.Automation.Navigation.Traveler.Waypoints.get -> D2Dotnet.Automation.Nav
 D2Dotnet.Automation.Navigation.Traveler.Waypoints.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Protect.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.RunPast.Protect.init -> void
+D2Dotnet.Automation.Combat.BuffMoment.LeavingTown = 3 -> D2Dotnet.Automation.Combat.BuffMoment
+D2Dotnet.Automation.Combat.ProfileBuffs.CastInTown.get -> System.Func<D2Dotnet.SkillId, bool>?
+D2Dotnet.Automation.Combat.ProfileBuffs.CastInTown.init -> void
+D2Dotnet.Automation.Combat.ProfileSummons.CastInTown.get -> System.Func<D2Dotnet.SkillId, bool>?
+D2Dotnet.Automation.Combat.ProfileSummons.CastInTown.init -> void
+const D2Dotnet.Automation.Combat.ProfileSummons.ManaLeftInTown = 50 -> int
+D2Dotnet.Automation.Town.TownPortalRoles.Ready.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Town.TownPortalRoles.Ready.init -> void
+D2Dotnet.Automation.Navigation.WaypointTraveler.Ready.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.WaypointTraveler.Ready.init -> void

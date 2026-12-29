@@ -103,6 +103,9 @@ public sealed class TownPortalRoles
     // and then out of the game with all five waves to do again; run3936 17:54:47-17:55:30, 23 December 2026. The walk is a minute or two.)
     public const int WaypointNearBy = 2;
 
+    /// <summary>What the character puts on and calls before they step back out of town (null: nothing).</summary>
+    public Func<CancellationToken, Task>? Ready { get; init; }
+
     /// <summary>True when a waypoint the character has is in the level or within <see cref="WaypointNearBy"/> of it: the way back over the ground is short; never when not given.</summary>
     public Func<AreaId, bool> WaypointNear { get; init; } = static _ => false;
 

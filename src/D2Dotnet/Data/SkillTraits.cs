@@ -118,6 +118,9 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public double WeaponShare { get; init; }
 
+    /// <summary>True when the game lets it be cast in a town too (skills.txt's <c>InTown</c>: an armour, a golem, an Oak Sage; not Battle Orders).</summary>
+    public bool InTown { get; init; }
+
     /// <summary>The mana the game asks before it starts one that is held (skills.txt's <c>startmana</c>); 0 for most skills.</summary>
     public int StartMana { get; init; }
 
@@ -190,6 +193,7 @@ public sealed partial class SkillTraits
         var repeat = skills.GetColumnIndex("repeat");
         var startMana = skills.GetColumnIndex("startmana");
         var animation = skills.GetColumnIndex("anim");
+        var inTown = skills.GetColumnIndex("InTown");
         // (What hurts, and what makes a skill none for a monster whatever its numbers say: Enchant's are the ally's.)
         var damage = new[] { "EMin", "MinDam", "SrcDam" }.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var weapon = skills.GetColumnIndex("SrcDam");
@@ -220,6 +224,7 @@ public sealed partial class SkillTraits
                 Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
                 Held = repeat >= 0 && skills.GetInt32(row, repeat) > 0,
                 IsCast = animation >= 0 && string.Equals(skills.GetString(row, animation), "SC", StringComparison.OrdinalIgnoreCase),
+                InTown = inTown >= 0 && Set(row, inTown),
                 Attacks = damage.Any(c => Set(row, c)) && !elsewhere.Any(c => Set(row, c)),
                 WeaponShare = weapon >= 0 ? skills.GetInt32(row, weapon) / 128.0 : 0,
                 StartMana = startMana >= 0 ? skills.GetInt32(row, startMana) : 0,

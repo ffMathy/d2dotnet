@@ -227,6 +227,18 @@ public sealed class NewRolesTests
         Assert.Equal([SkillId.FrozenArmor], ProfileBuffs.Due(armored, character, _ => true, _ => true).Select(b => b.Skill));
     }
 
+    // (A Druid came out of their portal among three Blood Lords without their Oak Sage and Cyclone Armor, which the game lets be cast in town; run4408 06:18:26, 29 December 2026.)
+    [Theory]
+    [InlineData(SkillId.FrozenArmor, true)]
+    [InlineData(SkillId.BattleOrders, false)]
+    public void Before_leaving_town_what_the_game_lets_be_cast_there_is_put_on(SkillId allowed, bool puts)
+    {
+        var armored = Profiles.Generic(CharacterClass.Sorceress) with { Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)] };
+        var character = Player(CharacterClass.Sorceress, Character, level: 10, skills: [SkillId.FrozenArmor]) with { Area = AreaId.RogueEncampment };
+        Assert.Empty(ProfileBuffs.Due(armored, character, _ => true, _ => false));
+        Assert.Equal(puts ? [SkillId.FrozenArmor] : [], ProfileBuffs.Due(armored, character, _ => true, _ => false, s => s == allowed).Select(b => b.Skill));
+    }
+
     [Theory]
     [InlineData(CharacterClass.Barbarian, SkillId.BattleOrders, StateId.BattleOrders)]
     [InlineData(CharacterClass.Paladin, SkillId.HolyShield, StateId.HolyShield)]
@@ -270,6 +282,7 @@ public sealed class NewRolesTests
         Assert.Empty(ProfileSummons.Due(necro, character, [], true, BuffMoment.Lapsed, _ => true));
         Assert.Single(ProfileSummons.Due(necro, character, [], true, BuffMoment.BeforeBoss, _ => true));
         Assert.Empty(ProfileSummons.Due(necro, character with { Area = AreaId.RogueEncampment }, [], false, BuffMoment.Lapsed, _ => true));
+        Assert.Single(ProfileSummons.Due(necro, character with { Area = AreaId.RogueEncampment }, [], false, BuffMoment.LeavingTown, _ => true));
         Assert.Empty(ProfileSummons.Due(necro, character, [], false, BuffMoment.Lapsed, _ => false));
         Assert.Empty(ProfileSummons.Due(Profiles.FireSorceress, Player(CharacterClass.Sorceress, Character, level: 10), [], false, BuffMoment.BeforeBoss, _ => true));
     }

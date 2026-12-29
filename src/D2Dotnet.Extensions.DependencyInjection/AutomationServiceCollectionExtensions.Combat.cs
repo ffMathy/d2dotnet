@@ -156,10 +156,12 @@ public static partial class AutomationServiceCollectionExtensions
         // Druid's Hurricane; stage 48).
         services.TryAddSingleton<IBuffStrategy>(sp => new ProfileBuffs(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(),
             sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Monsters = sp.Get<MonsterQueries>(),
+            CastInTown = skill => sp.Get<GameDatabase>().SkillTraits.Find(skill)?.InTown == true,
             Lasts = (player, skill) => sp.Get<GameDatabase>().SkillLengths.Of(skill, SkillLevels.Total(sp.Get<GameDatabase>(), player, skill),
                 s => player.Skills.TryGetValue(s, out var fed) ? fed.Learned : 0) });
         services.TryAddSingleton<ISummonStrategy>(sp => new ProfileSummons(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
-            sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Grid = () => sp.Get<IPlayerGrid>().GridHere(), Time = sp.Get<IGameClock>().Time });
+            sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Grid = () => sp.Get<IPlayerGrid>().GridHere(), Time = sp.Get<IGameClock>().Time,
+            CastInTown = skill => sp.Get<GameDatabase>().SkillTraits.Find(skill)?.InTown == true });
         services.TryAddSingleton(sp => new FightBuffs(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>().Time, sp.Get<IActivityReporter>(), sp.Log<FightBuffs>(),
             sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), EachShotCounts = sp.Get<MonsterQueries>().BlastRunsUp });
         // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).

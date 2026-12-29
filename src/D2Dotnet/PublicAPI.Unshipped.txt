@@ -39,3 +39,5 @@ D2Dotnet.Data.MonsterInfo.Stuns.init -> void
 D2Dotnet.Data.MonsterInfo.CastsCold.get -> bool
 D2Dotnet.Data.MonsterInfo.CastsCold.init -> void
 D2Dotnet.Data.ShopSupply.AlwaysHas(D2Dotnet.Game.MonsterId vendor, D2Dotnet.ItemId kind) -> bool
+D2Dotnet.Data.SkillTrait.InTown.get -> bool
+D2Dotnet.Data.SkillTrait.InTown.init -> void

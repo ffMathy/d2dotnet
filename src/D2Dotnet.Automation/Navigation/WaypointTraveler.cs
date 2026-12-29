@@ -129,6 +129,9 @@ public sealed class WaypointTraveler : IWaypointActivation
         // (A run of its own: the step shown before it comes back after it.)
         (await Steps.RunForAsync(ct => ActivateWaypointCoreAsync(force, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
 
+    /// <summary>What the character puts on and calls in town before a waypoint takes them out of it (null: nothing).</summary>
+    public Func<CancellationToken, Task>? Ready { get; init; }
+
     /// <summary>Runs for the waypoint past the monsters where that is worth it (null: never).</summary>
     public RunPast? Past { get; init; }
 
@@ -325,6 +328,9 @@ public sealed class WaypointTraveler : IWaypointActivation
 
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
+
+        if (waypoint is not null && Ready is { } ready && Player().Area.IsTown() && !destination.IsTown())
+            await ready(cancellationToken).ConfigureAwait(false);
 
         var open = false;
         if (waypoint is { } wp)

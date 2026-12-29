@@ -161,6 +161,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointRegistry>(), sp.Get<NavigationMemory>(), sp.Log<WaypointTraveler>())
             {
                 Past = sp.Get<RunPast>(),
+                Ready = ct => ReadyToLeaveTownAsync(sp, ct),
                 Steps = sp.Get<StepScope>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization,
             });
         services.TryAddRole<IWaypointActivation, WaypointTraveler>();
@@ -260,6 +261,13 @@ public static partial class AutomationServiceCollectionExtensions
             await buffs.KeepUpAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
         if (sp.Get<ISummonStrategy>() is var summons && summons.Wants(player.Player(), BuffMoment.Lapsed))
             await summons.MaintainAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
+    }
+
+    // What the game lets them cast in town put on and called there, before they step out among whatever stands at the other end.
+    private static async Task ReadyToLeaveTownAsync(IServiceProvider sp, CancellationToken cancellationToken)
+    {
+        await sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.LeavingTown, cancellationToken).ConfigureAwait(false);
+        await sp.Get<ISummonStrategy>().MaintainAsync(BuffMoment.LeavingTown, cancellationToken).ConfigureAwait(false);
     }
 
     private static StuckChain NewStuckChain(IServiceProvider sp) => new([

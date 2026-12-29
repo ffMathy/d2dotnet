@@ -97,7 +97,7 @@ public sealed class ProfileSummons : ISummonStrategy
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(canCast);
-        if (profile.Summons.Count == 0 || player.Area.IsTown() || enemyNear && moment != BuffMoment.BeforeBoss)
+        if (profile.Summons.Count == 0 || player.Area.IsTown() && moment != BuffMoment.LeavingTown || enemyNear && moment != BuffMoment.BeforeBoss)
             return [];
         var standing = monsters.Where(m => m.IsPet && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= CountRadius).ToList();
         // (Stage 50: a summon with skills cast instead (the Warlock's demons) is the first of them the character has points in, given
@@ -109,6 +109,12 @@ public sealed class ProfileSummons : ISummonStrategy
             .Where(s => s.Missing > 0 && canCast(s.Spec.Skill))
             .ToList();
     }
+
+    /// <summary>Whether the game lets a skill be cast in a town (<see cref="D2Dotnet.Data.SkillTrait.InTown"/>); null: none is called there.</summary>
+    public Func<SkillId, bool>? CastInTown { get; init; }
+
+    /// <summary>The mana (percent) calling companions in town leaves them: they step out among monsters next.</summary>
+    public const int ManaLeftInTown = 50;
 
     /// <summary>The time, for how long one left behind is taken for coming after them; null: it counts as gone at once.</summary>
     public TimeProvider? Time { get; init; }
@@ -177,7 +183,9 @@ public sealed class ProfileSummons : ISummonStrategy
         return spots.Where(p => Floor(p) && Room(p)).Concat(spots.Where(Floor)).Append(at).First();
     }
 
-    private bool CanCastNow(MainPlayer player, SkillId skill) => _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
+    private bool CanCastNow(MainPlayer player, SkillId skill) => _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill)
+        && (!player.Area.IsTown() || CastInTown?.Invoke(skill) == true
+            && (player.ManaPercent ?? 0) - _mana.ManaCostOf(player, skill) * 100 / Math.Max(1, player.GetStat(StatId.MaxMana) ?? 1) >= ManaLeftInTown);
 
     /// <inheritdoc/>
     public bool Wants(MainPlayer player, BuffMoment moment)
@@ -215,7 +223,7 @@ public sealed class ProfileSummons : ISummonStrategy
 
             // (Its mana or its key gone meanwhile: nothing was cast.)
             if (done > 0)
-                CombatLog.Line(_logger, $"{name} cast {(done > 1 ? $"{done} times " : "")}({missing} missing{(moment == BuffMoment.BeforeBoss ? ", before the boss" : "")}).");
+                CombatLog.Line(_logger, $"{name} cast {(done > 1 ? $"{done} times " : "")}({missing} missing{(moment switch { BuffMoment.BeforeBoss => ", before the boss", BuffMoment.LeavingTown => ", before leaving town", _ => "" })}).");
         }
     }
 

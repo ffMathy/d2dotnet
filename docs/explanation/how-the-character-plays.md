@@ -391,6 +391,9 @@ when the monsters are no danger to the character.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first; one that fights from afar hops away first from a boss about to strike. A rejuvenation picked up while the belt holds none goes
   into it as soon as no monster is within twelve steps; when other potions hold its column, those are drunk to make room.
+- **Ready before they leave town**: what the game lets a character cast in town is cast there, just before the portal or the waypoint takes them out: their armour (Cyclone Armor, Frozen
+  Armor, Bone Armor, Holy Shield, Fade, Blade Shield...) and their companions (the Oak Sage, the Grizzly, the wolves, a golem, a demon), these while half of their mana is left. A
+  pack may stand at the other end, and an Oak Sage is nearly half of a Druid's life. Battle Orders and the like, which the game refuses in town, go on once they are out.
 - **Companions kept up**: a wind Druid keeps an Oak Sage, whose spirit gives the character and the mercenary more life, and a Grizzly
   with up to three dire wolves and five spirit wolves beside it, as many as the levels of their skills let stand, which hold what runs at them; each is cast again once it dies, when nothing is near, on floor beside the character. The Oak Sage
   is called again in the middle of a fight too, as soon as it is gone and two attacks after the last summon, for the life it gives, unless the character's own is low.

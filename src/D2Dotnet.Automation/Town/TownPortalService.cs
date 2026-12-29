@@ -194,6 +194,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
         }
 
+        // (Out of the portal beside three Blood Lords without their Oak Sage, 1,113 life and not 1,963: 100 to 24 % in 2 s; so stood they at the death of 06:15:48 and at five of the
+        // seven big blows on coming back. The game lets it be cast in town; run4408 06:18:26, 29 December 2026.)
+        if (_roles.Ready is { } ready)
+            await ready(cancellationToken).ConfigureAwait(false);
         Log(_logger, $"Back to {there} through the town portal.");
         _tracker.Forget();
         if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == there), cancellationToken).ConfigureAwait(false))
@@ -840,6 +844,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         await IntoSightAsync(cancellationToken).ConfigureAwait(false);
         if (!Standing())
             return false;
+        if (_roles.Ready is { } ready)
+            await ready(cancellationToken).ConfigureAwait(false);
         Log(_logger, $"Back to {area} through their town portal.");
         if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == area), cancellationToken).ConfigureAwait(false))
             return false;
