@@ -405,12 +405,14 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 3));
         Assert.False(await BroughtAsync(AreaId.BlackMarsh, 130, monster: false, scrolls: 10));
         // On foot it is a way out only a run away, for the fight in sight: none through ground already cleared.
-        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30));
+        // Not yet with the pack still far: the character runs on to it, and the portal is too far behind again (41 steps, run4400 03:51:47).
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 42));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10, onFoot: true));
         // Nor for a straggler, unless it is a champion or a unique.
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35, pack: 1));
-        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 35, pack: 1, type: MonsterType.Champion));
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: true, scrolls: 10, onFoot: true, away: 35));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1, type: MonsterType.Champion));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: true, scrolls: 10, onFoot: true, away: 30));
     }
 
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
