@@ -178,7 +178,7 @@ public sealed class ActivatePassingWaypointLeg : ITravelLeg
 }
 
 /// <summary>
-/// To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight). And on the way to
+/// To town from more than a level away, or from far off its gate in the level beside it: a town portal is quicker than the walk (a few scrolls kept for flight). And on the way to
 /// another level, when a waypoint taken from town leaves at least two levels fewer to walk (<see cref="WaypointTraveler.ByTown"/>).
 /// </summary>
 public sealed class TownPortalHomeLeg : ITravelLeg
@@ -216,6 +216,16 @@ public sealed class TownPortalHomeLeg : ITravelLeg
     /// <inheritdoc/>
     public int Order => 400;
 
+    // As far as one runs in the three to four seconds a portal takes to open and to be stepped into.
+    private const int AsFastAsAPortal = 50;
+
+    // How far the nearest way into town is, as the crow flies; null when the map shows none.
+    private double? ToTheGate(TravelState state)
+    {
+        var level = _act.Act[state.Here];
+        return level.Exits.Where(e => e.Destination == state.Area).Select(e => (double?)state.Entry.DistanceTo(level.ToWorld(e.Position))).Min();
+    }
+
     // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
     /// <inheritdoc/>
     public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
@@ -236,8 +246,12 @@ public sealed class TownPortalHomeLeg : ITravelLeg
             return true;
         }
 
-        // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).
-        if (area != state.Town || _walk.Retreating || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 || _portals.ScrollsCarried() < KeptForFlight)
+        // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight). In the level beside it, from where the gate is
+        // farther than it is run to while a portal opens and is stepped into.
+        // (Home from Shenk through all of the Bloody Foothills on foot, seventy seconds, eight portals opened on the way for the flight and none taken; run4402 04:25:20-04:26:30,
+        // 29 December 2026.)
+        if (area != state.Town || _walk.Retreating || _portals.ScrollsCarried() < KeptForFlight
+            || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 && ToTheGate(state) is not > AsFastAsAPortal)
             return false;
         NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
         return await _bus.InvokeAsync<bool>(new TakePortalHome($"to town from {state.NameOf(here)} for {state.NameOf(area)}: a portal is quicker than the walk"), cancellationToken).ConfigureAwait(false);

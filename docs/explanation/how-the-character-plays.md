@@ -13,7 +13,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   the character walks first to the nearest level that has one when that and the waypoint leave at least two levels fewer to walk,
   out from town and home to it alike.
   With town portal scrolls to spare, the character also goes by way of town, a portal home and a waypoint on, when that leaves
-  at least two levels fewer to walk: from the bottom of a dungeon, not up through all of it again. In town, a waypoint that
+  at least two levels fewer to walk: from the bottom of a dungeon, not up through all of it again. Home to town goes by portal too,
+  except from the level beside it with its gate a short run off. In town, a waypoint that
   leads as near as the portal the character left standing is taken instead of it.
 - **Teleportation pads**: where no walk leads to where the character is going but the level has pads (the Arcane Sanctuary's), the character
   works out the shortest way over them, on foot from pad to pad, each carrying them to the other of its pair, and takes it; so a

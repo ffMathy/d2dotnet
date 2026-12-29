@@ -225,7 +225,6 @@ public sealed class TravelerTests
     [InlineData(AreaId.ColdPlains, 3, false, true)]
     [InlineData(AreaId.ColdPlains, 2, false, false)]
     [InlineData(AreaId.ColdPlains, 3, true, false)]
-    [InlineData(AreaId.BloodMoor, 3, false, false)]
     public async Task Home_by_town_portal_from_more_than_a_level_away_keeping_three_scrolls(AreaId here, int scrolls, bool retreating, bool taken)
     {
         var f = new Fixture();
@@ -236,6 +235,23 @@ public sealed class TravelerTests
         Assert.Equal(taken, await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(taken ? new[] { $"home: to town from {here} for {AreaId.RogueEncampment}: a portal is quicker than the walk" } : [], f.Portals.Calls);
         Assert.Equal(taken ? new[] { $"{here} -> RogueEncampment by town portal." } : [], f.PortalLines.Lines);
+    }
+
+    // (Home from Shenk through all of the Bloody Foothills on foot: run4402 04:25:20-04:26:30, 29 December 2026.)
+    [Theory]
+    [InlineData(20, 10, false)] // (near its gate the walk is as quick)
+    [InlineData(20, 3, false)]
+    [InlineData(200, 3, true)]
+    [InlineData(200, 2, false)] // (the scrolls kept for flight)
+    public async Task Home_from_the_level_beside_town_by_portal_where_its_gate_is_far(int off, int scrolls, bool taken)
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.BloodMoor;
+        f.Portals.Scrolls = scrolls;
+        var moor = f.Navigation.Act[AreaId.BloodMoor];
+        var gate = moor.ToWorld(moor.Exits.First(e => e.Destination == AreaId.RogueEncampment).Position);
+        var state = new TravelState(new Traveler(f.Movement.Heart, f.Navigation, []), AreaId.RogueEncampment, true, AreaId.BloodMoor, new Point(gate.X + off, gate.Y), 1);
+        Assert.Equal(taken, await new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, RecordingBus.Over(f.Portals), f.PortalLines).TryTravelAsync(state));
     }
 
     [Fact]
