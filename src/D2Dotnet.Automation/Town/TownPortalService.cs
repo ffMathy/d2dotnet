@@ -426,7 +426,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     // (Nor where that way leads past a boss, alive again or alive still: seven of fifteen Maulers and dolls dead by the Durance's second level, the portal given up for the way "from the
     // waypoint", which is Travincal's, past the High Council; run4363 17:31:50, 28 December 2026.)
-    private bool ClosedBy(AreaId area, int beset, bool beaten) => beaten && beset >= Crowd && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
+    private bool ClosedBy(AreaId area, int beset, bool beaten) => beaten && beset > 0 && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
 
     // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
     // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395
@@ -453,7 +453,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private int BesetAt(Point portal, bool told = true)
     {
         var near = _roles.Monsters.Enemies(portal, ClearToOpen).ToList();
-        if (near.Count < Crowd || near.Exists(m => _options.AmbushBosses.Contains(m.Class)))
+        // (Three are enough where none of their skills hurts them: nobody clears the way in. Four Sand Warriors immune to lightning were left standing round it, and the mercenary, just
+        // brought back for 24,426 gold, was dead seven seconds after the way back through it; run4426 12:30:10-12:30:58, 29 December 2026.)
+        if (near.Count < Crowd && (near.Count < APack || Player() is var here && near.Count(m => _roles.Monsters.IsImmune(here, m)) < APack)
+            || near.Exists(m => _options.AmbushBosses.Contains(m.Class)))
             return 0;
         if (_roles.Threats is not { } threats)
             return near.Count;

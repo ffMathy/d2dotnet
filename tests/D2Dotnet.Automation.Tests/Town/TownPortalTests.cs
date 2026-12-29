@@ -248,17 +248,21 @@ public sealed class TownPortalTests
     [InlineData(false, true, 5, MonsterId.Diablo, 50, true)]
     // (Five that had taken next to nothing closed the way back from a sale: run4336 10:37:44, 28 December 2026.)
     [InlineData(true, true, 5, MonsterId.Zombie, 87, true)]
-    public async Task A_portal_with_a_pack_round_it_that_hurt_them_is_not_taken_back_to_in_a_level_being_cleared_or_a_waypoint_away(bool clearing, bool waypointNear, int pack, MonsterId who, int life, bool remembered)
+    // (Three that none of their skills hurts are a pack: run4426 12:30:51, 29 December 2026.)
+    [InlineData(false, true, 3, MonsterId.Zombie, 50, false, true)]
+    [InlineData(false, true, 2, MonsterId.Zombie, 50, true, true)]
+    public async Task A_portal_with_a_pack_round_it_that_hurt_them_is_not_taken_back_to_in_a_level_being_cleared_or_a_waypoint_away(bool clearing, bool waypointNear, int pack, MonsterId who, int life, bool remembered, bool immune = false)
     {
         var (service, legacy, game) = Make();
         game.Player = FakeGame.Alive(AreaId.ChaosSanctuary, life);
         game.Clearing = clearing;
         game.WaypointNear = waypointNear;
+        legacy.Unhurt = immune;
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
         // (No errand is begun among them whether the way back would be taken or not: Coldworm's chamber left for a bow, run4330 09:23:49, 28 December 2026.)
-        Assert.Equal(pack >= 5 && who != MonsterId.Diablo, service.BesetHere());
+        Assert.Equal(pack >= (immune ? 3 : 5) && who != MonsterId.Diablo, service.BesetHere());
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
         // (Where in town it stands is kept too: Duriel's was not found again from the shops, run3906 09:55:22, 23 December 2026.)
