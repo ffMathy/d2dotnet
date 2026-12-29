@@ -568,6 +568,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (Shots?.Enough(me, now) == true)
                     return;
                 aim = now;
+                if (Casts.TraitOf(chosen) is { Wanders: true } wandering)
+                    looked.Near(now, _reader.ReadMissiles().Where(m => m.Name is { } made && wandering.Missiles.Contains(made, StringComparer.OrdinalIgnoreCase)));
                 Observe([now]);
                 Motion.Read([now]); // (one that stopped meanwhile is not led any more)
                 lead = Lead?.For(me, now, chosen);
@@ -606,6 +608,16 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
         public int Casts { get; private set; }
 
+        // How near each missile that wanders came to the target, by the looks: one that never touches it does nothing.
+        // (Eight Tornados in a row took nothing off an Urdar 5 off, nine nothing off a Ghoul Lord 4 off; run4397 03:08:42, run4396 02:54:42, 29 December 2026.)
+        private readonly Dictionary<UnitId, double> _nearest = [];
+
+        public void Near(Monster target, IEnumerable<Missile> missiles)
+        {
+            foreach (var missile in missiles)
+                _nearest[missile.Id] = Math.Min(_nearest.GetValueOrDefault(missile.Id, double.MaxValue), missile.Position.DistanceTo(target.Position));
+        }
+
         public void Add(MainPlayer player)
         {
             var now = player.GetStat(StatId.Mana) ?? 0;
@@ -618,7 +630,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 _modes.Add((player.Mode, 1));
         }
 
-        public override string ToString() => "modes " + string.Join(", ", _modes.Select(m => $"{m.Mode} x{m.Looks}"));
+        public override string ToString() => "modes " + string.Join(", ", _modes.Select(m => $"{m.Mode} x{m.Looks}"))
+            + (_nearest.Count > 0 ? $"; the missiles came within {string.Join("/", _nearest.Values.Select(d => d.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} of it" : "");
     }
 
     private sealed class Released(Action release) : IDisposable
