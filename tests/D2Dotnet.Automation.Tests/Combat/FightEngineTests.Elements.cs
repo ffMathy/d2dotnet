@@ -384,6 +384,36 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(3, MonsterType.Unique));
     }
 
+    // (Fourteen Ghosts and Dark Archers threw a trap Assassin off the Countess's floor four times, Cloak of Shadows learned and never cast: run4419 10:24:27, 29 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Assassin, SkillId.CloakOfShadows, StateId.Cloaked)]
+    [InlineData(CharacterClass.Necromancer, SkillId.DimVision, StateId.DimVision)]
+    public async Task Many_that_shoot_or_come_from_afar_are_blinded_once_while_it_lasts(CharacterClass characterClass, SkillId skill, StateId blinded)
+    {
+        async Task<TacticResult> Fight(int about, int off = 12, MonsterType type = MonsterType.Normal, params StateId[] on)
+        {
+            var f = new Fixture();
+            f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
+            var profile = Profiles.Generic(characterClass) with { CrowdBlind = new BuffSpec(skill, blinded) };
+            var at = f.Roles.Character.Position;
+            for (var i = 0; i < about; i++)
+                f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + off, at.Y + i - 1), type: type) with { States = on });
+            var tactic = new BlindTheCrowd(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+                new CharacterProfileProvider([profile]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+            var context = f.Context(f.World.Monsters[0]);
+            var first = await tactic.TryAsync(context);
+            Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+            return first;
+        }
+
+        Assert.Equal(TacticResult.Handled, await Fight(4));
+        Assert.Equal(TacticResult.Handled, await Fight(4, type: MonsterType.Minion));
+        Assert.Equal(TacticResult.Pass, await Fight(3));
+        Assert.Equal(TacticResult.Pass, await Fight(4, off: 2)); // at arm's length they strike blind too
+        Assert.Equal(TacticResult.Pass, await Fight(4, type: MonsterType.Champion));
+        Assert.Equal(TacticResult.Pass, await Fight(4, on: blinded));
+    }
+
     // (Seven Minions of Destruction at their side within 3 s, and twenty points in Bone Prison never cast: run4118 22:51:04, 25 December 2026.)
     [Theory]
     [InlineData(CharacterClass.Necromancer, SkillId.BonePrison)]

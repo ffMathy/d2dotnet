@@ -21,8 +21,7 @@ public static partial class Profiles
     /// Fire "for crowds" have no form (a profile has one table a phase, with no boss skill of its own), so from 12 the traps
     /// are laid at every fight, a boss's too, and Fire Blast is thrown while they burn; the quests' points Wake of Fire cannot
     /// take yet wait and go to Fire Blast at 31, not at once (CharacterBuild spends in plan order and does not skip a capped
-    /// step, as for the Javazon and the Wind Druid); Cloak of Shadows and Mind Blast are in the plan as the guide's, not cast
-    /// (a blinding or a stun before a pack is no role yet); the Death Sentries "once corpses exist" are cast only at a monster
+    /// step, as for the Javazon and the Wind Druid); the Death Sentries "once corpses exist" are cast only at a monster
     /// their lightning does not hurt, by a corpse beside it (the immunity's AtCorpse, as the Bone Necromancer's Corpse
     /// Explosion), not in every fight: the game's cap of five traps is shared, so a Death Sentry laid among the Lightning
     /// Sentries would take the place of one; the respec spends 42 points (the guide's 10 in Charged Bolt Sentry counts
@@ -60,6 +59,7 @@ public static partial class Profiles
             new BuffSpec(SkillId.Fade, StateId.Fade) { InFight = true },
         ],
         CrowdStun = new BuffSpec(SkillId.MindBlast, StateId.Stunned),
+        CrowdBlind = new BuffSpec(SkillId.CloakOfShadows, StateId.Cloaked),
         Plan = new BuildPlan(
             // Energy to 35 with the points of levels 2 and 3 (Fire Blast's mana); Strength as the gear asks (20 is their start),
             // to 25 with those of 11, to 43 from 22 (the guide's 18 over 22 to 25, the other 2 Vitality) and to 48 from 26

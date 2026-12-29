@@ -1715,3 +1715,12 @@ D2Dotnet.Automation.Combat.CastReach.TrapsSee.init -> void
 static D2Dotnet.Automation.Combat.TrapPlacement.Spot(D2Dotnet.Point character, D2Dotnet.Point target, D2Dotnet.Maps.MapGrid! grid, int farthest, int reach) -> D2Dotnet.Point?
 D2Dotnet.Automation.Combat.LineOfSight.Shots.get -> D2Dotnet.Automation.Combat.CastReach?
 D2Dotnet.Automation.Combat.LineOfSight.Shots.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.CrowdBlind.get -> D2Dotnet.Automation.Characters.BuffSpec?
+D2Dotnet.Automation.Characters.CharacterProfile.CrowdBlind.init -> void
+D2Dotnet.Automation.Combat.BlindTheCrowd
+D2Dotnet.Automation.Combat.BlindTheCrowd.BlindTheCrowd(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.BlindTheCrowd.Order.get -> int
+D2Dotnet.Automation.Combat.BlindTheCrowd.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+static readonly D2Dotnet.Automation.Combat.BlindTheCrowd.Every -> System.TimeSpan
+const D2Dotnet.Automation.Combat.BlindTheCrowd.Crowd = 4 -> int
+const D2Dotnet.Automation.Combat.BlindTheCrowd.Within = 20 -> int
