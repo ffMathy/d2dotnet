@@ -265,6 +265,32 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? game.Player.Position : null, service.Tracker.CameOutAt);
     }
 
+    // (Five Gloams round a portal 10 off, upon the character already: another opened under their lightning, out of the game at 12 %; run4406 06:03:22, 29 December 2026.)
+    [Theory]
+    [InlineData(false, 2, true)]
+    [InlineData(false, 14, false)]
+    [InlineData(true, 2, false)]
+    public async Task One_who_walks_takes_their_portal_where_those_round_it_are_upon_them_already(bool hops, int from, bool taken)
+    {
+        var (service, legacy, game) = Make(hops: hops ? new Hopping() : null);
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.FrozenRiver, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Player = FakeGame.Alive(AreaId.FrozenRiver, 55);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X + 7, at.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + from, at.Y) }).ToList();
+        Assert.Equal(!taken, service.OwnPortalBeset(game.Player));
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+
+        await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default);
+
+        Assert.Equal(!taken, game.Objects.Exists(o => o.Id == new UnitId(99)));
+    }
+
     // (Among eleven of the Chaos Sanctuary's at the portal, and back among them twice more, once out at 16 % life: run4395 01:55:50-01:56:21, 29 December 2026.)
     [Fact]
     public async Task A_pack_that_drives_the_character_straight_out_again_closes_the_portal_whatever_life_they_leave_with()

@@ -462,7 +462,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private int? PortalToTake(MainPlayer here, GameObject standing, bool canOpen)
     {
         var beset = BesetAt(standing.Position);
-        if (beset == 0 || !canOpen || here.Position.DistanceTo(standing.Position) <= AmongThem)
+        if (beset == 0 || !canOpen || here.Position.DistanceTo(standing.Position) <= AmongThem || AllUponThem(here, standing))
             return beset;
         Log(_logger, $"Not to their town portal {here.Position.DistanceTo(standing.Position):F0} off: {beset} stand round it; clear of them and another opened.");
         return null;
@@ -470,7 +470,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     /// <summary>Whether their own portal standing here is passed by for a new one, for those that stand round it (as <see cref="PortalToTake"/> decides it).</summary>
     internal bool OwnPortalBeset(MainPlayer player) => OwnPortalHere(player, WholeLevel) is { } standing && player.Position.DistanceTo(standing.Position) > AmongThem
-        && ScrollsCarried() > 0 && BesetAt(standing.Position, told: false) > 0;
+        && ScrollsCarried() > 0 && BesetAt(standing.Position, told: false) > 0 && !AllUponThem(player, standing);
+
+    // Whether one who walks meets no pack at their portal that is not upon them already: another opened at their feet stands among the same ones, and costs its cast on top.
+    // (One who can hop opens it clear of them. Five Gloams round a portal 10 off, most of them within 5 of the character: passed by, another cast under their lightning, and out of
+    // the game at 12 % life beside it, 2.5 s later; run4406 06:03:22-06:03:25, 29 December 2026.)
+    private bool AllUponThem(MainPlayer here, GameObject standing) => !_movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true))
+        && _roles.Monsters.Enemies(standing.Position, ClearToOpen).Count(m => m.Position.DistanceTo(here.Position) > UponThem) < Crowd;
+
+    // As far as a monster runs up while another portal is cast and rises.
+    private const int UponThem = 10;
 
     private const int WholeLevel = 400;
 
