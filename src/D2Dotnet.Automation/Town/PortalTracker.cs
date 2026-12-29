@@ -97,7 +97,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// Whether one who only passes through <paramref name="area"/>, to a way out of it or its waypoint, runs past what stands in it: a level behind a boss whom a new game brings
-    /// back (<see cref="BehindABoss"/>), and any the character had to leave the game in for their life while they fought through it. Driven out of a run as well, they fight
+    /// back (<see cref="BehindABoss"/>), any that they come to after running past what stood in another this game, and any the character had to leave the game in for their life while they fought through it. Driven out of a run as well, they fight
     /// through it the next time, and so on by turns.
     /// </summary>
     /// <param name="area">The level.</param>
@@ -106,7 +106,9 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // 28 December 2026.)
     // (By turns: of some fifty runs in Hell five got through. The Arreat Plateau run through twice and out of the game each time, most of its packs behind the character by then,
     // where the first game had fought its way to the Crystalline Passage; run4405 05:21-05:32, 29 December 2026.)
-    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || _runThrough.Contains(area);
+    // (Not yet driven out of it, but come to by running past what stood in one before it: on at the run. Across the Outer Steppes and the Plains of Despair in a minute, then a stand at the
+    // entrance of the City of the Damned, 27 s among Venom Lords and Stranglers, and home at 48 % life with its waypoint 200 steps off; run4471 23:33:15-23:33:42, 29 December 2026.)
+    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || (_drivenOutOf.Contains(area) ? _runThrough.Contains(area) : _ranPast.Count > 0 && !area.IsTown());
 
     // (Emptied with each game: in the next, all of them are alive again whichever way was taken.)
     private readonly HashSet<AreaId> _ranPast = [];
@@ -144,9 +146,12 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         if (area.IsTown())
             return;
+        var ran = IsRunThrough(area);
         _drivenOutOf.Add(area);
-        if (!_runThrough.Add(area))
+        if (ran)
             _runThrough.Remove(area);
+        else
+            _runThrough.Add(area);
     }
 
     /// <summary>

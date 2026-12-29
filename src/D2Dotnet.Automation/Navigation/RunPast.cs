@@ -89,6 +89,9 @@ public sealed class RunPast
     // theirs in sight" and out of the game; run4442 16:26:50-16:27:07, 29 December 2026.)
     public Func<CancellationToken, Task>? PortalAmongThem { get; init; }
 
+    /// <summary>Whether that portal waits until those that strike hard are behind the character (<see cref="Town.TownPortalService.WaitsForRoom"/>): run on until then; null: it never does.</summary>
+    public Func<bool>? PortalWaits { get; init; }
+
     /// <summary>
     /// Drinks a potion of stamina where the character is tiring and carries one: at each stretch of a run with nobody near, and once those about are blinded and none is beside them. All of
     /// it is back then, and none lost for half a minute; false when none was drunk. Null: never.
@@ -265,6 +268,7 @@ public sealed class RunPast
         Begun?.Invoke(from.Area);
         var fought = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)
+        var owed = false; // (a portal among them that waits for room)
         while (Well() && until?.Invoke() != true)
         {
             if (Protect is { } protect)
@@ -277,13 +281,22 @@ public sealed class RunPast
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (seen = blinds && SeenByACrowd?.Invoke() == true)
-                    || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0,
+                    || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0
+                    || owed && PortalWaits?.Invoke() != true,
                 What: what), cancellationToken).ConfigureAwait(false);
+            if (owed && PortalAmongThem is { } waited && until?.Invoke() != true && Well() && _player.Player().Area == from.Area && PortalWaits?.Invoke() != true)
+            {
+                owed = false;
+                await waited(cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
             if (seen && Blind is { } blind && Well())
             {
                 blinds = await blind(cancellationToken).ConfigureAwait(false);
                 // (Most stand still for a few seconds now: the half second a portal takes is theirs.)
-                if (blinds && PortalAmongThem is { } open)
+                owed = blinds && PortalAmongThem is not null && PortalWaits?.Invoke() == true;
+                if (blinds && !owed && PortalAmongThem is { } open)
                     await open(cancellationToken).ConfigureAwait(false);
                 if (blinds)
                     await RefreshAsync(Against, cancellationToken).ConfigureAwait(false);
@@ -312,8 +325,10 @@ public sealed class RunPast
         // (Nor is one that ended on its way a way run, however well the character is: told as one, the rest was walked with nobody fought, blinded or fled from. Kessra went on
         // through the Flayer Jungle at 100 % life for half a minute, one Flayer about as the run ended, 30 of them at the end, home at 57 %; eight such ends in six runs of the bot,
         // run4450 18:19:27-18:20:04, 29 December 2026.)
+        // (Nor is one level more behind them the level ahead: a step back in a fight by the border, over it into the Outer Steppes, and the run counted as over; run4471 23:31:17, the
+        // same day.)
         var there = until?.Invoke() == true;
-        if (_player.Player() is var last && !(there |= last.Area != from.Area || last.Position.DistanceTo(target) <= arriveWithin))
+        if (_player.Player() is var last && !(there |= until is null && last.Area != from.Area || last.Position.DistanceTo(target) <= arriveWithin))
             NavigationLog.Line(_logger, $"The run to {what} ended {last.Position.DistanceTo(target):0} from it: {last.LifePercent} % life, {(Town.HealInTownHandler.Cursed(last) ? "cursed, " : "")}"
                 + $"{Monsters?.Enemies(last.Position, Ahead).Count() ?? 0} monsters within {Ahead}.");
         return there && Well();

@@ -528,6 +528,29 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(fought, Assert.Single(walks).Fight);
     }
 
+    // (A step back over the border by which they had come, and home from a crossing just begun; run4471 23:31:17-23:31:20, 29 December 2026.)
+    [Fact]
+    public async Task A_crossing_goes_on_after_a_step_back_over_the_border_behind()
+    {
+        var f = new Fixture();
+        var (z, a, b) = (Level(AreaId.RogueEncampment, 0), Level(AreaId.BloodMoor, 10), Level(AreaId.ColdPlains, 20));
+        f.Navigation.Act = new GeneratedAct { Seed = 9, Levels = [z, a, b] };
+        (f.Movement.At, f.Movement.Area, f.Movement.Enemy) = (new Point(55, 25), AreaId.BloodMoor, false);
+        var walks = 0;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            // (The first ends a step into the level behind.)
+            (f.Movement.At, f.Movement.Area) = ++walks == 1 ? (new Point(47, 25), AreaId.RogueEncampment)
+                : (walk.Target, walk.Target.X < 100 ? AreaId.BloodMoor : AreaId.ColdPlains);
+        });
+
+        await new SeamCrosser(f.Movement.Heart, f.Navigation, bus, f.Transitions).CrossAsync(new RouteStep(a, b, []), fight: true);
+
+        Assert.Equal((3, AreaId.ColdPlains), (walks, f.Movement.Area));
+    }
+
     [Fact]
     public void A_rooms_middle_is_in_subtiles_from_the_levels_corner()
     {

@@ -516,6 +516,34 @@ public sealed class TownPortalTests
         Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
     }
 
+    // (Opened among Venom Lords, 93 % of their life to 52 in 3 s: run4471 23:24:02, 29 December 2026.)
+    [Theory]
+    [InlineData(5, true, 0, false)]
+    [InlineData(5, false, 0, true)] // none of them strikes hard
+    [InlineData(15, true, 0, true)] // out of their reach
+    [InlineData(5, true, 6, true)] // it keeps up: not waited for any longer
+    public async Task A_way_out_among_monsters_waits_until_those_that_strike_hard_are_out_of_reach(int off, bool hard, int waited, bool opened)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Monsters = [.. Enumerable.Range(1, 2).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + off, at.Y) })];
+        if (hard)
+            legacy.Queries!.HitHard(MonsterId.Zombie);
+        if (waited > 0)
+        {
+            Assert.False(await service.BringPortalIntoFightAsync());
+            legacy.Clock!.Fake.Advance(TimeSpan.FromSeconds(waited));
+        }
+
+        Assert.Equal(opened, await service.BringPortalIntoFightAsync());
+    }
+
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
     [Theory]
     [InlineData(true, 43, true)]
@@ -739,11 +767,12 @@ public sealed class TownPortalTests
         var reporter = new ActivityReporter(clock.Time);
         var heart = FakeGame.Heart(() => game.Player!);
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
-            new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader, hurt: legacy), legacy,
+            new PanelCloser(reader, input, clock), new MonsterQueries(reader, new GameDatabase(new NoFiles()), legacy, new Lazy<IHurtCheck>(() => legacy)), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
+        (legacy.Queries, legacy.Clock) = (roles.Monsters, clock);
         return (service, legacy, game);
     }
 
@@ -809,6 +838,10 @@ public sealed class TownPortalTests
     private sealed class Legacy : IActMap, IObjectUse, IUnitClicks, IFieldUpkeep, ICursorClearer, INearbyFight, IPlayerGrid, IScreenAim, IScreenshots, IHurtCheck
     {
         private readonly Game _game;
+
+        public MonsterQueries? Queries { get; set; }
+
+        public FakeClock? Clock { get; set; }
 
         public Legacy(Game game)
         {

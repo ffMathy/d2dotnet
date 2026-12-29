@@ -750,6 +750,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, OnFootWithin)
             || !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept)
             return false;
+        if (WaitsForRoom())
+            return false;
+        _heldSince = null;
         await Steps.MarkAsync("opening another way out", cancellationToken).ConfigureAwait(false);
         Log(_logger, "The fight has led away from their portal: another opened here.");
         if (await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
@@ -757,6 +760,27 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         _bringNotBefore = Now().AddSeconds(10);
         return false;
     }
+
+    /// <summary>
+    /// Whether a way out opened among the monsters waits until the character is out of the reach of those that strike hard: the cast stands them still for half a second and more.
+    /// For a few seconds at most, as one that keeps up with the character never gives them room.
+    /// </summary>
+    // (Three opened among Venom Lords in five minutes, each the end of its try: 93 % of their life to 52, 76 to 44 and 80 to 53 within 3 s, home by the portal that had cost it;
+    // run4471 23:24:02, 23:28:02 and 23:29:25, 29 December 2026.)
+    public bool WaitsForRoom()
+    {
+        var player = Player();
+        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m)))
+            return false;
+        if (_heldSince is not { } since || Now() - since > 2 * LongestHeld)
+            _heldSince = since = Now();
+        return Now() - since < LongestHeld;
+    }
+
+    // As far as a blow or a breath of fire reaches while the cast lasts, and the most a way out waits for room.
+    private const int StruckWithin = 10;
+    private static readonly TimeSpan LongestHeld = TimeSpan.FromSeconds(5);
+    private DateTime? _heldSince;
 
     // Whether their portal stands within (reach): the one seen, or the last one opened, which the game drops from its objects some way off.
     private bool StandsWithin(MainPlayer player, int reach) => OwnPortalHere(player, reach) is not null

@@ -1846,3 +1846,6 @@ override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.BossLevel.get -> D2Dotnet
 D2Dotnet.Automation.Town.MercenaryService.OnFoot.get -> System.Func<D2Dotnet.AreaId, int?>?
 D2Dotnet.Automation.Town.MercenaryService.OnFoot.set -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.LevelsOnFoot(D2Dotnet.AreaId area) -> int?
+D2Dotnet.Automation.Navigation.RunPast.PortalWaits.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.RunPast.PortalWaits.init -> void
+D2Dotnet.Automation.Town.TownPortalService.WaitsForRoom() -> bool

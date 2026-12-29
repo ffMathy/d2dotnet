@@ -164,6 +164,27 @@ public sealed class RetreatTests
         Assert.True(tracker.ComesAlong(AreaId.OuterSteppes));
     }
 
+    // (The Outer Steppes and the Plains of Despair run through, and a stand at the entrance of the City of the Damned; run4471 23:33:15, 29 December 2026.)
+    [Fact]
+    public async Task A_level_come_to_at_a_run_is_run_through_as_well_until_they_are_driven_out_of_it()
+    {
+        var tracker = new PortalTracker();
+        Assert.False(tracker.IsRunThrough(AreaId.CityOfTheDamned));
+        tracker.RunsPast(AreaId.PlainsOfDespair);
+        Assert.True(tracker.IsRunThrough(AreaId.CityOfTheDamned));
+        Assert.False(tracker.IsRunThrough(AreaId.PandemoniumFortress));
+        // (Driven out of that run: fought through the next time, however they come to it.)
+        tracker.DrivenOutOf(AreaId.CityOfTheDamned);
+        tracker.RunsPast(AreaId.PlainsOfDespair);
+        Assert.False(tracker.IsRunThrough(AreaId.CityOfTheDamned));
+        tracker.DrivenOutOf(AreaId.CityOfTheDamned);
+        Assert.True(tracker.IsRunThrough(AreaId.CityOfTheDamned));
+        // (In a new game nothing has been run past yet.)
+        await tracker.BeforeLeavingAsync(default!);
+        await tracker.AfterEnteringAsync(default!);
+        Assert.False(tracker.IsRunThrough(AreaId.RiverOfFlame));
+    }
+
     [Fact]
     public async Task The_retreat_hands_its_token_to_the_portal_and_to_the_walk_home()
     {

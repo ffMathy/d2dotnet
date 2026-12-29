@@ -97,6 +97,16 @@ public sealed class SeamCrosser
     /// <remarks>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): the walk's own marks are its checkpoints.</remarks>
     public async Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default)
     {
+        for (var again = 0; !await TryCrossAsync(step, fight, again < MostAgain, cancellationToken).ConfigureAwait(false); again++)
+            NavigationLog.Line(_logger, $"The walk into {step.To.Id} ended on its way, at {Player().Position}: on from there.");
+    }
+
+    // How often a walk that ended on its way is gone on with, and how far from its end it is on its way still.
+    private const int MostAgain = 5, OnItsWay = 12;
+
+    // Whether the crossing is over: false for a walk that ended on its way, to go on from where the character is.
+    private async Task<bool> TryCrossAsync(RouteStep step, bool fight, bool mayGoOn, CancellationToken cancellationToken)
+    {
         var grid = new MapGrid(step.From, step.To);
         // Into the level's main walkable part, not the nearest spot past the border: the Great Marsh's nearest is a
         // pocket walled off from the rest (the game's collision the same as the map's), and every walk on from it found
@@ -117,6 +127,10 @@ public sealed class SeamCrosser
             await past.OrFightAsync(grid, inside, 4, step.To.Id.ToString(), Across, cancellationToken: cancellationToken).ConfigureAwait(false);
         else
             await _bus.InvokeAsync(new Navigation.WalkTo(grid, inside, ArriveWithin: 4, fight, Until: Across), cancellationToken).ConfigureAwait(false);
+        // (A walk ends where the character steps over another border: back over the one they had come by, by a step back in a fight beside it. The game was waited for 3 s then, 260 steps from
+        // the City of the Damned, and the character went home from a crossing just begun; run4471 23:31:17-23:31:20, 29 December 2026.)
+        if (mayGoOn && !Across() && Player() is var here && here.Position.DistanceTo(inside) > OnItsWay && await BackInAsync(step, cancellationToken).ConfigureAwait(false))
+            return false;
         if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {
             // Into another level on the way (back over a border close by: the Monastery Gate's to the Tamoe
@@ -124,11 +138,26 @@ public sealed class SeamCrosser
             if (Player().Area != step.From.Id)
             {
                 NavigationLog.Line(_logger, $"Crossed into {Player().Area} instead of {step.To.Id}; finding the way from there.");
-                return;
+                return true;
             }
 
             throw new NavigationStuckException($"Walked to {inside} but the game does not say the player is in {step.To.Id}.");
         }
+
+        return true;
+    }
+
+    // Whether the character stands in the level crossed: in it, or a step over the border behind them and back in it by a short walk.
+    private async Task<bool> BackInAsync(RouteStep step, CancellationToken cancellationToken)
+    {
+        if (Player() is var here && here.Area != step.From.Id && _act.Act.Levels.FirstOrDefault(l => l.Id == here.Area) is { } behind && behind != step.To)
+        {
+            var both = new MapGrid(behind, step.From);
+            if (both.FindPathTo(here.Position, p => both.LevelAt(p) == step.From && DistanceToOtherLevel(both, step.From, p) >= 3, maxLength: OnItsWay) is { } back)
+                await _bus.InvokeAsync(new Navigation.WalkTo(both, back[^1], ArriveWithin: 2, Fight: false, Until: () => Player().Area == step.From.Id), cancellationToken).ConfigureAwait(false);
+        }
+
+        return Player().Area == step.From.Id;
     }
 
     /// <summary>How far a point is from the nearest subtile that is not in the level (up to 20), along the four axes.</summary>

@@ -101,7 +101,8 @@ public sealed class RunPastTests
     [Theory]
     [InlineData(true, "drink walk blind portal drink drink walk")]
     [InlineData(false, "drink walk blind drink walk")] // (it did not go off: the run goes on without it)
-    public async Task A_crowd_that_sees_them_is_blinded_and_the_run_goes_on(bool goesOff, string does)
+    [InlineData(true, "drink walk blind drink drink walk portal drink walk", true)] // (the portal waits until those that strike hard are behind: run4471 23:28:02)
+    public async Task A_crowd_that_sees_them_is_blinded_and_the_run_goes_on(bool goesOff, string does, bool waits = false)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         var done = new List<string>();
@@ -117,7 +118,7 @@ public sealed class RunPastTests
         });
         var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
         {
-            Monsters = world.Queries(false), SeenByACrowd = () => seen, Begun = _ => begun++,
+            Monsters = world.Queries(false), SeenByACrowd = () => seen, Begun = _ => begun++, PortalWaits = () => waits && done.Count(d => d == "walk") < 2,
             PortalAmongThem = _ =>
             {
                 done.Add("portal");
