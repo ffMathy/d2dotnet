@@ -46,3 +46,5 @@ D2Dotnet.Data.GameDatabase.SkillGifts.get -> D2Dotnet.Data.SkillGifts!
 D2Dotnet.Data.SkillGifts
 D2Dotnet.Data.SkillGifts.Of(D2Dotnet.SkillId skill, int level, System.Func<D2Dotnet.SkillId, int>! points) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Stat>!
 D2Dotnet.Data.SkillGifts.SkillGifts(D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Game.PotionType.Stamina = 5 -> D2Dotnet.Game.PotionType
+D2Dotnet.Game.Item.IsStaminaPotion.get -> bool

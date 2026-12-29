@@ -312,6 +312,9 @@ public sealed partial class RestockService
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuySpecialAsync(ItemId.AntidotePotion, _plan.Antidotes(), Carried().Count(i => i.IsAntidotePotion)).ConfigureAwait(false);
             await BuySpecialAsync(ItemId.ThawingPotion, _plan.Thawings(), Carried().Count(i => i.IsThawingPotion)).ConfigureAwait(false);
+            // (For who goes on foot; no reason to walk to the shop by itself: every act's sells it, and the character is there at nearly every visit.)
+            if (OnFoot?.Invoke() == true)
+                await BuySpecialAsync(ItemId.StaminaPotion, StaminaPotions, Carried().Count(i => i.IsStaminaPotion)).ConfigureAwait(false);
             if (!manaFirst)
                 await BuySpareMana().ConfigureAwait(false);
 
@@ -475,10 +478,16 @@ public sealed partial class RestockService
         TownNpcs.Of(home) is not { } here || supply.AlwaysHas(here.Potions, ItemId.ThawingPotion) ? null
         : TownNpcs.All.Where(t => t.Town != home && been(t.Act) && supply.AlwaysHas(t.Potions, ItemId.ThawingPotion)).MinBy(t => Math.Abs((int)t.Act - (int)here.Act));
 
+    /// <summary>Whether the character goes on foot, and runs out of stamina on a long way; null: they do not.</summary>
+    public Func<bool>? OnFoot { get; init; }
+
+    // Stamina potions carried: one gives all of it back, some three minutes of running, and town comes sooner than that.
+    internal const int StaminaPotions = 1;
+
     private int SpecialPotionsFitting(int planned, int had) => SpecialPotionsFitting(planned, had, InventoryRoom.FreeCellsOf(Carried()));
 
     /// <summary>
-    /// How many antidotes or thawing potions the bag takes: all that are missing with four cells left free for loot; for a boss ahead, who asks for
+    /// How many antidotes, thawing or stamina potions the bag takes: all that are missing with four cells left free for loot; for a boss ahead, who asks for
     /// more than a trip's two, as many as there are cells.
     /// </summary>
     /// <param name="planned">How many are to be carried.</param>

@@ -227,7 +227,7 @@ public sealed partial class TownTripCheck
         // (Plain arrows and bolts too: every act's shop sells them. A stack of Bolts sent them out of the Tal Rasha's Tomb the character
         // farmed gold in, and sold for 7 gold, the game lost with the portal back among five monsters; run3777 11:50:02-11:50:23,
         // 21 December 2026.)
-        if (KeepPolicy.IsSupply(item) || item.IsAntidotePotion || item.IsThawingPotion || item.IsType(ItemTypeCode.StaminaPotion)
+        if (KeepPolicy.IsSupply(item) || item.IsAntidotePotion || item.IsThawingPotion || item.IsStaminaPotion
             || item.Class is ItemId.Arrows or ItemId.Bolts && item.Quality is ItemQuality.LowQuality or ItemQuality.Normal or ItemQuality.Superior)
             return false;
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;

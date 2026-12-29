@@ -145,7 +145,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // Gold farming drinks the cheap potions it bought too; with none left in the belt it goes to heal instead.
         if (c.NoPotions && c.Belt.FindPotion(PotionType.Healing) is null && c.Belt.FindPotion(PotionType.Rejuvenation) is null)
             return FarmWithoutHealing(c);
-        return AgainstPoisonOrCold(c) ?? DrinkOverTime(c, life);
+        return AgainstPoisonOrCold(c) ?? AgainstWeariness(c) ?? DrinkOverTime(c, life);
     }
 
     // ----------------------------------------------------------------------------------------------- the ways out
@@ -782,6 +782,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return new SurvivalDecision(SurvivalAction.DrinkThawing, "chilled and losing life") { BeltPotion = warm };
         return null;
     }
+
+    // Nearly out of stamina, nothing near to strike them while the bag is open: a stamina potion, before they can only walk.
+    // (Across the Spider Forest in Hell Kessra ran 501 of it down to nothing: 7 of 13 steps back after 15:41 were made at a walk, with 0 or 1 left, and two of the flights out of the
+    // game followed; run4440 15:46:17 and 15:48:06, 29 December 2026. The potion: all of it back, and none lost for 750 frames, misc.txt's vps.)
+    private static SurvivalDecision? AgainstWeariness(SurvivalContext c) =>
+        c.Stamina < Weary && !c.Retreating && !c.EnemiesWithin(AntidoteClearOf).Any() && HasPotion(c, PotionType.Stamina)
+            ? new SurvivalDecision(SurvivalAction.DrinkStamina, $"{c.Stamina}% stamina")
+            : null;
+
+    // The percent of their stamina under which a potion of it is drunk: little of it is wasted, and some is left to run on till nothing is near.
+    private const int Weary = 25;
 
     // ----------------------------------------------------------------------------------------------- gold farming
 

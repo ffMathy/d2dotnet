@@ -380,7 +380,7 @@ public sealed partial class VendorPanel
     // The most goods cost whose price the game takes from its item table, not from the goods' own stats: potions and scrolls,
     // at their table cost, for a vendor npc.txt has no row of. Null for the rest, whose price is read.
     private static int? MostItCosts(Item goods) =>
-        (goods.IsPotion || goods.IsAntidotePotion || goods.IsThawingPotion || goods.IsType(ItemTypeCode.Scroll)) && goods.Info is { Cost: > 0 } kind ? kind.Cost : null;
+        (goods.IsPotion || goods.IsAntidotePotion || goods.IsThawingPotion || goods.IsStaminaPotion || goods.IsType(ItemTypeCode.Scroll)) && goods.Info is { Cost: > 0 } kind ? kind.Cost : null;
 
     /// <summary>What the open shop asks for one of a kind it has; null: none there, or no price known without reading it.</summary>
     internal int? AsksFor(ItemId item) =>

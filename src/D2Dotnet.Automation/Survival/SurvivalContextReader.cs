@@ -133,6 +133,7 @@ public sealed partial class SurvivalContextReader
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
             PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,
             ColdResist = player.GetStat(StatId.ColdResist) ?? 0,
+            Stamina = player.GetStat(StatId.MaxStamina) is > 0 and var most ? 100 * (player.GetStat(StatId.Stamina) ?? 0) / most : null,
             Retreating = _retreat.Retreating,
             NoPotions = _fieldMode.NoPotions,
             InHitAndRunLevel = hitAndRun,

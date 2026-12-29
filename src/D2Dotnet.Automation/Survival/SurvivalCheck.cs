@@ -319,6 +319,13 @@ public sealed partial class SurvivalCheck
                 _drinker.ThawingDrunk(now);
                 LastDecision = decision;
                 return true;
+            case SurvivalAction.DrinkStamina:
+                if (!(await _drinker.DrinkAsync(PotionType.Stamina, cancellationToken: cancellationToken).ConfigureAwait(false)))
+                    return false;
+                LogStamina(_logger, decision.Reason);
+                _drinker.Drank(now);
+                LastDecision = decision;
+                return true;
         }
 
         // A healing, mana or rejuvenation potion: the key of its belt column. (Nothing was waited for since the read: it is there.)
@@ -478,6 +485,9 @@ public sealed partial class SurvivalCheck
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Life {Life}%, {Why}: drinking a thawing potion.")]
     private static partial void LogThawing(ILogger logger, int life, string? why);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Why}: drinking a stamina potion.")]
+    private static partial void LogStamina(ILogger logger, string? why);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Reason}")]
     private static partial void LogWaitForMana(ILogger logger, string reason);

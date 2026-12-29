@@ -34,6 +34,9 @@ public enum SurvivalAction
 
     /// <summary>A blink to <see cref="SurvivalDecision.Landing"/>, clear of them all, and their potions drunk there: faster than a portal to town.</summary>
     HopAway,
+
+    /// <summary>A stamina potion from the bag.</summary>
+    DrinkStamina,
 }
 
 /// <summary>The decision of a survival check (<see cref="ISurvivalPolicy"/>).</summary>
@@ -81,7 +84,7 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
             parts.Add($"need {need}");
         if (BeltPotion is { } potion)
             parts.Add($"belt column {potion.Position.X + 1}");
-        else if (Action is SurvivalAction.DrinkHealing or SurvivalAction.DrinkMana or SurvivalAction.DrinkRejuvenation or SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing)
+        else if (Action is SurvivalAction.DrinkHealing or SurvivalAction.DrinkMana or SurvivalAction.DrinkRejuvenation or SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing or SurvivalAction.DrinkStamina)
             parts.Add("inventory");
         if (Emergency)
             parts.Add("a way out");

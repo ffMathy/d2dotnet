@@ -265,6 +265,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             return AmongTheBest(i => i.IsAntidotePotion, plan.Antidotes()) ? new Wish(WishKind.Supply, "against poison") : null;
         if (item.IsThawingPotion)
             return AmongTheBest(i => i.IsThawingPotion, plan.Thawings()) ? new Wish(WishKind.Supply, "against a boss's cold") : null;
+        if (item.IsStaminaPotion)
+            return AmongTheBest(i => i.IsStaminaPotion, Town.RestockService.StaminaPotions) ? new Wish(WishKind.Supply, "for a long run") : null;
         if (item.IsRejuvenationPotion)
             return !_of.Field.NoPotions || AmongTheBest(i => i.IsRejuvenationPotion, RejuvenationsWhileFarming) ? new Wish(WishKind.Supply, "for when the character is nearly dead") : null;
         if (item.IsHealingPotion || item.IsManaPotion)

@@ -47,12 +47,12 @@ public static class KeepPolicy
     public static bool IsLooseScroll(Item item, IEnumerable<Item> carried, bool full) =>
         TomeOf(item) is { } tome && carried.Any(t => t.Class == tome && (!full || (t.GetStat(StatId.Quantity) ?? 0) >= 20));
 
-    /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
+    /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes, thawing and stamina potions.</summary>
     public static bool IsKept(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
         return item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
-               || item.IsAntidotePotion || item.IsThawingPotion || CubeRecipes.IsGem(item.Class) || IsTreasure(item) || IsRune(item)
+               || item.IsAntidotePotion || item.IsThawingPotion || item.IsStaminaPotion || CubeRecipes.IsGem(item.Class) || IsTreasure(item) || IsRune(item)
                // (A runeword: Leaf, made, was sold nine seconds later for 5,000 at Charsi. Bases for one are kept by the
                // runeword plans: IsRunewordBase.)
                || item.IsRuneword;

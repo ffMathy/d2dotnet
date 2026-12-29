@@ -217,7 +217,7 @@ public sealed class PotionDrinker
 
     /// <summary>
     /// Drinks a potion of the kind from the inventory (a right click on it), for the kinds carried there (antidotes, thawing
-    /// potions); false when there is none.
+    /// and stamina potions); false when there is none.
     /// </summary>
     public async Task<bool> DrinkFromInventoryAsync(PotionType type, CancellationToken cancellationToken = default)
     {
@@ -234,7 +234,7 @@ public sealed class PotionDrinker
     }
 
     /// <summary>
-    /// A potion of the kind: from its belt column (a key) when it has one, else an antidote or a thawing potion from the
+    /// A potion of the kind: from its belt column (a key) when it has one, else an antidote, a thawing or a stamina potion from the
     /// inventory; false with none.
     /// </summary>
     public async Task<bool> DrinkAsync(PotionType type, CancellationToken cancellationToken = default)
@@ -245,6 +245,6 @@ public sealed class PotionDrinker
             return true;
         }
 
-        return type is PotionType.Antidote or PotionType.Thawing && await DrinkFromInventoryAsync(type, cancellationToken).ConfigureAwait(false);
+        return type is PotionType.Antidote or PotionType.Thawing or PotionType.Stamina && await DrinkFromInventoryAsync(type, cancellationToken).ConfigureAwait(false);
     }
 }

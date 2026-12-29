@@ -118,6 +118,9 @@ public sealed record SurvivalContext
     /// <summary>Their states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 
+    /// <summary>Their stamina, percent of all they have; null when not known. With none left the character walks, however hard they are pressed.</summary>
+    public int? Stamina { get; init; }
+
     /// <summary>The difficulty of the game, or null when not known yet.</summary>
     public Difficulty? Difficulty { get; init; }
 

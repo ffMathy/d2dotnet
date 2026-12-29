@@ -92,7 +92,7 @@ public static partial class AutomationServiceCollectionExtensions
             Drinker = sp.Get<PotionDrinker>(),
         });
         services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(),
-            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), BackToTheFight = () => sp.Get<PortalTracker>().Area is not null, PortalAlong = () => sp.Get<PortalTracker>().BroughtAlong, Waypoints = sp.Get<IWaypointRegistry>(), GoldFirst = () => sp.Get<IFundsRequests>().Target > 0,
+            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), OnFoot = () => !sp.Get<D2Dotnet.Automation.Movement.IMovement>().Can(D2Dotnet.Automation.Movement.MobilityKind.Blink), BackToTheFight = () => sp.Get<PortalTracker>().Area is not null, PortalAlong = () => sp.Get<PortalTracker>().BroughtAlong, Waypoints = sp.Get<IWaypointRegistry>(), GoldFirst = () => sp.Get<IFundsRequests>().Target > 0,
                 // (No gold is farmed with a boss waiting: nothing is kept back then.)
                 GoldKept = () => sp.Get<D2Dotnet.Automation.Goals.GameWorthKeeping>().BossWaits ? 0 : sp.Get<Upkeep>().Gold() });
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined

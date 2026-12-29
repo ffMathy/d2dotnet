@@ -69,7 +69,7 @@ public sealed class RunPastTests
     // (Undead Scavengers and a Sand Warrior, immune to lightning, stopped for with the mercenary dead; run4438 15:00:39, 29 December 2026.)
     [Theory]
     [InlineData(false, false, false)]
-    [InlineData(false, true, true)] // the mercenary kills them
+    [InlineData(false, true, false)] // more than a mercenary gets rid of
     [InlineData(true, false, true)] // theirs to kill
     public async Task A_pack_nobody_can_hurt_is_not_stopped_for(bool hurts, bool mercenary, bool stops)
     {

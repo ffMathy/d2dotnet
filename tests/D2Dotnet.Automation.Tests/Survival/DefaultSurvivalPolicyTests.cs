@@ -29,6 +29,7 @@ public sealed class DefaultSurvivalPolicyTests
             PotionType.Mana => (ItemTypeCode.ManaPotion, id ?? ItemId.MinorManaPotion),
             PotionType.Rejuvenation => (ItemTypeCode.RejuvPotion, id ?? ItemId.RejuvenationPotion),
             PotionType.Antidote => (ItemTypeCode.AntidotePotion, ItemId.AntidotePotion),
+            PotionType.Stamina => (ItemTypeCode.StaminaPotion, ItemId.StaminaPotion),
             _ => (ItemTypeCode.ThawingPotion, ItemId.ThawingPotion),
         };
         return new Item
@@ -836,6 +837,21 @@ public sealed class DefaultSurvivalPolicyTests
     [InlineData(4, 5, 9, 0)]
     public void Antidotes_for_a_boss_ahead_take_the_bags_last_cells(int planned, int had, int cells, int bought) =>
         Assert.Equal(bought, D2Dotnet.Automation.Town.RestockService.SpecialPotionsFitting(planned, had, cells));
+
+    // (Kessra across the Spider Forest: run4440 15:46:17, 29 December 2026.)
+    [Theory]
+    [InlineData(20, true, 0, true)]
+    [InlineData(20, true, 8, false)] // the bag is not opened among monsters
+    [InlineData(20, false, 0, false)]
+    [InlineData(60, true, 0, false)]
+    public void Nearly_out_of_stamina_with_nothing_near_a_potion_of_it_is_drunk(int stamina, bool carried, int foeAt, bool drinks)
+    {
+        var context = Context(life: 100) with
+        {
+            Stamina = stamina, Carried = carried ? [CarriedOf(PotionType.Stamina)] : [], Enemies = foeAt > 0 ? [Foe(foeAt)] : [],
+        };
+        Assert.Equal(drinks, Policy.Evaluate(context).Action == SurvivalAction.DrinkStamina);
+    }
 
     [Fact]
     public void An_antidote_when_poisoned_or_beside_a_boss_that_poisons_and_a_thawing_potion_beside_Duriel()

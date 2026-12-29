@@ -142,7 +142,7 @@ public sealed class AreaClearer : INearbyFight
     // More of them than this about, in a level only crossed for something in it, are not waited for: the character goes on. (Ysmira stood off from
     // three to ten Doom Knights a time for a minute in the Chaos Sanctuary's entrance, their mercenary killing none, the crowd grown to
     // 24, and died of it, run4026 21:21:20-21:22:18; of 19 such waits on 24 December 2026, the mercenary ended nine, eight of them for one.)
-    private const int MostForTheMercenary = 2;
+    internal const int MostForTheMercenary = 2;
 
     private async Task<bool> LeaveImmunesToOwnMercenary(int range, Func<Monster, bool>? worth, HashSet<UnitId> skipped, CancellationToken cancellationToken)
     {

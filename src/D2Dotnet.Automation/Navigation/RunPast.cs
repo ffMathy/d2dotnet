@@ -94,7 +94,10 @@ public sealed class RunPast
         var filling = near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) <= Beside)).ToList();
         // (Not stopped for where most of them take no harm from the character and nobody else is there to kill them: 3 s among two Undead Scavengers and a Sand Warrior in the Far
         // Oasis, not one trap laid, while 27 came up, and out of the game at 66 % life; run4438 15:00:39-15:00:46, 29 December 2026.)
-        if (MercenaryLives?.Invoke() == false && 2 * filling.Count(m => Monsters.IsImmune(me, m)) >= filling.Count)
+        // (Nor for more of them than a mercenary gets rid of: six Fetishes "fought from here", left to the mercenary, and 41 monsters round them two seconds later;
+        // run4440 15:59:52-15:59:54, the same day.)
+        var unhurt = filling.Count(m => Monsters.IsImmune(me, m));
+        if (2 * unhurt >= filling.Count && (unhurt > Combat.AreaClearer.MostForTheMercenary || MercenaryLives?.Invoke() == false))
             return [];
         return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
     }
