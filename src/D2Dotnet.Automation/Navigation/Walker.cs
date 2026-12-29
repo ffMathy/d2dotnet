@@ -430,6 +430,8 @@ public sealed partial class Walker : IWalker
                 var about = Enemies(Player().Position, 40).ToList();
                 var dangers = fight ? [] : about.SelectMany(m => Enumerable.Repeat(m.Position, _monsters.Stuns(m) ? 2 : 1)).ToList();
                 var stunners = fight && !TeleportTravel(Player()) ? about.Where(_monsters.Stuns).Select(m => m.Position).ToList() : [];
+                // (A barricade's gate shut across the way: round by the next gap, unless that is much longer than breaking it.)
+                var gates = TeleportTravel(Player()) ? [] : about.Where(m => m.Class is MonsterId.BarricadeDoor or MonsterId.BarricadeDoor2).Select(m => m.Position).ToList();
                 IReadOnlyList<Point>? found = null;
                 // The last path while the character is still on it (within 2 of one of its next 15 points), for 1.5 s: each step
                 // searched it again (0.1 to 0.2 s, standing).
@@ -445,8 +447,8 @@ public sealed partial class Walker : IWalker
                 if (found is null)
                 {
                     using (Timed($"finding the path to {target}"))
-                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers))
-                            : stunners.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
+                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + Shut(p, gates))
+                            : stunners.Count + gates.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");
                 }

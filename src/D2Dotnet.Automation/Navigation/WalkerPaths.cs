@@ -60,6 +60,13 @@ public sealed partial class Walker
     }
 
     /// <summary>
+    /// How much a subtile of a barricade's gate standing at one of <paramref name="gates"/> costs a walk: across it some 30 steps' worth, the time it takes to break it down.
+    /// </summary>
+    // (The game's map holds the gap open and the gate is a monster in it: pressed against for up to 2.7 s at each, under fire, before the way round was looked for; Arreat Plateau,
+    // run4405 05:29:07-05:32:36, 29 December 2026.)
+    internal static float Shut(Point p, IReadOnlyList<Point> gates) => gates.Any(g => Math.Max(Math.Abs(g.X - p.X), Math.Abs(g.Y - p.Y)) <= 2) ? 6 : 0;
+
+    /// <summary>
     /// How much a subtile near <paramref name="stunners"/> costs any walk: up to 6 for one next to one of them, nothing from 8 away, and at most 12 for a pack, so that a way
     /// some steps longer keeps out of their reach, and one much longer is not taken for them.
     /// </summary>

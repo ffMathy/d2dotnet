@@ -445,6 +445,31 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 45, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
     }
 
+    // (A dozen dead in one fight, and out of the game with their portal 27 steps off; run4407 06:11:57, 29 December 2026.)
+    [Theory]
+    [InlineData(false, 27, 2, 10, true)]
+    [InlineData(false, 20, 2, 10, false)] // near enough
+    [InlineData(false, 27, 1, 10, false)] // a straggler
+    [InlineData(false, 27, 2, 3, false)] // the last scrolls are for the flight
+    [InlineData(true, 27, 2, 10, false)] // one who hops opens it clear of them
+    public async Task A_fight_that_leads_a_walker_away_from_their_portal_gets_another_among_the_monsters(bool hops, int behind, int about, int scrolls, bool opened)
+    {
+        var (service, _, game) = Make(hops: hops ? new Hopping() : null);
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, scrolls)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
+        game.Monsters = [.. Enumerable.Range(1, about).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + 5, at.Y) })];
+
+        Assert.Equal(opened, await service.BringPortalIntoFightAsync());
+
+        Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
+    }
+
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
     [Theory]
     [InlineData(true, 43, true)]

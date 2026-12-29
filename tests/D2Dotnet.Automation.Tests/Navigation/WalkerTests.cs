@@ -699,6 +699,8 @@ public sealed class WalkerTests
         Assert.Equal(6f, Walker.Stunning(new Point(0, 0), [new Point(0, 0)]));
         Assert.Equal(0f, Walker.Stunning(new Point(0, 0), [new Point(8, 0)]));
         Assert.Equal(12f, Walker.Stunning(new Point(0, 0), [.. Enumerable.Repeat(new Point(1, 0), 8)]));
+        // (A barricade's gate: five subtiles across.)
+        Assert.Equal([6f, 6f, 0f], new[] { 0, 2, 3 }.Select(x => Walker.Shut(new Point(x, 0), [new Point(0, 0)])));
         Assert.Equal(0f, Walker.Danger(new Point(0, 0), [new Point(10, 0)]));
         Assert.Equal(1.5f + 0.6f, Walker.Danger(new Point(0, 0), [new Point(5, 0), new Point(8, 0)]), 3);
         Assert.Equal(15f, Walker.Danger(new Point(0, 0), [.. Enumerable.Repeat(new Point(1, 0), 8)]));

@@ -702,8 +702,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (On foot it is a way out only a run away: within what the survival policy counts as close, 40.)
         var hops = _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
         var within = hops ? BroughtWithin : OnFootWithin;
-        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, within) is not null
-            || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= within
+        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, within)
             || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
             return;
         // (One who walks needs it for the fight ahead, and opens it once that is in sight: through ground already cleared eight were opened in 28 s, half a second and a
@@ -713,8 +712,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // to at 56 % of their life; run4400 03:51:31-03:51:47, 29 December 2026.)
         // (But for two once the last is no way out any more: two archers fought 47 steps past it, a unique Infidel and its pack come up to them, and out of the game at 56 % with
         // a dozen killed for nothing; run4406 05:55:08-05:55:20, 29 December 2026.)
-        var outOfReach = OwnPortalHere(player, WalkedTo) is null && !(_tracker.Opened is { } last && last.Area == player.Area && player.Position.DistanceTo(last.At) <= WalkedTo);
-        if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, FoughtHere)], outOfReach ? AFew : APack))
+        if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, FoughtHere)], StandsWithin(player, WalkedTo) ? APack : AFew))
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
@@ -722,6 +720,29 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
+
+    /// <summary>
+    /// In a fight of a hit-and-run level, on foot, with the character's own portal more than a few steps off: another opened where they stand, the monsters about them or not. False when none
+    /// was opened. (One who can hop opens it clear of them.)
+    /// </summary>
+    /// <param name="cancellationToken">Ends the cast early.</param>
+    public async Task<bool> BringPortalIntoFightAsync(CancellationToken cancellationToken = default)
+    {
+        var player = Player();
+        if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, OnFootWithin)
+            || !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept)
+            return false;
+        await Steps.MarkAsync("opening another way out", cancellationToken).ConfigureAwait(false);
+        Log(_logger, "The fight has led away from their portal: another opened here.");
+        if (await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
+            return true;
+        _bringNotBefore = Now().AddSeconds(10);
+        return false;
+    }
+
+    // Whether their portal stands within (reach): the one seen, or the last one opened, which the game drops from its objects some way off.
+    private bool StandsWithin(MainPlayer player, int reach) => OwnPortalHere(player, reach) is not null
+        || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= reach;
 
     private static bool WorthAWayOut(IReadOnlyCollection<Monster> inSight, int pack) =>
         inSight.Count >= pack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique);
