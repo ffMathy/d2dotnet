@@ -337,7 +337,9 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             : [];
         return new Worn(player, equipped, mercenary, wears, hands)
         {
-            Character = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i, gives))), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
+            // (One worn within a few levels too: with Spirit made in a Long Sword, 9 Dexterity short, another Long Sword was wanted for a second and a trip to town made for it;
+            // run4417 10:11:08, 29 December 2026.)
+            Character = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && (_gear.CanWear(player, i, gives) || WornSoon(player, i)))), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
             Soon = [.. inventory.Items.Where(i => i.IsRuneword && !KeepPolicy.IsBroken(i) && LiesReady(i) && WornSoon(player, i))],
             Gives = gives,
             OfMercenary = mercenary is null ? [] : MadeFor(wears.Concat(inventory.Items.Where(i => LiesReady(i) && GearEvaluator.MercenaryCanWear(mercenary, i))),

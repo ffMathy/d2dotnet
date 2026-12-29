@@ -83,6 +83,18 @@ public sealed class RunewordsMadeTests
         Assert.Null(claymore.BestFor(Base("clm", 4)));
     }
 
+    // (A second Long Sword picked up for Spirit, a trip to town for it, with one made and 9 Dexterity short: run4417 10:11:08, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Assassin, 50, false)] // 5 points short of the Long Sword's
+    [InlineData(CharacterClass.Sorceress, 50, false)]
+    [InlineData(CharacterClass.Sorceress, 50, true, "clm")] // one for both hands, wearable or not, leaves the other goal
+    public void A_runeword_made_for_a_few_levels_on_is_not_made_again(CharacterClass characterClass, int strength, bool again, string lies = "lsd")
+    {
+        var lying = Made("Spirit", lies, 4, GemSlot.Weapon) with { Location = ItemLocation.Inventory };
+        Assert.Equal("Spirit", Planner(Character(characterClass, 41, strength), Spirit).Planner.BestFor(Base("bsd", 4))?.Runeword.Name);
+        Assert.Equal(again, Planner(Character(characterClass, 41, strength), Spirit, lying).Planner.BestFor(Base("bsd", 4)) is { ForMercenary: false });
+    }
+
     [GoldenFact]
     public void The_Countess_is_not_farmed_for_what_is_worn_nor_for_little_in_many_runs()
     {

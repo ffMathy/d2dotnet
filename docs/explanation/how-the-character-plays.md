@@ -121,7 +121,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   last time they looked. Where the bag has no room for it, or for a weapon the character or the mercenary goes without, the fewest potions in its way are sold first. One whose attack swings or shoots the weapon (a Paladin with Sacrifice or Zeal, an Amazon with Fire
   Arrow) looks over the smith's and the potion seller's weapons once a level, before any potion is bought, and buys the best that is worth a quarter more damage to them, the shield
   it would take the place of counted, for at most three quarters of their gold.
-- **Runs** for a runeword's runes (the Countess), none for a place whose better runeword already lies made, to be worn within a few levels; the first after twenty minutes of play, three in a row and then twenty minutes of the game; put off while the character is short of the
+- **Runs** for a runeword's runes (the Countess), none for a place whose better runeword already lies made, to be worn within a few levels, and no second base is looked for to make the same one again; the first after twenty minutes of play, three in a row and then twenty minutes of the game; put off while the character is short of the
   level they ask, or cannot hurt the boss.
 
 ## How the character judges danger
