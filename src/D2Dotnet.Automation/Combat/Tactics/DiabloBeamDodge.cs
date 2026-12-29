@@ -63,6 +63,11 @@ public sealed class DiabloBeamDodge : IFightTactic
     // The mode of a monster's cast; Diablo's lightning alone is cast in it (monstats.txt: Skill1 DiabLight, Sk1mode SC).
     private const int Casting = 7;
 
+    /// <summary>Whether <paramref name="monster"/> is Diablo, breathing their lightning.</summary>
+    internal static bool Breathes(Monster monster) => IsDiablo(monster.Class) && monster.Mode == Casting;
+
+    internal static bool IsDiablo(MonsterId who) => who is MonsterId.Diablo or MonsterId.DiabloClone or MonsterId.UberDiablo;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
@@ -87,15 +92,21 @@ public sealed class DiabloBeamDodge : IFightTactic
         var farthest = blink ? 24 : Math.Min(24, context.Reach);
         // As they begin to cast it, not once the life is lost: all 16 of the big blows Diablo struck in runs 39xx to 4042 came in this mode, 40 to 66 % of
         // the character's life within a second. Once a cast: from off the line the character shoots on.
-        var casts = monster.Class == MonsterId.Diablo && monster.Mode == Casting;
+        var casts = Breathes(monster);
+        // One whose spell reaches a few steps only stays beside them, and goes round to their flank: the beam runs on the way it was cast.
+        // (From 3 away it struck all the same: 76 % to 36 %, the Oak Sage dead in it, and the character on the way to the portal through it; run4396 02:51:12, 29 December 2026.)
+        var inside = !blink && CastReach.GoesInside(context.Reach, monster);
         if (!casts)
             session.BeamDodged = false;
         var begins = casts && !session.BeamDodged;
         // Off the line from Diablo to them, in range with a clear shot, and out of the fire.
-        bool OffTheLine(Point p, Maps.MapGrid ground, IReadOnlyList<Point> burning) => HazardService.FromRay(monster.Position, player.Position, p) >= 6
+        bool OffTheLine(Point p, Maps.MapGrid ground, IReadOnlyList<Point> burning) => inside
+            ? HazardService.FromRay(monster.Position, player.Position, p) >= 3 && p.DistanceTo(monster.Position) is >= 2 and <= CastReach.InsideTheBeam
+                && p.DistanceTo(player.Position) >= 4 && !HazardService.InFire(p, burning)
+            : HazardService.FromRay(monster.Position, player.Position, p) >= 6
             && p.DistanceTo(monster.Position) >= 14 && p.DistanceTo(monster.Position) <= farthest && p.DistanceTo(player.Position) <= aSide
             && !HazardService.InFire(p, burning) && ground.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth);
-        if (monster.Class == MonsterId.Diablo && (blink || context.Reach >= 14) && session.BeamDodges < 30 && (begins || Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1))
+        if (IsDiablo(monster.Class) && (blink || inside || context.Reach >= 14) && session.BeamDodges < 30 && (begins || !inside && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1))
             && player.Position.DistanceTo(monster.Position) <= 40
             && (begins || _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
                 .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6)

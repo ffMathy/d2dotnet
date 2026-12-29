@@ -463,6 +463,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             bool PackAt(MainPlayer at) => _monsters.Enemies(at.Position, OutOfThePack.Close).Count() >= OutOfThePack.PackByBoss;
             var fromAfar = ForCombatKinds.RangedKinds.Contains(_profiles.For(player).Style.Kind);
             var noPackYet = fromAfar && !PackAt(player);
+            var breathed = DiabloBeamDodge.Breathes(target);
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
             var sign = new CastSign(player, _mana.ManaCostOf(player, chosen), Casts.CooldownOf(chosen) > TimeSpan.Zero, CastSign.NewMissileOf(Casts.TraitOf(chosen), _reader.ReadMissiles));
             var refused = new List<string>(); // (their mode at each click that cast nothing)
@@ -555,6 +556,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
                     return;
+                // (Diablo begins to breathe lightning: out of its line at once (DiabloBeamDodge), not after the second of casts.)
+                if (fromAfar && !breathed && DiabloBeamDodge.Breathes(now))
+                    return;
+                breathed = DiabloBeamDodge.Breathes(now);
                 if (fromAfar && !me.IsIdle && sign.Went(me)
                     && (noneRunsUp && RunUpTo(me) || noPackYet && PackAt(me) || _monsters.HardUniqueWithin(me, me.CastingFrames / 25.0)))
                     return;

@@ -179,7 +179,8 @@ public sealed class WindDruidProfileTests
         Assert.Equal(SkillId.Hurricane, FightBuffs.Due(Druid, windy, _ => true)?.Skill);
         // Up already, without its points, in town, or without its mana or key: none.
         Assert.Null(FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane, StateId.CycloneArmor], Stats = Soaking(9_000) }, _ => true));
-        // Cyclone Armor anew once nothing is left of it, its state still on them.
+        // Cyclone Armor anew once little is left of it, or nothing, its state still on them.
+        Assert.Equal(SkillId.CycloneArmor, FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane, StateId.CycloneArmor], Stats = Soaking(6_000) }, _ => true)?.Skill);
         Assert.Equal(SkillId.CycloneArmor, FightBuffs.Due(Druid, windy with { States = [StateId.Hurricane, StateId.CycloneArmor] }, _ => true)?.Skill);
         Assert.Null(FightBuffs.Due(Druid, Character(30, skills: [(SkillId.Fissure, 19)]), _ => true));
         Assert.Null(FightBuffs.Due(Druid, windy with { Area = AreaId.RogueEncampment }, _ => true));

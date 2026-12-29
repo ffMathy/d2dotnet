@@ -60,6 +60,18 @@ public sealed class VitalControllerTests
         Assert.Equal(0.3 * after, Follow(readings).Burst, 0);
     }
 
+    // (700 lost to Diablo's beam, the Oak Sage dead in it, told as 165: run4396 02:51:13, 29 December 2026.)
+    [Theory]
+    [InlineData(1907, 1111)]
+    [InlineData(1111, 1907)]
+    public void What_was_struck_off_before_all_their_life_changed_is_as_many_points_after_it(double before, double after)
+    {
+        var readings = Enumerable.Range(0, 20).Select(i => new VitalReading(T0.AddSeconds(i / 10.0), 0.9 * before, before, null)).ToList();
+        readings.Add(new VitalReading(T0.AddSeconds(2), 0.9 * before - 400, before, null));
+        readings.Add(new VitalReading(T0.AddSeconds(2.1), (0.9 * before - 400) / before * after, after, null));
+        Assert.Equal(400, Follow(readings).Hardest, 0);
+    }
+
     [Fact]
     public void A_burst_shows_at_once_and_fades()
     {

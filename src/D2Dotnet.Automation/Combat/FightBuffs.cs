@@ -65,6 +65,11 @@ public sealed class FightBuffs : IAttackTactics
     /// <summary>How long a cast is left before it is tried again while its state has not shown (an attack's burst and more).</summary>
     public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(2);
 
+    // The part left of a buff that soaks damage at which it is cast anew in a fight.
+    // (At nothing left it came too late: one breath of Diablo's lightning took the last of Cyclone Armor and half of the character's life with it. The cast takes half a
+    // second and puts some 1,600 of what it soaks before them again at 24 points; run4396 02:51:12, 29 December 2026.)
+    private const double WornThin = 1.0 / 3;
+
     /// <summary>
     /// The fight buff of <paramref name="profile"/> due on <paramref name="player"/>: the first from its level, of a skill
     /// the character has points in, its state missing, out of town, and one the character can cast now (<paramref name="canCast"/>: its mana and
@@ -78,7 +83,7 @@ public sealed class FightBuffs : IAttackTactics
         if (player.Area.IsTown())
             return null;
         return profile.FightBuffs.Concat(profile.Buffs.Where(b => b.Soaks is not null || b.InFight)).FirstOrDefault(b => player.Level >= b.From && !b.IsReplacedFor(player) && player.Skills.TryGetValue(b.Skill, out var points)
-                                                       && points.Learned > 0 && !b.IsUpOn(player) && canCast(b.Skill));
+                                                       && points.Learned > 0 && !b.IsUpOn(player, WornThin) && canCast(b.Skill));
     }
 
     /// <inheritdoc/>

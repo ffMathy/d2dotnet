@@ -58,7 +58,7 @@ public sealed class CastReach
     }
 
     // From so near, in subtiles, the character stands inside the beam of one that breathes lightning.
-    private const int InsideTheBeam = 4;
+    internal const int InsideTheBeam = 4;
 
     /// <summary>
     /// Whether <paramref name="target"/> breathes a beam of lightning that goes past one at arm's length, and the skill the character casts reaches so short that they stand in it
@@ -68,7 +68,7 @@ public sealed class CastReach
     // half of the character's life within 3 s in nine rounds of ten; run4395 02:07:29-02:13:52, 29 December 2026. That it does not touch one at melee range:
     // diablo2.diablowiki.net/Diablo.)
     internal static bool GoesInside(int reach, Monster? target) =>
-        FromCloseBy(reach) && target?.Class is MonsterId.Diablo or MonsterId.DiabloClone or MonsterId.UberDiablo;
+        FromCloseBy(reach) && target is not null && DiabloBeamDodge.IsDiablo(target.Class);
 
     private int Whole(MainPlayer player, Monster? target)
     {

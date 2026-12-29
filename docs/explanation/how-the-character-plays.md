@@ -364,7 +364,7 @@ when the monsters are no danger to the character.
 - **Ready before a boss, unless struck already**: the character puts on their buffs and calls their summons before a boss. Back through the
   portal to one already met, or struck already, the fight starts at once instead: first out of the blow, the armour and the golem as it goes.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is
-  left (on the way and before a boss), and in a fight as soon as nothing is left of them.
+  left (on the way and before a boss), and in a fight when less than a third is.
 - **Potions before a boss**: before going down to Duriel, or beside one of Diablo's seals that calls a boss,
   or at the altar that wakes the Ancients (who all stand whole again once the character leaves for town), a character with too few
   healing potions left fetches more in town first, a melee build with a column more than a caster. On the way to any other boss too, and between
@@ -517,7 +517,7 @@ when the monsters are no danger to the character.
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   One who fights at arm's length, or casts from close by (a Druid's Tornado), and resists the fire (a stream breathed at them too) and the lightning by half or more
   stays and fights with monsters beside them: walking off gives those the blows for nothing. From a hydra they go on to the monsters ahead, not away.
-  Before Diablo both go right up to them, whatever the spell's reach: the beam of red lightning goes past one at arm's length.
+  Before Diablo both go right up to them, whatever the spell's reach: and as Diablo begins to breathe red lightning, the character steps round to their flank, for the beam runs on the way it was cast.
   What is about to come down is left before it does: a Meteor, a Blizzard, and the balls the siege's catapults throw, which lie for a second before they burst into spikes, bolts, fire or a cloud.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
 - **No corpse is stood beside in Nihlathak's sight**: they blow corpses up, each blast up to a fifth of the life the dead monster had. While they are about, the ground

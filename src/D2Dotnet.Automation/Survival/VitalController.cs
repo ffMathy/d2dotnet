@@ -182,15 +182,32 @@ public sealed class VitalController
         };
     }
 
-    // The readings as shares of the whole there is now. All of their life changes under them (an Oak Sage dies, Battle Orders run out) and the
+    // The readings as they lead to the life there is now. All of their life changes under them (an Oak Sage dies, Battle Orders run out) and the
     // game keeps the share: the points that go with it were struck off by nobody (LifeShares). Read as a loss they were 339 in 0.2 s in the
     // middle of a fight; run4340 11:57:17 and 12:02:26, 28 December 2026.
+    // (What was struck off before it stays the points it was: a blow takes as many off less life. Shrunk with the whole, 700 lost within a second to Diablo's beam as the
+    // Oak Sage died in it were 165, the way to the portal seemed safe, and the character died on it; run4396 02:51:13, 29 December 2026.)
     private static IReadOnlyList<VitalReading> OfTheWholeNow(IReadOnlyList<VitalReading> readings)
     {
         var whole = readings[^1].Max;
         return whole <= 0 || readings.All(r => r.Max <= 0 || Math.Abs(r.Max - whole) < 0.5)
             ? readings
-            : [.. readings.Select(r => r.Max > 0 ? r with { Points = r.Points * whole / r.Max, Max = whole } : r)];
+            : LeadingTo(readings, whole);
+    }
+
+    private static VitalReading[] LeadingTo(IReadOnlyList<VitalReading> readings, double whole)
+    {
+        var told = readings.ToArray();
+        for (var i = told.Length - 2; i >= 0; i--)
+        {
+            var (was, then) = (readings[i], readings[i + 1]);
+            // (Across the change itself: the share lost, of the whole it left.)
+            var lost = was.Max > 0 && then.Max > 0 && Math.Abs(was.Max - then.Max) >= 0.5 ? (was.Points / was.Max - then.Points / then.Max) * then.Max : was.Points - then.Points;
+            var points = told[i + 1].Points + lost;
+            told[i] = was with { Points = points, Max = Math.Max(whole, points) };
+        }
+
+        return told;
     }
 
     // The worst fall within a second, fading with its age over the memory given (null: not at all).

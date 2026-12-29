@@ -924,6 +924,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(2, f.Movement.Blinks.Count);
     }
 
+    // (76 % to 36 % within two seconds from 3 away, the Oak Sage dead in it, and the character on the way to the portal: run4396 02:51:12, 29 December 2026.)
+    [Fact]
+    public async Task One_who_casts_from_close_by_goes_round_to_Diablo_s_flank_as_the_beam_begins()
+    {
+        var f = new Fixture();
+        f.Movement.Blink = false;
+        Monster Diablo(uint mode) => Foe(1, new Point(103, 100), kind: MonsterId.Diablo, type: MonsterType.Unique) with { Mode = mode };
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight.Proof, f.Movement, f.Reporter, f.Clock, f.Lines);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(Diablo(mode: 10), reach: 4)));
+        var context = f.Context(Diablo(mode: 7), reach: 4);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        var to = Assert.Single(f.Movement.Escapes);
+        Assert.True(HazardService.FromRay(context.Target.Position, Here, to) >= 3);
+        Assert.InRange(to.DistanceTo(context.Target.Position), 2, 4);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (once a cast: from there the character casts on)
+    }
+
     [Fact]
     public async Task Only_Diablo_s_beam_is_dodged_so()
     {
