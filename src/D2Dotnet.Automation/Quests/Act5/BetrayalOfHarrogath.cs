@@ -40,7 +40,9 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
         var bot = Services;
         q.Log("Betrayal of Harrogath: to Nihlathak in the Halls of Vaught.");
         var here = bot.ReadPlayer()?.Area;
-        if (here is not (AreaId.NihlathaksTemple or AreaId.HallsOfAnguish or AreaId.HallsOfPain or AreaId.HallsOfVaught))
+        // (With the waypoint of the Halls of Pain the red portal is a way round: through it, back to town by portal and then by waypoint, half a minute at each try;
+        // run4409 06:57:49-06:58:18, 29 December 2026.)
+        if (here is not (AreaId.NihlathaksTemple or AreaId.HallsOfAnguish or AreaId.HallsOfPain or AreaId.HallsOfVaught) && !bot.HasWaypoint(bot.Player(), AreaId.HallsOfPain))
         {
             // No way on foot from Harrogath: the red portal to their temple, which Anya opens by them once the character is told
             // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").

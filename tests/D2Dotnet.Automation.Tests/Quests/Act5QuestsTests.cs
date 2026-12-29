@@ -362,6 +362,16 @@ public sealed class Act5QuestsTests
     }
 
     [Fact]
+    public async Task With_the_waypoint_of_the_Halls_of_Pain_the_red_portal_is_left_alone()
+    {
+        var (bot, services, _) = World();
+        bot.Have.Add(AreaId.HallsOfPain);
+        await new BetrayalOfHarrogath(services).RunAsync(Context);
+        Assert.Equal("TravelTo HallsOfVaught", bot.Calls[0]);
+        Assert.DoesNotContain("UseObject PermanentTownPortal", bot.Calls);
+    }
+
+    [Fact]
     public async Task Anya_is_talked_to_again_on_the_spot_until_the_red_portal_is_there()
     {
         var (bot, services, _) = World();
