@@ -84,6 +84,11 @@ public sealed class RunPast
     /// <summary>Blinds those about, so that they do not come after the character; false when it could not be cast.</summary>
     public Func<CancellationToken, Task<bool>>? Blind { get; init; }
 
+    /// <summary>Opens a town portal among those about, when the last one is some way behind (<see cref="Town.TownPortalService.BringPortalIntoFightAsync"/>): done once they are blinded.</summary>
+    // (With a crowd coming along behind, none was ever clear enough for one to be brought along: 16 s and two Cloaks of Shadows on from the last, 94 % of their life to 46 % in 2 s, "no portal of
+    // theirs in sight" and out of the game; run4442 16:26:50-16:27:07, 29 December 2026.)
+    public Func<CancellationToken, Task>? PortalAmongThem { get; init; }
+
     /// <summary>Told of each level a run is begun in.</summary>
     public Action<AreaId>? Begun { get; init; }
 
@@ -236,6 +241,9 @@ public sealed class RunPast
             if (seen && Blind is { } blind && Well())
             {
                 blinds = await blind(cancellationToken).ConfigureAwait(false);
+                // (Most stand still for a few seconds now: the half second a portal takes is theirs.)
+                if (blinds && PortalAmongThem is { } open)
+                    await open(cancellationToken).ConfigureAwait(false);
                 continue;
             }
 

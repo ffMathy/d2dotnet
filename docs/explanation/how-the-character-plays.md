@@ -288,7 +288,7 @@ when the monsters are no danger to the character.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Blinding a crowd**: with four or more monsters shooting or coming from beyond arm's length, a trap Assassin casts Cloak of Shadows: archers stop shooting and most
-  stand still until someone is close. Back through a portal among a pack, it is the first thing done, and on a run past monsters it keeps them from coming after the character. Champions, named monsters and bosses are not blinded and do not count.
+  stand still until someone is close. Back through a portal among a pack, it is the first thing done, and on a run past monsters it keeps them from coming after the character, who opens the next town portal among them while they stand. Champions, named monsters and bosses are not blinded and do not count.
 - **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs
   out; named monsters and bosses are not held by it and do not count. A trapper still laying traps as the crowd, or one champion, unique or
   boss, arrives leaves the rest for after it.

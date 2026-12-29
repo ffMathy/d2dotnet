@@ -1784,3 +1784,5 @@ D2Dotnet.Automation.Town.PortalTracker.RunsPast(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Town.PortalTracker.WasRunPast(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Navigation.RunPast.Begun.get -> System.Action<D2Dotnet.AreaId>?
 D2Dotnet.Automation.Navigation.RunPast.Begun.init -> void
+D2Dotnet.Automation.Navigation.RunPast.PortalAmongThem.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.RunPast.PortalAmongThem.init -> void
