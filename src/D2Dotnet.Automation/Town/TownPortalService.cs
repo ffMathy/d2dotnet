@@ -156,6 +156,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Log(_logger, _tracker.Area is null ? "Not back through a town portal: none of theirs is known."
                 : Player().Area != Town ? $"Not back through the town portal to {_tracker.Area}: the character is in {Player().Area}, not in town."
                 : $"Not back through the town portal to {_tracker.Area}: it is avoided for now.");
+            // (Out of town again, whichever way was taken: nothing waits for the character to leave it any more.)
+            if (_tracker.Area is null && Player().Area != Town)
+                _tracker.Forget();
             return false;
         }
         // A boss that waited at their portal twice in a row, unhurt between, waits there again: the way on foot, where they have not.
@@ -401,7 +404,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // 38% three seconds later and out of the game, all of it to do again. Its waypoint is a level away.)
         if (ClosedBy(area, beset, beaten))
         {
-            _tracker.Forget();
+            _tracker.ByTheGround(area);
             Log(_logger, $"{beset} monsters round their portal in {area}: not back through it, but over the ground, from the waypoint.");
         }
         else if (cameOutAt is { } at)

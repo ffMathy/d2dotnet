@@ -231,14 +231,17 @@ public sealed class BossLootTests
 
     // (Korlic left at 37 %, whole again a moment later, and no gold hunt with nothing to buy potions with; run4266 16:31:58, 27 December 2026.)
     [Theory]
-    [InlineData(AreaId.ArreatSummit, false)]
-    [InlineData(AreaId.CatacombsLevel4, true)]
-    public void An_Ancient_left_hurt_is_whole_again_and_nothing_is_kept_for_it(AreaId area, bool waits)
+    [InlineData(AreaId.ArreatSummit, false, false)]
+    [InlineData(AreaId.CatacombsLevel4, false, true)]
+    [InlineData(AreaId.CatacombsLevel4, true, true)] // (the portal given up for the way over the ground: run4395 01:22:50, 29 December 2026)
+    public void An_Ancient_left_hurt_is_whole_again_and_nothing_is_kept_for_it(AreaId area, bool overTheGround, bool waits)
     {
         var at = new DateTime(2026, 12, 27, 16, 32, 0, DateTimeKind.Utc);
         var owed = new OwedLoot { LeftAlive = (new OwedDrop("a boss", area, new Point(100, 100)), new HashSet<QuestId>(), 37, at) };
         var portal = new D2Dotnet.Automation.Town.PortalTracker();
         portal.Remember(area);
+        if (overTheGround)
+            portal.ByTheGround(area);
         portal.BrokenOff();
 
         Assert.Equal((waits, waits), (owed.HurtBossWaits(at.AddSeconds(20)), portal.QuestWaits));
