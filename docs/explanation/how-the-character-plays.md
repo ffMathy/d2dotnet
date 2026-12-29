@@ -266,6 +266,7 @@ when the monsters are no danger to the character.
   comes and as long as it is slower than they are, instead of waiting next to it.
 - **Traps past a crowd**: when a crowd stands on the way to a boss, a trapper throws the traps as far towards it as they can, and the traps, which see
   25 steps, shoot from there. A trapper does not walk round a monster in between for a clear shot: the traps have their own.
+  Behind a wall or a fence, they throw the traps beside its end, where those see past it.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs

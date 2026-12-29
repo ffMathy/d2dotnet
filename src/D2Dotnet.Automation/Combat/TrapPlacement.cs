@@ -63,7 +63,7 @@ public static class TrapPlacement
 
     /// <summary>
     /// The spot the traps go for a <paramref name="target"/> however far off: by it when the character throws that far, else as far towards it as they
-    /// throw, when the traps see it from there; null when no such spot is.
+    /// throw, when the traps see it from there, or beside the wall between them; null when no such spot is.
     /// </summary>
     /// <param name="character">Where the character stands.</param>
     /// <param name="target">Where the target stands.</param>
@@ -76,8 +76,8 @@ public static class TrapPlacement
     {
         ArgumentNullException.ThrowIfNull(grid);
         var d = character.DistanceTo(target);
-        if (d - FromTarget <= farthest)
-            return Spot(character, target, grid);
+        if (d - FromTarget <= farthest && Spot(character, target, grid) is { } by && grid.IsLineClear(character, by))
+            return by;
         // (Well within what they see, as Missing counts them.)
         for (var off = farthest; off > 0 && d - off <= reach - FromTarget; off--)
         {
@@ -86,7 +86,23 @@ public static class TrapPlacement
                 return at;
         }
 
-        return null;
+        // A wall between them: beside it, where the character throws to and the traps see past it, as near the target as there is.
+        // (Blood Raven behind a fence: "round the wall" into 19 of the dead, not one trap more, and home to town with 60 % of the boss's life left, run4415
+        // 09:41:22-09:41:35, 29 December 2026.)
+        Point? nearest = null;
+        for (var off = farthest; off >= FromTarget; off -= 3)
+        {
+            for (var turn = 0; turn < 16; turn++)
+            {
+                var (sin, cos) = Math.SinCos(turn * Math.PI / 8);
+                var at = new Point(character.X + (int)Math.Round(cos * off), character.Y + (int)Math.Round(sin * off));
+                if (at.DistanceTo(target) <= reach - FromTarget && (nearest is not { } n || at.DistanceTo(target) < n.DistanceTo(target))
+                    && grid.IsWalkable(at) && grid.IsLineClear(character, at) && grid.IsLineClear(at, target))
+                    nearest = at;
+            }
+        }
+
+        return nearest;
     }
 
     /// <summary>How many traps of <paramref name="skill"/> are missing at <paramref name="spot"/> (<see cref="MaxTraps"/> less those standing within <see cref="SpotRadius"/>).</summary>

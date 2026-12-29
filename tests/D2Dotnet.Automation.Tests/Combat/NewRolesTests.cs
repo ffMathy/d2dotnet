@@ -176,6 +176,11 @@ public sealed class NewRolesTests
         Assert.Equal(new Point(107, 100), TrapPlacement.Spot(Character, target, Open(), 15, 25));
         Assert.Equal(new Point(115, 100), TrapPlacement.Spot(Character, new Point(130, 100), Open(), 15, 25));
         Assert.Null(TrapPlacement.Spot(Character, new Point(138, 100), Open(), 15, 25));
+        // A wall between them: beside its end, seen from both; none when it goes on.
+        var behind = new Point(115, 100);
+        var ends = Walled(110, 112, bottom: 105, flags: CollisionMap.MissileFlight);
+        Assert.True(TrapPlacement.Spot(Character, behind, ends, 15, 25) is { } beside && ends.IsLineClear(Character, beside) && ends.IsLineClear(beside, behind));
+        Assert.Null(TrapPlacement.Spot(Character, behind, Walled(110, 112, flags: CollisionMap.MissileFlight), 15, 25));
         var spot = new Point(107, 100);
         Monster Sentry(uint id, Point at) => Foe(id, at) with { Class = MonsterId.LightningSentry };
         Assert.Equal(5, TrapPlacement.Missing(SkillId.LightningSentry, spot, []));

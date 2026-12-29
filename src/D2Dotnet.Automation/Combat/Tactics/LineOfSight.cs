@@ -112,6 +112,9 @@ public sealed class LineOfSight : IFightTactic
     // 09:22:24-26; two Hollow Ones, 09:15:48-50; 23 December 2026).
     private (Point Here, double Crowd, DateTime At)? _noneCame;
 
+    /// <summary>Where a trapper's traps get to past a wall (null: the character goes round it for a clear line).</summary>
+    public CastReach? Shots { get; init; }
+
     /// <summary>Whether one that raises the others is walked to round the wall all the same (<see cref="RaiserReach.WalksTo"/>); null: never.</summary>
     public RaiserReach? Raisers { get; init; }
 
@@ -139,6 +142,10 @@ public sealed class LineOfSight : IFightTactic
 
         // The ground held (HeldGround): no move off it for a shot; the cast goes from here, or the fight's own give-up ends it.
         if (Ground?.Now is not null)
+            return TacticResult.Pass;
+
+        // A trapper's traps see past the wall from beside it: thrown there, no walk round it.
+        if (closedDoor is null && Shots?.TrapsGetTo(player, monster, grid) == true)
             return TacticResult.Pass;
 
         // Another they can shoot from here: that one first, and round the wall once none is left (as Approach does for one out of range).
