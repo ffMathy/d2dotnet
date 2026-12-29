@@ -78,7 +78,7 @@ public sealed class SkillMana
         var table = _profileOf(player).AsPlayed(player).Skills;
         int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Learned : 0;
         var played = table.Played(Points);
-        if (hurts is not null && played.Concat(table.Reserve.Where(s => Points(s) > 0)).Where(hurts).ToList() is { Count: > 0 } hurting)
+        if (hurts is not null && played.Concat(table.InReserve(Points)).Where(hurts).ToList() is { Count: > 0 } hurting)
             played = hurting;
         if (played.Count == 0)
             return null;

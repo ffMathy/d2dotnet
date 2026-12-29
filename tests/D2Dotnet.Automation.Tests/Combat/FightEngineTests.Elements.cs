@@ -1239,6 +1239,29 @@ public sealed partial class FightEngineTests
         Assert.False(without.CanHurt(f.Roles.Character, immune));
     }
 
+    // (Fourteen mercenaries lost to the Scarabs of Hell's Maggot Lair, no trap of theirs hurting one: run4425-4434, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(8, 110, 0, true)]
+    [InlineData(1, 110, 0, false)] // a point is no attack
+    [InlineData(8, 110, 100, false)] // immune to that too
+    [InlineData(8, 0, 0, false)] // the traps' own
+    public async Task A_trapper_throws_the_attack_kept_for_what_is_immune_to_the_traps_and_lays_none_there(int points, int lightning, int fire, bool thrown)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 20), (SkillId.FireBlast, points)) with { Class = CharacterClass.Assassin };
+        var target = Foe(1, new Point(109, 100)) with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.LightningResist, lightning), new Stat(StatId.FireResist, fire)]) };
+        f.World.Monsters.Add(target);
+        var input = new Clicks();
+        var profiles = new CharacterProfileProvider([Profiles.Trapsin]);
+        var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), input,
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: profiles);
+        Assert.Equal(thrown ? SkillId.FireBlast : null, attack.Choose(f.Roles.Character, target));
+        Assert.Equal(thrown || lightning < 95, attack.CanHurt(f.Roles.Character, target));
+        var traps = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter, f.Lines, profiles)
+            { Monsters = new MonsterQueries(f.Reader, GoldenGame.Install!.Data, f.Roles, new Lazy<IHurtCheck>(() => attack)) };
+        Assert.Equal(thrown ? TacticResult.Pass : TacticResult.Handled, await traps.TryAsync(f.Context(target)));
+    }
+
     // (Brakka at Blood Raven, out of War Cry's mana with 56 Bashes' worth in a full pool and so no spare potions; run4145 04:40, 26 December 2026.)
     [GoldenFact]
     public void A_full_pool_is_reckoned_in_casts_of_the_main_attack_not_of_the_cheapest()

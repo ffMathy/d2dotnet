@@ -97,9 +97,15 @@ public sealed class LayTraps : IFightTactic
             || (TrapPlacement.Spot(player.Position, target.Position, context.Grid, profile.Style.CastRange, TrapPlacement.Reach(_reader.Database, trap))
                 ?? TrapPlacement.Spot(player.Position, target.Position, context.Grid)) is not { } spot)
             return TacticResult.Pass;
+        // One the traps' fire does nothing to, with an attack kept for such: that one's (AttackTarget).
+        var resisted = SkillTableAttack.ResistanceOf(trap);
+        bool Hurt(Monster m) => Monsters is not { } known || !known.IsImmune(player, m) && (resisted is not { } stat || known.Resistance(player, m, stat) < 95);
+        if (Monsters is { } them && !Hurt(target) && !them.IsImmune(player, target)
+            && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
+            return TacticResult.Pass;
         // (Where the target is nearest the traps, not one their fire does nothing to.)
         IReadOnlyList<Point> unhurt = Monsters is { } about
-            ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && about.IsImmune(player, m)).Select(m => m.Position)] : [];
+            ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && !Hurt(m)).Select(m => m.Position)] : [];
         var away = unhurt.Count == 0 ? null : TrapPlacement.AwayFromUnhurt(spot, player.Position, target.Position, context.Grid, profile.Style.CastRange, unhurt);
         spot = away ?? spot;
         // (Stage 49: as many as their style lays at a spot, the trap Assassin's two Wake of Fire traps.)

@@ -1752,3 +1752,6 @@ D2Dotnet.Automation.Navigation.RunPast.Hops.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.Hops.init -> void
 D2Dotnet.Automation.Navigation.RunPast.IsFightNoUse() -> bool
 D2Dotnet.Automation.Navigation.RunPast.OrFightAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>! until, System.Func<System.IDisposable!>? words = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Characters.SkillTable.InReserve(System.Func<D2Dotnet.SkillId, int>! points) -> System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SkillTable.ReserveFrom.get -> int
+D2Dotnet.Automation.Characters.SkillTable.ReserveFrom.init -> void

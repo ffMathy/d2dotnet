@@ -10,7 +10,7 @@ public static partial class Profiles
     /// 2026-12-11): Fire Blast from 2 with Claw Mastery's point (the Den of Evil's), Burst of Speed at 6 and 7 and from 9 to
     /// 11, Fire Blast at 8, Wake of Fire a point a level from 12 to 31, then Fire Blast; at 38 in Nightmare the Den of
     /// Evil's reset into the sentries (Lightning Sentry, Death Sentry, Charged Bolt Sentry), Burst of Speed, Cloak of Shadows
-    /// and Mind Blast, then Lightning Sentry and Charged Bolt Sentry maxed, a point in Fade for Hell, Shock Web and Fire Blast maxed. Fire Blast thrown from
+    /// and Mind Blast, then Lightning Sentry and Charged Bolt Sentry maxed, a point in Fade for Hell, Fire Blast and Shock Web maxed. Fire Blast thrown from
     /// afar; from 12 two Wake of Fire traps laid by the target, Fire Blast thrown while they burn; after the respec five
     /// Lightning Sentries at one spot, one or two Death Sentries as soon as monsters lie dead among others (<c>DeathTraps</c>), and the character waits by them. Burst of Speed kept up, Fade in its place once learned; a monster their element does not hurt
     /// gets one of those by a corpse beside it, Lower Resist from the wand on their weapon swap, else the mercenary.
@@ -44,7 +44,10 @@ public static partial class Profiles
             // From the respec (Lightning Sentry, 24 in Normal): five Lightning Sentries at one spot (the game's cap), Charged Bolt
             // Sentries when there is no mana for those; the character waits by them while they fight.
             new CombatPhase(SkillId.LightningSentry, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
-                new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry])),
+                // (Fire Blast at the monsters immune to lightning once it has eight points: the sentries' points and Shock Web's feed it, 11 % each, so that ten levels do some 190 a cast and
+                // twenty-five 1,300; a point or two, less than such a one mends. Scarabs and Sand Warriors shut every lane of Hell's Maggot Lair, nothing of theirs hurt
+                // them and their mercenary died before them fourteen times; run4425-4434, 29 December 2026. "Fire Blast for lightning immunes": Maxroll's Lightning Sentry guide.)
+                new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry]) { Reserve = [SkillId.FireBlast], ReserveFrom = 8 }),
         ],
         // Burst of Speed (the character runs and strikes faster) from their first point in it, at 6, and after the respec.
         // Fade once the character has its point, about the start of Hell: 100 is taken off every resistance there, and a level of it gives 20 to all, more with their gear's levels
@@ -94,12 +97,12 @@ public static partial class Profiles
                 // From the respec: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
                 // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic
                 // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry and Charged Bolt
-                // Sentry maxed, Fade's point for Hell, Shock Web and Fire Blast maxed.
+                // Sentry maxed, Fade's point for Hell, Fire Blast maxed (for what is immune to lightning), then Shock Web.
                 Skills:
                 [
                     new(SkillId.LightningSentry, 15), new(SkillId.DeathSentry, 9), new(SkillId.BurstOfSpeed, 3),
                     new(SkillId.CloakOfShadows, 1), new(SkillId.MindBlast, 1), new(SkillId.ChargedBoltSentry, 10),
-                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.ShockWeb, 20), new(SkillId.FireBlast, 20),
+                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.Fade, 1), new(SkillId.FireBlast, 20), new(SkillId.ShockWeb, 20),
                     // Then Death Sentry, which Lightning Sentry's points feed (skills.txt).
                     new(SkillId.DeathSentry, 20),
                 ])

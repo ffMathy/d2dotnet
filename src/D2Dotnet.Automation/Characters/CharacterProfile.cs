@@ -103,6 +103,17 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
     /// </summary>
     public IReadOnlyList<SkillId> Reserve { get; init; } = [];
 
+    /// <summary>The points of their own an attack of <see cref="Reserve"/> has to have before it is one; fewer would only keep the character beside what they cannot kill.</summary>
+    public int ReserveFrom { get; init; } = 1;
+
+    /// <summary>The attacks of <see cref="Reserve"/> the character has, given their points in each.</summary>
+    /// <param name="points">Their points in a skill (0 for none).</param>
+    public IEnumerable<SkillId> InReserve(Func<SkillId, int> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        return Reserve.Where(s => points(s) >= Math.Max(1, ReserveFrom));
+    }
+
     /// <summary>
     /// For a build that fights from afar: the hand-to-hand skills it strikes with, strongest first, at a monster already within its
     /// <see cref="CombatStyle.AttackRange"/> with no pack round it (a javelin Amazon's Charged Strike). It never walks up to one for them. None: it casts at

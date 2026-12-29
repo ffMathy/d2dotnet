@@ -274,6 +274,8 @@ when the monsters are no danger to the character.
 - **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries.
   Each corpse it blows up takes 40 to 80 % of the dead one's life off those near it, half as fire and half as plain force, so it also hurts
   monsters immune to lightning, and shortens the wait while the mercenary fights those.
+- **Fire for what lightning does not hurt**: once the sentries are full and Fade has its point, a trap Assassin's points go into Fire Blast, which the sentries' points
+  make over seven times as strong. From eight points on they throw it at monsters immune to lightning, and lay no traps for those.
 - **Clear of them, and onward**: a character on their way somewhere who steps clear of monsters none of their skills hurts picks a spot farther along their way where there is one.
 - **One in the only way on**: a monster that stands in a passage is fought from there, or left to the mercenary, and never taken for a wall to walk round. When the way stays shut and
   the waypoint would only lead to the same passage, the character goes to town, is healed there, has the mercenary brought back and comes back by their own portal, so what they killed stays dead.

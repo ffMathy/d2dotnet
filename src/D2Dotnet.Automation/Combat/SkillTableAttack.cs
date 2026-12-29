@@ -171,8 +171,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     private IReadOnlyList<SkillId> TableAt(MainPlayer player, Monster? target)
     {
         var skills = _profiles.For(player).Skills;
-        return target is not null && skills.Reserve.Count > 0 && !AnyHurts(player, target, skills.Attacks) && AnyHurts(player, target, skills.Reserve)
-            ? skills.Reserve : skills.Attacks;
+        return target is not null && skills.Reserve.Count > 0 && !AnyHurts(player, target, skills.Attacks)
+            && skills.InReserve(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0).ToList() is { Count: > 0 } reserve && AnyHurts(player, target, reserve)
+            ? reserve : skills.Attacks;
     }
 
     private bool AnyHurts(MainPlayer player, Monster target, IEnumerable<SkillId> skills) =>

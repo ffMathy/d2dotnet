@@ -70,6 +70,9 @@ public sealed class TrapsinProfileTests
         // After the respec: the sentries, five at a spot (the last phase the character has points in).
         var sentries = Assassin.AsPlayed(Character(38, skills: [(SkillId.LightningSentry, 15), (SkillId.ChargedBoltSentry, 9), (SkillId.FireBlast, 1)]));
         Assert.Equal([SkillId.LightningSentry, SkillId.ChargedBoltSentry], sentries.Skills.Attacks);
+        // Fire Blast for what is immune to lightning, once it has points enough to kill one.
+        Assert.Equal([SkillId.FireBlast], sentries.Skills.InReserve(_ => 8));
+        Assert.Empty(sentries.Skills.InReserve(_ => 7));
         Assert.Equal((CombatKind.Trapper, TrapPlacement.MaxTraps), (sentries.Style.Kind, sentries.Style.Traps));
         // The ranged tactics are theirs in every phase (a trapper's too).
         var ranged = new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds);
