@@ -406,7 +406,7 @@ when the monsters are no danger to the character.
   portal, the one the character leaves standing as a way out before a boss fight too, so the character is not struck while it opens, and their way back through it does not come out among them again (they stand
   where the character left them while the character is in town). On the way out, a monster whose attacks reach past that distance anyway
   (Diablo's red lightning) is no reason to walk out of their reach, unless so many of them stand there that the portal could not be come back through: the character opens the portal where the character stands, but for a few steps aside when lightning strikes them there, before
-  the portal is cast and while it rises. A portal of theirs left standing is taken when it is near, but not when a pack stands round it that the character would have to go
+  the portal is cast and while it rises. A portal of theirs left standing is taken when the way to it is no longer than opening another (some seventeen steps), but not when a pack stands round it that the character would have to go
   in among: then the character hops clear of them and opens another, and sets out for town the sooner for the time that takes. One who walks passes it by only for a pack that is not upon them already, as a portal opened at their feet would stand among the same monsters. When their steps
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within

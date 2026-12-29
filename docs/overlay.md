@@ -15,7 +15,7 @@ the character holds is beside them, and the stash's count of items is under the 
 The panel speaks of the character in neutral words, whatever the class: "the character", "they", "their" ("What the
 character is after", "Worn by them").
 
-While the game loads, and between two games, the overlay hides; it is back with the character.
+While the game loads, from the first moment of its loading screen, and between two games, the overlay hides; it is back with the character.
 
 Up close:
 

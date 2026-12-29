@@ -291,6 +291,27 @@ public sealed class TownPortalTests
         Assert.Equal(!taken, game.Objects.Exists(o => o.Id == new UnitId(99)));
     }
 
+    // (Thirteen off, the fight counting on it: another opened after a walk clear of the pack, and dead before it; run4408 06:24:30, 29 December 2026.)
+    [Theory]
+    [InlineData(15, true)]
+    [InlineData(20, false)]
+    public async Task One_who_walks_goes_to_their_portal_where_the_way_takes_no_longer_than_opening_another(int off, bool taken)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.CanyonOfTheMagi, 42);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + off, game.Player.Position.Y), game.Player.Name));
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+
+        await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default);
+
+        Assert.Equal(!taken, game.Objects.Exists(o => o.Id == new UnitId(99)));
+    }
+
     // (Among eleven of the Chaos Sanctuary's at the portal, and back among them twice more, once out at 16 % life: run4395 01:55:50-01:56:21, 29 December 2026.)
     [Fact]
     public async Task A_pack_that_drives_the_character_straight_out_again_closes_the_portal_whatever_life_they_leave_with()

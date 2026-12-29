@@ -232,12 +232,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var within = caged ? OwnPortalWithinBars(here) : null;
         if (caged && within is null)
             Log(_logger, "Shut in by a Bone Prison: a town portal opened between its bars.");
-        if ((caged ? within : OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
+        if ((caged ? within : OwnPortalHere(here, StandingTaken) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
             var leftAt = Now();
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
-            if (here.Position.DistanceTo(standing.Position) > 8)
+            if (here.Position.DistanceTo(standing.Position) > 8 && _movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true)))
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, stepAside: false, cancellationToken).ConfigureAwait(false))
             {
@@ -328,6 +328,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Leave(from, beset, beaten || Beaten(Player()), Player().Position);
         return Player().Area == Town;
     }
+
+    // How far off a portal of theirs is walked to rather than another opened: the way there takes no longer than the cast and the portal's rise.
+    // (Twelve, while the fight counted on one some thirteen off: the bear called at one beetle of a pack of nine, a walk clear of them to open another, and dead 1.5 s after the
+    // decision to leave at 42 %; run4408 06:24:30, 29 December 2026.)
+    private const int StandingTaken = 17;
 
     // Out of the lightning that strikes them, before the cast and while the portal rises (a second and more, all of it stood in the beam):
     // the fight's own dodge, which ends with the fight as they leave for town.
@@ -672,7 +677,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <param name="player">Them.</param>
     public GameObject? OwnPortalOneHopOff(MainPlayer player) =>
         OwnPortalHere(player, OneHop) is { } portal && _roles.Reaches(player.Position, portal.Position)
-            && _roles.Teleport.Value.CanUse(new MoveContext(player) { Fleeing = true }) ? portal : null;
+            && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) && _roles.Teleport.Value.CanUse(new MoveContext(player) { Fleeing = true }) ? portal : null;
 
     // No teleport goes farther.
     private const int OneHop = 40;
@@ -923,7 +928,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (Osmund came out beside Duriel, walked clear, opened the way out and was struck and stunned from 100 % to 35 % of their life
         // in 3 s, the portal 3 away never reached; the golem came only then, and the game was left with Duriel at 50 %, run3909
         // 10:47:24-10:47:32, 23 December 2026.)
-        if (_roles.HoldBoss is { } hold && bosses.MinBy(b => player.Position.DistanceTo(b.Position)) is { } nearest)
+        // (On the way out of a pack, one of whom is its leader, it holds one of many: the cast is time under the others.)
+        if (_roles.HoldBoss is { } hold && !(leaving && pack.Count(m => !bosses.Contains(m)) >= APack) && bosses.MinBy(b => player.Position.DistanceTo(b.Position)) is { } nearest)
         {
             await hold(player, nearest, cancellationToken).ConfigureAwait(false);
             player = Player();

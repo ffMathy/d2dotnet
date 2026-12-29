@@ -152,11 +152,11 @@ public sealed class OverlayTests
         var time = new FakeTimeProvider(T0);
         var host = new OverlayHost([new Stepping()], state, new OverlayImageStore(), time);
         // (Shown: the contributors asked, and the scene not the empty one of a load.)
-        bool Shown(bool flag, int? x, int ms)
+        bool Shown(bool flag, int? x, int ms, AreaId area = AreaId.DuranceOfHateLevel2)
         {
             state.Snapshot = new GameSnapshot
             {
-                Player = x is { } at ? new MainPlayer { Area = AreaId.DuranceOfHateLevel2, Position = new Point(at, 100) } : null,
+                Player = x is { } at ? new MainPlayer { Area = area, Position = new Point(at, 100) } : null,
                 Menus = new OpenMenus { LoadingScreen = flag },
             };
             time.SetUtcNow(T0.AddMilliseconds(ms));
@@ -169,6 +169,12 @@ public sealed class OverlayTests
         for (var hop = 0; hop < 8; hop++)
             Assert.True(Shown(true, 100 + 20 * hop, 300 * hop));
         Assert.True(Shown(false, 240, 2400));
+        // Over the border of two levels: still a teleport. Into a level far off, or none read: a load from its first moment.
+        Assert.True(Shown(true, 260, 2410, AreaId.DuranceOfHateLevel1));
+        Assert.True(Shown(false, 240, 2420));
+        Assert.False(Shown(true, 5000, 2430, AreaId.KurastDocks));
+        Assert.False(Shown(true, 0, 2440, AreaId.None));
+        Assert.True(Shown(false, 240, 2450));
         // A warp: the flag up and the character where they were.
         Assert.True(Shown(true, 240, 2500));
         Assert.False(Shown(true, 240, 3000));

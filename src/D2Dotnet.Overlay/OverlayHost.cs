@@ -67,10 +67,11 @@ public sealed class OverlayHost
     private bool IsLoading(OverlayContext context)
     {
         Point? at = null;
+        AreaId? area = null;
         var flag = true;
         try
         {
-            at = context.Player?.Position;
+            (at, area) = (context.Player?.Position, context.Player?.Area);
             flag = at is null || _state.Menus.LoadingScreen;
         }
         catch (Exception error) when (error is not AutomationInterruptedException)
@@ -78,7 +79,7 @@ public sealed class OverlayHost
             // (Nothing to be read: the game loads.)
         }
 
-        return _loads.IsLoading(flag, at, context.Now);
+        return _loads.IsLoading(flag, area, at, context.Now);
     }
 
     /// <summary>
