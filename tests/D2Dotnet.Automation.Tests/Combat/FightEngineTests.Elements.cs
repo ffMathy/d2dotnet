@@ -454,10 +454,12 @@ public sealed partial class FightEngineTests
     [InlineData(CharacterClass.Barbarian, SkillId.WarCry)]
     public async Task A_crowd_at_arms_length_is_stunned_once_and_again_only_as_the_stun_runs_out(CharacterClass characterClass, SkillId skill)
     {
-        async Task<TacticResult> Fight(int about, MonsterType type = MonsterType.Normal, params StateId[] on)
+        async Task<TacticResult> Fight(int about, MonsterType type = MonsterType.Normal, bool hard = false, params StateId[] on)
         {
             var f = new Fixture();
             f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
+            if (hard)
+                f.Monsters.HitHard(Foe(1, f.Roles.Character.Position).Class);
             var profile = Profiles.Generic(characterClass) with { CrowdStun = new BuffSpec(skill, StateId.Stunned) };
             var at = f.Roles.Character.Position;
             for (var i = 0; i < about; i++)
@@ -466,7 +468,7 @@ public sealed partial class FightEngineTests
                 new CharacterProfileProvider([profile]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
             var context = f.Context(f.World.Monsters[0]);
             // (Before a portal home: held when stunned now or already, not when nobody hems them in.)
-            Assert.Equal(about >= StunTheCrowd.Crowd && type == MonsterType.Normal && on.Length > 0, on.Length > 0 && await tactic.HoldAsync(f.Roles.Character));
+            Assert.Equal((hard || about >= StunTheCrowd.Crowd) && type == MonsterType.Normal && on.Length > 0, on.Length > 0 && await tactic.HoldAsync(f.Roles.Character));
             var first = await tactic.TryAsync(context);
             Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
             return first;
@@ -477,6 +479,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, await Fight(2, MonsterType.Champion));
         Assert.Equal(TacticResult.Pass, await Fight(3, on: StateId.Stunned));
         Assert.Equal(TacticResult.Pass, await Fight(3, MonsterType.Unique));
+        // (One whose blows take a tenth of their life is a crowd alone, a leader no stun holds: run4476 00:50:14, 30 December 2026.)
+        Assert.Equal(TacticResult.Handled, await Fight(1, hard: true));
+        Assert.Equal(TacticResult.Pass, await Fight(1, hard: true, on: StateId.Stunned));
+        Assert.Equal(TacticResult.Pass, await Fight(1, MonsterType.Unique, hard: true));
     }
 
     // (Fourteen Ghosts and Dark Archers threw a trap Assassin off the Countess's floor four times, Cloak of Shadows learned and never cast: run4419 10:24:27, 29 December 2026.)

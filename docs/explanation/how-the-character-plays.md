@@ -304,7 +304,7 @@ when the monsters are no danger to the character.
   stand still until someone is close. Back through a portal among a pack, it is the first thing done, and on a run past monsters it keeps them from coming after the character (those at arm's length count then too), who opens the next town portal among them while they stand, once those that strike hard are out of reach. Champions, named monsters and bosses are not blinded and do not count.
 - **A shadow as a shield**: a trap Assassin with a point in Shadow Warrior or Shadow Master, taken in Hell once Shock Web is full, calls it before a fight, beside a boss, and beside the
   nearest of a pack, so that the blows land on it.
-- **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), a trap Assassin casts Mind Blast at them, and again once the stun runs
+- **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), or a single one whose blow takes a tenth of their life, a trap Assassin casts Mind Blast at them, and again once the stun runs
   out; named monsters and bosses are not held by it and do not count. On the way home, hemmed in on foot, the character stuns the ring and opens the portal right there, among
   them, up and gone through while the stun lasts. A trapper still laying traps as the crowd, or one champion, unique or
   boss, arrives leaves the rest for after it.

@@ -64,7 +64,10 @@ public sealed class StunTheCrowd : IFightTactic
         [.. monsters.Enemies(from, Close).Where(m => m.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && !m.States.Contains(stunned))];
 
-    internal static bool HemsIn(IEnumerable<Monster> crowd) => crowd.Sum(m => m.Type == MonsterType.Champion ? 2 : 1) >= Crowd;
+    // (One whose blow takes a tenth of their life is a crowd alone: an extra strong Pit Lord and its leader, 4 off, took 87 % of Kessra's life in 14 s, the character standing by
+    // the traps for 5 s of them without a cast, no Mind Blast for one; run4476 00:50:14-00:50:26, 30 December 2026.)
+    internal static bool HemsIn(IEnumerable<Monster> crowd, MonsterQueries monsters, MainPlayer player) =>
+        crowd.Sum(m => monsters.StrikesHard(player, m) ? Crowd : m.Type == MonsterType.Champion ? 2 : 1) >= Crowd;
 
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
@@ -85,15 +88,15 @@ public sealed class StunTheCrowd : IFightTactic
         if (_profiles.For(player).CrowdStun is not { } stun)
             return false;
         var free = AtArmsLength(_monsters, player.Position, stun.State);
-        return HemsIn(free) ? await CastAsync(player, cancellationToken).ConfigureAwait(false)
-            : HemsIn(_monsters.Enemies(player.Position, Close).Where(m => m.States.Contains(stun.State)).Concat(free));
+        return HemsIn(free, _monsters, player) ? await CastAsync(player, cancellationToken).ConfigureAwait(false)
+            : HemsIn(_monsters.Enemies(player.Position, Close).Where(m => m.States.Contains(stun.State)).Concat(free), _monsters, player);
     }
 
     private async Task<bool> CastAsync(MainPlayer player, CancellationToken cancellationToken)
     {
         if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < Every
             // (Act bosses and named monsters are not counted: a stun does not hold them.)
-            || AtArmsLength(_monsters, player.Position, stun.State) is var crowd && !HemsIn(crowd)
+            || AtArmsLength(_monsters, player.Position, stun.State) is var crowd && !HemsIn(crowd, _monsters, player)
             || !_mana.CanCast(player, stun.Skill) || !_cast.CanSelect(player, stun.Skill))
             return false;
         var at = crowd.MaxBy(m => crowd.Count(o => o.Position.DistanceTo(m.Position) <= Together))!;

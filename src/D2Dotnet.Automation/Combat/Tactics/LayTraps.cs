@@ -285,5 +285,5 @@ public sealed class LayTraps : IFightTactic
     // 49 % in 2 s; run4105 17:29:54, 25 December 2026.)
     private bool HemmedIn(MainPlayer player) =>
         Monsters is { } monsters && (monsters.Enemies(player.Position, StunTheCrowd.Close).Any(Engagement.IsPrize)
-            || StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned)));
+            || StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned), monsters, player));
 }
