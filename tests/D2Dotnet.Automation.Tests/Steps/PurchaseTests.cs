@@ -111,6 +111,30 @@ public sealed class PurchaseTests
         Assert.Equal(3, _scene.Input.Kinds.Count(k => k == nameof(IGameInput.RightClickStandingStill)));
     }
 
+    // (343 gold carried, the rest from the stash, read in between: taken for one potion, and no tome filled any more; run4462 21:40:03, 29 December 2026.)
+    [Fact]
+    public async Task A_fill_paid_from_the_stash_too_is_counted_once_all_of_it_is_paid()
+    {
+        _scene.Game.Inventory = _scene.Game.Inventory with { Gold = 343 };
+        var clicks = 0;
+        _scene.OnClick = (kind, _) =>
+        {
+            if (kind == nameof(IGameInput.LeftClick))
+                return;
+            clicks++;
+            _scene.Game.Inventory = _scene.Game.Inventory with { Gold = 0 };
+            var paidAt = _scene.Now.AddMilliseconds(250);
+            _scene.Clock.OnWait = () =>
+            {
+                if (_scene.Now >= paidAt)
+                    _scene.Game.Inventory = _scene.Game.Inventory with { StashGold = [50_343 - 2_000] };
+            };
+        };
+        Assert.Equal(4, await Shop().BuyFillAsync(Mana, fills: 4, count: 4, keepGold: 0));
+        Assert.Equal(1, clicks);
+        Assert.True(_pace.FillsWork);
+    }
+
     [Fact]
     public async Task No_fill_that_would_cost_the_gold_kept()
     {

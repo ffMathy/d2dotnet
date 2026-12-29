@@ -424,13 +424,16 @@ public sealed partial class VendorPanel
             if (price >= 0 && (long)price * fills <= Purse() - keepGold)
             {
                 await WaitToBuyAsync("Shop.BuyFill", cancellationToken).ConfigureAwait(false);
-                var gold = Purse();
+                var (gold, stashed) = (Purse(), _reader.ReadInventory().StashGold.FirstOrDefault());
                 // (Its tab is shown: the price was read on it.)
                 _ui.ShiftRightClickLeftPanel(CentreOf(goods));
                 Pace.LastClick = Now();
                 await WaitForPaymentAsync(gold, "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
+                // (What the character carries goes first, the stash's share a moment later: read in between, 343 gold for four Super Mana Potions was taken for one of them, three more
+                // were bought singly, and every tome of the run scroll by scroll, 18 in 12 s; run4462 21:40:03-21:48:58, 29 December 2026, and 13 runs before it.)
+                bool Halfway() => stashed > 0 && _reader.ReadInventory() is { Gold: 0 } now && now.StashGold.FirstOrDefault() == stashed;
                 // Every one of them is paid for by itself: until the gold stands still.
-                for (var (before, deadline) = (gold, Now().AddSeconds(1.5)); Purse() != before && Now() < deadline;)
+                for (var (before, deadline) = (gold, Now().AddSeconds(1.5)); (Purse() != before || Halfway()) && Now() < deadline;)
                 {
                     before = Purse();
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
