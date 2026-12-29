@@ -24,12 +24,18 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
     private enum Mode { Steady, Falling, Afflicted }
 
+    // The life is seen to fall by the real clock (the rate's filter is 1.2 s): a moment that took longer than this between its two readings is another one, and
+    // is run anew, so often in all.
+    // (Beside a build and two test runs one of 1,496 lost its "losing 250 a second" on the way and drank instead of hopping away; alone all agreed, 29 December 2026.)
+    private static readonly TimeSpan OneMoment = TimeSpan.FromSeconds(1);
+    private const int MostAnew = 100;
+
     [GoldenFact]
     public async Task The_check_acts_on_the_pinned_decisions_over_every_moment()
     {
         var lines = new List<string>();
         var wrong = new List<string>();
-        var (run, waits, cutShort) = (0, 0, 0);
+        var (run, waits, cutShort, anew) = (0, 0, 0, 0);
         var clock = Stopwatch.StartNew();
         foreach (var moment in GoldenMoments.All)
         {
@@ -37,7 +43,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                 continue;
             foreach (var mode in Enum.GetValues<Mode>())
             foreach (var life in Lives)
-            foreach (var mana in Manas)
+            for (var left = new Stack<int>(Manas.AsEnumerable().Reverse()); left.TryPop(out var mana);)
             {
                 if (mode == Mode.Falling && life > 70)
                     continue;
@@ -51,11 +57,21 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                     await RunAsync(bot, test.Source.Player);
                 }
 
+                var since = Stopwatch.StartNew();
+                bool TookTooLong() => mode == Mode.Falling && since.Elapsed > OneMoment && anew < MostAnew;
+
                 var player = With(moment.Player, life, mana, mode);
                 test.Source.Player = player;
                 var context = bot.Get<SurvivalCheck>().ContextOf(player);
                 var predicted = bot.Get<ISurvivalPolicy>().Evaluate(context);
                 var name = $"{moment} life {player.LifePercent}% mana {player.ManaPercent}% {mode}";
+                if (TookTooLong())
+                {
+                    anew++;
+                    left.Push(mana);
+                    continue;
+                }
+
                 lines.Add($"{name}: {WithoutRates(predicted.ToString())}");
                 if (predicted.Action is SurvivalAction.WaitForMana)
                 {
@@ -84,6 +100,15 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                     predicted = instead;
                 if (acted is null || Key(acted) != Key(predicted))
                 {
+                    // (Only then: many a check waits a second for a panel after it has decided.)
+                    if (TookTooLong())
+                    {
+                        (anew, run) = (anew + 1, run - 1);
+                        left.Push(mana);
+                        lines.RemoveAt(lines.Count - 1);
+                        continue;
+                    }
+
                     wrong.Add($"{name}: decided {predicted}, acted on {acted?.ToString() ?? "nothing"}");
                     continue;
                 }
@@ -101,7 +126,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
             }
         }
 
-        output.WriteLine($"{lines.Count} checks, {run} run through the check ({cutShort} cut short before it: a repair), {waits} waits for mana not run; {clock.Elapsed.TotalSeconds:F0} s.");
+        output.WriteLine($"{lines.Count} checks, {run} run through the check ({cutShort} cut short before it: a repair), {waits} waits for mana not run, {anew} run anew as they took too long; {clock.Elapsed.TotalSeconds:F0} s.");
         Assert.True(wrong.Count == 0, $"{wrong.Count} wrong:\n{string.Join('\n', wrong.Take(20))}");
         GoldenFile.Verify("Survival", lines);
     }
