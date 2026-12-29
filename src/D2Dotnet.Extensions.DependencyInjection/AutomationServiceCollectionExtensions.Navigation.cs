@@ -56,7 +56,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
             sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<WalkMobility>())
-            { Steps = sp.Get<StepScope>(), ClearTheWay = (way, cleared, cancellationToken) => sp.Get<WayClearer>().TryClearAsync(way, cleared, cancellationToken) });
+            { Steps = sp.Get<StepScope>(), ClearTheWay = (way, cleared, cancellationToken) => sp.Get<WayClearer>().TryClearAsync(way, cleared, cancellationToken),
+              ThrowBack = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct) });
         // What gives way when used (a barrel, an urn), got out of a walk's way.
         services.TryAddSingleton(sp => new WayClearer(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IMessageBus>(),
             id => sp.Get<GameDatabase>().Objects.Find(id)?.GivesWayWhenUsed == true, sp.Log<WayClearer>()));

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-/// <summary>The build's skill that throws a monster back (<see cref="CharacterProfile.PushAside"/>), cast at one that stands in the way and that nothing of the character's hurts.</summary>
+/// <summary>The build's skill that throws a monster back (<see cref="CharacterProfile.PushAside"/>), cast at one that stands in the way: of the only way on, when nothing of the character's hurts it, or of a run out of a danger.</summary>
 // (Kessra stood 53 s between two Jungle Hunters immune to lightning in a passage of the Spider Forest, "cleared from here" 40 times with nobody hurt, and drank four healing potions;
 // run4443 16:47:25-16:48:18, 29 December 2026. Psychic Hammer throws back every normal monster and one or two in three of the others, away from the character: skills.txt's Param3 and 4,
 // strategywiki.org "Shadow Disciplines".)
@@ -48,7 +48,7 @@ public sealed class PushAside
         await _steps.MarkAsync($"throwing the {who.Class} out of the way with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, who, push, "PushAside", cancellationToken).ConfigureAwait(false))
             return false;
-        CombatLog.Line(_logger, $"{who.Class} in the way, whom nothing of theirs hurts: thrown back with {name}.");
+        CombatLog.Line(_logger, $"{who.Class} in the way: thrown back with {name}.");
         return true;
     }
 }

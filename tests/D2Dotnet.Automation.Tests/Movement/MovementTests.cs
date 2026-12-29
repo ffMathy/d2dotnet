@@ -1085,6 +1085,36 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public async Task A_straight_run_throws_back_who_stands_in_its_way_and_goes_on()
+    {
+        var world = new MoveWorld();
+        static Monster At(uint id, int x, int y) => new()
+        {
+            Id = new UnitId(id), Class = MonsterId.SoulKiller, Position = new Point(x, y), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        };
+        world.More.AddRange([At(71, 98, 100), At(72, 102, 100), At(73, 100, 103)]);
+        var input = new Input();
+        var clock = new FakeClock();
+        List<uint> thrown = [];
+        var walk = new WalkMobility(world.Heart, world, world, world.Monsters, world.Walkers, world.Upkeep, world.Arrival, world, world.Panels, input,
+            () => new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) }, Reads.Reader(world), clock, new ActivityReporter(clock.Time))
+        {
+            ThrowBack = (who, _) =>
+            {
+                thrown.Add(who.Id.Value);
+                return Task.FromResult(true);
+            },
+        };
+        input.OnKey = _ =>
+        {
+            if (thrown.Count > 0)
+                world.StepTowardAim(3);
+        };
+        Assert.True(await walk.MoveToAsync(new Point(110, 100), default));
+        Assert.Equal([72u], thrown); // (Not the one behind, nor the one beside the way.)
+    }
+
+    [Fact]
     public async Task A_straight_run_that_does_not_move_gives_up_after_0_4_seconds()
     {
         var (walk, _, input, clock, _) = Walk();

@@ -1,6 +1,7 @@
 using D2Dotnet.Maps;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
@@ -133,6 +134,23 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// (<see cref="Navigation.WayClearer"/>): the way ahead, and those tried. Null: the walk ends there.
     /// </summary>
     public Func<IEnumerable<Point>, ISet<UnitId>, CancellationToken, Task<bool>>? ClearTheWay { get; init; }
+
+    /// <summary>
+    /// Throws a monster back that stands in the way of a straight run that does not get on, each once a run (<see cref="Combat.PushAside"/>); false when it
+    /// cannot. Null: the run ends there.
+    /// </summary>
+    // (Eight Soul Killers round Kessra in a shaman's fire, none hurt by lightning: two steps out of it and one clear of them for a portal, the character on the same spot throughout,
+    // 100 % to 43 % in 3 s and the game left; run4446 17:31:45-17:31:48, 29 December 2026.)
+    public Func<Monster, CancellationToken, Task<bool>>? ThrowBack { get; init; }
+
+    // Who stands this near blocks the next step, when they are ahead.
+    private const int BlocksWithin = 3;
+
+    /// <summary>The nearest monster that stands before the character on the way to a spot; null: none.</summary>
+    internal static Monster? Blocker(Point here, Point on, IEnumerable<Monster> monsters) =>
+        monsters.Where(m => m.Position.DistanceTo(here) <= BlocksWithin && m.Position.DistanceTo(on) < here.DistanceTo(on)
+                && HazardService.FromRay(here, on, m.Position) <= BlocksWithin - 1)
+            .MinBy(m => HazardService.FromRay(here, on, m.Position));
 
     // The points between, a subtile apart.
     private static IEnumerable<Point> Between(Point from, Point to)
@@ -403,6 +421,15 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 // walk up to them against the urn; run3950 20:46:36-20:46:59, 23 December 2026.)
                 if (ClearTheWay is { } clear && await clear(Between(player.Position, Onward(player.Position)), cleared, cancellationToken).ConfigureAwait(false))
                 {
+                    (began, stoodAt, deadline) = (Now(), _player.Player().Position, Now().AddSeconds(2.5));
+                    (least, nearerAt) = (Left(stoodAt), Now());
+                    continue;
+                }
+
+                if (ThrowBack is { } push && Blocker(player.Position, Onward(player.Position), _monsters.Enemies(player.Position, BlocksWithin).Where(m => !cleared.Contains(m.Id))) is { } who
+                    && await push(who, cancellationToken).ConfigureAwait(false))
+                {
+                    cleared.Add(who.Id);
                     (began, stoodAt, deadline) = (Now(), _player.Player().Position, Now().AddSeconds(2.5));
                     (least, nearerAt) = (Left(stoodAt), Now());
                     continue;
