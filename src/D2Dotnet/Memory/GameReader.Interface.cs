@@ -101,6 +101,21 @@ public sealed partial class GameReader
         return Observed("Quests", ParseQuests(Process.ReadBytes(buffer, 84).AsSpan(2)));
     }
 
+    /// <summary>The acts whose people have greeted the character, on the difficulty played: the introduction of each act but the last, in the quest buffer. None from a recording, which does not hold them.</summary>
+    /// <remarks>Set before any quest of the act is begun: Kessra's Act III on Hell had it with all six quests untouched, once Hratli had been spoken to.</remarks>
+    public IReadOnlyList<ActId> ReadIntroducedActs() =>
+        Source is not null ? [] : ParseIntroducedActs(Process.ReadBytes(Process.ReadPointer(Process.ReadPointer(Module(QuestsAddress))), 84));
+
+    /// <summary>The introduced acts from the whole quest buffer: a word for the introduction, one for each of six quests, and one for the end of the act. Act V's word is laid out otherwise and is not told.</summary>
+    internal static IReadOnlyList<ActId> ParseIntroducedActs(ReadOnlySpan<byte> bytes)
+    {
+        var acts = new List<ActId>();
+        foreach (var act in (ReadOnlySpan<ActId>)[ActId.Act1, ActId.Act2, ActId.Act3, ActId.Act4])
+            if (((int)act - (int)ActId.Act1) * 16 is var start && start + 2 <= bytes.Length && (bytes[start] & 1) != 0)
+                acts.Add(act);
+        return acts;
+    }
+
     /// <summary>The status of every quest from the quest words (the quest buffer after its first 2 bytes, 82 bytes or more).</summary>
     internal static IReadOnlyDictionary<QuestId, QuestStatus> ParseQuests(ReadOnlySpan<byte> bytes)
     {

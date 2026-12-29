@@ -34,6 +34,27 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     /// <summary>Whether the character's mercenary is dead, who alone could kill what their skills do not hurt; null: taken for alive.</summary>
     public Func<bool>? MercenaryDead { get; init; }
 
+    /// <summary>Whether the character runs past what stands in a level (<see cref="Town.PortalTracker.WasRunPast"/>): a flight from farther on there begins the count anew; null: never.</summary>
+    // (Home twice from the Spider Forest, run past, at two places of the way to the Great Marsh, and the way so far given up with the game; run4442 16:30:48-16:32:13, 29 December 2026.)
+    public Func<AreaId, bool>? RanPast { get; init; }
+
+    // As far from the last flight as counts for having got on.
+    private const int GotOn = 40;
+
+    private (AreaId Area, Point At)? _from;
+
+    /// <summary>Notes where a flight began: one on a run that has got on since the last makes that one no longer count.</summary>
+    internal void From(AreaId area, Point at, bool ranPast)
+    {
+        if (ranPast && _from is { } last && last.Area == area && last.At.DistanceTo(at) > GotOn)
+        {
+            _flights.Remove(area);
+            _fromPack = default;
+        }
+
+        _from = (area, at);
+    }
+
     /// <summary>Whether a boss is under way in this game, which is kept for it then (<see cref="GameWorthKeeping.BossWaits"/>); null: none ever is.</summary>
     public Func<bool>? BossWaits { get; init; }
 
@@ -44,6 +65,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
             return null;
         var drainers = monsters.Enemies(me.Position, About).Where(m => monsters.DrainsMana(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).Select(m => m.Class).ToList();
         var unhurt = monsters.Enemies(me.Position, About).Where(m => monsters.IsImmune(me, m)).ToList();
+        From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
         var (drained, held) = (Count(act.Seed, me.Area, drainers), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
         if (!drained && !held || BossWaits?.Invoke() == true)
             return null;

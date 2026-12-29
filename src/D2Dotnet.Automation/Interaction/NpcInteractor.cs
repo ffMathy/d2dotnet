@@ -229,7 +229,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 // instead, 30 away, run3849.)
                 // (Hratli stands at the dock until a quest of the act is under way, and by the forge from the next game on: two walks through all of Kurast
                 // Docks, 20 s, at every character's first visits; run4128 01:00:37, run4129 01:01:52, 26 December 2026.)
-                var begun = _reader.ReadQuests().Any(q => q.Value != QuestStatus.None && q.Key.Act() == Player().Area.GetAct());
+                // (Hratli goes there once spoken to, with none of the act's quests begun yet: looked for at the dock again, 13 s of walking the wrong way at four of five visits; run4437 to run4443
+                // 15:46:51-16:36:50, 29 December 2026.)
+                var begun = _reader.ReadIntroducedActs().Contains(Player().Area.GetAct()) || _reader.ReadQuests().Any(q => q.Value != QuestStatus.None && q.Key.Act() == Player().Area.GetAct());
                 var called = TownNpcs.DeckardCains.Contains(npc) ? "Cain" : npc.ToString();
                 var homes = level.Presets.Where(p => p.Kind == PresetKind.Npc && p.ClassId == (int)npc)
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object

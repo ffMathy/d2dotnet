@@ -481,7 +481,9 @@ public sealed partial class RestockService
     public Func<bool>? OnFoot { get; init; }
 
     // Stamina potions carried: one gives all of it back, some three minutes of running, and town comes sooner than that.
-    internal const int StaminaPotions = 1;
+    // (Two: the Spider Forest's mosquitoes take 500 to 600 of their stamina with one bite, monstats' El1 of mosquito1 to 4: 477 to 4 in 3 s, one drunk 20 s into the run, and none for the rest of it;
+    // run4442 16:31:22-16:32:04, 29 December 2026.)
+    internal const int StaminaPotions = 2;
 
     private int SpecialPotionsFitting(int planned, int had) => SpecialPotionsFitting(planned, had, InventoryRoom.FreeCellsOf(Carried()));
 

@@ -1786,3 +1786,5 @@ D2Dotnet.Automation.Navigation.RunPast.Begun.get -> System.Action<D2Dotnet.AreaI
 D2Dotnet.Automation.Navigation.RunPast.Begun.init -> void
 D2Dotnet.Automation.Navigation.RunPast.PortalAmongThem.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.RunPast.PortalAmongThem.init -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay.RanPast.get -> System.Func<D2Dotnet.AreaId, bool>?
+D2Dotnet.Automation.Goals.DrainersInTheWay.RanPast.init -> void

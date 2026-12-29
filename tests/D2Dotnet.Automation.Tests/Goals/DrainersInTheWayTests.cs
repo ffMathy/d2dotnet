@@ -43,6 +43,20 @@ public sealed class DrainersInTheWayTests
         Assert.False(way.CountPack(AreaId.MaggotLairLevel3, Ids(10, 4), true)); // others
     }
 
+    // (Two flights on one run past the Spider Forest, the second farther on: run4442 16:30:48-16:32:13, 29 December 2026.)
+    [Theory]
+    [InlineData(true, 60, false)]
+    [InlineData(true, 20, true)] // no farther
+    [InlineData(false, 60, true)] // fought through
+    public void A_flight_from_farther_on_a_run_begins_the_count_anew(bool ranPast, int on, bool last)
+    {
+        var way = New();
+        way.From(AreaId.SpiderForest, new Point(100, 100), ranPast);
+        Assert.False(way.Count(1, AreaId.SpiderForest, Drainers));
+        way.From(AreaId.SpiderForest, new Point(100 + on, 100), ranPast);
+        Assert.Equal(last, way.Count(1, AreaId.SpiderForest, Drainers));
+    }
+
     private static UnitId[] Ids(int first, int count) => [.. Enumerable.Range(first, count).Select(i => new UnitId((uint)i))];
 
     [Fact]

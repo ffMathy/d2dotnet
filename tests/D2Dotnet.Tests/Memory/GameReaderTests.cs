@@ -86,6 +86,18 @@ public sealed class GameReaderTests
         Assert.Empty(new GameImage().Reader().ReadParty());
     }
 
+    // (Kessra's words on Hell, 29 December 2026: Acts I and II done, Act III begun by speaking to Hratli alone.)
+    [Fact]
+    public void ParseIntroducedActs_ReadsTheWordBeforeEachActsQuests()
+    {
+        var bytes = new byte[84];
+        foreach (var word in (int[])[0, 7, 8, 15, 16])
+            bytes[2 * word] = 1;
+        bytes[2 * 32] = 1; // (set for some who were in Act V, and not for others)
+        Assert.Equal([ActId.Act1, ActId.Act2, ActId.Act3], GameReader.ParseIntroducedActs(bytes));
+        Assert.Empty(GameReader.ParseIntroducedActs(new byte[84]));
+    }
+
     [Fact]
     public void ParseQuests_ReadsALittleEndianWordPerQuest()
     {
