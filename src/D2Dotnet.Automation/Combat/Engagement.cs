@@ -54,6 +54,12 @@ public sealed class Engagement
     public const int PackOnFoot = 3;
 
     /// <summary>
+    /// Whether a hunt for gold is on, and the monster is one it may fight: then a pack that still gives experience at the character's level is fought where one on foot
+    /// meets it (null: the hunt fights only what it came for).
+    /// </summary>
+    public Func<MainPlayer, Monster, bool>? HuntFights { get; init; }
+
+    /// <summary>
     /// Whether the character, on foot, meets the monster: the ground between them is clear (null: never asked, as one who hops past).
     /// </summary>
     public Func<MainPlayer, Monster, bool>? MeetsOnFoot { get; init; }
@@ -64,9 +70,20 @@ public sealed class Engagement
     // before; run4105 17:27:16-17:27:21, 25 December 2026.)
     private HashSet<UnitId> OnFoot(MainPlayer character, int range)
     {
-        if (MeetsOnFoot is not { } meets || Purpose != FieldPurpose.OnOwnWay)
+        if (MeetsOnFoot is not { } meets)
             return [];
-        var pack = _monsters.Enemies(character.Position, range).Where(m => _monsters.OfTheirLevel(character, m) && meets(character, m)).Select(m => m.Id).ToHashSet();
+        Func<Monster, bool>? counts = Purpose switch
+        {
+            FieldPurpose.OnOwnWay => m => _monsters.OfTheirLevel(character, m),
+            // (Hunting gold it is the same, and a chest is opened with them behind the character. Three chests in a row with three Bone Archers and three Death Clans following, a third
+            // of their life lost to them and no trap laid, until nine stood round the character: out of the game with 726 gold; Hell's Jail, level 71, at level 74,
+            // run4465 22:15:53-22:16:19, 29 December 2026.)
+            FieldPurpose.Prizes when HuntFights is { } fights => m => fights(character, m) && _monsters.GivesExperience(character, m),
+            _ => null,
+        };
+        if (counts is null)
+            return [];
+        var pack = _monsters.Enemies(character.Position, range).Where(m => counts(m) && meets(character, m)).Select(m => m.Id).ToHashSet();
         return pack.Count >= PackOnFoot ? pack : [];
     }
 

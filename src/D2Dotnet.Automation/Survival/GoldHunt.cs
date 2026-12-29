@@ -191,10 +191,10 @@ public sealed class GoldHunt
     /// <summary>Whether a monster takes next to nothing from the character, only what an attack kept in reserve does; null: who is not immune is hurt.</summary>
     public Func<MainPlayer, Monster, bool>? LittleHurt { get; init; }
 
-    /// <summary>Whether a hunt under way does not go after <paramref name="monster"/>: its kind is let be (<see cref="LetsBe"/>), or the character scarcely hurts it.</summary>
+    /// <summary>Whether a hunt under way does not go after <paramref name="monster"/>: its kind drove the character out of the last hunts, or the character scarcely hurts it.</summary>
     // (Pitspawn Fouldog and the Tainted, whom the traps do nothing to, gone to for gold: 34 s of Fire Blasts killed none, the mercenary died there, 41,070 gold to have back, and
     // the round brought 1,960; run4464 22:07:28-22:08:10, 29 December 2026. LetsBe knows of them only after two such rounds, and not after a restart.)
-    internal bool PassesBy(MainPlayer me, Monster monster) => On && (LetsBe(monster.Class) || LittleHurt?.Invoke(me, monster) == true);
+    public bool PassesBy(MainPlayer me, Monster monster) => On && (LetsBe(monster.Class) || LittleHurt?.Invoke(me, monster) == true);
 
     /// <summary>The hunt is over (the gold is there): the next one starts anew.</summary>
     public void Done() => (_before, SaidNoMagic) = (TimeSpan.Zero, false);

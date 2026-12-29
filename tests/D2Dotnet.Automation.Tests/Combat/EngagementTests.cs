@@ -169,6 +169,28 @@ public class EngagementTests
         Assert.Equal(fought, engagement.Choice(character, 18)(nav.Monsters[0]));
     }
 
+    // Hunting gold: a pack somewhat below their level is fought too, as it follows them from chest to chest; not one far below, nor one the hunt passes by, nor by one who hops.
+    // (Run4465 22:15:53-22:16:19, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(2, 3, true, true, true)]
+    [InlineData(2, 2, true, true, false)]
+    [InlineData(2, 3, false, true, false)]
+    [InlineData(2, 3, true, false, false)]
+    [InlineData(20, 9, true, true, false)]
+    public void A_pack_near_their_level_is_fought_on_foot_in_a_hunt_for_gold(int above, int count, bool onFoot, bool fights, bool fought)
+    {
+        var nav = new NavWorld(() => null);
+        var data = GoldenGame.Install!.Data;
+        var queries = new MonsterQueries(nav.Reader, data, new ThreatAssessmentTests.Acts(Difficulty.Hell), new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
+        _field.OnlyWorth = Engagement.IsPrize;
+        var engagement = new Engagement(new Says(() => ThreatGrade.Harmless), queries, _field, _walk) { MeetsOnFoot = (_, _) => onFoot, HuntFights = (_, _) => fights };
+        var level = data.Levels.Find(AreaId.JailLevel1)!.MonsterLevelIn(Difficulty.Hell) + above;
+        var character = ThreatAssessmentTests.Barbarian65(AreaId.JailLevel1) with { Position = Here, Stats = ThreatAssessmentTests.Stats((StatId.Level, level), (StatId.Life, 900), (StatId.MaxLife, 900)) };
+        for (var i = 0; i < count; i++)
+            nav.Monsters.Add(ThreatAssessmentTests.One((uint)i + 1, MonsterId.BoneArcher, new Point(Here.X + 8, Here.Y + i)) with { Stats = ThreatAssessmentTests.Stats((StatId.Life, 100)) });
+        Assert.Equal(fought, engagement.Choice(character, 18)(nav.Monsters[0]));
+    }
+
     // (The Storm Casters about the Grand Vizier of Chaos carry their fire enchantment, and were left alone as immune; run3871, 20:46:41.)
     [GoldenFact]
     public void An_enchantment_adds_to_its_uniques_resistance_not_to_the_minions_that_carry_it()

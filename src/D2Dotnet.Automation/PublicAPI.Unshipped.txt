@@ -1824,3 +1824,6 @@ D2Dotnet.Automation.Combat.CastReach.TrapDoesNothing.init -> void
 static D2Dotnet.Automation.Combat.TrapPlacement.DoesNothingTo(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.SkillId trap) -> bool
 D2Dotnet.Automation.Survival.GoldHunt.LittleHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Survival.GoldHunt.LittleHurt.init -> void
+D2Dotnet.Automation.Survival.GoldHunt.PassesBy(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.Engagement.HuntFights.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.Engagement.HuntFights.init -> void

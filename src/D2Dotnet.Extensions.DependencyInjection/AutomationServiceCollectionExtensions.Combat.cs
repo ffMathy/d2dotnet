@@ -110,6 +110,7 @@ public static partial class AutomationServiceCollectionExtensions
             { Measured = sp.Get<FoughtPlaces>().Measured, MeasuredKind = sp.Get<FoughtKinds>().Measured, StrikeShare = sp.Get<StrikeShares>().Of });
         services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>())
         {
+            HuntFights = (me, monster) => sp.Get<GoldHunt>() is { On: true } hunt && !hunt.PassesBy(me, monster),
             MeetsOnFoot = (me, monster) => !sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(me))
                 && (sp.Get<IPlayerGrid>().KnownGrid is not { } grid || grid.IsLineClear(me.Position, monster.Position, RangedPositioning.MissileHalfWidth)),
         });
