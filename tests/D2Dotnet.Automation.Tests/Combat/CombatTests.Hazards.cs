@@ -61,6 +61,18 @@ public sealed partial class CombatTests
         Assert.Equal(leaves, HazardService.WorthLeaving(under, before, now));
     }
 
+    // (Twenty-five steps on foot, all of them in its fire, and the next one raised where they ended; run4457 20:50:02-20:50:14, 29 December 2026.)
+    [Theory]
+    [InlineData(22, HazardService.LongestWay, true)]
+    [InlineData(22, HazardService.ShortWay, false)]
+    [InlineData(8, HazardService.ShortWay, true)] // near the edge of its sight: a step or two on foot as well
+    public void Out_of_the_sight_of_a_hydra_only_as_far_as_the_way_may_be(int sight, int longest, bool found)
+    {
+        var hydra = new Hazard("Hydra", new Point(101, 100), 5, new HazardWords("the hydra", "A hydra")) { Sight = sight };
+        var to = HazardService.OutOfTheirSight(Open(), new Point(100, 100), [hydra.At], [], [hydra], longest);
+        Assert.Equal(found, to is { } p && p.DistanceTo(hydra.At) > sight);
+    }
+
     // (Nine Venom Lords before Baal breathed on the character for 31 s, 15 steps out of it at 78 % life; run4117 22:41:42-22:42:13, 25 December 2026.)
     [Theory]
     [InlineData(78, 78, false)]

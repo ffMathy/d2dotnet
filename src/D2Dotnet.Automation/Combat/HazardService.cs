@@ -242,7 +242,19 @@ public sealed partial class HazardService
         var fire = Cover(hazards);
         var enemies = (Monsters?.Enemies(player.Position, 45) ?? []).Select(m => m.Position).ToList();
         var grid = _grid.GridHere();
-        if ((OutOfThePackToo(grid, player, fire, hazards) ?? OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
+        // (On foot, with monsters to fight: only a way out of their sight that is over in a second.)
+        var onFoot = !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
+            && Monsters?.Enemies(player.Position, ThreatTracker.FightRange).Any(m => !Monsters.IsImmune(player, m)) == true;
+        var outOfSight = OutOfThePackToo(grid, player, fire, hazards) ?? OutOfTheirSight(grid, player.Position, fire, enemies, hazards, onFoot ? ShortWay : LongestWay);
+        if (onFoot && outOfSight is null && under.Sight > 0)
+        {
+            if (Now() - _foughtOn >= BackAndForth)
+                Log($"In {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) with no short way out of its sight: fighting on.");
+            _foughtOn = Now();
+            return false;
+        }
+
+        if ((outOfSight ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
         if (_wayHome is { } home && player.Position.DistanceTo(home) <= AtTheWayHome
             && (to.DistanceTo(home) > BesideTheWayHome || !OpenWay.Past(grid.FindPath(player.Position, to) ?? [], [.. Monsters?.Enemies(player.Position, 45) ?? []])))
@@ -383,14 +395,22 @@ public sealed partial class HazardService
     // Out of a hydra's or a trap's patch: first beyond the reach of the bolts of every one about (Hazard.Sight), within a hop,
     // clear of fire and 7 from every monster; none such, WayOut. (Travincal, 17 December 2026, 19:10:15-19:10:24: seven steps
     // out of the Council's hydras, each 5 to 10 from the last one and in reach of the others, 100% to 48% without a cast.)
-    private static Point? OutOfTheirSight(MapGrid grid, Point at, IReadOnlyList<Point> fire, IReadOnlyList<Point> enemies, IReadOnlyList<Hazard> hazards)
+    internal static Point? OutOfTheirSight(MapGrid grid, Point at, IReadOnlyList<Point> fire, IReadOnlyList<Point> enemies, IReadOnlyList<Hazard> hazards, int longest = LongestWay)
     {
         var shooting = hazards.Where(h => h.Sight > 0).ToList();
         if (shooting.Count == 0)
             return null;
         bool Good(Point p) => shooting.All(h => p.DistanceTo(h.At) > h.Sight) && fire.All(f => p.DistanceTo(f) >= 5) && enemies.All(e => p.DistanceTo(e) >= 7);
-        return grid.FindPathTo(at, Good, maxLength: 30) is { Count: > 1 } way ? way[^1] : null;
+        return grid.FindPathTo(at, Good, maxLength: longest) is { Count: > 1 } way ? way[^1] : null;
     }
+
+    // How many steps the way out of the sight of hydras is at most: a hop's, and a second's run for one on foot who has monsters to fight.
+    // (Kessra ran 20 to 25 steps out of the Council's in 13 of 17 times: in their fire for the whole of the 3 to 5 s, the next one beside them 2 to 9 s later, and once eleven
+    // seconds of it without an attack, 97 % to 23 % of their life; run4455 20:13:25-20:15:13 and run4457 20:50:02-20:50:14, 29 December 2026.)
+    internal const int LongestWay = 30, ShortWay = 10;
+
+    // When the character last fought on in one, for the log.
+    private DateTime _foughtOn;
 
     // With a pack about them the hop out of its fire goes clear of the pack as well: the cast is the same one, and the step of 5 left them where
     // they were. (Decrepified among eight Venom Lords, out of a stream to a spot 5 away and beside the same lords: 100 % to 47 % in 2 s

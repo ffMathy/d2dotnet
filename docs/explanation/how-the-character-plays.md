@@ -558,6 +558,7 @@ when the monsters are no danger to the character.
   once a tenth of their life has gone. A hydra or a trap beside the character is let shoot
   while the fight goes on, until it has taken a tenth of their life: its bolts come from afar as well. Then the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
+  On foot, with monsters about that they can hurt, they do so only when that takes a second or so: a longer run is under fire all the way, and the next hydra is raised beside them where it ends, so they fight on.
   One who fights at arm's length, or casts from close by (a Druid's Tornado), and resists the fire (a stream breathed at them too) and the lightning by half or more
   stays and fights with monsters beside them: walking off gives those the blows for nothing. From a hydra they go on to the monsters ahead, not away.
   Before Diablo both go right up to them, whatever the spell's reach: and as Diablo begins to breathe red lightning, the character steps round to their flank, for the beam runs on the way it was cast.
