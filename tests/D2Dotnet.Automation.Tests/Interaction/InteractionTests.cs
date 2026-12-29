@@ -434,7 +434,9 @@ public sealed partial class InteractionTests
     [InlineData(Difficulty.Hell, 30_000, true)]
     [InlineData(Difficulty.Hell, 200_000, false)]
     [InlineData(Difficulty.Nightmare, 30_000, false)]
-    public async Task In_Hell_short_of_gold_a_magic_find_pays_for_a_trip_whenever_the_last_one_was(Difficulty difficulty, int gold, bool goes)
+    [InlineData(Difficulty.Hell, 30_000, true, ItemId.MeshBoots)]
+    [InlineData(Difficulty.Hell, 30_000, false, ItemId.HeavyBoots)] // sold for 571 gold: run4415 09:50:06, 29 December 2026
+    public async Task In_Hell_short_of_gold_a_magic_find_pays_for_a_trip_whenever_the_last_one_was(Difficulty difficulty, int gold, bool goes, ItemId kind = ItemId.Ring)
     {
         var f = new Fixture();
         f.Navigation.Act = new() { Levels = f.Navigation.Act.Levels, Difficulty = difficulty };
@@ -449,7 +451,7 @@ public sealed partial class InteractionTests
         f.Scene.Inventory = new Inventory { Items = Fill(), Gold = gold };
         Assert.True(await trips.NoRoomForAsync(Ground(ItemId.FalRune, "r19", 1, 1, ItemQuality.Normal)));
         f.Scene.Inventory = new Inventory { Items = [.. Fill().Select(i => i with { Id = new UnitId(i.Id.Value + 5000) })], Gold = gold };
-        Assert.Equal(goes, await trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Magic) with { Id = new UnitId(8000) }));
+        Assert.Equal(goes, await trips.NoRoomForAsync(Ground(kind, "ring", 1, 1, ItemQuality.Magic) with { Id = new UnitId(8000), Info = data.Items.Find(kind) }));
     }
 
     // (39 cells of potions, charms, tomes and the cube, and a ring to sell, 23 s to town and back for a Double Axe there was no room for

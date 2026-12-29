@@ -145,8 +145,10 @@ public sealed partial class TownTripCheck
     // In Hell, short of gold, a magic or rare find pays for a trip of its own, whenever the last one was: 508 magic ones sold for 6,743 each there and 119 rare ones for 12,874,
     // a trip takes some 40 s, and a hunt for gold brings 2,000 to 7,000 a minute. (A magic Templar Coat was left beside the Countess with 30,000 gold held, half a minute after
     // a trip, and the gold for the mercenary farmed for twenty minutes that night; run4392 00:39:11, 29 December 2026.)
+    // (Not a magic one of a base's plain kind: those bring some 1,000, the exceptional and elite ones some 15,000 (282 sales). Four trips in three minutes for a Short Battle Bow,
+    // a Helm and Heavy Boots of 571 to 786 gold; run4415 09:48:19-09:50:57, 29 December 2026.)
     private bool SellsForTheTrip(Item item) =>
-        item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted && _act.KnownAct?.Difficulty == Difficulty.Hell
+        (item.Quality is ItemQuality.Rare or ItemQuality.Crafted || item.Quality == ItemQuality.Magic && item.Tier != ItemTier.Normal) && _act.KnownAct?.Difficulty == Difficulty.Hell
         && _reader.ReadInventory() is var held && held.Gold + held.StashGold.Sum() < SellPolicy.SellingBelowGold;
 
     // The finds potions were given up for, and the most cells of such a find: a rune, a gem, a ring, a charm of any size.

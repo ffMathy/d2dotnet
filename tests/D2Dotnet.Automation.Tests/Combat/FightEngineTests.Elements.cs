@@ -739,6 +739,28 @@ public sealed partial class FightEngineTests
         Assert.Empty(f.Movement.Moves);
     }
 
+    // (Eleven steps from a Dark Hunter at 3 % life that kept up with them, and not a trap laid: run4415 09:49:44, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(false, 1, 2)]
+    [InlineData(true, 2, 3)] // a teleport leaves it behind each time
+    public async Task On_foot_a_cast_comes_between_two_steps_out_of_a_death_nova(bool blink, int withoutACast, int afterACast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = blink;
+        var cold = Resisting(1, new Point(105, 100), fire: 0, lifePercent: 3, type: MonsterType.Champion) with { Mods = [(int)MonsterMod.ColdEnchanted] };
+        f.World.Monsters.Add(cold);
+        var dodge = new DeathNovaDodge(f.Monsters, f.Data.Missiles.Values, f.Movement, f.Reporter);
+        var context = f.Context(cold);
+
+        await dodge.TryAsync(context);
+        await dodge.TryAsync(context);
+        Assert.Equal(withoutACast, f.Movement.Moves.Count);
+
+        context.Session.Attacks++;
+        await dodge.TryAsync(context);
+        Assert.Equal(afterACast, f.Movement.Moves.Count);
+    }
+
     // (Ten seconds of running from one Fallen of Baal's first wave: run4092 13:15:28-13:15:49, 25 December 2026.)
     [GoldenTheory]
     [InlineData(20, true)]

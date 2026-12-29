@@ -120,14 +120,20 @@ public sealed class DeathNovaDodge : IFightTactic
             .FirstOrDefault();
         if (danger is null || context.Session.DeathNovaSteps >= MostSteps)
             return TacticResult.Pass;
+        // (On foot one step, then a cast: a monster that keeps up is within the nova's reach again after every step. A trapper ran from a Dark Hunter at 3 % life eleven times in
+        // 15 s, full mana and not a trap laid, others shooting at them; run4415 09:49:44-09:50:00, 29 December 2026.)
+        var blinks = _movement.Can(MobilityKind.Blink, new MoveContext(context.Player));
+        if (!blinks && context.Session.AttacksAtDeathNovaStep == context.Session.Attacks)
+            return TacticResult.Pass;
         // (Never to where more of the others stand: from three Storm Casters at the Chaos Sanctuary's door the character stepped on into
         // it twice, 48 steps, and stood among thirteen, 84 % to 40 % and out of the game; run3879 22:28:21 to 22:28:31, 22 December 2026.)
         var round = _monsters.Enemies(me, CrowdSeen).Where(m => dying.All(d => d.Monster.Id != m.Id)).Select(m => m.Position).ToList();
         // (On foot, a spot the character is at soon: not one across a ravine, the long way round.)
         if (Beyond(context.Grid, me, danger.Position, reach + Margin, context.Reach, [.. dying.Select(d => (d.Monster.Position, d.Reach))], round,
-                onFoot: !_movement.Can(MobilityKind.Blink, new MoveContext(context.Player))) is not { } spot)
+                onFoot: !blinks) is not { } spot)
             return TacticResult.Pass;
         context.Session.DeathNovaSteps++;
+        context.Session.AttacksAtDeathNovaStep = context.Session.Attacks;
         // (The target by the fight's name for it; another by its kind.)
         var name = danger.Id == context.Session.Id ? context.Session.Name : danger.Class.ToString();
         await Steps.MarkAsync($"stepping out of reach of the frost nova the dying {name} will cast", cancellationToken).ConfigureAwait(false);

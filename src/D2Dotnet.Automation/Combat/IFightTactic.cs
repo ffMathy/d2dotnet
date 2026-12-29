@@ -200,6 +200,9 @@ public sealed class FightSession
     /// <summary>The steps out of a dying cold enchanted monster's death nova this fight (<c>DeathNovaDodge</c>).</summary>
     public int DeathNovaSteps { get; set; }
 
+    /// <summary>The attacks counted when the character last stepped out of a death nova (<see cref="Attacks"/> then).</summary>
+    internal int AttacksAtDeathNovaStep { get; set; } = -1;
+
     /// <summary>Steps back from a danger.</summary>
     public int Kites { get; set; }
 

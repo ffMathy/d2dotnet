@@ -508,7 +508,7 @@ when the monsters are no danger to the character.
   shots at one about to die (their next cast, with the shots on their way, may kill it), the character steps well beyond the nova's reach (some 16 subtiles, from
   the game's missile table, and 6 more for its walk and their landing), to a spot out of reach of every such monster
   about to die and with no more of the others round it than where the character stood, and shoots from there.
-  One that none of the character's skills hurts is not stepped away from.
+  One that none of the character's skills hurts is not stepped away from, and on foot a cast comes between two such steps, as a monster that keeps up is as near after each.
   With other monsters standing in the way out, the character fights on from where they are.
 - **What the character wants under a pack waits, and is not forgotten**: an item with dangerous monsters over it is left until they are
   gone, then fetched from as far as 40 steps off (`LootCollector`).
@@ -669,7 +669,7 @@ when the monsters are no danger to the character.
   portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
   the sale brings. For a find that does not come again, or one the character is after, charms make way too: they wait in the stash
   until the bag has room for them again. Five minutes lie between two such trips, except for a rare rune and for a find the character is after
-  that does not come again (plain armour for a runeword, a unique or a set item): each of those is worth one at any time. Nor is another made
+  that does not come again (plain armour for a runeword, a unique or a set item): each of those is worth one at any time. So is, in Hell and short of gold, a rare find, and a magic one of an exceptional or elite kind: a plain kind's sells for too little. Nor is another made
   when nothing but potions, scrolls or keys came into the bag since the last. While a boss's fight is under way (one left hurt, or some of Baal's waves beaten) only what
   does not come again is worth one: the boss comes first.
 - **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. One out of sight with no body seen counts as alive: the character looks where it last stood, and fights on. A boss left with half of its life or less is finished before gold is farmed or a new game begun, for as long as it keeps that wound. Radament's
