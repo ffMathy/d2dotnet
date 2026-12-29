@@ -84,6 +84,9 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // (Kept from game to game: the monsters that drove the character out are there anew in the next.)
     private readonly HashSet<AreaId> _drivenOutOf = [];
 
+    // Those of them run through the next time: not one where it was a run they were driven out of.
+    private readonly HashSet<AreaId> _runThrough = [];
+
     /// <summary>
     /// Whether the character had to leave the game for their life in <paramref name="area"/> since the bot started: fought hit and run from then on, their portal brought
     /// along (<see cref="TownPortalService.BringPortalAlongAsync"/>), so that the next flight is a walk through it and what was killed stays dead. So too in one behind
@@ -94,13 +97,16 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// Whether one who only passes through <paramref name="area"/>, to a way out of it or its waypoint, runs past what stands in it: a level behind a boss whom a new game brings
-    /// back (<see cref="BehindABoss"/>), and any the character had to leave the game in for their life.
+    /// back (<see cref="BehindABoss"/>), and any the character had to leave the game in for their life while they fought through it. Driven out of a run as well, they fight
+    /// through it the next time, and so on by turns.
     /// </summary>
     /// <param name="area">The level.</param>
     // (With the waypoint of the Durance's second level theirs, no boss lay before it any more, and the character fought on through it: out of the game four times in four minutes,
     // each on Undead Stygian Dolls blown up beside them; run through the visit before, two minutes in it cost nothing; run4370 19:02:24-19:04:30, run4371 19:06:10-19:10:07,
     // 28 December 2026.)
-    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || WasDrivenOutOf(area);
+    // (By turns: of some fifty runs in Hell five got through. The Arreat Plateau run through twice and out of the game each time, most of its packs behind the character by then,
+    // where the first game had fought its way to the Crystalline Passage; run4405 05:21-05:32, 29 December 2026.)
+    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || _runThrough.Contains(area);
 
     /// <summary>Whether the character's portal is brought along in every level from the first visit on: one who walks, in Hell; null: only where they were driven out.</summary>
     // (Driven out of the Outer Steppes and twice of the Jail on the first visit since the bot started, "no portal of theirs in sight" each time, eleven killed for nothing in the first; run4376 20:19:27,
@@ -123,8 +129,11 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // time and all of them back; run4331 09:43:47 to run4332 09:51:06, 28 December 2026.)
     public void DrivenOutOf(AreaId area)
     {
-        if (!area.IsTown())
-            _drivenOutOf.Add(area);
+        if (area.IsTown())
+            return;
+        _drivenOutOf.Add(area);
+        if (!_runThrough.Add(area))
+            _runThrough.Remove(area);
     }
 
     /// <summary>

@@ -487,7 +487,7 @@ public sealed partial class GameDatabase
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
                 IsBoss = boss >= 0 && t.GetInt32(r, boss) != 0,
-                ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
+                ExplodesOnDeath = t.GetInt32(r, explodes) != 0 || t.GetString(r, ai).Equals(RunsUpToBlowUp, StringComparison.OrdinalIgnoreCase),
                 HealsPerSecond = regenerates < 0 ? 0 : t.GetInt32(r, regenerates) * 25 / 4096.0,
                 Killable = killable < 0 || t.GetInt32(r, killable) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
@@ -565,14 +565,26 @@ public sealed partial class GameDatabase
     // Council's ZakarumHeal, Bestow).
     private const int HealOtherFunction = 96;
 
+    // And missiles.txt's pSrvHitFunc 43, by the missile the skill makes (the Overseers' Healing Vortex: a Hell Whip at 1 % of its life healed itself to 19 % under
+    // twenty-three bursts of Tornado; run4405 05:26:27-05:26:51, 29 December 2026).
+    private const int HealingHit = 43;
+
+    // monstats.txt's AI of the minions an Overseer whips into a frenzy: they run up and blow up, though their deathDmg column is empty.
+    // (d2emu.com/db/monster/overseer, diablo2.diablowiki.net/Suicide_Minion.)
+    private const string RunsUpToBlowUp = "SuicideMinion";
+
     private HashSet<string> HealingSkills()
     {
         var healing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (GetTable("skills") is not { } skills || skills.FindColumn("skill") is var name && name < 0 || skills.FindColumn("srvdofunc") is var func && func < 0)
             return healing;
+        var missile = skills.FindColumn("srvmissile");
+        HashSet<string> heals = GetTable("missiles") is { } missiles && missiles.FindColumn("Missile") is >= 0 and var made && missiles.FindColumn("pSrvHitFunc") is >= 0 and var hit
+            ? new(Enumerable.Range(0, missiles.RowCount).Where(r => missiles.GetInt32(r, hit) == HealingHit).Select(r => missiles.GetString(r, made)), StringComparer.OrdinalIgnoreCase)
+            : [];
         for (var row = 0; row < skills.RowCount; row++)
         {
-            if (skills.GetInt32(row, func) == HealOtherFunction)
+            if (skills.GetInt32(row, func) == HealOtherFunction || missile >= 0 && heals.Contains(skills.GetString(row, missile)))
                 healing.Add(skills.GetString(row, name));
         }
 

@@ -47,9 +47,21 @@ public sealed class RunPastTests
         {
             done.Add("portal");
             return Task.CompletedTask;
-        }) { Monsters = world.Monsters, BlowsUp = _ => blowUp, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))] };
+        })
+        {
+            Protect = _ =>
+            {
+                done.Add("protect");
+                return Task.CompletedTask;
+            },
+            Monsters = world.Monsters, BlowsUp = _ => blowUp, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+        };
 
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
+        // (What protects them is put back on before the run and each of its stretches, before the portal's half a second.)
+        Assert.Equal("protect", done[0]);
+        Assert.Equal("portal", done[1]);
+        done.RemoveAll(d => d == "protect");
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }

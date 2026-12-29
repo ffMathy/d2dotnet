@@ -569,7 +569,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     return;
                 aim = now;
                 if (Casts.TraitOf(chosen) is { Wanders: true } wandering)
-                    looked.Near(now, _reader.ReadMissiles().Where(m => m.Name is { } made && wandering.Missiles.Contains(made, StringComparer.OrdinalIgnoreCase)));
+                    looked.Near(me.Position, now, _reader.ReadMissiles().Where(m => m.Name is { } made && wandering.Missiles.Contains(made, StringComparer.OrdinalIgnoreCase)));
                 Observe([now]);
                 Motion.Read([now]); // (one that stopped meanwhile is not led any more)
                 lead = Lead?.For(me, now, chosen);
@@ -612,10 +612,22 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (Eight Tornados in a row took nothing off an Urdar 5 off, nine nothing off a Ghoul Lord 4 off; run4397 03:08:42, run4396 02:54:42, 29 December 2026.)
         private readonly Dictionary<UnitId, double> _nearest = [];
 
-        public void Near(Monster target, IEnumerable<Missile> missiles)
+        // The way the two of them that began nearest went, from the caster: whether they fly by, are thrown back or never leave.
+        // (Twenty-three bursts at a Hell Whip 4 off, the line clear and none of some sixty Tornados nearer to it than where it began; run4405 05:26:27-05:26:51,
+        // 29 December 2026.)
+        private readonly Dictionary<UnitId, List<Point>> _ways = [];
+        private Point _towards;
+
+        public void Near(Point caster, Monster target, IEnumerable<Missile> missiles)
         {
+            _towards = new Point(target.Position.X - caster.X, target.Position.Y - caster.Y);
             foreach (var missile in missiles)
+            {
+                if (!_ways.TryGetValue(missile.Id, out var way))
+                    _ways[missile.Id] = way = [];
+                way.Add(new Point(missile.Position.X - caster.X, missile.Position.Y - caster.Y));
                 _nearest[missile.Id] = Math.Min(_nearest.GetValueOrDefault(missile.Id, double.MaxValue), missile.Position.DistanceTo(target.Position));
+            }
         }
 
         public void Add(MainPlayer player)
@@ -631,7 +643,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         }
 
         public override string ToString() => "modes " + string.Join(", ", _modes.Select(m => $"{m.Mode} x{m.Looks}"))
-            + (_nearest.Count > 0 ? $"; the missiles came within {string.Join("/", _nearest.Values.Select(d => d.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} of it" : "");
+            + (_nearest.Count > 0 ? $"; the missiles came within {string.Join("/", _nearest.Values.Select(d => d.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} of it" : "")
+            + (_ways.Count > 0 ? $"; it stood {_towards.X},{_towards.Y} from them, they flew {string.Join(" | ", _ways.Values.OrderBy(w => w[0].DistanceTo(new Point(0, 0))).Take(2).Select(w => string.Join(" ", w.Take(10).Select(p => $"{p.X},{p.Y}"))))}" : "");
     }
 
     private sealed class Released(Action release) : IDisposable

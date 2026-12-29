@@ -98,7 +98,7 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// <summary>True for a boss of its own class (the <c>boss</c> column: Blood Raven, Radament, the Summoner, the act bosses).</summary>
     public bool IsBoss { get; init; }
 
-    /// <summary>True when the monster blows up as it dies, at what stands beside it (the <c>deathDmg</c> column: the undead Fetishes, Flayers and Stygian Dolls, the siege beasts).</summary>
+    /// <summary>True when the monster blows up as it dies, at what stands beside it (the <c>deathDmg</c> column: the undead Fetishes, Flayers and Stygian Dolls, the siege beasts; and the minions an Overseer whips into a frenzy, who run up to do so).</summary>
     public bool ExplodesOnDeath { get; init; }
 
     /// <summary>

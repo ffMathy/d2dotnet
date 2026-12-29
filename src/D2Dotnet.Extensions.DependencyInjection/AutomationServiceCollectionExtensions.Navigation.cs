@@ -153,7 +153,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new RunPast(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(),
             player => sp.Get<PortalTracker>().IsRunThrough(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
-            { Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route });
+            { Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
+                Protect = ct => ProtectAsync(sp, ct) });
         // The waypoints: activated on the way, taken towards where the character goes.
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Get<IMessageBus>(), sp.Late<INpcDialogOpener>(), sp.Get<ProofTrail>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IWaypointMenu>(),
@@ -249,6 +250,16 @@ public static partial class AutomationServiceCollectionExtensions
         drinker.HealingAsked(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime, player.LifePercent ?? 0);
         drinker.DrinkFromBelt(potion);
         return true;
+    }
+
+    // What the character's buffs and summons lack put back, as BuffInterjection does it on a walk that fights.
+    private static async Task ProtectAsync(IServiceProvider sp, CancellationToken cancellationToken)
+    {
+        var player = sp.Get<HeartbeatPlayer>();
+        if (sp.Get<IBuffStrategy>() is var buffs && buffs.Wants(player.Player()))
+            await buffs.KeepUpAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
+        if (sp.Get<ISummonStrategy>() is var summons && summons.Wants(player.Player(), BuffMoment.Lapsed))
+            await summons.MaintainAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
     }
 
     private static StuckChain NewStuckChain(IServiceProvider sp) => new([

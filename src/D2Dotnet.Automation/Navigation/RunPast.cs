@@ -68,6 +68,14 @@ public sealed class RunPast
     /// <summary>What a pack in the way is to them; null: nothing stands in the way of a run.</summary>
     public IThreatAssessment? Threats { get; init; }
 
+    /// <summary>
+    /// Puts back on what protects the character, their buffs and what they summon, where it is missing: before the run and at each of its stretches, as no walk without a
+    /// fight does it; null: nothing is.
+    /// </summary>
+    // (Twice across the Arreat Plateau in Hell without Oak Sage and Cyclone Armor, 1,113 life instead of 1,963, out of the game both times, 42 % and 33 % in one blow;
+    // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
+    public Func<CancellationToken, Task>? Protect { get; init; }
+
     // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
     // their life to 23 % in 2 s, no portal in sight; run4366 18:27:07-18:27:10, 28 December 2026.)
     private List<Monster> InTheWay(HashSet<UnitId> fought)
@@ -108,6 +116,8 @@ public sealed class RunPast
         var fought = new HashSet<UnitId>();
         while (Well() && until?.Invoke() != true)
         {
+            if (Protect is { } protect)
+                await protect(cancellationToken).ConfigureAwait(false);
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];

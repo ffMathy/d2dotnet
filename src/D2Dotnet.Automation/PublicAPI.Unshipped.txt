@@ -1684,3 +1684,5 @@ D2Dotnet.Automation.Farming.BossRunOptions.FirstAfter.get -> System.TimeSpan
 D2Dotnet.Automation.Farming.BossRunOptions.FirstAfter.set -> void
 D2Dotnet.Automation.Navigation.Traveler.Waypoints.get -> D2Dotnet.Automation.Navigation.IWaypointActivation?
 D2Dotnet.Automation.Navigation.Traveler.Waypoints.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Protect.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.RunPast.Protect.init -> void
