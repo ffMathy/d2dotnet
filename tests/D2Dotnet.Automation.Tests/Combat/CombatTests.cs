@@ -886,14 +886,16 @@ public sealed partial class CombatTests
         Assert.True(await Waited(MonsterId.Zombie) >= TimeSpan.FromSeconds(8));
         Assert.Equal(TimeSpan.Zero, await Waited(MonsterId.TrappedSoul));
         Assert.Equal(TimeSpan.Zero, await Waited(MonsterId.Zombie, ledOff: true));
+        // (Nor one behind a shut door: run4425 12:05:24, 29 December 2026.)
+        Assert.Equal(TimeSpan.Zero, await Waited(MonsterId.Zombie, shut: true));
 
-        static async Task<TimeSpan> Waited(MonsterId kind, bool ledOff = false)
+        static async Task<TimeSpan> Waited(MonsterId kind, bool ledOff = false, bool shut = false)
         {
             var f = new Fixture(GoldenGame.Install!.Data);
             f.World.Monsters.Add(Foe(1, new Point(108, 100), kind: kind));
             f.Roles.Unhurt.Add(new UnitId(1));
             var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
-                { Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false }, LedOffHere = () => ledOff };
+                { Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false }, LedOffHere = () => ledOff, ShutDoor = (_, _) => shut };
             var began = f.Clock.Fake.GetUtcNow();
             var fight = clearer.FightNearbyAsync(20);
             for (var i = 0; i < 1000 && !fight.IsCompleted; i++)

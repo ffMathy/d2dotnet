@@ -111,6 +111,11 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>The clock the character waits on while their mercenary kills what the character cannot hurt (null: the character does not wait for them).</summary>
     public IGameClock? Clock { get; init; }
 
+    /// <summary>Whether a shut door stands between two spots: those behind it are not waited for, as the mercenary cannot get at them (null: no door is known).</summary>
+    // (Eight seconds beside a slime door in the Maggot Lair, eleven Sand Warriors behind it at 100 % life, then opened and in among them all the same;
+    // run4425 12:05:24-12:05:33, 29 December 2026.)
+    public Func<Point, Point, bool>? ShutDoor { get; init; }
+
     /// <summary>The trap that blows up the dead among the monsters their attacks do not hurt (null: not laid).</summary>
     public DeathTraps? ByTheDead { get; init; }
 
@@ -144,7 +149,7 @@ public sealed class AreaClearer : INearbyFight
             // (Not the trapped souls in the walls, which no mercenary hurts either: 8 s of waiting for three of them beside Izual,
             // run3870 19:37:50-19:37:58, 22 December 2026.)
             .Where(m => _monsters.IsImmune(me, m) && !MonsterQueries.InTheWall(m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
-                && ThreatTracker.InReach(grid, me.Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
+                && ThreatTracker.InReach(grid, me.Position, m.Position, RangedPositioning.MissileHalfWidth) && ShutDoor?.Invoke(me.Position, m.Position) != true).ToList();
         }
 
         var left = Left();
