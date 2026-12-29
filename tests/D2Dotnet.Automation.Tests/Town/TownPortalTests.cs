@@ -333,6 +333,25 @@ public sealed class TownPortalTests
         Assert.Null(service.Tracker.Area);
     }
 
+    // (Six round it halfway to the Great Marsh's waypoint, and two levels to run anew: run4441 16:23:34, 29 December 2026.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Where_they_ran_past_what_stands_there_the_portal_is_taken_back_whoever_stands_round_it(bool nextGame)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.GreatMarsh, 50);
+        game.WaypointNear = true;
+        service.Tracker.RunsPast(AreaId.GreatMarsh);
+        if (nextGame)
+            await service.Tracker.BeforeLeavingAsync(null!);
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, 6).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.KurastDocks);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(nextGame ? null : AreaId.GreatMarsh, service.Tracker.Area);
+    }
+
     // (The Durance of Hate behind the High Council, whose nearest waypoint is Travincal's; run4363 17:31:50, 28 December 2026.)
     [Fact]
     public async Task A_level_behind_a_boss_is_come_back_to_through_the_portal_whoever_stands_round_it_and_before_gold_is_farmed()

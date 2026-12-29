@@ -106,6 +106,7 @@ public sealed class RunPastTests
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         var done = new List<string>();
         var seen = true;
+        var begun = 0;
         var bus = RecordingBus.Of(command =>
         {
             if (command is not WalkTo walk)
@@ -116,7 +117,7 @@ public sealed class RunPastTests
         });
         var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
         {
-            Monsters = world.Queries(false), SeenByACrowd = () => seen,
+            Monsters = world.Queries(false), SeenByACrowd = () => seen, Begun = _ => begun++,
             Blind = _ =>
             {
                 done.Add("blind");
@@ -126,6 +127,7 @@ public sealed class RunPastTests
         };
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way on"));
         Assert.Equal(does, string.Join(' ', done));
+        Assert.Equal(1, begun);
     }
 
     // (A Sand Maggot across a lane of the Maggot Lair, no danger by itself: pressed against for 11 s, out of the game at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)

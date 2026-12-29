@@ -84,6 +84,9 @@ public sealed class RunPast
     /// <summary>Blinds those about, so that they do not come after the character; false when it could not be cast.</summary>
     public Func<CancellationToken, Task<bool>>? Blind { get; init; }
 
+    /// <summary>Told of each level a run is begun in.</summary>
+    public Action<AreaId>? Begun { get; init; }
+
     /// <summary>Whether a living mercenary is with the character, who kills what the character's own skills do not hurt; null: taken for so.</summary>
     public Func<bool>? MercenaryLives { get; init; }
 
@@ -214,6 +217,7 @@ public sealed class RunPast
         if (noUse && !IsFightNoUse())
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: {(noUse ? "most of it takes no harm from them" : "the way on counts for more")}.");
+        Begun?.Invoke(from.Area);
         var fought = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)
         while (Well() && until?.Invoke() != true)

@@ -108,6 +108,19 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // where the first game had fought its way to the Crystalline Passage; run4405 05:21-05:32, 29 December 2026.)
     public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || _runThrough.Contains(area);
 
+    // (Emptied with each game: in the next, all of them are alive again whichever way was taken.)
+    private readonly HashSet<AreaId> _ranPast = [];
+
+    /// <summary>Notes that the character runs past what stands in <paramref name="area"/> without a fight (<see cref="Navigation.RunPast"/>).</summary>
+    /// <param name="area">The level.</param>
+    public void RunsPast(AreaId area) => _ranPast.Add(area);
+
+    /// <summary>Whether the character ran past what stands in <paramref name="area"/> this game: the way over the ground to where they were is among all of them again.</summary>
+    /// <param name="area">The level.</param>
+    // (Six round the portal halfway to the Great Marsh's waypoint, and the way "over the ground" taken instead: the Spider Forest and half the marsh anew, all run past before, and out of the
+    // game in the first of them a minute later; run4441 16:23:28-16:24:33, 29 December 2026.)
+    public bool WasRunPast(AreaId area) => _ranPast.Contains(area);
+
     /// <summary>Whether the character's portal is brought along in every level from the first visit on: one who walks, in Hell; null: only where they were driven out.</summary>
     // (Driven out of the Outer Steppes and twice of the Jail on the first visit since the bot started, "no portal of theirs in sight" each time, eleven killed for nothing in the first; run4376 20:19:27,
     // run4377 20:35:43, run4378 20:37:08, 28 December 2026. Where they had been driven out before, the same blows were a walk through it, twice in a row; run4377 20:31:02, 20:33:21.)
@@ -204,6 +217,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <inheritdoc />
     public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
+        _ranPast.Clear();
         Forget();
         (Opened, BesideBoss, BossLevel) = (null, null, null);
         return default;
@@ -212,6 +226,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <inheritdoc />
     public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
+        _ranPast.Clear();
         Forget();
         (Opened, BesideBoss, BossLevel) = (null, null, null);
         return default;
