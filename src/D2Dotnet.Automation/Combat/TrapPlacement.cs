@@ -53,7 +53,7 @@ public static class TrapPlacement
             for (var step = FromTarget; step >= 0; step--)
             {
                 var at = new Point(target.X + (int)Math.Round((character.X - target.X) * step / d), target.Y + (int)Math.Round((character.Y - target.Y) * step / d));
-                if (grid.IsWalkable(at) && grid.IsLineClear(at, target))
+                if (grid.IsWalkable(at) && Sees(grid, at, target))
                     return at;
             }
         }
@@ -82,7 +82,7 @@ public static class TrapPlacement
         for (var off = farthest; off > 0 && d - off <= reach - FromTarget; off--)
         {
             var at = new Point(character.X + (int)Math.Round((target.X - character.X) * off / d), character.Y + (int)Math.Round((target.Y - character.Y) * off / d));
-            if (grid.IsWalkable(at) && grid.IsLineClear(character, at) && grid.IsLineClear(at, target))
+            if (grid.IsWalkable(at) && grid.IsLineClear(character, at) && Sees(grid, at, target))
                 return at;
         }
 
@@ -97,7 +97,7 @@ public static class TrapPlacement
                 var (sin, cos) = Math.SinCos(turn * Math.PI / 8);
                 var at = new Point(character.X + (int)Math.Round(cos * off), character.Y + (int)Math.Round(sin * off));
                 if (at.DistanceTo(target) <= reach - FromTarget && (nearest is not { } n || at.DistanceTo(target) < n.DistanceTo(target))
-                    && grid.IsWalkable(at) && grid.IsLineClear(character, at) && grid.IsLineClear(at, target))
+                    && grid.IsWalkable(at) && grid.IsLineClear(character, at) && Sees(grid, at, target))
                     nearest = at;
             }
         }
@@ -111,6 +111,14 @@ public static class TrapPlacement
     // Whether one more trap goes to the spot though none is missing: the target lost no life at so many looks, and no trap that sees it stands beside it.
     internal static bool OneBeside(int looksUnhurt, Point spot, Point target, IEnumerable<Monster> seeing) =>
         looksUnhurt >= Unhurt && spot.DistanceTo(target) <= SpotRadius && seeing.All(t => t.Position.DistanceTo(target) > SpotRadius);
+
+    // Whether a trap thrown there sees the target: also from the steps beside the spot, as it lands on one of them as often.
+    // (Four traps stood 1 off the spot and 4 off a Skeleton Archer, a burning house between; 14 were laid in 12 s and it lost nothing; run4418 10:14:53-10:15:05,
+    // 29 December 2026.)
+    private static bool Sees(MapGrid grid, Point at, Point target) =>
+        grid.IsLineClear(at, target)
+        && (target == at || new[] { new Point(at.X + 1, at.Y), new Point(at.X - 1, at.Y), new Point(at.X, at.Y + 1), new Point(at.X, at.Y - 1) }
+            .All(beside => !grid.IsWalkable(beside) || grid.IsLineClear(beside, target)));
 
     /// <summary>How many traps of <paramref name="skill"/> are missing at <paramref name="spot"/> (<see cref="MaxTraps"/> less those standing within <see cref="SpotRadius"/>).</summary>
     public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters) => Missing(skill, spot, monsters, MaxTraps);

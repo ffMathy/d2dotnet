@@ -179,7 +179,11 @@ public sealed class NewRolesTests
         // A wall between them: beside its end, seen from both; none when it goes on.
         var behind = new Point(115, 100);
         var ends = Walled(110, 112, bottom: 105, flags: CollisionMap.MissileFlight);
-        Assert.True(TrapPlacement.Spot(Character, behind, ends, 15, 25) is { } beside && ends.IsLineClear(Character, beside) && ends.IsLineClear(beside, behind));
+        var beside = Assert.NotNull(TrapPlacement.Spot(Character, behind, ends, 15, 25));
+        Assert.True(ends.IsLineClear(Character, beside) && ends.IsLineClear(beside, behind));
+        // Nor by the end so close that a trap landing a step off sees nothing (run4418 10:14:53, 29 December 2026).
+        Point[] landings = [new(beside.X + 1, beside.Y), new(beside.X - 1, beside.Y), new(beside.X, beside.Y + 1), new(beside.X, beside.Y - 1)];
+        Assert.All(landings.Where(ends.IsWalkable), at => Assert.True(ends.IsLineClear(at, behind)));
         Assert.Null(TrapPlacement.Spot(Character, behind, Walled(110, 112, flags: CollisionMap.MissileFlight), 15, 25));
         var spot = new Point(107, 100);
         Monster Sentry(uint id, Point at) => Foe(id, at) with { Class = MonsterId.LightningSentry };
