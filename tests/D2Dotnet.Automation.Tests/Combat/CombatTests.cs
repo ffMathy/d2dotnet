@@ -645,6 +645,34 @@ public sealed partial class CombatTests
         Assert.Equal(clear, log.Lines.Any(l => l.Contains("Got clear of", StringComparison.Ordinal)));
     }
 
+    // (To and fro by the way in, five times in 25 s; run4427 12:38:36-12:38:54, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(160, 100)]
+    [InlineData(40, 100)]
+    [InlineData(100, 160)]
+    [InlineData(100, 40)]
+    public async Task Immunes_are_got_clear_of_on_along_the_way_walked(int x, int y)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        for (var i = 1u; i <= 4; i++)
+        {
+            f.World.Monsters.Add(Foe(i, new Point(99 + (int)i, 101)));
+            f.Roles.Unhurt.Add(new UnitId(i));
+        }
+
+        f.Roles.Travelling = true;
+        var end = new Point(x, y);
+        var log = new D2Dotnet.Automation.Tests.Movement.ListLogger<AreaClearer>();
+        await new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Logger = log, Way = () => [new Point(100, 100), end],
+        }.FightNearbyAsync(20);
+        var line = Assert.Single(log.Lines, l => l.Contains("Got clear of", StringComparison.Ordinal));
+        var at = System.Text.RegularExpressions.Regex.Match(line, @"X = (\d+), Y = (\d+)");
+        var to = new Point(int.Parse(at.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), int.Parse(at.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.True(to.DistanceTo(end) < new Point(100, 100).DistanceTo(end), line);
+    }
+
     // (WorldKillers of the River of Flame, picked again and again while the mana to hop on was back; run3994 11:12:11, 24 December 2026.)
     [GoldenFact]
     public async Task Nothing_more_is_fought_once_the_fights_are_to_be_left_not_even_what_goes_first()

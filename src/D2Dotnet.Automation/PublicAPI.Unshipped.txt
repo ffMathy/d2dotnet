@@ -1742,3 +1742,5 @@ D2Dotnet.Automation.Combat.AreaClearer.Reader.get -> D2Dotnet.Memory.GameReader?
 D2Dotnet.Automation.Combat.AreaClearer.Reader.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Time.get -> System.TimeProvider!
 D2Dotnet.Automation.Navigation.RunPast.Time.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.Way.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Combat.AreaClearer.Way.init -> void

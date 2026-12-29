@@ -337,6 +337,16 @@ public sealed class AreaClearer : INearbyFight
         return length <= off ? to : new Point(from.X + (int)Math.Round((to.X - from.X) * off / length), from.Y + (int)Math.Round((to.Y - from.Y) * off / length));
     }
 
+    /// <summary>The way the character walks now (<see cref="Movement.WalkMobility.Route"/>): got clear of monsters farther along it where there is such a spot; null: any spot.</summary>
+    public Func<IReadOnlyList<Point>>? Way { get; init; }
+
+    // A way this short is as good as walked.
+    private const int NoWayLeft = 10;
+
+    // Whether a spot is nearer the end of the way walked than the character is; null with no way to go on.
+    private Func<Point, bool>? Onward(MainPlayer player) =>
+        _walk.Travelling && Way?.Invoke() is { Count: > 0 } way && way[^1] is var end && end.DistanceTo(player.Position) is > NoWayLeft and var left ? p => end.DistanceTo(p) < left : null;
+
     /// <summary>Where the line of getting clear goes.</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
@@ -391,7 +401,12 @@ public sealed class AreaClearer : INearbyFight
         var walked = movement.Can(D2Dotnet.Automation.Movement.MobilityKind.Blink, new D2Dotnet.Automation.Movement.MoveContext(player)) ? null
             : grid.ReachableFrom(at, new Rect(at.X - hop, at.Y - hop, 2 * hop + 1, 2 * hop + 1));
         Func<Point, bool>? reached = walked is null ? null : walked.Contains;
-        if ((OutOfThePack.LandingAhead(grid, player, near, _monsters, reached, reach: Reach?.For(player) ?? RangedPositioning.CastRange)
+        // (On along the way first: five times clear of thirty Sand Warriors across the Far Oasis, to and fro by the way in, 100 % to 59 % of the character's life in 25 s and
+        // no nearer the Maggot Lair; run4427 12:38:36-12:38:54, 29 December 2026.)
+        var on = Onward(player);
+        var reach = Reach?.For(player) ?? RangedPositioning.CastRange;
+        if (((on is null ? null : OutOfThePack.LandingAhead(grid, player, near, _monsters, p => on(p) && reached?.Invoke(p) != false, reach: reach))
+             ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, reached, reach: reach)
              ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, reached, clear: ImmuneClose)) is not { } to)
             return false;
         await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);
