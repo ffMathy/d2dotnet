@@ -86,11 +86,7 @@ public sealed class OwnWeaponTests
     {
         var (bot, services, _) = await WorldAsync(quests);
         bot.Carry(ItemId.ShortStaff, new UnitId(8));
-        static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T)); // (Never asked: only the weapon's chore runs.)
-        var tasks = new TownTasks(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), RecordingBus.Of(_ => null),
-            Blank<CubeUpgrades>(), Blank<RunewordCrafter>(), Blank<RestockService>(), Blank<GoldService>(), Blank<CorpseRecovery>(), Blank<RunewordPlanner>(),
-            Blank<Automation.Interaction.LootCollector>(), Blank<BeltRefiller>(), bot, services, Blank<GearWearer>(), Blank<GearShopper>(), Blank<InventoryPacker>(),
-            Blank<BeltStocker>(), Blank<TownSeller>(), Blank<TownVisitEnds>()), new ActivityReporter(), new TownVisitState());
+        var tasks = Tasks(bot, services);
         var chore = tasks.All.Single(t => t.Name == TownTaskNames.WearOldWeapon);
         using var visit = tasks.Begin(Blank<GameUi>());
 
@@ -102,6 +98,42 @@ public sealed class OwnWeaponTests
         Assert.False(chore.ShouldRun(null!, out var why));
         Assert.Equal("no weapon of theirs was taken off for a quest", why);
     }
+
+    // (A charm held as the bot was started again: eleven belt keys pressed for nothing; run4410 07:03:22, 29 December 2026.)
+    [Fact]
+    public async Task What_is_held_is_put_back_before_the_first_task_of_a_town_visit()
+    {
+        var (bot, services, _) = await WorldAsync(ItemId.KhalimsWill);
+        var tasks = Tasks(bot, services);
+        var town = new Town();
+        await VisitTownHandler.Handle(new VisitTown(new TownVisitProfile("test", [new(TownTaskNames.WearOldWeapon)])), tasks, new TownRoutine(tasks.All, town, new ActivityReporter()), Blank<GameUi>, bot, default);
+        Assert.Equal("ClearCursor", bot.Calls[0]);
+        Assert.Contains("WearOldWeapon KhalimsWill 9", bot.Calls);
+        Assert.True(town.Ended);
+    }
+
+    private sealed class Town : IVisitedTown
+    {
+        public bool Ended { get; private set; }
+
+        public bool InTown => true;
+
+        public bool CorpseInTown => false;
+
+        public Task EndVisitAsync(CancellationToken cancellationToken = default)
+        {
+            Ended = true;
+            return Task.CompletedTask;
+        }
+    }
+
+    private static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T)); // (Never asked: only the weapon's chore runs.)
+
+    private static TownTasks Tasks(FakeQuestBot bot, QuestServices services) =>
+        new(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), RecordingBus.Of(_ => null),
+            Blank<CubeUpgrades>(), Blank<RunewordCrafter>(), Blank<RestockService>(), Blank<GoldService>(), Blank<CorpseRecovery>(), Blank<RunewordPlanner>(),
+            Blank<Automation.Interaction.LootCollector>(), Blank<BeltRefiller>(), bot, services, Blank<GearWearer>(), Blank<GearShopper>(), Blank<InventoryPacker>(),
+            Blank<BeltStocker>(), Blank<TownSeller>(), Blank<TownVisitEnds>()), new ActivityReporter(), new TownVisitState());
 
     private static async Task<(FakeQuestBot Bot, QuestServices Services, EquipmentService Equipment)> WorldAsync(ItemId inHand)
     {

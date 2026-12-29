@@ -85,6 +85,8 @@ D2Dotnet.Automation.Town.GoldService.Costs.get -> D2Dotnet.Automation.Town.Repai
 D2Dotnet.Automation.Town.GoldService.Costs.init -> void
 D2Dotnet.Automation.Town.Upkeep.Upkeep(D2Dotnet.Automation.Town.IRestockPlan! plan, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Town.RepairCosts? costs = null) -> void
 static D2Dotnet.Automation.Town.GoldService.NeededForPurchases(int potions, bool manaMissing, bool tomesMissing, double lowestDurability, int spareMana, int repairs) -> int
+*REMOVED*static D2Dotnet.Automation.Activities.VisitTownHandler.Handle(D2Dotnet.Automation.Town.VisitTown! command, D2Dotnet.Automation.Activities.TownTasks! tasks, D2Dotnet.Automation.Activities.TownRoutine! routine, System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!>! newUi, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Activities.VisitTownHandler.Handle(D2Dotnet.Automation.Town.VisitTown! command, D2Dotnet.Automation.Activities.TownTasks! tasks, D2Dotnet.Automation.Activities.TownRoutine! routine, System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!>! newUi, D2Dotnet.Automation.Items.ICursorClearer! cursor, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 *REMOVED*const D2Dotnet.Automation.Town.ShopService.RepairReserve = 3000 -> int
 *REMOVED*D2Dotnet.Automation.Town.Upkeep.Upkeep(D2Dotnet.Automation.Town.IRestockPlan! plan, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IActMap! act) -> void
 *REMOVED*static D2Dotnet.Automation.Town.GoldService.NeededForPurchases(int potions, bool manaMissing, bool tomesMissing, double lowestDurability, int spareMana) -> int

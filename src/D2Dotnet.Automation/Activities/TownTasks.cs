@@ -287,12 +287,17 @@ public static class VisitTownHandler
     /// <param name="tasks">The town's tasks, told of the visit under way.</param>
     /// <param name="routine">The routine that runs the steps: <see cref="TownTasks.Routine"/>, or one of your own registered before <c>AddD2Automation</c>.</param>
     /// <param name="newUi">Makes the panels' clicks of the visit.</param>
+    /// <param name="cursor">What puts an item held on the cursor back before the visit begins.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static async Task Handle(VisitTown command, TownTasks tasks, TownRoutine routine, Func<GameUi> newUi, CancellationToken cancellationToken)
+    public static async Task Handle(VisitTown command, TownTasks tasks, TownRoutine routine, Func<GameUi> newUi, Items.ICursorClearer cursor, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(routine);
+        ArgumentNullException.ThrowIfNull(cursor);
+        // (With something held the game takes no belt key and no click on the stash. A charm in hand as the bot was started again: eleven belt keys pressed for nothing, 7 s, and the
+        // same with a diamond before; run4410 07:03:22-07:03:33, run4394 00:52:58, 29 December 2026.)
+        await cursor.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
         using (tasks.Begin(newUi()))
             await routine.RunAsync(command.Profile, cancellationToken).ConfigureAwait(false);
     }
