@@ -16,9 +16,13 @@ public sealed class SummonerPriority : IFightTactic
     private readonly TargetBlacklist _blacklist;
 
     /// <summary>The outcomes of a fight left for one to kill first.</summary>
-    internal const string ForASummoner = "left for a summoner", ForACurser = "left for one that curses them, heals the others or whose aura is on them";
+    internal const string ForOneToKill = "left for one they can kill sooner", ForASummoner = "left for a summoner", ForACurser = "left for one that curses them, heals the others or whose aura is on them";
 
     private UnitId? _leftFor;
+
+    // Whether the target is hardly hurt is worked out so often, as is its being left for another.
+    private static readonly TimeSpan AskEvery = TimeSpan.FromSeconds(1);
+    private DateTimeOffset _asked;
 
     // The one a fight was last left for, until the next fight shows whether it was taken up; and those that were not, let be until then.
     private (UnitId Id, int Rank)? _expected;
@@ -91,7 +95,7 @@ public sealed class SummonerPriority : IFightTactic
         // (Nor a fight aside from a boss's: the boss is what the fight was asked for, and it goes back to that one.)
         if (!context.Session.AsideFromABoss && !(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && !LeftToABlast(player, m) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && Selector?.HardlyHurt(player, m) != true && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && !LeftToABlast(player, m) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
@@ -109,6 +113,17 @@ public sealed class SummonerPriority : IFightTactic
         {
             _leftFor = doll.Id; // (once for each: what the fight is for may pass it by)
             return TacticResult.End("left for one that blows up as it dies, before it is at them");
+        }
+
+        // One the character hardly hurts is left for one they can kill that has come since: the next pick puts it after all of those.
+        // (Once a second at most, so that a pick which passes the other over costs no more than that.)
+        if (Selector is { } selector && !context.Session.AsideFromABoss && !blows && Time.GetUtcNow() - _asked >= AskEvery)
+        {
+            _asked = Time.GetUtcNow();
+            if (selector.HardlyHurt(player, monster)
+                && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, Math.Max(context.Reach, SummonersFirstSelector.CloseBy),
+                    m => !_monsters.OnlyStands(m) && !_monsters.IsCopy(m) && !selector.Waits(player, m) && !selector.HardlyHurt(player, m)) is not null)
+                return TacticResult.End(ForOneToKill);
         }
 
         // One a blast of theirs falls on is left for the others until it is down, when one of them has none on its way and can be shot.

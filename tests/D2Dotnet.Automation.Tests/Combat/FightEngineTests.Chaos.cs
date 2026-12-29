@@ -51,6 +51,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(knight)));
     }
 
+    // (The Thrashers came after the fight with the Cantor had begun: run4455 20:07:20-20:07:52, 29 December 2026.)
+    [Fact]
+    public async Task A_fight_with_one_hardly_hurt_ends_for_one_to_kill_that_comes()
+    {
+        var f = new Fixture();
+        var hard = Foe(1, new Point(110, 100), type: MonsterType.Unique);
+        f.World.Monsters.Add(hard);
+        var selector = new SummonersFirstSelector(f.Monsters) { SecondsToKill = (_, m) => m.Id == hard.Id ? 50 : 3 };
+        var priority = new SummonerPriority(f.Monsters, f.Blacklist) { Time = f.Clock.Time, Selector = selector };
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(hard)));
+        f.World.Monsters.Add(Foe(2, new Point(105, 100)));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(TacticResult.End("left for one they can kill sooner"), await priority.TryAsync(f.Context(hard)));
+        // Not again at once, should the next pick pass the other over; and never the one to kill for the hard one.
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(hard)));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(f.World.Monsters[1])));
+    }
+
     [Theory]
     // Logged as the character left: 120 to 230 a second lost against 23 to 40 healed, their 825 at 30-50 %.
     [InlineData(230, 23, 412, true)]

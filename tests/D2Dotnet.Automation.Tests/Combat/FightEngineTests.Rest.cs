@@ -78,6 +78,16 @@ public sealed partial class FightEngineTests
         var several = new KeptAttack();
         f.World.Monsters.Add(Foe(3, new Point(103, 100), life: Monster.FullLife * 2 / 5));
         Assert.Equal(TacticResult.Handled, await new PressingAttacker(f.Monsters, several, f.Clock).TryAsync(f.Context(target)));
+        // With no traps by the one beside them, it becomes the target, so that they are laid by it; once, then it is hit all the same.
+        // (Nine seconds of Fire Blast at a Zealot at arm's length and not a trap laid; run4455 20:13:32, 29 December 2026.)
+        var assassin = Profiles.Generic(CharacterClass.Assassin);
+        var layer = new PressingAttacker(f.Monsters, new KeptAttack(), f.Clock)
+            { TrapsWork = (_, _) => false, Profiles = new CharacterProfileProvider([assassin with { Style = assassin.Style with { Kind = CombatKind.Trapper } }]) };
+        f.Roles.Character = f.Roles.Character with { Class = CharacterClass.Assassin };
+        var handing = f.Context(target);
+        Assert.Equal(TacticResult.End("another in range"), await layer.TryAsync(handing));
+        Assert.NotNull(handing.Session.Another);
+        Assert.Equal(TacticResult.Handled, await layer.TryAsync(handing));
         Assert.Equal(["attack 3"], several.Attacks);
         f.World.Monsters.RemoveAll(m => m.Id == new UnitId(3));
         attack.Attacks.Remove("attack 2");

@@ -493,6 +493,21 @@ public sealed partial class CombatTests
         Assert.Equal(hard, selector.Next(f.Player, Open(), [wall, hard]));
     }
 
+    // (A unique Cantor immune to lightning, 31 s of Fire Blast while Thrashers came: run4455 20:07:20, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterType.Unique, 50, true)]
+    [InlineData(MonsterType.Unique, 12, false)] // killed in good time: fought to its end
+    [InlineData(MonsterType.SuperUnique, 50, false)] // a boss a quest is for
+    public void A_unique_hardly_hurt_is_left_for_those_the_character_can_kill(MonsterType type, double takes, bool left)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (hard, zombie) = (Foe(1, new Point(104, 100), type: type), Foe(2, new Point(108, 100)));
+        var selector = new SummonersFirstSelector(f.Monsters) { SecondsToKill = (_, m) => m.Id == hard.Id ? takes : 3 };
+        Assert.Equal(left ? zombie : hard, selector.Next(f.Player, Open(), [hard, zombie]));
+        Assert.Equal(hard, selector.Next(f.Player, Open(), [hard]));
+        Assert.Equal(left, selector.HardlyHurt(f.Player, hard));
+    }
+
     [GoldenFact]
     public void A_barricade_is_fought_after_all_that_can_hurt_them()
     {

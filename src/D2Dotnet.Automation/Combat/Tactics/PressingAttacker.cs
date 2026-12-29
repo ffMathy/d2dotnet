@@ -123,6 +123,15 @@ public sealed class PressingAttacker : IFightTactic
             if (player.Position.DistanceTo(monster.Position) <= context.Reach && TrapsWork?.Invoke(player, monster) == true)
                 return TacticResult.Pass;
 
+            // For a trapper the one beside them becomes the target, once each: the traps are laid by it, not only the weaker shots thrown at it.
+            // (Nine seconds of Fire Blast at a Zealot at arm's length, 88 % to 95 % of its life as it healed, the target 19 off and not a trap laid; run4455 20:13:32-20:13:41,
+            // 29 December 2026.)
+            if (Profiles?.For(player).Style.Kind == CombatKind.Trapper && TrapsWork?.Invoke(player, pressing) == false && session.HandedOverTo.Add(pressing.Id))
+            {
+                session.Another = pressing;
+                return TacticResult.End("another in range");
+            }
+
             // One the hammers pass by from here becomes the target, for the step onto their way (MoveIntoReach): cast where the character stood
             // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. Once each: one that
             // cannot be stepped round is cast at all the same.

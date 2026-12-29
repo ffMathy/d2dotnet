@@ -57,6 +57,20 @@ public sealed class SummonersFirstSelector : ITargetSelector
     /// <summary>How long the character needs to kill one, in seconds (<see cref="ThreatAssessment.SecondsToKill"/>); null: not told.</summary>
     public Func<MainPlayer, Monster, double>? SecondsToKill { get; init; }
 
+    // From how many seconds on an ordinary unique is hardly hurt, as ThreatAssessmentOptions.OneIsBeyond has it for the others.
+    private const double LongFight = 30;
+
+    /// <summary>
+    /// Whether the character hardly hurts one, so that all they can kill goes first: beyond them (<see cref="Beyond"/>), or a unique of no name of its own that takes over half
+    /// a minute, one that curses, heals or lends its aura too. Never one that raises or makes others: that never ends.
+    /// </summary>
+    // (A unique Cantor immune to lightning, who heals the others, shot at with Fire Blast alone for 31 s, 100 % to 57 %, while Thrashers the traps kill came round the character,
+    // killed the mercenary and drove them home; after the Thrashers it was dead in 7 s; run4455 20:07:20-20:07:52 and 20:08:47, 29 December 2026.)
+    internal bool HardlyHurt(MainPlayer player, Monster monster) =>
+        Beyond?.Invoke(player, monster) == true
+        || monster.Type == MonsterType.Unique && !Survival.DefaultSurvivalPolicy.ActBosses.Contains(monster.Class) && _monsters.KillFirstRank(monster) <= 1
+           && SecondsToKill?.Invoke(player, monster) > LongFight;
+
     // From how many times as long on a boss is not left for another.
     private const double MuchLonger = 2;
 
@@ -137,7 +151,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
             // (What only stands there after all that can hurt them: a barricade was fought for 7 s with Death Maulers' minions about, run3972
             // 01:23:51, 24 December 2026.)
             // (Nor one the character hardly hurts before those they can kill.)
-            keyed.Add((m, wait, _monsters.IsCopy(m) ? 3 : _monsters.OnlyStands(m) ? 2 : Beyond?.Invoke(player, m) == true ? 1 : 0, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
+            keyed.Add((m, wait, _monsters.IsCopy(m) ? 3 : _monsters.OnlyStands(m) ? 2 : HardlyHurt(player, m) ? 1 : 0, burst, rank, line && MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1, line ? 0 : 1, player.Position.DistanceTo(m.Position)));
             Lap(ref rest);
         }
 

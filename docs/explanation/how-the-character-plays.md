@@ -240,7 +240,8 @@ when the monsters are no danger to the character.
   Only one who casts from close by and cannot teleport (a wind Druid) fights four or more within reach first: the way to Radament leads through them all.
   Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as those are that lose half of their life or more to it. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
-  monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard). Such ones
+  monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard), or a unique one without a name of its own that takes as long. A fight with such a one
+  ends as soon as one the character can kill comes into reach. Such ones
   are not cleared away before a boss either. One to three that no skill hurts, and that take no life off the character, are walked past; from more, or from what does take life, the
   character gets clear.
 - **What stands beside the character is fought**: a monster that ran out of their reach, or that no shot got to, is left alone for a while and
@@ -271,6 +272,7 @@ when the monsters are no danger to the character.
   25 steps, shoot from there. A trapper does not walk round a monster in between for a clear shot: the traps have their own.
   Behind a wall or a fence, they throw the traps beside its end, where those see past it, also when they land a step off.
   When the traps take nothing from it there for four seconds, they lay them anew from another side of it, or walk round to a clear line if a wall stands between, and at once when the traps came to stand where they do not see it: no more are laid there.
+- **Traps by the one at arm's length**: when a monster steps up to a trapper while the one fought stands farther off, the fight turns to it, and the traps go down beside it.
 - **A trap beside the one fought**: traps shoot at whoever is nearest to them. Beside a monster the traps do nothing to, they are laid where the one fought stands nearer, and laid anew there when it loses no life. When the monster the character fights loses no life for a second though all the traps
   stand, and none stands beside it, one more goes there, in the oldest's place.
 - **Blowing up the dead**: as soon as monsters lie dead with others round them, a trap Assassin lays a Death Sentry by them, beside the Lightning Sentries and ahead of any shot at one near them.

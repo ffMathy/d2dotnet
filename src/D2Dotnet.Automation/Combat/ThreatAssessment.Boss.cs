@@ -93,7 +93,9 @@ public sealed partial class ThreatAssessment
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(monster);
         var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
-        if (_strength.Of(monster.Class, difficulty, 0, monster.Type) is not { } might)
+        // (Its area's level, as IsBeyond has it: only an act's boss keeps its own.)
+        var level = _data.Monsters.Find(monster.Class)?.IsBoss == true ? 0 : _data.Levels.Find(character.Area)?.MonsterLevelIn(difficulty) ?? 0;
+        if (_strength.Of(monster.Class, difficulty, level, monster.Type) is not { } might)
             return 0;
         var (sharing, killing) = Slaying(character, monster, might.Life, difficulty, FromAfar(character));
         return sharing + killing;
