@@ -1308,6 +1308,32 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal("travel JailLevel1", await CutShort());
     }
 
+    // ("The round in JailLevel1 was cut short and earned -23634 gold": the mercenary paid out of it; run4435 14:17:00, 29 December 2026.)
+    [GoldenFact]
+    public async Task A_round_whose_gold_bought_what_it_was_farmed_for_is_not_held_against_its_spot()
+    {
+        var bot = new FakeFarming { GoldHeld = 0, Me = Character(61), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        var funds = new FundsRequests { Held = () => (bot.GoldHeld, 100_000), OnceMore = () => true };
+        funds.Request(30_000, "the mercenary's resurrection");
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, funds);
+        Assert.False(run.IsDone(Context()));
+        async Task<string> CutShort()
+        {
+            bot.Log.Clear();
+            bot.CutShort = true;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+            return bot.Log[1];
+        }
+
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        funds.Bought("the mercenary's resurrection");
+        // That one not counted, the next two are.
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        Assert.NotEqual("travel TalRashasTomb1", await CutShort());
+    }
+
     [GoldenFact]
     public async Task In_hell_gold_is_farmed_in_hell_and_in_nightmare_only_once_hell_threw_the_character_out_twice_for_nothing()
     {

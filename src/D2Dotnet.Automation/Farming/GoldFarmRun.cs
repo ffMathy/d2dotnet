@@ -174,7 +174,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private int _held;
 
     // The round before: its spot, the gold the character had at its start, and whether it was cleared to the end.
-    private ((Difficulty Difficulty, AreaId Area) Spot, int Gold, bool Cleared)? _lastRound;
+    private ((Difficulty Difficulty, AreaId Area) Spot, int Gold, bool Cleared, string? For)? _lastRound;
 
     /// <summary>A gold farm run through <paramref name="roles"/>, answering <paramref name="funds"/>.</summary>
     /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
@@ -318,7 +318,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     {
         CountLastRound();
         var spot = Spot();
-        _lastRound = ((_roles.Act.Act.Difficulty, spot[0]), Gold(), false);
+        _lastRound = ((_roles.Act.Act.Difficulty, spot[0]), Gold(), false, (_funds as IFundsGoal)?.Goal?.ForWhat);
         Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): champions, uniques and chests only, the rest passed by.");
         var before = Gold();
         Hunt?.BeginRound();
@@ -466,6 +466,10 @@ public sealed partial class GoldFarmRun : IFundsActivity
         if (_lastRound is not { } last)
             return;
         _lastRound = null;
+        // (What was farmed for bought since: the gold at hand says nothing of the round. "Earned -23634 gold" with the mercenary's resurrection paid out of the Jail's 7,500;
+        // run4435 14:17:00, 29 December 2026.)
+        if (!last.Cleared && last.For != (_funds as IFundsGoal)?.Goal?.ForWhat)
+            return;
         var earned = Gold() - last.Gold;
         if (last.Cleared || earned >= _options.EarnsAtLeast)
         {
