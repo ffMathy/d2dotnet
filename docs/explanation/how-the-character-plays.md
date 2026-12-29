@@ -93,7 +93,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   With a curse on that multiplies the damage they take, their portal beside them and no monster near, the character goes to the healer to have it lifted.
 - **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,
   and brings them back when the gold is there anyway. Nor is one whose price is more than ten minutes of farming earn, unless they are known to have lived that long. For a boss that only the mercenary can hurt the gold is farmed all the same, and before the character sets out for one
-  (Hell's Countess for a Sorceress of cold and fire).
+  (Hell's Countess for a Sorceress of cold and fire). Before a boss, each sale of the town visit is asked anew whether it pays for them, also that of the last finds identified.
 - **What repairs and a belt of potions cost** is reckoned at the prices of the hardest difficulty the character plays, also while they farm gold in an easier
   one: the mercenary is brought back only with that much left over.
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:

@@ -36,13 +36,13 @@ public sealed partial class MercenaryService
 
     private async Task<bool> HireWithSaleGoldCore(GameUi ui, CancellationToken cancellationToken)
     {
+        // (Still too little: asked once more after the visit's next sale.)
         if (_askedForBoss)
             BossNext();
-        _askedForBoss = false;
         if (_shops.Purse() < GoldForThem() || Hired())
-        {
-            return false;
-        }
+            return _askedForBoss && !Hired();
+
+        _askedForBoss = false;
 
         NoHireUntil = DateTime.MinValue;
         // (The shop the character sold in may still be open.)

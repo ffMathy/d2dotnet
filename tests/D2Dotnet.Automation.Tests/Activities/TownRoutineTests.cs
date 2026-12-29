@@ -304,7 +304,7 @@ public sealed class TownRoutineTests
             "HuntBases [a runeword whose runes the character has wants a base: every town's shops looked over]",
             "WearOnSwap [a wand whose curse breaks immunities: put on their weapon swap]", "MakeRunewords", "CraftItems",
             "ClearBag [what the character has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]",
-            "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "PickUpCorpse [the rest of their gear on the corpse, now that the bag has room]", "RememberGear", "StashGold",
+            "IdentifyLeftovers", "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "PickUpCorpse [the rest of their gear on the corpse, now that the bag has room]", "RememberGear", "StashGold",
         ], h.Log);
     }
 

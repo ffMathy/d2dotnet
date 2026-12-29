@@ -244,6 +244,10 @@ public sealed class ResurrectionTests
             town.Service.BossNext();
         Assert.Equal(boss, await town.Service.HireMercenaryAsync(null!));
         Assert.DoesNotContain(MonsterId.Greiz, town.Talks);
+        // (A first sale that brings too little: asked again after the next; run4457 20:25:55, 29 December 2026.)
+        town.Stash = 200;
+        if (boss)
+            Assert.True(await town.Service.HireWithSaleGoldAsync(null!));
         town.Stash = town.Service.ResurrectionCostAtMost();
         await town.Service.HireWithSaleGoldAsync(null!);
         Assert.Equal(boss, town.Talks.Contains(MonsterId.Greiz));

@@ -183,6 +183,11 @@ public sealed class TownVisitProfile
     private static readonly TownStep WearUpgradesStep = new(TownTaskNames.WearUpgrades);
     private static readonly TownStep GearMercenaryStep = new(TownTaskNames.GearMercenary);
 
+    private static readonly TownStep HireWithSaleGoldStep = new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold")
+    {
+        IfChanged = [new(TownTaskNames.CloseDialog), new(TownTaskNames.TakeStashedUpgrades), GearMercenaryStep],
+    };
+
     // What the shops sold is put on at the stash, and room made for it there: the cube's rejuvenations made first, while the potions bought for
     // them are still in the bag. (Parked in the stash for an armour, two of the three healing ones stayed there, and none was made with three
     // gems at hand; run3957 22:04:16-22:04:58, 23 December 2026.)
@@ -238,10 +243,7 @@ public sealed class TownVisitProfile
         // round of the others. What the rest of the visit uses up is bought after it.)
         // (And that shop left open for the look over the shops, which begins there: closed first, it was opened again for 3 s.)
         new(TownTaskNames.BuyPotions),
-        new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold")
-        {
-            IfChanged = [new(TownTaskNames.CloseDialog), new(TownTaskNames.TakeStashedUpgrades), GearMercenaryStep],
-        },
+        HireWithSaleGoldStep,
         new(TownTaskNames.BuyMissingGear, "empty gear slots, their mercenary's hands too: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), BeforeWearing, WearUpgradesStep, GearMercenaryStep] },
         // (Stage 47: a bow shoots from a quiver in the other hand.)
         new(TownTaskNames.Ammunition, "their bow's arrows: a spare quiver carried, a full one in their other hand"),
@@ -270,6 +272,9 @@ public sealed class TownVisitProfile
         // (Before the leftovers are identified: what the gambles gave is identified, and sold when of no use, in this visit.)
         new(TownTaskNames.Gamble, "over a million gold: rings, amulets and circlets gambled at the act's gambler") { IfChanged = [new(TownTaskNames.CloseDialog)] },
         new(TownTaskNames.IdentifyLeftovers),
+        // (The last finds are sold only now: 20,612 gold for two of them five seconds after "of 39,996" was too little for the mercenary by 12,000, and to Travincal alone;
+        // run4457 20:25:55-20:26:00, 29 December 2026.)
+        HireWithSaleGoldStep,
         new(TownTaskNames.CubeRejuvenations),
         new(TownTaskNames.RefillBelt),
         new(TownTaskNames.MergeKeys),
