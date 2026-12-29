@@ -1018,6 +1018,28 @@ public sealed partial class InteractionTests
         Assert.Equal(1, f.Input.LeftClicks);
     }
 
+    // (run4392 00:39:31, 29 December 2026: gold and a Sun Spirit nearer to the portal took the room of a base of the mercenary's.)
+    [Fact]
+    public async Task What_the_character_went_to_town_to_make_room_for_is_picked_up_before_what_lies_nearer()
+    {
+        var f = new Fixture();
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare) with { Id = new UnitId(91), Position = new Point(103, 100) };
+        var (again, gold) = (ring with { Id = new UnitId(92) }, Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(93), Position = new Point(101, 100) });
+        f.Scene.Inventory = new Inventory { Items = [.. Fill(), ring] };
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory { Items = [again, gold] };
+        List<UnitId> clicked = [];
+        f.Navigation.OnClick = id =>
+        {
+            clicked.Add(id);
+            f.Scene.Inventory = new Inventory { Items = [.. f.Scene.Inventory.Items.Where(i => i.Id != id)] };
+            return true;
+        };
+        await f.Loot.IsWantedAsync(ring, f.Movement.Player(), f.Scene.Inventory);
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal([again.Id, gold.Id], clicked);
+    }
+
     [Fact]
     public async Task An_ignored_item_is_never_picked_up_and_a_full_find_sells_on_the_way()
     {

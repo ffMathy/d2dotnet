@@ -40,6 +40,9 @@ public sealed partial class ItemMover
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    // How often the bag is laid out before the room is given up.
+    private const int LaidOutAnew = 3;
+
     /// <summary>
     /// The bag laid out so that an item of the size fits, the inventory opened for it when something has to move; where the
     /// item goes then, or null when it fits in no layout.
@@ -51,13 +54,21 @@ public sealed partial class ItemMover
     public async Task<(int X, int Y)?> RoomInBagAsync(GameUi ui, int width, int height, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        if (ItemPacking.RoomInBag(Carried(), width, height) is not { } room)
-            return null;
-        if (room.Moves.Count == 0)
-            return room.Place;
-        Log(_logger, $"{room.Moves.Count} of the things in their bag moved, for room.");
-        await _inventory.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return await InBagAsync(ui, room.Moves, cancellationToken).ConfigureAwait(false) ? room.Place : null;
+        // (Begun anew from how the bag lies when a click was lost on the way: one of twelve charms not coming up left the base of the mercenary's best weapon
+        // lying in the Countess's cellar; run4392 00:39:33-00:39:37, 29 December 2026.)
+        for (var tries = 0; tries < LaidOutAnew; tries++)
+        {
+            if (ItemPacking.RoomInBag(Carried(), width, height) is not { } room)
+                return null;
+            if (room.Moves.Count == 0)
+                return room.Place;
+            Log(_logger, $"{room.Moves.Count} of the things in their bag moved, for room.");
+            await _inventory.OpenAsync(cancellationToken).ConfigureAwait(false);
+            if (await InBagAsync(ui, room.Moves, cancellationToken).ConfigureAwait(false))
+                return room.Place;
+        }
+
+        return null;
     }
 
     /// <summary>

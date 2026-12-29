@@ -151,6 +151,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         _pickTries.Clear();
         _left.Clear();
         _waiting.Clear();
+        _neededRoom.Clear();
     }
 
     // What was left lying, and what the character had and was then: not weighed again until that changes, or a minute later. (Weighing
@@ -202,6 +203,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         var start = Now();
         try
         {
+            _neededRoom.Add((item.Class, item.Position));
             return await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -211,6 +213,11 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     }
 
     private TimeSpan _awayForRoom;
+
+    // What had no room: asked about before anything else, which would take the room made for it. Known by its kind and where it lies, as it has another id once
+    // the character has been to town. (A Bec-de-Corbin with five sockets for the mercenary's Obedience, two charms left in the stash for it: gold and a Magic Sun
+    // Spirit nearer to the portal were picked up first, and it was left lying; run4392 00:39:13-00:39:37, 29 December 2026.)
+    private readonly HashSet<(ItemId Class, Point Position)> _neededRoom = [];
 
     /// <summary>
     /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
@@ -306,7 +313,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
                          && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) || KeepPolicy.IsPrized(i) ? Math.Max(range, QuestItemReach) : _waiting.Contains(i.Id) ? Math.Max(range, WaitingReach) : range)
                          && (LevelOf(i.Position) is not { } level || level == player.Area))
-                         .OrderBy(i => IsFetched(i) ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
+                         .OrderBy(i => IsFetched(i) ? 0 : _neededRoom.Contains((i.Class, i.Position)) ? 1 : 2).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (The character gave up the
                 // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
