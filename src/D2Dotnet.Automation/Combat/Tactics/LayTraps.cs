@@ -180,10 +180,7 @@ public sealed class LayTraps : IFightTactic
         if (missing > 0)
         {
             await Steps.MarkAsync($"laying {name} traps by {session.Said}", cancellationToken).ConfigureAwait(false);
-            var laid = 0;
-            var hemmedIn = HemmedIn(player);
-            while (laid < missing && (laid == 0 || hemmedIn || !HemmedIn(player)) && (await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false)))
-                laid++;
+            var laid = await RoundAsync(player, spot, trap, missing, cancellationToken).ConfigureAwait(false);
             // (Stage 49: none laid, the cast refused: the attack's own rules, not an attack counted for nothing, fight after
             // fight.)
             if (laid == 0)
@@ -253,12 +250,10 @@ public sealed class LayTraps : IFightTactic
             || TrapPlacement.Spot(player.Position, others[0].Position, context.Grid, style.CastRange, reach) is not { } spot)
             return TacticResult.Pass;
         await Steps.MarkAsync($"laying {SkillWords.Of(trap)} traps for those about {session.Said}", cancellationToken).ConfigureAwait(false);
-        var (laid, hemmedIn, count) = (0, HemmedIn(player), Math.Clamp(style.Traps, 1, TrapPlacement.MaxTraps));
+        var count = Math.Clamp(style.Traps, 1, TrapPlacement.MaxTraps);
         if (_mana.ManaCostOf(player, trap) is > 0 and var cost)
             count = Math.Min(count, (int)Math.Floor((player.GetStat(StatId.Mana) ?? 0) / cost));
-        while (laid < count && (laid == 0 || hemmedIn || !HemmedIn(player))
-            && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
-            laid++;
+        var laid = await RoundAsync(player, spot, trap, count, cancellationToken).ConfigureAwait(false);
         if (laid == 0)
             return TacticResult.Pass;
         session.TrapsForOthers++;
@@ -268,6 +263,22 @@ public sealed class LayTraps : IFightTactic
         session.Attacks++;
         session.MovesWithoutAttack = 0;
         return TacticResult.Handled;
+    }
+
+    /// <summary>Whether fire or a storm is on them where they stand (null: never looked at): a round of traps is broken off when it comes, for the step out of it.</summary>
+    public Func<bool>? InFire { get; init; }
+
+    // Up to so many traps thrown at a spot, one after another: broken off when monsters hem the character in or fire comes on them, unless it was so before the first (the tactics
+    // before this one had their say then). How many were thrown.
+    // (Five laid in a Venom Lord's fire, 4.0 s in it and 87 % to 68 % of Kessra's life; run4466 22:31:41-22:31:45, 29 December 2026. Of 72 fires in the runs of that day 11 held them for more
+    // than 1.5 s.)
+    private async ValueTask<int> RoundAsync(MainPlayer player, Point spot, SkillId trap, int count, CancellationToken cancellationToken)
+    {
+        var (laid, hemmedIn, inFire) = (0, HemmedIn(player), InFire?.Invoke() == true);
+        while (laid < count && (laid == 0 || (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
+            && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
+            laid++;
+        return laid;
     }
 
     // (Or one leader alone, whom no stun holds. A lightning enchanted, extra strong Blood Lord ran up while four traps were laid: 92 % of Kessra's life to

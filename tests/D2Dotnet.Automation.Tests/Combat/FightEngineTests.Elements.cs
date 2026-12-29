@@ -299,6 +299,26 @@ public sealed partial class FightEngineTests
         Assert.Null(TakeCover.Landing(grid, here, mages, mages, _ => false));
     }
 
+    // (Four seconds in a Venom Lord's fire while five were laid: run4466 22:31:41-22:31:45, 29 December 2026. In it before the first, with no way out of it, all are laid.)
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(0, 5)]
+    public async Task Traps_are_laid_only_until_fire_comes_on_them(int after, int laid)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 1)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        var target = Foe(90, new Point(at.X + 9, at.Y));
+        f.World.Monsters.Add(target);
+        var input = new Clicks();
+        var generic = Profiles.Generic(CharacterClass.Assassin);
+        var profile = generic with { Style = generic.Style with { Kind = CombatKind.Trapper }, Skills = generic.Skills with { Attacks = [SkillId.LightningSentry] } };
+        var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
+            f.Lines, new CharacterProfileProvider([profile])) { Monsters = f.Monsters, InFire = () => input.RightClicks >= after };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(laid, input.RightClicks);
+    }
+
     // (Three Infidels ran up while five traps were laid in one go: run4102 16:54:14, 25 December 2026.)
     [Theory]
     [InlineData(3, SkillId.LightningSentry, 1)]

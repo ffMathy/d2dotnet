@@ -1827,3 +1827,5 @@ D2Dotnet.Automation.Survival.GoldHunt.LittleHurt.init -> void
 D2Dotnet.Automation.Survival.GoldHunt.PassesBy(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.Engagement.HuntFights.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.Engagement.HuntFights.init -> void
+D2Dotnet.Automation.Combat.LayTraps.InFire.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.LayTraps.InFire.init -> void
