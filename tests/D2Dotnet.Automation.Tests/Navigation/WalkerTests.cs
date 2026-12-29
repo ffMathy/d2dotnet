@@ -167,6 +167,34 @@ public sealed class WalkerTests
         Assert.Equal(1, trips);
     }
 
+    // (On at 76 % and 63 % of their life into the next pack, the belt nearly full: run4452 19:14:52 and 19:17:01, 29 December 2026.)
+    [Theory]
+    [InlineData(76, false, 1)]
+    [InlineData(76, true, 0)] // one works already
+    [InlineData(85, false, 0)] // it would be wasted
+    public async Task Hurt_and_walking_on_the_character_drinks_one_without_standing_for_it(int life, bool working, int drunk)
+    {
+        var (walker, movement, _, _, _) = Make();
+        var clock = new FakeClock();
+        var waits = 0;
+        clock.OnWait = () => waits++;
+        (movement.Life, movement.States) = (life, working ? [StateId.HealthPotion] : []);
+        var (last, potions) = (DateTime.MinValue, 0);
+        bool Drink(MainPlayer _)
+        {
+            (last, potions) = (clock.Fake.GetUtcNow().UtcDateTime, potions + 1);
+            return true;
+        }
+
+        var along = new DrinkAlongInterjection(() => last, Drink, movement.Heart, new FakeNavigation(), clock);
+        var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false);
+        // (The second look comes before the game shows the first potion at work.)
+        for (var look = 0; look < 2; look++)
+            if (along.Wants(context))
+                await along.RunAsync(context);
+        Assert.Equal((drunk, 0), (potions, waits));
+    }
+
     // (Three undead Stygian Dolls blew up beside the character, 23 % left, and they walked on into the next two: run4135 02:09:04, 26 December 2026.)
     [Fact]
     public async Task Hurt_by_a_blast_the_character_heals_up_before_going_on_unless_a_monster_comes()

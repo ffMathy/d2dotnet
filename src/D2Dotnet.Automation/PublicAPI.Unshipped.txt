@@ -1805,3 +1805,9 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.MercenaryLives.get -> System
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.MercenaryLives.init -> void
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Push.get -> System.Func<D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Push.init -> void
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection
+const D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Below = 80 -> int
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.DrinkAlongInterjection(System.Func<System.DateTime>! lastHealing, System.Func<D2Dotnet.Game.MainPlayer!, bool>! drink, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.DrinkAlongInterjection!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Priority.get -> int
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
