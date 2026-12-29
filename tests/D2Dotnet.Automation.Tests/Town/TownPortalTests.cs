@@ -916,6 +916,17 @@ public sealed class TownPortalTests
         tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
         Assert.True(tracker.BossWaitsAt(AreaId.DurielsLair));
 
+        // Another opened a few steps from it is waited at as well; one well away from it is not.
+        tracker.Open(AreaId.DurielsLair, new Point(100, 100));
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
+        tracker.Open(AreaId.DurielsLair, new Point(105, 100));
+        Assert.True(tracker.BossWaitsAt(AreaId.DurielsLair));
+        tracker.Open(AreaId.DurielsLair, new Point(130, 100));
+        Assert.False(tracker.BossWaitsAt(AreaId.DurielsLair));
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
+        tracker.CameOut(AreaId.DurielsLair, MonsterId.Duriel, 61);
+        Assert.True(tracker.BossWaitsAt(AreaId.DurielsLair));
+
         // In on foot: the next portal is another one.
         tracker.WalksInstead();
         Assert.False(tracker.BossWaitsAt(AreaId.DurielsLair));

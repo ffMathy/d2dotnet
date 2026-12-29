@@ -45,7 +45,17 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>Remembers where the character just opened a portal in the field.</summary>
     /// <param name="area">The level.</param>
     /// <param name="at">Where it stands.</param>
-    public void Open(AreaId area, Point at) => Opened = (area, at);
+    // (One opened well away from the last is another portal: no boss has waited at it yet. Two arrivals by an archer's pack, then the pack fought and a new portal opened 25 steps
+    // on, with none near: refused for those two, and the Tower walked anew from the waypoint; run4395 01:11:19, 29 December 2026.)
+    public void Open(AreaId area, Point at)
+    {
+        if (BesideBoss is not null && Opened is { } last && (last.Area != area || last.At.DistanceTo(at) > SamePlace))
+            BesideBoss = null;
+        Opened = (area, at);
+    }
+
+    // As far as a boss is counted as waiting at a portal (TownPortalService.ClearToOpen): one opened nearer than this stands where the last one stood.
+    private const int SamePlace = 15;
 
     /// <summary>
     /// The level a boss not yet dead is fought in with a town portal standing for it, whichever level that is: fought hit and run from there on, as an act boss's
