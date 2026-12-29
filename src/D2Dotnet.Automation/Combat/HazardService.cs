@@ -327,6 +327,12 @@ public sealed partial class HazardService
     private DateTime _through = DateTime.MinValue;
     private bool _stepping;
     private (DateTime Since, int? Life, Hazard Hazard)? _standing;
+    private DateTime _looked;
+
+    // Not looked for this long: the fight was over, or the game was left, and what the character stood in then is no longer known.
+    // ("Out of the fire after 22132 ms in it: life 40% to 2%", the 22 s being a new game's loading; the life of the game before made the next one's first stream worth a
+    // flight. run4474 00:09:35, 30 December 2026.)
+    private static readonly TimeSpan Unlooked = TimeSpan.FromSeconds(3);
 
     /// <summary>
     /// Whether dangerous ground is worth a step out: what burns on the ground always; a hydra or a trap, that shoots at the character
@@ -352,6 +358,9 @@ public sealed partial class HazardService
     // compared from run to run.
     private void NoteStanding(MainPlayer player, Hazard? under)
     {
+        if (Now() - _looked > Unlooked)
+            _standing = null;
+        _looked = Now();
         if (under is not null)
             _standing ??= (Now(), player.LifePercent, under);
         else if (_standing is { } stood)

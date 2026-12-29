@@ -268,6 +268,19 @@ public sealed partial class CombatTests
         Assert.Contains("Out of the fire (flamefront) after 160 ms in it: life 100% to 93%.", f.HazardLines.Lines);
     }
 
+    // (22 s of a new game's loading taken for time in a Pit Lord's fire: run4474 00:09:35, 30 December 2026.)
+    [Fact]
+    public async Task The_fire_of_a_game_left_is_forgotten_in_the_next()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        await f.Hazards.StepOutOfFireAsync(f.Player);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(22));
+        f.World.Missiles.Clear();
+        await f.Hazards.StepOutOfFireAsync(f.Player);
+        Assert.DoesNotContain(f.HazardLines.Lines, l => l.Contains("ms in it", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_hop_lands_beside_the_fire_not_in_it()
     {
