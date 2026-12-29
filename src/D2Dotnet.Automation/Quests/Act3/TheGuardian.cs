@@ -45,6 +45,9 @@ public sealed class TheGuardian : QuestActivity
     public override bool HasBoss => true;
 
     /// <inheritdoc/>
+    public override AreaId? BossLevel => AreaId.DuranceOfHateLevel3;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
 
     /// <inheritdoc/>

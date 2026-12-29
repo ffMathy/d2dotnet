@@ -519,6 +519,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if ((KnownKind() == false || KnownKind() is null && _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary))
             && gold >= ResurrectionCostAtMost() + SwapGold())
             return KnownKind() == false ? "of the wrong kind, their gear wanted for the next" : "in gear, their kind not seen yet";
+        if (DiesOnTheWay())
+            return gold >= ResurrectionCostAtMost() + GoldForThem() ? "the gold for another after this one is there" : null;
         if (life is not { Died: { } died } last)
             return "no death of theirs known";
         if (died - last.Back >= WorthALife)
@@ -689,13 +691,20 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     /// <summary>
     /// Told in town that a boss comes next: this visit brings a dead mercenary back as <see cref="BringBackBeforeBoss"/> would from the boss's door, on the same
-    /// terms (paid for beside the upkeep, and not within ten minutes of the last time for a boss).
+    /// terms (paid for beside the upkeep, and not within ten minutes of the last time for a boss). A dear one who keeps dying waits for the boss's door when it is a long walk off.
     /// </summary>
-    public void BossNext()
+    /// <param name="where">The level the boss is in; null: not said.</param>
+    public void BossNext(AreaId? where = null)
     {
-        _askedForBoss = false;
+        (_askedForBoss, _bossIn) = (false, where);
         if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired())
             return;
+        if (DiesOnTheWay())
+        {
+            Log(_logger, $"The boss is a long walk off, and no life of {WorthALife.TotalMinutes:0} minutes of the mercenary's is known in this act: brought back from its door, not here.");
+            return;
+        }
+
         var gold = _shops.Purse();
         if (gold < ResurrectionCostAtMost() + UpkeepKept() || !WorthForBoss())
         {
@@ -706,6 +715,20 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
         (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
     }
+
+    /// <summary>How many levels on foot a level is from town, or from the waypoint of theirs nearest it; null: no way known from this act.</summary>
+    public Func<AreaId, int?>? OnFoot { get; set; }
+
+    // As many levels on foot are a long walk: some minutes, among everything that stands on the way.
+    private const int LongWalk = 3;
+
+    private AreaId? _bossIn;
+
+    // Whether the next boss is a long walk off for a mercenary who is dear and is not known to live long: dead before they see it. The boss's fight fetches them from its door
+    // (BringBackBeforeBoss).
+    // (Kessra's at 41,070 gold a time for Hephasto, three levels from the Pandemonium Fortress: dead after 2 min 23 s, 2 min 10 s and 89 s in the Outer Steppes and the Plains of
+    // Despair, and Kessra off hunting for the gold of their potions; run4468 22:52:52-22:57:54, run4469 23:07:08-23:08:37, 29 December 2026.)
+    private bool DiesOnTheWay() => _bossIn is { } area && OnFoot is { } onFoot && onFoot(area) is null or >= LongWalk && NotWorthFarming();
 
     // Whether a boss comes after this visit and the gold did not reach for the mercenary: asked again with what the visit's sale brings.
     // (Refused at 29,983 gold on the way to Mephisto, and 43,002 more from three finds sold ten seconds later; run4353 14:20:25-14:20:36, 28 December 2026.)

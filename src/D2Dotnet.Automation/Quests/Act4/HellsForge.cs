@@ -40,6 +40,9 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     public override bool HasBoss => true;
 
     /// <inheritdoc/>
+    public override AreaId? BossLevel => AreaId.RiverOfFlame;
+
+    /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.MephistosSoulstone, ItemId.HellforgeHammer];
 
     /// <inheritdoc/>

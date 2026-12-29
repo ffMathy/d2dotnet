@@ -127,7 +127,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MercenaryService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<InventoryPanel>(), sp.Get<GearEvaluator>(), sp.Get<MercenaryState>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(),
             sp.Get<IWaypointRegistry>(), sp.Get<IGoldRequests>(), sp.Log<MercenaryService>(), sp.Get<ICharacterProfileProvider>())
-            { Deaths = new MercenaryDeathRecord(), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(),
+            { OnFoot = area => sp.Get<D2Dotnet.Automation.Navigation.WaypointTraveler>().LevelsOnFoot(area), Deaths = new MercenaryDeathRecord(), GoldKept = () => sp.Get<BaseHunter>().GoldKept(), Upkeep = () => sp.Get<Upkeep>().Gold(),
                 FightLostByLeaving = FightLostByLeavingOf(sp), RunewordWaits = () => sp.Get<RunewordPlanner>().RunewordWaitsForMercenary(),
                 Outfits = sp.Get<OutfitPlanner>(), Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>() });
         services.TryAddRole<IMercenaryKindCheck, MercenaryService>();

@@ -31,6 +31,9 @@ public sealed class SevenTombs : QuestActivity
     /// <inheritdoc/>
     public override bool HasBoss => true;
 
+    /// <inheritdoc/>
+    public override AreaId? BossLevel => AreaId.CanyonOfTheMagi;
+
     /// <summary>The tomb whose level places the Horadric Orifice, among the act's seven.</summary>
     public static AreaId? TrueTomb(QuestServices services)
     {

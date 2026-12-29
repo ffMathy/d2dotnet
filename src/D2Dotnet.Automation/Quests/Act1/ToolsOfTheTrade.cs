@@ -30,6 +30,9 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
     public override bool HasBoss => true;
 
     /// <inheritdoc/>
+    public override AreaId? BossLevel => AreaId.Barracks;
+
+    /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.HoradricMalus];
 
     /// <inheritdoc/>

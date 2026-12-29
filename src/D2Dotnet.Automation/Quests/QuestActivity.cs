@@ -769,13 +769,16 @@ public abstract class QuestActivity : IQuestActivity, Goals.INeedsFromTown
     /// <summary>Whether the quest ends in a fight with a boss: the town visit before it brings a dead mercenary back for that, when they are paid for.</summary>
     public virtual bool HasBoss => false;
 
+    /// <summary>The level that boss is in, or the last one a waypoint leads towards; null: not said. A dear mercenary who keeps dying is not brought back for one a long walk off.</summary>
+    public virtual AreaId? BossLevel => null;
+
     // (Left dead in town, "they lived less than 10 minutes the last time", and fetched from the Countess's door 85 s later, "their resurrection is paid for": the
     // tower gone down twice; run4191 22:47:22 and 22:48:48, 26 December 2026.)
     /// <inheritdoc/>
     public virtual void BeforeTown()
     {
         if (HasBoss && !Services.QuestState(Quest).IsGoalMet())
-            Services.Acts.BossNext?.Invoke();
+            Services.Acts.BossNext?.Invoke(BossLevel);
     }
 
     // (The way to Act 5's waypoints waited for the level Diablo is fought at.)

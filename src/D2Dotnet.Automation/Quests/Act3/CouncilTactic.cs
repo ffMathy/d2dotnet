@@ -449,6 +449,9 @@ public sealed class BlackenedTemple : QuestActivity
     public override bool HasBoss => true;
 
     /// <inheritdoc/>
+    public override AreaId? BossLevel => AreaId.Travincal;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
 
     // The three the quest cannot be done without.

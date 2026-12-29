@@ -134,8 +134,8 @@ public sealed class ActQuestRoles
     /// <summary>Why the character goes to town for their dead mercenary before a hard fight; null when they live, or it is not paid for (null: never asked).</summary>
     public Func<string?>? BringBackMercenary { get; init; }
 
-    /// <summary>Told before the town visit that comes before a boss, so that a dead mercenary is brought back there (null: not told).</summary>
-    public Action? BossNext { get; init; }
+    /// <summary>Told before the town visit that comes before a boss, with the level it is in where that is known, so that a dead mercenary is brought back there (null: not told).</summary>
+    public Action<AreaId?>? BossNext { get; init; }
 
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();

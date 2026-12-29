@@ -1090,9 +1090,9 @@ D2Dotnet.Automation.Combat.HealClear.TryAsync(D2Dotnet.Automation.Combat.FightCo
 D2Dotnet.Automation.Farming.BossRun.BeforeTown() -> void
 D2Dotnet.Automation.Farming.BossRun.BossNext.get -> System.Action?
 D2Dotnet.Automation.Farming.BossRun.BossNext.init -> void
-D2Dotnet.Automation.Quests.ActQuestRoles.BossNext.get -> System.Action?
+D2Dotnet.Automation.Quests.ActQuestRoles.BossNext.get -> System.Action<D2Dotnet.AreaId?>?
 D2Dotnet.Automation.Quests.ActQuestRoles.BossNext.init -> void
-D2Dotnet.Automation.Town.MercenaryService.BossNext() -> void
+D2Dotnet.Automation.Town.MercenaryService.BossNext(D2Dotnet.AreaId? where = null) -> void
 virtual D2Dotnet.Automation.Quests.QuestActivity.BeforeTown() -> void
 virtual D2Dotnet.Automation.Quests.QuestActivity.HasBoss.get -> bool
 override D2Dotnet.Automation.Quests.ClearAreaQuest.HasBoss.get -> bool
@@ -1831,3 +1831,18 @@ D2Dotnet.Automation.Combat.LayTraps.InFire.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.LayTraps.InFire.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.NothingBetween.get -> System.Func<D2Dotnet.AreaId, bool>!
 D2Dotnet.Automation.Town.TownPortalRoles.NothingBetween.init -> void
+virtual D2Dotnet.Automation.Quests.QuestActivity.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.ClearAreaQuest.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act2.SevenTombs.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act2.TheSummoner.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act3.KhalimsFlail.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act3.TheGuardian.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act4.HellsForge.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act5.EveOfDestruction.BossLevel.get -> D2Dotnet.AreaId?
+override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.BossLevel.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Town.MercenaryService.OnFoot.get -> System.Func<D2Dotnet.AreaId, int?>?
+D2Dotnet.Automation.Town.MercenaryService.OnFoot.set -> void
+D2Dotnet.Automation.Navigation.WaypointTraveler.LevelsOnFoot(D2Dotnet.AreaId area) -> int?

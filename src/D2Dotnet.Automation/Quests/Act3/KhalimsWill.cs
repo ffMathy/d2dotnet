@@ -124,6 +124,9 @@ public sealed class KhalimsFlail : QuestActivity
     public override bool HasBoss => true;
 
     /// <inheritdoc/>
+    public override AreaId? BossLevel => AreaId.Travincal;
+
+    /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.KhalimsFlail];
 
     /// <inheritdoc/>

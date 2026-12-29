@@ -38,7 +38,7 @@ public sealed partial class MercenaryService
     {
         // (Still too little: asked once more after the visit's next sale.)
         if (_askedForBoss)
-            BossNext();
+            BossNext(_bossIn);
         if (_shops.Purse() < GoldForThem() || Hired())
             return _askedForBoss && !Hired();
 
