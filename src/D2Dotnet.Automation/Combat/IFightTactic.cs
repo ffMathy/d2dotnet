@@ -176,6 +176,9 @@ public sealed class FightSession
     /// <summary>Attacks since its life last fell.</summary>
     public int CastsWithoutDamage { get; set; }
 
+    /// <summary>The target's life at the last look beside standing traps, and the looks since it last fell (<c>LayTraps</c>).</summary>
+    internal (int Life, int Looks) TrapsUnhurt { get; set; }
+
     /// <summary>Moves for a shot since the last attack.</summary>
     public int MovesWithoutAttack { get; set; }
 

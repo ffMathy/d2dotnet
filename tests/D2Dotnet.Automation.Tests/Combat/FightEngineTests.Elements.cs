@@ -325,6 +325,18 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // (Five traps 16 to 19 off a Fallen that lost nothing, 5 s of standing by: run4416 09:58:51, 29 December 2026.)
+    [Theory]
+    [InlineData(8, 13, 18, true)]
+    [InlineData(7, 13, 18, false)] // not a second yet
+    [InlineData(8, 13, 4, false)] // one stands beside it already
+    [InlineData(8, 8, 18, false)] // the character cannot throw beside it
+    public void A_target_the_traps_do_not_hurt_gets_one_beside_it(int looks, int spot, int trap, bool one)
+    {
+        var target = new Point(116, 100);
+        Assert.Equal(one, TrapPlacement.OneBeside(looks, new Point(100 + spot, 100), target, [Foe(1, new Point(target.X - trap, 100))]));
+    }
+
     // Laid before the Ancients' altar is touched: all five, fewer once the monsters are there, and none by a build that lays no traps.
     [Theory]
     [InlineData(CombatKind.Trapper, 99, 5)]

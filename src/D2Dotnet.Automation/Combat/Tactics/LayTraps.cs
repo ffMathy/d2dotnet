@@ -101,6 +101,13 @@ public sealed class LayTraps : IFightTactic
         // the first not yet landed, as three stood before it, run3827 00:39:19, 22 December 2026.)
         var inFlight = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Select(t => t.Count - standing).DefaultIfEmpty(0).Max();
         var missing = Math.Max(0, TrapPlacement.Missing(trap, target.Position, seeing, profile.Style.Traps, reach) - Math.Max(0, inFlight));
+        // All standing where they see it, and it loses no life: they shoot at whoever is nearest them, so one goes beside it, in the oldest's place.
+        // (Five traps 16 to 19 off a Fallen, and Kessra stood by for 5 s at full mana while it lost nothing; 55 such waits, 170 s in four runs; run4416 09:58:51-09:58:57,
+        // 29 December 2026.)
+        var life = target.LifePercent ?? 100;
+        session.TrapsUnhurt = missing == 0 && inFlight <= 0 && life >= session.TrapsUnhurt.Life ? (life, session.TrapsUnhurt.Looks + 1) : (life, 0);
+        if (TrapPlacement.OneBeside(session.TrapsUnhurt.Looks, spot, target.Position, seeing))
+            missing = 1;
         var name = SkillWords.Of(trap);
         // No more than their mana pays for: the game takes a cast without the mana as nothing, and the loop counted it laid.
         // (Kessra, 72 mana, "5 Lightning Sentry traps laid by it" at 20 each, then "4 laid; 1 of theirs standing": run3825

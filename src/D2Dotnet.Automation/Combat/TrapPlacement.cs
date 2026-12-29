@@ -105,6 +105,13 @@ public static class TrapPlacement
         return nearest;
     }
 
+    // The looks (LayTraps.Wait) at a target that loses no life before a trap goes beside it: over a second, longer than any trap takes between two shots.
+    internal const int Unhurt = 8;
+
+    // Whether one more trap goes to the spot though none is missing: the target lost no life at so many looks, and no trap that sees it stands beside it.
+    internal static bool OneBeside(int looksUnhurt, Point spot, Point target, IEnumerable<Monster> seeing) =>
+        looksUnhurt >= Unhurt && spot.DistanceTo(target) <= SpotRadius && seeing.All(t => t.Position.DistanceTo(target) > SpotRadius);
+
     /// <summary>How many traps of <paramref name="skill"/> are missing at <paramref name="spot"/> (<see cref="MaxTraps"/> less those standing within <see cref="SpotRadius"/>).</summary>
     public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters) => Missing(skill, spot, monsters, MaxTraps);
 
