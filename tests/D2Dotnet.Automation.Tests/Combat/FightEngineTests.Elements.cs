@@ -611,6 +611,20 @@ public sealed partial class FightEngineTests
         Assert.True(await share.CastAsync(f.Roles.Character));
     }
 
+    // (A champion Arach at 24 %, "dies of what is on its way", 3 off and striking: run4421 10:58:12, 29 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Assassin, SkillId.LightningSentry, false)] // a trap shoots when and at whom it likes
+    [InlineData(CharacterClass.Sorceress, SkillId.FireBall, true)]
+    public void A_trap_yet_to_be_laid_finishes_nobody_off(CharacterClass who, SkillId skill, bool finished)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Resisting(1, new Point(103, 100), fire: 0, lifePercent: 1, type: MonsterType.Champion);
+        f.World.Monsters.Add(boss);
+        f.Roles.Character = With(f, (skill, 20)) with { Class = who };
+        var nearly = new NearlyDead(new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Normal), f.Mana, CharacterProfileProvider.Default, f.Clock);
+        Assert.Equal(finished, nearly.ByDirectCasts(f.Roles.Character, boss));
+    }
+
     // (Diablo at 10 %, the mana for the last Fire Balls spent on a hop away: run4004 14:09:19, 24 December 2026.)
     [GoldenTheory]
     [InlineData(1, 100, 200, true)]

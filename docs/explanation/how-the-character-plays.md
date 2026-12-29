@@ -260,7 +260,7 @@ when the monsters are no danger to the character.
 - **A guard in the line to its boss** is walked round for a clear shot only while it stands still; one that is running itself is hit instead.
   One that nothing hurts, close to a character who teleports, is hopped past to a clear shot.
 - **A boss nearly dead is finished**: when the next two seconds of casts kill a boss and the mana is there for them, a healthy character stands and casts
-  rather than step away. A named boss down to its last two percent is finished before a trip to town for potions, wherever it is met, while the
+  rather than step away. Traps are no such casts, as they shoot in their own time. A named boss down to its last two percent is finished before a trip to town for potions, wherever it is met, while the
   character lives through the second that takes. So is one that has been losing life so fast that it dies about as soon as the game could be left:
   the character would stand under the same blows meanwhile, and only leave all of it to be done again.
 - **Stepping back while the traps shoot**: with all their traps at work, a trapper steps back from a monster beside them, as often as it

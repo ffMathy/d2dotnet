@@ -60,7 +60,10 @@ public sealed class NearlyDead
         var mana = player.GetStat(StatId.Mana) ?? 0;
         var most = Within.TotalSeconds * 25 / Math.Max(1, player.CastingFrames);
         return _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
-            .Where(s => _damage.CooldownOf(s) == TimeSpan.Zero)
+            // (Nor a trap: it goes up first, then shoots at its own pace, at whoever is nearest to it. Of 61 monsters "that die of what is on its way" beside which
+            // Kessra, a Trap Assassin, stood, 24 were dead within the second and 23 never died of it, a champion Arach 3 off among them, striking; runs 4414 to 4421,
+            // 29 December 2026.)
+            .Where(s => _damage.CooldownOf(s) == TimeSpan.Zero && !TrapPlacement.IsTrap(s))
             .Any(s => _damage.DamageTo(player, s, target) is > 0 and var hit && Math.Ceiling(left / hit) is var casts && casts <= most && casts * _mana.ManaCostOf(player, s) <= mana);
     }
 
