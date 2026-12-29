@@ -47,6 +47,10 @@ public sealed class BossRunOptions
     /// <summary>How long the game goes on before the next runs.</summary>
     public TimeSpan Between { get; set; } = TimeSpan.FromMinutes(20);
 
+    /// <summary>How long the game is played before the first runs of a program's start; zero (the default): they come at once.</summary>
+    // (Begun anew with the program, and three runs of six minutes made again before each try at Diablo: run4395 01:03:29 and 01:48:56, 29 December 2026.)
+    public TimeSpan FirstAfter { get; set; } = TimeSpan.Zero;
+
     /// <summary>The runeword gain (as gear is weighed: about this much life's worth) that is worth the runs.</summary>
     public double WorthRuns { get; set; } = 30;
 
@@ -161,10 +165,11 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
     public bool IsDone(ActivityContext context)
     {
         // (Asked in the game, once: who plays, and so whose round it is, cannot be told before.)
-        if (!_state.Recalled && Rounds is { } rounds)
+        if (!_state.Recalled)
         {
             _state.Recalled = true;
-            if (rounds.Of(_preset.Name) is { } kept && kept.NextRound <= Now + _options.Between)
+            _state.NextRound = _options.FirstAfter > TimeSpan.Zero ? Now + _options.FirstAfter : _state.NextRound;
+            if (Rounds?.Of(_preset.Name) is { } kept && kept.NextRound <= Now + _options.Between)
                 (_state.RunsLeft, _state.NextRound) = (Math.Clamp(kept.RunsLeft, 1, _options.RunsInARow), kept.NextRound);
         }
 

@@ -1023,7 +1023,9 @@ public sealed class LevellingFundsFarmingTests
             new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt, BossWaits = bossWaits, KeepsGame = keepsGame, Hurries = hurries };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null, FarmRounds? rounds = null, Func<bool>? keepsGame = null) =>
-            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger) { Rounds = rounds, KeepsGame = keepsGame };
+            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, Options, logger) { Rounds = rounds, KeepsGame = keepsGame };
+
+        public BossRunOptions? Options { get; init; }
 
         public bool HasItem(ItemId item) => Items.Contains(item);
 
@@ -1434,6 +1436,17 @@ public sealed class LevellingFundsFarmingTests
         Assert.True(Run().IsDone(context));
         time.Advance(TimeSpan.FromMinutes(21));
         Assert.False(Run().IsDone(context));
+    }
+
+    [Fact]
+    public void The_first_countess_runs_wait_for_the_quests_when_asked_to()
+    {
+        var bot = new FakeFarming { Me = Character(12), Target = Leaf(), Options = new BossRunOptions { FirstAfter = TimeSpan.FromMinutes(20) } };
+        var clock = new FakeClock();
+        var state = new BossRunState();
+        Assert.True(bot.Countess(clock, state).IsDone(Context()));
+        clock.Fake.Advance(TimeSpan.FromMinutes(21));
+        Assert.False(bot.Countess(clock, state).IsDone(Context()));
     }
 
     [Fact]
