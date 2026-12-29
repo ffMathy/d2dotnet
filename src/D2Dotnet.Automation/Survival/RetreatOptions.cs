@@ -24,6 +24,12 @@ public sealed class RetreatOptions
         AreaId.RiverOfFlame,
     };
 
+    /// <summary>Whether a town portal opened in <paramref name="area"/> undoes the fight there: none is left standing for it, nor brought along into it.</summary>
+    /// <param name="area">The level.</param>
+    // (The Ancients: any portal turns the three to stone again, whole. Woken without a hard modifier at the seventh roll, and stone 2 s later by the portal opened for every boss;
+    // run4410 07:37:09-07:37:11, 29 December 2026.)
+    internal static bool PortalUndoesFight(AreaId area) => area == AreaId.ArreatSummit;
+
     /// <summary>A second retreat from the same area within this long avoids the area (3 minutes).</summary>
     public TimeSpan RepeatWithin { get; init; } = TimeSpan.FromMinutes(3);
 

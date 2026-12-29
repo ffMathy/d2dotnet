@@ -19,12 +19,13 @@ them hurt. All three must fall in one go.
    the mercenary has the hardest one meanwhile. Each is a fight of the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter)'s; then the soonest of the rest.
    With one of them left that little but a Meteor hurts (Korlic, immune to cold), the character teleports so far off that it needs the Meteor's whole fall to run up, casts it on its way, stays until it has come down, and does the same again; no weaker spell is cast in between.
 5. **Until the quest log says so.** The fight ends when the goal is met, not when none is in sight. For a moment after the
-   altar none can be fought, so the character keeps looking for 20 seconds before the character gives up the try.
+   altar none can be fought, so the character keeps looking before giving up the try.
 
 ## What is different here
 
-Arreat Summit is *not* one of the hit-and-run levels ([`RetreatOptions`](xref:D2Dotnet.Automation.Survival.RetreatOptions)), as a portal would bring the Ancients back whole. A
-retreat leaves the fight, and the next try begins at the altar.
+Arreat Summit is *not* one of the hit-and-run levels ([`RetreatOptions`](xref:D2Dotnet.Automation.Survival.RetreatOptions)), as a portal would bring the Ancients back whole. For
+the same reason no portal is left standing for the fight with them, as it is before every other boss, and none is brought along onto the summit. A
+retreat leaves the fight, and the next try begins at the altar; should they turn to stone while the character is still there, they are woken again at once.
 
 The level the character should have is the [`ILevellingPlan`](xref:D2Dotnet.Automation.Activities.ILevellingPlan)'s, and the [`EscalatingLevelPolicy`](xref:D2Dotnet.Automation.Goals.EscalatingLevelPolicy) asks for more after a try that drove them
 out: here experience is the remedy, not a trick.

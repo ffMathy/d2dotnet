@@ -489,6 +489,30 @@ public sealed class Act5QuestsTests
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
     }
 
+    // (Stone 2 s after they woke, and the try given up 18 s later; run4410 07:37:11-07:37:29, 29 December 2026.)
+    [Fact]
+    public async Task The_Ancients_turned_to_stone_in_the_midst_of_the_fight_are_woken_again()
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        var (woken, done) = (0, bot.Clock.OnWait);
+        bot.OnUse = _ =>
+        {
+            woken++;
+            bot.Put("Monsters", Ancients());
+        };
+        bot.OnFightBoss = _ => bot.Put("Monsters", woken > 1 ? bot.ReadMonsters() : new List<Monster>());
+        bot.Clock.OnWait = () =>
+        {
+            if (woken > 1)
+                done!();
+        };
+
+        Assert.True(await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player())));
+
+        Assert.Equal(2, woken);
+    }
+
     // (Run4255 13:30:01 and 13:31:11, 27 December 2026: Korlic Magic Resistant, no skill hurting them, and Extra Strong the second time.)
     [Theory]
     [InlineData(MonsterMod.ExtraStrong, MonsterMod.SpectralHit, Difficulty.Hell, false, 0)] // one hard one over the three: fought

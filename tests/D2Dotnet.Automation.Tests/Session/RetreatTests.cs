@@ -121,6 +121,12 @@ public sealed class RetreatTests
         await tracker.AfterEnteringAsync(default!);
         Assert.True(retreat.IsHitAndRun(AreaId.PalaceCellarLevel2));
         Assert.False(retreat.IsHitAndRun(AreaId.PalaceCellarLevel1));
+        // (Its portal comes along there, and in every level for one who walks through Hell; never to the Ancients, whom it turns to stone.)
+        Assert.True(tracker.ComesAlong(AreaId.PalaceCellarLevel2));
+        tracker.DrivenOutOf(AreaId.ArreatSummit);
+        Assert.False(tracker.ComesAlong(AreaId.ArreatSummit));
+        Assert.True(new PortalTracker { FromTheFirstVisit = () => true }.ComesAlong(AreaId.AncientsWay));
+        Assert.False(new PortalTracker { FromTheFirstVisit = () => true }.ComesAlong(AreaId.ArreatSummit));
         // (And run through by one who only passes through it, as one behind a boss is; no other.)
         Assert.True(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));
         Assert.False(tracker.IsRunThrough(AreaId.DuranceOfHateLevel1));

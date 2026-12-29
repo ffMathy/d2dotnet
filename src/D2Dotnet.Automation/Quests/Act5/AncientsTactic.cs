@@ -66,24 +66,39 @@ public sealed class AncientsTactic : IBossTactic
 
     /// <summary>
     /// On Arreat Summit: the altar touched (when the Ancients the context tells are not awake), then each fought, the
-    /// one killed soonest next, until the Rite of Passage's goal is met (or 20 s pass with none to fight); true when it is.
+    /// one killed soonest next, until the Rite of Passage's goal is met (or 20 s pass with none to fight); true when it is. Turned to stone meanwhile, they are woken again.
     /// </summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
-        return await FightCore(context, cancellationToken).ConfigureAwait(false);
+        for (var times = 1; ; times++)
+        {
+            if (await FightCore(context, cancellationToken).ConfigureAwait(false) is { } done)
+                return done;
+            if (times == WokenAgain || _services.Player().Area != AreaId.ArreatSummit)
+                return false;
+            QuestSteps.Log(_services.Logger, "The Ancients are stone again and the quest is not done: woken once more.");
+        }
     }
 
+    // How many times they are woken again in one try, once they turned to stone in the midst of the fight.
+    private const int WokenAgain = 3;
 
-    private async Task<bool> FightCore(BossContext context, CancellationToken cancellationToken)
+    // None to fight for so long, and none awake: they are stone. (Right after the altar none can be fought for a moment.)
+    private static readonly TimeSpan StoneAfter = TimeSpan.FromSeconds(5);
+
+    // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight loop finding none to fight.)
+    private bool Awake(BossContext context) => _services.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
+
+
+    // Whether the quest is done; null: they were awake, and are stone again.
+    private async Task<bool?> FightCore(BossContext context, CancellationToken cancellationToken)
     {
         var bot = _services;
         var clock = _services.Clock;
         bool Done() => bot.QuestState(QuestId.Act5RiteOfPassage).IsGoalMet();
         var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new NavigationStuckException("Arreat Summit places no altar.");
         await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight
-        // loop finding none to fight.)
-        bool Awake() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
+        bool Awake() => this.Awake(context);
         // (Come back to awake and hurt: not thrown away for another roll.)
         var begun = bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent is > 0 and < 100);
         if (!Awake())
@@ -131,6 +146,7 @@ public sealed class AncientsTactic : IBossTactic
         // Rounds until none is left: right after the altar they are not fightable for a moment (each first try ended
         // in 2 s, the next one fought), so up to 20 s with none to fight before giving up.
         var idleSince = clock.Time.GetUtcNow();
+        var woke = Awake();
         // (A round fought is none of the thirty: they change from one to another many times.)
         for (var idle = 0; idle < 30 && !Done() && clock.Time.GetUtcNow() - idleSince < TimeSpan.FromSeconds(20);)
         {
@@ -145,6 +161,10 @@ public sealed class AncientsTactic : IBossTactic
             // (One fought for a second: on to the next at once, no pause in the midst of them.)
             if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(1))
                 idleSince = clock.Time.GetUtcNow();
+            else if (woke && clock.Time.GetUtcNow() - idleSince > StoneAfter && !Awake())
+            {
+                return null;
+            }
             else
             {
                 idle++;

@@ -115,10 +115,10 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// Whether the character's town portal is brought along in <paramref name="area"/>, which is fought hit and run then: where they were driven out before (<see cref="WasDrivenOutOf"/>), or in
-    /// every level (<see cref="FromTheFirstVisit"/>).
+    /// every level (<see cref="FromTheFirstVisit"/>). Never on Arreat Summit, where a portal turns the Ancients to stone again.
     /// </summary>
     /// <param name="area">The level.</param>
-    public bool ComesAlong(AreaId area) => WasDrivenOutOf(area) || !area.IsTown() && FromTheFirstVisit?.Invoke() == true;
+    public bool ComesAlong(AreaId area) => !Survival.RetreatOptions.PortalUndoesFight(area) && (WasDrivenOutOf(area) || !area.IsTown() && FromTheFirstVisit?.Invoke() == true);
 
     /// <summary>Whether there is a level the character's portal is brought along in (<see cref="ComesAlong"/>).</summary>
     public bool BroughtAlong => _drivenOutOf.Count > 0 || FromTheFirstVisit?.Invoke() == true;

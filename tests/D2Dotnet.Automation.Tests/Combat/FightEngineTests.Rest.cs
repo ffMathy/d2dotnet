@@ -1724,6 +1724,8 @@ public sealed partial class FightEngineTests
         var any = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, Uninitialized<TownPortalService>(),
             new HashSet<AreaId>(), f.Clock) { Tracker = new PortalTracker() };
         Assert.True(any.CanUse(new BossContext(_ => true, "Radament", f.Roles.Character with { Area = AreaId.SewersLevel3Act2 })));
+        // (But for the Ancients, whom a portal turns to stone: run4410 07:37:11, 29 December 2026.)
+        Assert.False(any.CanUse(new BossContext(_ => true, "Talic", f.Roles.Character with { Area = AreaId.ArreatSummit })));
         Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock).Priority);
     }
 

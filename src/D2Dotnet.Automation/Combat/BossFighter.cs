@@ -254,7 +254,7 @@ public sealed class PortalFirstBossTactic : IBossTactic
     public Func<CancellationToken, Task<bool>>? Restock { get => _rounds.Restock; init => _rounds.Restock = value; }
 
     /// <summary>
-    /// Told where a portal stands for a boss, and when the boss is dead: with it any boss is fought so, whichever level they are in (null: only in the levels given).
+    /// Told where a portal stands for a boss, and when the boss is dead: with it any boss is fought so, whichever level they are in, but for the Ancients, whom a portal turns to stone (null: only in the levels given).
     /// </summary>
     public Town.PortalTracker? Tracker { get; init; }
 
@@ -293,7 +293,8 @@ public sealed class PortalFirstBossTactic : IBossTactic
     public bool CanUse(BossContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Tracker is not null && !context.Player.Area.IsTown() || _hitAndRun.Contains(context.Player.Area);
+        return !Survival.RetreatOptions.PortalUndoesFight(context.Player.Area)
+            && (Tracker is not null && !context.Player.Area.IsTown() || _hitAndRun.Contains(context.Player.Area));
     }
 
     /// <inheritdoc/>
