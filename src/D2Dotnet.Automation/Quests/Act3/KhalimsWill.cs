@@ -57,6 +57,9 @@ public abstract class KhalimsPart : FetchQuest
     }
 
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => Services.HasItem(Item) || KhalimsWillProgress.WillMade(Services);
 }
 

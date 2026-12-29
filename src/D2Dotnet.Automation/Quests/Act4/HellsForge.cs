@@ -24,6 +24,9 @@ namespace D2Dotnet.Automation.Quests.Act4;
 public sealed class HellsForge(QuestServices services) : QuestActivity(services)
 {
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     protected override int LogLineShown => 1;
 
     /// <inheritdoc/>

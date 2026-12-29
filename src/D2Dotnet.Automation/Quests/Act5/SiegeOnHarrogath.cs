@@ -8,4 +8,8 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // Shenk the Overseer is "Siege Boss" in superuniques.txt (by "Shenk the Overseer" the name matched none, and Dac Farren,
 // the level's other super unique, was taken for them).
 public sealed class SiegeOnHarrogath(QuestServices services)
-    : ClearAreaQuest(services, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, MonsterId.Larzuk, superUnique: "Siege Boss");
+    : ClearAreaQuest(services, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, MonsterId.Larzuk, superUnique: "Siege Boss")
+{
+    /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+}

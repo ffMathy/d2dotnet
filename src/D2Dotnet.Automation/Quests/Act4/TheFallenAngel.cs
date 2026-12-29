@@ -9,5 +9,8 @@ public sealed class TheFallenAngel(QuestServices services)
     : ClearAreaQuest(services, QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, MonsterId.Tyrael2, MonsterId.Izual)
 {
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     protected override int LogLineShown => 2;
 }

@@ -41,7 +41,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **No quest or place asks for a level**: the character goes to each quest at the level the character has, the Den of Evil at level 1 as an
   act boss, and only after more than five tries that end in flight or death does the character level for it
   (a trip to town for mana or to heal is no such try while the monsters killed before it stay dead): a level above the
-  one the character was first beaten at, and a level more for every third flight or second beating by the boss after that. The
+  one the character was first beaten at, and a level more for every third flight or second beating by the boss after that. Before
+  any levelling the character does the other quests of the act that need nothing of that one (the Tainted Sun while the Staff of Kings is too hard). The
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items the character carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
   and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the

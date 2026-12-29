@@ -35,6 +35,9 @@ public sealed class LamEsensTome : QuestActivity
     }
 
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act3LamEsensTome;
 
     /// <inheritdoc/>

@@ -788,6 +788,12 @@ public abstract class QuestActivity : IQuestActivity, Goals.INeedsFromTown
     /// </summary>
     public virtual bool TriesLevelCharacter => false;
 
+    /// <summary>
+    /// Whether it can be done whatever the others of its act stand at (the Tainted Sun, not the Seven Tombs, which want the staff first): such a one comes
+    /// before levelling for another that proved too hard.
+    /// </summary>
+    public virtual bool NeedsNoOther => false;
+
     /// <inheritdoc/>
     public virtual IReadOnlyList<MonsterId> RewardGivers => [];
 

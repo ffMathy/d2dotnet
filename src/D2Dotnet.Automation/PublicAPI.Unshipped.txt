@@ -1755,3 +1755,14 @@ D2Dotnet.Automation.Navigation.RunPast.OrFightAsync(D2Dotnet.Maps.MapGrid! grid,
 D2Dotnet.Automation.Characters.SkillTable.InReserve(System.Func<D2Dotnet.SkillId, int>! points) -> System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Characters.SkillTable.ReserveFrom.get -> int
 D2Dotnet.Automation.Characters.SkillTable.ReserveFrom.init -> void
+virtual D2Dotnet.Automation.Quests.QuestActivity.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act1.ForgottenTower.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act2.FetchHoradricCube.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act2.FetchStaffOfKings.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act2.TaintedSun.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act2.RadamentsLair.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act3.KhalimsPart.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act3.LamEsensTome.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act4.TheFallenAngel.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act4.HellsForge.NeedsNoOther.get -> bool
+override D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath.NeedsNoOther.get -> bool

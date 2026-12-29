@@ -41,6 +41,9 @@ public sealed class FetchHoradricCube(QuestServices services)
     protected override int LogLineShown => 2;
 
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     public override string Title => "The Horadric Cube";
 
     /// <inheritdoc/>
@@ -55,6 +58,9 @@ public sealed class FetchStaffOfKings(QuestServices services)
     protected override int LogLineShown => 2;
 
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     public override string Title => "The Staff of Kings";
 
     /// <inheritdoc/>
@@ -66,6 +72,9 @@ public sealed class FetchStaffOfKings(QuestServices services)
 public sealed class TaintedSun(QuestServices services)
     : FetchQuest(services, QuestId.Act2TaintedSun, AreaId.ClawViperTempleLevel2, ObjectId.TaintedSunAltar, ItemId.AmuletOfTheViper)
 {
+    /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
     /// <inheritdoc/>
     protected override int LogLineShown => 2;
 

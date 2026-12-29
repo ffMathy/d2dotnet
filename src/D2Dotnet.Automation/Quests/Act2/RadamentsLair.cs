@@ -18,6 +18,9 @@ public sealed class RadamentsLair(QuestServices services)
     private bool Settled => _settled.Contains((Services.Player().Name, Services.Difficulty));
 
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     protected override int LogLineShown => 2;
 
     /// <summary>True once Radament is dead and their Book of Skill read, carried, or not to be had.</summary>

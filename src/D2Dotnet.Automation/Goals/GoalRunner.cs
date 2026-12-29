@@ -76,8 +76,31 @@ public sealed partial class GoalRunner
     public ActivityChoice? Next(IGoal goal, ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(goal);
-        return _selector.Next(goal.Candidates(context).ToList(), context);
+        var candidates = goal.Candidates(context).ToList();
+        return _selector.Next(candidates, context) is { } next ? BeforeLevelling(next, candidates, context) : null;
     }
+
+    // One that asks for more levels than the character has, their tries at it having failed, comes after the others of its act that need nothing of it: they give
+    // the same experience and get the game on.
+    // (Kessra at the Staff of Kings, the Maggot Lair full of what no trap hurts, with the Tainted Sun untouched and levelling next: run4425-4435, 29 December 2026.)
+    private ActivityChoice BeforeLevelling(ActivityChoice next, IReadOnlyList<IActivity> candidates, ActivityContext context)
+    {
+        if (next.Activity is not Quests.QuestActivity { IsErrand: false } hard)
+            return next;
+        var level = _preparation.Level();
+        if (level >= _levels.RequiredLevel(hard, context))
+            return next;
+        var other = candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => !ReferenceEquals(q, hard) && q.NeedsNoOther && q.Quest.Act() == hard.Quest.Act()
+            && !q.IsDone(context) && q.Readiness(context).IsReady && level >= _levels.RequiredLevel(q, context));
+        if (other is null)
+            return next;
+        var why = $"{hard.Title} proved too hard at level {level}; {other.Title} needs nothing of it";
+        if (_saidBefore != why)
+            Log(_logger, $"{_saidBefore = why}: that first, before levelling.");
+        return new ActivityChoice(other, why);
+    }
+
+    private string? _saidBefore;
 
     // The quests of the goal before the one chosen that were passed over, and why: done, or not ready and the reason (17
     // December 2026: Duriel killed but Tyrael not talked to, the Seven Tombs were passed over for Meshif's way east, which

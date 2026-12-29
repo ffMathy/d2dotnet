@@ -25,6 +25,9 @@ public sealed class ForgottenTower(QuestServices services)
     : ClearAreaQuest(services, QuestId.Act1TheForgottenTower, AreaId.TowerCellarLevel5, MonsterId.Akara, superUnique: "TheCountess")
 {
     /// <inheritdoc/>
+    public override bool NeedsNoOther => true;
+
+    /// <inheritdoc/>
     protected override int LogLineShown => 2;
 }
 
