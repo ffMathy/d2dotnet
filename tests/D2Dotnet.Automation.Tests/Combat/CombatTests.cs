@@ -54,6 +54,9 @@ public sealed partial class CombatTests
         Assert.False(f.Monsters.IsImmune(f.Player, Foe(2, Here)));
         f.Roles.Unhurt.Add(new UnitId(3));
         Assert.True(f.Monsters.IsImmune(f.Player, Foe(3, Here)));
+        // (What a modifier rolled adds is not there in every game, Stone Skin's to the physical one neither: three Ancients with it fought, 443 s each; run4411 07:55:43.)
+        var stone = Foe(4, Here) with { Mods = [(int)MonsterMod.StoneSkin], Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.DamageReduced, 90), new Stat(StatId.MagicResist, 60)]) };
+        Assert.Equal([StatId.Life], f.Monsters.AsInEveryGame(stone).Stats.Select(s => s.Id));
         Assert.Equal([2u, 3u], f.Roles.CanHurtAsked.Select(i => i.Value));
     }
 

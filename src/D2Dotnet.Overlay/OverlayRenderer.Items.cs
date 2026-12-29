@@ -249,7 +249,7 @@ public sealed partial class OverlayRenderer
             g.FillRectangle(ground, box);
         using (var edge = new Pen(Lines))
             g.DrawRectangle(edge, box.X, box.Y, box.Width - 1, box.Height - 1);
-        Write(g, "What the character is after", gold, box.X + 6 * view.Zoom, box.Y + 3 * view.Zoom, view.Zoom);
+        Write(g, "Wishlist", gold, box.X + 6 * view.Zoom, box.Y + 3 * view.Zoom, view.Zoom);
         foreach (var row in view.Wishes)
         {
             foreach (var (at, text) in row.Name)

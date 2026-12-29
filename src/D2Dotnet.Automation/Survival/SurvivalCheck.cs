@@ -105,6 +105,7 @@ public sealed partial class SurvivalCheck
             LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept), ReadingOf(context)],
             Timers = _drinker.Timers,
             Drunk = [.. _drinker.Drunk],
+            FightLostByLeaving = FightLostByLeaving ?? (static () => false),
         };
     }
 
@@ -158,6 +159,7 @@ public sealed partial class SurvivalCheck
                 LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],
                 Timers = _drinker.Timers,
                 Drunk = [.. _drinker.Drunk],
+                FightLostByLeaving = FightLostByLeaving ?? (static () => false),
             };
             var decision = _policy.Evaluate(full);
             // A hop is a move, and a beat cannot make one (it would wait within a wait): decided again without it, so the potion
@@ -249,6 +251,7 @@ public sealed partial class SurvivalCheck
                     LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],
                     Timers = _drinker.Timers,
                     Drunk = [.. _drinker.Drunk],
+                    FightLostByLeaving = FightLostByLeaving ?? (static () => false),
                 };
                 decision = _policy.Evaluate(full);
             }

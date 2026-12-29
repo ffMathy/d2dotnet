@@ -460,7 +460,10 @@ public sealed class MonsterQueries
         return monster with
         {
             Mods = fixedMods,
-            Stats = new StatList([.. monster.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist))]),
+            // (The physical and magic ones too: Stone Skin adds to the first. All three Ancients with it, 443 s each to kill against 73 without, were fought as if
+            // they came so every time; run4411 07:55:43, 29 December 2026.)
+            Stats = new StatList([.. monster.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist
+                or StatId.DamageReduced or StatId.MagicResist))]),
         };
     }
 

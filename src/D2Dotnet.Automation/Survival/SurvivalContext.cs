@@ -166,6 +166,9 @@ public sealed record SurvivalContext
     /// </summary>
     internal Func<bool> OwnPortalBeset { get; init; } = static () => false;
 
+    /// <summary>Whether going home now would undo the fight they are in (the Ancients of Arreat Summit, whole again then). Asked only where a rule would send them home.</summary>
+    internal Func<bool> FightLostByLeaving { get; init; } = static () => false;
+
     /// <summary>
     /// Where one blink, the first of at most two, takes them clear of every enemy about (beyond what reaches them for the next
     /// seconds); null when the character has no blink, or no such spot is in reach. Searched only when asked.

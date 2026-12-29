@@ -354,7 +354,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (bossLoss is null && !finishing && c.Now - c.Timers.LastRejuvenation <= RejuvenatedOfLate && v.Loss > Math.Max(v.Working.Rate, best)
             && (PortalClose(c) || c.TownPortals > 0)
             && (LifeAfter(v with { Burst = 0 }, WayToTown(c), threat.Loss, best) >= threat.Blow || HomeInTime(c, v, losing, best))
-            && LifeAfter(v with { Burst = 0 }, 2 * WayToTown(c), 0, best) < threat.Blow) // (not when it lasts for as long again: most such fights are won with it)
+            && LifeAfter(v with { Burst = 0 }, 2 * WayToTown(c), 0, best) < threat.Blow // (not when it lasts for as long again: most such fights are won with it)
+            && !FightsOn(c, v))
         {
             var why = $"{what}, a rejuvenation just drunk and {Healing(v, best)}";
             return HopAway(why) ?? new SurvivalDecision(SurvivalAction.Retreat, $"{why}: to town to heal, while it lasts.") { FleeToTown = true };
@@ -378,7 +379,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (!finishing && v.NeededAllAlong > Math.Max(v.Working.Rate, best)
             && !InBelt(c, PotionType.Rejuvenation).Any() // (one heals at once: it is kept till the rule above drinks it)
             && (WayToStandingPortal(c) is not null && c.OwnPortalBeset()) is var beset
-            && LifeAfter(v, (beset ? Seconds(_options.PortalTakes) : WayToTown(c)) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow)
+            && LifeAfter(v, (beset ? Seconds(_options.PortalTakes) : WayToTown(c)) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow
+            && !FightsOn(c, v))
         {
             if (HopAway($"{what}, needs {v.Needed:F0} a second, {Healing(v, best)}") is { } away)
                 return away;
@@ -388,6 +390,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         return null;
     }
+
+    // Not home yet from a fight that leaving undoes, while they outlive two more of the hardest blow of late, and have a quarter of their life at least: the life lost for it so far
+    // would be lost for nothing.
+    // (Home from the Ancients in Hell at 78 % after 88 s, a blow of 19 % and a rejuvenation just drunk, Korlic at 47 % and Talic at 78 %: all three whole again; run4411 07:59:10,
+    // 29 December 2026.)
+    private static bool FightsOn(SurvivalContext c, VitalDemand v) => v.Points >= Math.Max(v.Max * 0.25, 2 * v.Hardest) && c.FightLostByLeaving();
 
     // Low, but losing little: the way to town is taken by what was really lost and the hardest blow of late, not by the blow such a level is
     // taken to deal, as leaving the game brings back all that was killed.

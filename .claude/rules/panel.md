@@ -16,5 +16,6 @@ And on 29 December 2026:
 - The cards on the left stay at the left edge: with an ally present they go one row down, under the game's portraits, and never
   aside, so any number of allies has room.
 - No count of the stash's items.
+- The card of the runewords and gear the character wants is called "Wishlist".
 - The map writes the monsters' names, once for a group of the same name; every name in sight is on it.
 - The map zooms out so that the whole way ahead is in sight, and in as the character comes nearer, between a nearest and a farthest.

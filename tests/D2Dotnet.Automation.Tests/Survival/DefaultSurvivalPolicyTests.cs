@@ -279,6 +279,17 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.False(Policy.Evaluate(context with { TownPortals = 0 }).FleeToTown);
     }
 
+    // (Home from the Ancients at 78 %, one at 47 % of its life and one at 78 %, all three whole again; run4411 07:59:10, 29 December 2026.)
+    [Theory]
+    [InlineData(65, false)]
+    [InlineData(24, true)] // so low they are gone from there too
+    public void A_fight_that_leaving_undoes_is_not_left_for_town_while_their_life_lasts(int life, bool leaves)
+    {
+        var context = Falling(InNightmare(Context(life: life, belt: BeltOf(Greater), enemies: Pack(5))) with { TownPortals = 3, FightLostByLeaving = () => true }, 25);
+        context = context with { Timers = new() { LastRejuvenation = Now.AddSeconds(-1) } };
+        Assert.Equal(leaves, Policy.Evaluate(context).Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame);
+    }
+
     // (Out of the game at 31 % losing 22 a second, with a landing clear of them; run4304 03:47:08, 28 December 2026.)
     [Theory]
     [InlineData(true, 2, true)]
