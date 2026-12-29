@@ -37,7 +37,7 @@ public static class Act3Quests
             // rejuvenations want; with six free none was made, and the council drove them out four times, 18 December 2026.)
             new TransmuteKhalimsWill(services),
             new BlackenedTemple(services, council),
-            new CompellingOrb(services),
+            new CompellingOrb(services) { Council = council },
             guardian,
             new RewardsActivity(services, items, ActId.Act3),
             new CollectWaypointsActivity(services, ActId.Act3),

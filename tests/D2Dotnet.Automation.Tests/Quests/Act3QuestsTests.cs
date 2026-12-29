@@ -551,6 +551,45 @@ public sealed class Act3QuestsTests
         Assert.Equal(ItemId.ShortSword, bot.Worn());
     }
 
+    // (Five visits fought, the three left that lightning does not hurt healed again each time: run4459 21:02:35-21:05:33, 29 December 2026.)
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(70, false)] // too hurt for the run: fought for, as before
+    public async Task One_who_walks_runs_to_the_orb_past_the_council_with_the_will_in_hand(int life, bool runs)
+    {
+        var (bot, _, log) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+        bot.OnFight = _ => { };
+        var orb = bot.Presets[ObjectId.CompellingOrb];
+        bot.StandAt(new Point(orb.X + 35, orb.Y)); // (one stretch of a run)
+        bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, life << 8), new Stat(StatId.MaxLife, 100 << 8)]) });
+        bot.Wear(new UnitId(7), ItemId.ShortSword);
+        bot.Carry(ItemId.KhalimsWill);
+        var ran = 0;
+        bot.Past = new D2Dotnet.Automation.Navigation.RunPast(bot.Heart, RecordingBus.Of(command =>
+        {
+            if (command is not D2Dotnet.Automation.Navigation.WalkTo { Fight: false })
+                return;
+            ran++;
+            bot.StandAt(orb);
+        }), _ => true, _ => Task.CompletedTask);
+        bot.OnUse = used =>
+        {
+            if (used == ObjectId.CompellingOrb && bot.Worn() == ItemId.KhalimsWill)
+                bot.SetQuest(QuestId.Act3KhalimsWill, QuestStatus.PrimaryGoalCompleted);
+        };
+        var services = bot.Services(log);
+
+        await new CompellingOrb(services) { Council = new CouncilTactic(services) }.RunAsync(Context);
+
+        Assert.Equal(runs ? 1 : 0, ran);
+        Assert.Equal(runs, bot.Calls.Contains("NewGame"));
+        Assert.Equal(!runs, bot.Calls.Contains("FightNearby 25"));
+        Assert.True(bot.Calls.ToList().IndexOf("WearInHand KhalimsWill") < bot.Calls.ToList().IndexOf("TravelTo Travincal"));
+        Assert.Contains("The Compelling Orb is smashed.", log.Lines);
+        Assert.Equal(ItemId.ShortSword, bot.Worn());
+    }
+
     // (One hop from the open stairs at 100 % life, and a fight with the Council instead: run4238 09:03:58, 27 December 2026.)
     [Theory]
     [InlineData(true)]

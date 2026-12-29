@@ -106,6 +106,15 @@ public sealed class CouncilTactic : IBossTactic
     // Whether one of them stands near the character.
     internal bool OneNear() => _services.Player().Position is var from && _services.ReadMonsters().Any(m => IsCouncil(m) && from.DistanceTo(m.Position) <= Near);
 
+    // From how near the orb one who walks runs for it, or for the stairs beside it, with the council about, the temple's edge, and at what life at least: the last two or three seconds of it are
+    // under their blows. (At the edge the character stood four seconds at 100 % and waited for them to come, and lost it all fighting them; run4360 16:46:42-57.
+    // The first of them is met farther out than the edge, 54 steps from the stairs, and kept the character there till they had to leave; run4361 16:59:30-46.)
+    private const int RunFrom = 60, RunAbove = 85;
+
+    // Whether the character is near enough to the temple's middle, and well enough, to run there past the council.
+    internal bool CanRunToTheTemple() => _services.PresetPosition(ObjectId.CompellingOrb) is { } orb && _services.Player() is var me && me.Position.DistanceTo(orb) <= RunFrom
+        && me.LifePercent >= RunAbove && !me.States.Any(Survival.DefaultSurvivalPolicy.DangerousCurses.Contains);
+
     // Whether one of them is known to live: in sight, or seen alive in this game and not found dead since.
     internal bool OneLives() =>
         _services.ReadMonsters().Any(IsCouncil) || _services.PresetPosition(ObjectId.CompellingOrb) is { } orb && LastSeen(orb) is not null;

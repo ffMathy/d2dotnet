@@ -27,11 +27,6 @@ public sealed class TheGuardian : QuestActivity
     // How near the orb, beside the stairs down, the character stands with none of the council near to be past them.
     private const int AtTheStairs = 12;
 
-    // From how near the orb one who walks runs for the stairs with the council about, the temple's edge, and at what life at least: the last two or three seconds of it are
-    // under their blows. (At the edge the character stood four seconds at 100 % and waited for them to come, and lost it all fighting them; run4360 16:46:42-57.
-    // The first of them is met farther out than the edge, 54 steps from the stairs, and kept the character there till they had to leave; run4361 16:59:30-46.)
-    private const int RunFrom = 60, RunAbove = 85;
-
     /// <summary>The quest through <paramref name="services"/>, the moat trick by <paramref name="moat"/>.</summary>
     public TheGuardian(QuestServices services, MephistoMoatTactic moat)
         : base(services)
@@ -116,7 +111,7 @@ public sealed class TheGuardian : QuestActivity
         double Off() => bot.PresetPosition(ObjectId.CompellingOrb) is { } orb ? bot.Player().Position.DistanceTo(orb) : double.PositiveInfinity;
         // (Not all of them have to fall: every visit took one of them with it and 7 to 10 s of the character's life, the stairs open all the while; run4360 16:38-16:44,
         // 28 December 2026. A run that fails ends as a fight does, by the portal behind.)
-        bool CanRun() => Off() <= RunFrom && bot.Player() is var me && me.LifePercent >= RunAbove && !me.States.Any(DefaultSurvivalPolicy.DangerousCurses.Contains);
+        bool CanRun() => _council.CanRunToTheTemple();
         // (Back through their portal by the stairs, healed: at once, not after a portal more.)
         if (!CanRun())
             await _council.FightUntilAsync(() => Off() <= AtTheStairs && !_council.OneNear() || CanRun(), allDeadIsEnough: true, runUp: true, cancellationToken).ConfigureAwait(false);

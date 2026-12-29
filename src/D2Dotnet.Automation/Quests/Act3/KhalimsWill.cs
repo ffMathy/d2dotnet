@@ -166,6 +166,12 @@ public sealed class CompellingOrb : QuestActivity
     /// <inheritdoc/>
     public override string Title => "The Compelling Orb";
 
+    // How the council is run past by one who walks; null: they fight their way to the orb.
+    internal CouncilTactic? Council { get; init; }
+
+    // The runs begun in one game's try.
+    private const int MostRuns = 3;
+
     /// <inheritdoc/>
     protected override int LogLineShown => 6;
 
@@ -180,6 +186,9 @@ public sealed class CompellingOrb : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
+        if (Council is { } council && bot.Acts.Past is { } past && bot.Acts.LeadOff?.Can() != true
+            && await RunToTheOrbAsync(q, council, past, cancellationToken).ConfigureAwait(false))
+            return;
         await q.Steps.Say("Khalim's Will: to the Compelling Orb.").Travel(AreaId.Travincal).RunAsync(cancellationToken).ConfigureAwait(false);
         if (bot.Acts.LeadOff?.Can() == true)
         {
@@ -212,6 +221,41 @@ public sealed class CompellingOrb : QuestActivity
         await chain.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    // One who walks: the will in hand before the character goes there, up to the temple's edge as for the stairs, and from there to the orb past the council. False when no run got there: it is fought for then.
+    // (Kessra smashed nothing in five visits, fighting: what was left of the council at the end were three that lightning does not hurt, each some 60 Fire Blasts from its death and its life
+    // back at 100 % in between, 85 to 235 of the character's life a second all the while; run4459 21:02:35-21:05:33, 29 December 2026. Runs for the stairs beside the orb, with all of them
+    // alive, got there six times of six; 18:22-18:51, 28 December 2026.)
+    private async Task<bool> RunToTheOrbAsync(QuestContext q, CouncilTactic council, Navigation.RunPast past, CancellationToken cancellationToken)
+    {
+        var bot = Services;
+        bool Smashed() => KhalimsWillProgress.OrbSmashed(bot);
+        bot.Acts.BehindABoss?.Invoke(AreaId.Travincal);
+        var smashed = false;
+        await q.Steps
+            .Say("Khalim's Will: to the Compelling Orb, past the High Council.")
+            .Wield(ItemId.KhalimsWill)
+            .Travel(AreaId.Travincal)
+            .Do(async ct =>
+            {
+                var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
+                for (var runs = 0; runs < MostRuns && !smashed; runs++)
+                {
+                    if (!council.CanRunToTheTemple())
+                        await council.FightUntilAsync(council.CanRunToTheTemple, allDeadIsEnough: true, runUp: true, ct).ConfigureAwait(false);
+                    if (!council.CanRunToTheTemple())
+                        break;
+                    smashed = await past.RunAsync(bot.Grid.GridHere(), orb, 4, "the Compelling Orb", cancellationToken: ct).ConfigureAwait(false)
+                        && (await bot.Bus.InvokeAsync<bool>(new StrikeObject(ObjectId.CompellingOrb, Smashed), ct).ConfigureAwait(false) || Smashed());
+                }
+
+                if (smashed)
+                    await AfterwardsAsync(q, orb, ct).ConfigureAwait(false);
+            })
+            .PutBackWeapon()
+            .RunAsync(cancellationToken).ConfigureAwait(false);
+        return smashed;
+    }
+
     // A character who can hop: the will in hand far from the temple, those about the orb led off it, two blows, and out of the game before they are back. The orb
     // breaks for whoever has the will, with the High Council alive as well.
     // (Hell's Council, Toorc Icefist immune to a Sorceress's cold and fire, drove Ysmira out of game after game, and Mephisto and two acts waited behind it;
@@ -227,14 +271,20 @@ public sealed class CompellingOrb : QuestActivity
             {
                 if (!await bot.StrikeAmongAsync(ObjectId.CompellingOrb, orb, "Compelling Orb", Smashed, ct).ConfigureAwait(false) && !Smashed())
                     throw new NavigationStuckException("The Compelling Orb is not smashed: no blow took it with the High Council about.");
-                q.Log("The Compelling Orb is smashed.");
-                bot.Proof("the Compelling Orb smashed");
-                // (Out of the game at once from among them, where their own weapon is put back in town: the stairs take 8 s to open in the game the orb breaks in, and stand
-                // open in every later one. 100 % life was 45 % two seconds after the blows, run4238 09:01:06, 27 December 2026.)
-                if (bot.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(orb) <= CouncilTactic.Near))
-                    await bot.NewGameAsync(ct).ConfigureAwait(false);
+                await AfterwardsAsync(q, orb, ct).ConfigureAwait(false);
             })
             .PutBackWeapon()
             .RunAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // The orb smashed among them.
+    private async Task AfterwardsAsync(QuestContext q, Point orb, CancellationToken cancellationToken)
+    {
+        q.Log("The Compelling Orb is smashed.");
+        Services.Proof("the Compelling Orb smashed");
+        // (Out of the game at once from among them, where their own weapon is put back in town: the stairs take 8 s to open in the game the orb breaks in, and stand
+        // open in every later one. 100 % life was 45 % two seconds after the blows, run4238 09:01:06, 27 December 2026.)
+        if (Services.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(orb) <= CouncilTactic.Near))
+            await Services.NewGameAsync(cancellationToken).ConfigureAwait(false);
     }
 }
