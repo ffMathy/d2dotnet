@@ -162,7 +162,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new RunPast(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(),
             player => sp.Get<PortalTracker>().IsRunThrough(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
-            { ForGood = player => sp.Get<PortalTracker>().ComesAlong(player.Area) && !sp.Get<PortalTracker>().WasDrivenOutOf(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
+            { ForGood = player => sp.Get<PortalTracker>().ComesAlong(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
                 Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
                 LittleHurt = LittleHurt(sp),
@@ -273,12 +273,11 @@ public static partial class AutomationServiceCollectionExtensions
         return true;
     }
 
-    // What the character's buffs and summons lack put back, as BuffInterjection does it on a walk that fights.
+    // What the character's buffs and summons lack put back, as BuffInterjection does it on a walk that fights; of the buffs, those for a run.
     private static async Task ProtectAsync(IServiceProvider sp, CancellationToken cancellationToken)
     {
         var player = sp.Get<HeartbeatPlayer>();
-        if (sp.Get<IBuffStrategy>() is var buffs && buffs.Wants(player.Player()))
-            await buffs.KeepUpAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
+        await sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Running, cancellationToken).ConfigureAwait(false);
         if (sp.Get<ISummonStrategy>() is var summons && summons.Wants(player.Player(), BuffMoment.Lapsed))
             await summons.MaintainAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
     }

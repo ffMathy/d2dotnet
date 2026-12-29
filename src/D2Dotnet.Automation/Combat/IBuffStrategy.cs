@@ -32,6 +32,9 @@ public enum BuffMoment
 
     /// <summary>The character is about to step out of a town, by their portal or a waypoint: what the game lets them cast there goes on first.</summary>
     LeavingTown,
+
+    /// <summary>A run past what stands about begins or goes on: the buff meant for one is worn (<see cref="Characters.BuffSpec.ForRuns"/>).</summary>
+    Running,
 }
 
 /// <summary>Keeps the profile's buffs up (Frozen Armor, Holy Shield, Bone Armor, Battle Orders...) by watching their states.</summary>
@@ -152,15 +155,19 @@ public sealed class ProfileBuffs : IBuffStrategy
     public static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast) =>
         Due(profile, player, canCast, _ => false);
 
-    internal static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast, Func<BuffSpec, bool> runsOut, Func<SkillId, bool>? inTown = null)
+    internal static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast, Func<BuffSpec, bool> runsOut, Func<SkillId, bool>? inTown = null,
+        bool running = false)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(canCast);
         if (profile.Buffs.Count == 0 || player.Area.IsTown() && inTown is null)
             return [];
+        // (Whichever of two that cannot stand together is not for now: that of the run while the character runs, the other else.)
+        var forRun = running ? profile.Buffs.FirstOrDefault(b => b.ForRuns && b.IsReplacedFor(player) && player.Level >= b.From
+            && player.Skills.TryGetValue(b.Skill, out var own) && own.Learned > 0 && (b.IsUpOn(player) || canCast(b.Skill))) : null;
         return profile.Buffs
-            .Where(b => player.Level >= b.From && !b.IsReplacedFor(player) && player.Skills.TryGetValue(b.Skill, out var points) && points.Learned > 0
+            .Where(b => player.Level >= b.From && (forRun is null ? !b.IsReplacedFor(player) : b == forRun || !b.IsReplacedFor(player) && b.Skill != forRun.Until) && player.Skills.TryGetValue(b.Skill, out var points) && points.Learned > 0
                         && (!b.IsUpOn(player, WornBelow) || runsOut(b)) && canCast(b.Skill)
                         && (!player.Area.IsTown() || inTown?.Invoke(b.Skill) == true))
             .ToList();
@@ -203,7 +210,7 @@ public sealed class ProfileBuffs : IBuffStrategy
     {
         var player = _player.Player();
         var profile = _profiles.For(player);
-        foreach (var buff in Due(profile, player, s => CanCastNow(player, s), b => RunsOut(b, moment), moment == BuffMoment.LeavingTown ? CastInTown : null))
+        foreach (var buff in Due(profile, player, s => CanCastNow(player, s), b => RunsOut(b, moment), moment == BuffMoment.LeavingTown ? CastInTown : null, moment == BuffMoment.Running))
         {
             var name = SkillWords.Of(buff.Skill);
             var renewed = buff.IsUpOn(player, WornBelow);
@@ -212,6 +219,7 @@ public sealed class ProfileBuffs : IBuffStrategy
                 _ when renewed => $"{name} is about to run out",
                 BuffMoment.Arrival => $"{name} is not on them, here in a new area",
                 BuffMoment.BeforeBoss => $"{name} is not on them, and a boss is next",
+                BuffMoment.Running => $"{name} is not on them, for a run past what stands about",
                 BuffMoment.LeavingTown => $"{name} is not on them, and out of town monsters may stand at once",
                 _ => $"{name} wore off",
             };
@@ -274,6 +282,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         BuffMoment.Arrival => "on arrival",
         BuffMoment.BeforeBoss => "before the boss",
         BuffMoment.LeavingTown => "before leaving town",
+        BuffMoment.Running => "for a run past what stands about",
         _ => "it had worn off",
     };
 }

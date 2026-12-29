@@ -199,7 +199,8 @@ public sealed class TrapsinProfileTests
         Assert.Equal([SkillId.Fade], ProfileBuffs.Due(Assassin, learned, _ => true).Select(b => b.Skill));
         Assert.Equal(SkillId.Fade, FightBuffs.Due(Assassin, learned, _ => true)?.Skill);
         Assert.Empty(ProfileBuffs.Due(Assassin, learned with { States = [StateId.Fade] }, _ => true));
-        Assert.DoesNotContain(SkillId.BurstOfSpeed, SkillTableAttack.SkillsToBind(Assassin, [], learned));
+        // (Behind all others: for a run it borrows Fade's key.)
+        Assert.Equal(SkillId.BurstOfSpeed, SkillTableAttack.SkillsToBind(Assassin, [], learned)[^1]);
         Assert.Contains(SkillId.Fade, SkillTableAttack.SkillsToBind(Assassin, [], learned));
     }
 

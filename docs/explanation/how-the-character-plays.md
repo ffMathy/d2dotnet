@@ -405,7 +405,8 @@ when the monsters are no danger to the character.
 - **Shouts and armours before they run out**: how long each buff lasts is worked out from the game's tables and the skill's level, and it is
   put on again some fifteen seconds before its end, before a boss from half its length on. Battle Orders, Holy Shield and Burst of Speed
   are put back in the middle of a fight too when they are gone. An Assassin has Fade in place of Burst of Speed once it is learned, about the start of Hell:
-  the two cannot stand together, and Hell takes 100 off every resistance.
+  the two cannot stand together, and Hell takes 100 off every resistance. For a run past what stands about, Burst of Speed goes on instead, half as fast
+  again, and Fade is back for the next fight.
 - **Ready before a boss, unless struck already**: the character puts on their buffs and calls their summons before a boss. Back through the
   portal to one already met, or struck already, the fight starts at once instead: first out of the blow, the armour and the golem as it goes.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is

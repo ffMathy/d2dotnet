@@ -1080,7 +1080,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         if (player is null)
             return all;
         // (A buff another has taken the place of needs no key: they are eight.)
-        var replaced = profile.Buffs.Where(b => b.IsReplacedFor(player)).Select(b => b.Skill).ToHashSet();
+        var replaced = profile.Buffs.Where(b => b.IsReplacedFor(player) && !b.ForRuns).Select(b => b.Skill).ToHashSet();
         // (Nor does a summon the character has a better one for.)
         replaced.UnionWith(profile.Summons.Where(s => s.AsLearned(player) is not null).SelectMany(s => s.AllSkills.Where(o => o != s.AsLearned(player)!.Skill)));
         all = replaced.Count == 0 ? all : [.. all.Where(s => !replaced.Contains(s))];
@@ -1092,6 +1092,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             all = [.. all.Where(s => !waits.Contains(s)), .. all.Where(waits.Contains)];
         }
 
+        // (Nor one for a run alone, which borrows the key of the buff it stands in for: last of all.)
+        var runs = profile.Buffs.Where(b => b.ForRuns && b.IsReplacedFor(player)).Select(b => b.Skill).ToHashSet();
+        if (runs.Count > 0)
+            all = [.. all.Where(s => !runs.Contains(s)), .. all.Where(runs.Contains)];
         var attacks = profile.Skills.Attacks.Concat(profile.Phases.SelectMany(p => p.Skills.Attacks)).ToHashSet();
         if (!attacks.Any(a => Points(a) >= RealAttack))
             return all;

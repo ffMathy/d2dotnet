@@ -354,6 +354,11 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1)
     /// <summary>The buff that takes this one's place once the character has a point in it, as the two cannot stand together (Fade for Burst of Speed); null: none.</summary>
     public SkillId? Until { get; init; }
 
+    /// <summary>Put on for a run past what stands about, in the place of the one that has taken its own (<see cref="Until"/>), which goes back on for the next fight: speed counts for more there.</summary>
+    // (Kessra ran the River of Flame at 85 % of a run's speed, its Pit Lords and Urdars coming 9.4 a second beside them: driven out of it eight times within 300 steps, run4473-4474,
+    // 29 and 30 December 2026. "Burst of Speed ... keep it up at all times while farming. Swap to Fade when facing dangerous content": DiabloBytes' Trapsin guide.)
+    public bool ForRuns { get; init; }
+
     /// <summary>True when <paramref name="player"/> has a point in the buff that takes this one's place.</summary>
     internal bool IsReplacedFor(D2Dotnet.Game.MainPlayer player) => Until is { } later && player.Skills.TryGetValue(later, out var points) && points.Learned > 0;
 

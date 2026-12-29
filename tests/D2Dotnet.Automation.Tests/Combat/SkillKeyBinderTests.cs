@@ -126,6 +126,32 @@ public sealed class SkillKeyBinderTests
         Assert.DoesNotContain(SkillId.ShadowWarrior, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], master));
     }
 
+    // (The River of Flame run at 85 % of a run's speed under Fade, Burst of Speed learned and never cast; run4474 00:08:51-00:12:04, 30 December 2026.)
+    [Fact]
+    public async Task For_a_run_burst_of_speed_stands_in_for_fade_on_its_key_and_fade_comes_back_after()
+    {
+        SkillId[] cast = [SkillId.TomeOfTownPortal, SkillId.LightningSentry, SkillId.ChargedBoltSentry, SkillId.FireBlast, SkillId.Fade, SkillId.MindBlast, SkillId.CloakOfShadows,
+            SkillId.DeathSentry, SkillId.PsychicHammer, SkillId.BurstOfSpeed];
+        var player = new MainPlayer { Class = CharacterClass.Assassin, Area = AreaId.RiverOfFlame, States = [StateId.Fade], Stats = new StatList([new Stat(StatId.Level, 75)]), Skills = cast.ToDictionary(s => s, s => new SkillPoints((ushort)(s == SkillId.LightningSentry ? 20 : 8), 0, 0)).ToFrozenDictionary() };
+        Assert.Equal(SkillId.BurstOfSpeed, SkillTableAttack.SkillsToBind(Profiles.Trapsin, [], player).Last(player.Skills.ContainsKey));
+        IEnumerable<SkillId> Due(MainPlayer now, bool running) => ProfileBuffs.Due(Profiles.Trapsin, now, _ => true, _ => false, running: running).Select(b => b.Skill);
+        Assert.Empty(Due(player, false));
+        Assert.Equal([SkillId.BurstOfSpeed], Due(player, true));
+        var fast = player with { States = [StateId.Quickness] };
+        Assert.Empty(Due(fast, true));
+        Assert.Equal([SkillId.Fade], Due(fast, false));
+
+        var game = new EightKeys(cast[..8]);
+        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = game };
+        var binder = new SkillKeyBinder(game, new KeyBindingsCache(reader), () => Profiles.Trapsin, () => new Standing());
+        Assert.Equal(SkillId.Fade, binder.LenderFor(player, SkillId.BurstOfSpeed));
+        Assert.True(await binder.LendAsync(player, SkillId.BurstOfSpeed));
+        Assert.DoesNotContain(SkillId.Fade, game.OnKeys);
+        Assert.Equal(SkillId.BurstOfSpeed, binder.LenderFor(player, SkillId.Fade));
+        Assert.True(await binder.LendAsync(player, SkillId.Fade));
+        Assert.Equal(cast[..8], game.OnKeys);
+    }
+
     /// <summary>A game with eight skill keys, and the hotkeys' own rule: one earlier in the list without a key takes that of the last later one that has one.</summary>
     private sealed class EightKeys(IEnumerable<SkillId> bound) : ISkillHotkeys, IGameReadSource
     {

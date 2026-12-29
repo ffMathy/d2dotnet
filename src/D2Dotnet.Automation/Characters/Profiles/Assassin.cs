@@ -55,7 +55,7 @@ public static partial class Profiles
         // and Physical Damage Reduction"; the two cannot be active together.)
         Buffs =
         [
-            new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness) { InFight = true, Until = SkillId.Fade },
+            new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness) { InFight = true, Until = SkillId.Fade, ForRuns = true },
             new BuffSpec(SkillId.Fade, StateId.Fade) { InFight = true },
         ],
         // A shadow of themselves to draw the blows, the Shadow Master once the character has its point, else the Shadow Warrior: monsters turn on it, and it has nothing but its own

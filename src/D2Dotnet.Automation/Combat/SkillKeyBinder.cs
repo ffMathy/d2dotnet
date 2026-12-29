@@ -98,6 +98,9 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
         // round no Death Sentry was laid in eight runs, a dozen Soul Killers round their own dead and only Fire Blast to hurt them: "No key left for DeathSentry", run4446-4453, 29 December 2026.)
         if ((skill == profile.PushAside || profile.Summons.Any(s => !s.InFight && s.AllSkills.Contains(skill))) && profile.Immunity.AtCorpse is { } blast && Has(blast))
             quiet.Add(blast);
+        // (Of two buffs that cannot stand together, the one put on takes the key of the other.)
+        if (profile.Buffs.FirstOrDefault(b => b.ForRuns && b.IsReplacedFor(player) && (b.Skill == skill || b.Until == skill)) is { } pair)
+            quiet.Add(pair.Skill == skill ? pair.Until!.Value : pair.Skill);
         if (_lentTo is { } last && last != skill)
             quiet.Add(last);
         if (quiet.Count == 0)
