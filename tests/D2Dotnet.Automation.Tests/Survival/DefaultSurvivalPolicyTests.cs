@@ -717,6 +717,24 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(expected, Policy.Evaluate(struck).Action);
     }
 
+    // (Cursed among 13, 90 % to 46 % at one blow, their portal 2 off, and the game left with 25 dead in it: run4499 07:27:43, 30 December 2026.)
+    [Theory]
+    [InlineData(2, false, false, SurvivalAction.Retreat)]
+    [InlineData(5, false, false, SurvivalAction.Retreat)]
+    [InlineData(2, true, false, SurvivalAction.LeaveGame)] // still rising: the menu is quicker
+    [InlineData(12, false, false, SurvivalAction.LeaveGame)] // a way to run first
+    [InlineData(2, false, true, SurvivalAction.Continue)] // on the way through it already
+    public void Beside_their_open_portal_the_game_is_never_left(int off, bool rises, bool retreating, SurvivalAction expected)
+    {
+        var struck = Context(life: 30, enemies: Pack(5, 4), area: AreaId.ChaosSanctuary, @class: CharacterClass.Assassin) with
+        {
+            Difficulty = Difficulty.Hell, InHitAndRunLevel = true, OwnPortalDistance = off, OwnPortalRises = rises, TownPortals = 5, Retreating = retreating, States = [StateId.AmplifyDamage],
+            LifeSeen = [.. Enumerable.Range(0, 31).Select(i => new LifeReading(Now.AddSeconds((i - 30) / 10.0), i < 29 ? 74 : 30))],
+        };
+        var decided = Policy.Evaluate(struck);
+        Assert.True(expected == decided.Action, $"{decided.Action}: {decided.Reason}");
+    }
+
     // (The Chaos Sanctuary in Hell, run4495 05:38:11, 30 December 2026: 77 % to 54 % at one blow, and some fifty dead given back with the game.)
     [Theory]
     [InlineData(CharacterClass.Assassin, 1, 54, true, 11, SurvivalAction.Retreat)]

@@ -113,6 +113,7 @@ public sealed partial class SurvivalContextReader
         var hitAndRun = _retreat.IsHitAndRun(player.Area);
         IReadOnlyList<Monster> enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)];
         var shutIn = hitAndRun && _portals.ShutIn(player);
+        var own = !hitAndRun ? null : shutIn ? _portals.OwnPortalWithinBars(player) : _portals.OwnPortalHere(player, 400);
         var oneHopOff = hitAndRun ? _portals.OwnPortalOneHopOff(player) : null;
         var near = enemies.Where(m => m.Position.DistanceTo(player.Position) <= DefaultSurvivalPolicy.DryAmong).ToList();
         return new SurvivalContext
@@ -137,7 +138,8 @@ public sealed partial class SurvivalContextReader
             Retreating = _retreat.Retreating,
             NoPotions = _fieldMode.NoPotions,
             InHitAndRunLevel = hitAndRun,
-            OwnPortalDistance = hitAndRun && (shutIn ? _portals.OwnPortalWithinBars(player) : _portals.OwnPortalHere(player, 400)) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
+            OwnPortalDistance = own is null ? null : player.Position.DistanceTo(own.Position),
+            OwnPortalRises = own is { Mode: 1 },
             ShutIn = shutIn,
             OwnPortalOneHopOff = oneHopOff is not null,
             OwnPortalBeset = () => hitAndRun && !shutIn && _portals.OwnPortalBeset(player),

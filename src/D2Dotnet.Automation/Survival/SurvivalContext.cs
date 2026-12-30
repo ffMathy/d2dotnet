@@ -154,6 +154,9 @@ public sealed record SurvivalContext
     /// </summary>
     public double? OwnPortalDistance { get; init; }
 
+    /// <summary>Whether that portal is still rising: nobody gets through it yet.</summary>
+    public bool OwnPortalRises { get; init; }
+
     /// <summary>
     /// True when a Bone Prison shuts them in with no teleport out: no step aside from what strikes them, and <see cref="OwnPortalDistance"/> is
     /// that of a portal between the bars alone. Read only in a hit-and-run level.

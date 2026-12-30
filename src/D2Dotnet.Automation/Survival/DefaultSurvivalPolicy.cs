@@ -138,7 +138,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (CureOfALongPoison(c, lost) is { } cure)
             return cure;
         if (WayOut(c, lost, landed) is { } leaving)
-            return leaving;
+        {
+            if (leaving.Action != SurvivalAction.LeaveGame || !IsBesideOpenPortal(c))
+                return leaving;
+            // (On the way through it already: on, with what else there is to do for their life.)
+            if (!c.Retreating)
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{leaving.Reason} Their portal stands {c.OwnPortalDistance:F0} off: through it, as quick a way out as the game's menu.") { FleeToTown = true };
+        }
+
         // One potion a second at most (the leaving above is checked every time).
         if (c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1))
             return SurvivalDecision.Continue;
@@ -537,6 +544,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // (The part of all their life lost a second, shut in, that is the boss's own blow and not a poison or a burn wearing off.)
     private const double StruckShutIn = 0.10;
+
+    // Through their own open portal this near is as quick a way out as the game's menu, and keeps what was killed dead: whatever is weighed, never the menu there.
+    // (Of 254 ways in from up to 5 steps off the character was away in 0.28 to 0.5 s at the median, by how busy they were, and 0.75 s at one in ten; of 798 Saves and Exits in 0.46 s, 0.51 at
+    // one in ten; 2 of 1946 ways in failed. 21 of 108 games given up stood beside their portal so; the last, 25 dead in the Chaos Sanctuary's hall and the portal 2 off, run4499 07:27:43,
+    // 30 December 2026.)
+    private const int BesidePortal = 5;
+
+    private static bool IsBesideOpenPortal(SurvivalContext c) => c.InHitAndRunLevel && !c.OwnPortalRises && c.OwnPortalDistance <= BesidePortal;
 
     private static bool PortalClose(SurvivalContext c) => c.InHitAndRunLevel && (c.OwnPortalDistance <= StepsToOwnPortal || c.OwnPortalOneHopOff);
 
