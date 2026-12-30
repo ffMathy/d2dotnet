@@ -91,11 +91,14 @@ public sealed class SummonerPriority : IFightTactic
                 _passedBy[expected.Id] = Time.GetUtcNow() + LetBe;
         }
 
+        // (A fight aside from one out of reach is left for a raiser in reach only. Kessra went up to a Grotesque, turned to a Grotesque Wyrm beside them, left that one for the
+        // Grotesque, still out of reach, and so on: eight fights in a second without a cast, fourteen coming; run4487 03:10:46-03:10:47, 30 December 2026.)
+        bool OutOfReach(Monster m) => context.Session.Aside && m.Position.DistanceTo(player.Position) > context.Reach;
         var blows = _monsters.ExplodesOnDeath(monster);
         // (Nor a fight aside from a boss's: the boss is what the fight was asked for, and it goes back to that one.)
         if (!context.Session.AsideFromABoss && !(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && Selector?.HardlyHurt(player, m) != true && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && !LeftToABlast(player, m) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && !OutOfReach(m) && Selector?.HardlyHurt(player, m) != true && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && !LeftToABlast(player, m) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)

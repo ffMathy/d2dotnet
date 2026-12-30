@@ -262,9 +262,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // the way back through it comes out among them again, where they stand still while the character is gone. (Travincal, Hell,
         // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 the character lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
-        if (!caged)
-            await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
-        await OutOfLightningAsync(cancellationToken).ConfigureAwait(false);
+        // (No step out of a bolt while the ring is held: the stun lasts two seconds, and the portal needs them. Chilled, half a second went on such a step beside a unique
+        // Grotesque and its pack, which came to: 59 % to 7 %, the portal not yet cast; run4487 03:12:50-03:12:51, 30 December 2026.)
+        var held = !caged && await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken, leaving: true).ConfigureAwait(false);
+        if (!held)
+            await OutOfLightningAsync(cancellationToken).ConfigureAwait(false);
         await Steps.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -318,7 +320,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         var (beset, beaten, straightOut) = (LeftAmong(Player().Position, from), Beaten(Player()), DrivenStraightOut(Now()));
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
-        if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: true, cancellationToken).ConfigureAwait(false))
+        if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: !held, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
             return false;
@@ -951,7 +953,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
 
     // Clear of a pack round them, as on coming out of a portal: the step `doing` only when the character moves, the log line `said`.
-    private async Task ClearOfPackCore(string doing, string said, CancellationToken cancellationToken, bool leaving = false)
+    // True when they were not walked clear of but stand stunned round the character.
+    private async Task<bool> ClearOfPackCore(string doing, string said, CancellationToken cancellationToken, bool leaving = false)
     {
         var player = Player();
         // On the way out, a monster whose blows reach past the keep is not escaped by a walk: it only adds time under them
@@ -976,21 +979,21 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
-            return;
+            return false;
         // On foot nobody gets out of a ring: held where they stand, and the portal opened there, up and gone through within the stun's two seconds.
         // (Nine Flayers round Kessra in their dungeon: four of them thrown back one by one, each replaced at once, the character on the same spot for 4 s, 80 % to 49 % with
         // three rejuvenations drunk, and the game left; run4447 17:57:31-17:57:36, 29 December 2026.)
         if (leaving && !hops && _roles.StunCrowd is { } stun && await stun(cancellationToken).ConfigureAwait(false))
         {
             Log(_logger, $"{said}, hemmed in by {pack.Count} monsters: stunned, and the portal opened among them.");
-            return;
+            return true;
         }
 
         // Back beside the boss alone, a character who fights at arm's length strikes at once. (Aldren walked clear of Duriel, opened the
         // way out and walked back up to them: 2 s of a visit of 3.5, stunned meanwhile, home at 57, 64 and 43 % life with no blow struck in
         // three visits of four, run3954 21:27:32-21:28:11, 23 December 2026.)
         if (!leaving && pack.All(bosses.Contains) && _roles.FightsBesideBosses())
-            return;
+            return false;
         // The boss given something else to strike before anything: the walk clear, the portal and its clicks all go under its blows otherwise.
         // (Osmund came out beside Duriel, walked clear, opened the way out and was struck and stunned from 100 % to 35 % of their life
         // in 3 s, the portal 3 away never reached; the golem came only then, and the game was left with Duriel at 50 %, run3909
@@ -1024,7 +1027,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (to is not { Count: > 1 })
         {
             Log(_logger, $"{said} beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
-            return;
+            return false;
         }
 
         await Steps.MarkAsync(doing, cancellationToken).ConfigureAwait(false);
@@ -1036,6 +1039,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _roles.LandedClear?.Invoke();
         Log(_logger, $"{said} beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
         _roles.Proof.Proof(doing);
+        return false;
     }
 
     // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills), with no

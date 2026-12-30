@@ -130,6 +130,9 @@ public sealed class FightSession
     /// <summary>Whether this is a fight with one in range while a boss, whose fight it is part of, is not.</summary>
     internal bool AsideFromABoss { get; init; }
 
+    /// <summary>Whether this is a fight with one in range while the one it is part of has a target out of reach.</summary>
+    internal bool Aside { get; init; }
+
     /// <summary>Those beside them the fight was handed over to from this one (PressingAttacker): each once.</summary>
     internal HashSet<UnitId> HandedOverTo { get; } = [];
 

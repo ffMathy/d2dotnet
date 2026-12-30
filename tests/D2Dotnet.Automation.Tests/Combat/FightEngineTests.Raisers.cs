@@ -359,6 +359,10 @@ public sealed partial class FightEngineTests
         var other = f.Context(f.World.Monsters[1]);
         Assert.Equal(TacticResult.End("left for a summoner"), await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f) }.TryAsync(other));
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) }.TryAsync(other));
+        // (A fight aside from one out of reach, for a raiser in reach only: run4487 03:10:46, 30 December 2026.)
+        FightContext Aside(int reach) => new(new FightSession(other.Target.Id, other.Target, "", other.Session.Started, other.Session.Deadline) { Aside = true }, other.Player, other.Target, f.Roles.GridHere) { Reach = reach };
+        Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f) }.TryAsync(Aside(2)));
+        Assert.Equal(TacticResult.End("left for a summoner"), await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f) }.TryAsync(Aside(40)));
     }
 
     // (Durance of Hate, 14 December 2026, 17:10:47: the character went for a Dark Lord 25 off while two dolls ran at them.)

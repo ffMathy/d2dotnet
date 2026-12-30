@@ -189,7 +189,7 @@ public sealed class FightEngine : IMonsterFight
             StartLife = startLife, Shown = called,
             HasToFall = first is not null && (first.SuperUniqueId is not null || _data.Monsters.Find(first.Class) is { IsBoss: true }),
             KillFirstOf = first is null ? null : () => _monsters.KillFirstRank(first),
-            AsideFromABoss = asideOf?.OfABoss == true, OfABoss = first?.Type is MonsterType.Unique or MonsterType.SuperUnique,
+            Aside = asideOf is not null, AsideFromABoss = asideOf?.OfABoss == true, OfABoss = first?.Type is MonsterType.Unique or MonsterType.SuperUnique,
         };
         using var reason = _reporter.Because(first is null ? "an enemy near"
             : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "

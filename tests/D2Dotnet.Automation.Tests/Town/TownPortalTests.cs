@@ -709,8 +709,8 @@ public sealed class TownPortalTests
     [InlineData(false)]
     public async Task Hemmed_in_on_foot_the_ring_is_stunned_and_the_portal_opened_where_the_character_stands(bool stuns)
     {
-        var movement = new Hopping { OnFoot = true };
-        var (service, legacy, game) = Make(hops: movement);
+        var (movement, steps) = (new Hopping { OnFoot = true }, new Stepping());
+        var (service, legacy, game) = Make(hops: movement, movement: steps);
         legacy.Stuns = stuns;
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
         game.Player = FakeGame.Alive(AreaId.BlackMarsh, life: 54);
@@ -722,8 +722,11 @@ public sealed class TownPortalTests
         };
         game.Monsters = [.. Enumerable.Range(0, 6).Select(i => Monster(i, MonsterId.Flayer, MonsterType.Normal) with { Position = new Point(at.X + 2, at.Y + i - 3) })];
 
+        game.Missiles = () => [new Missile { Id = new UnitId(1), Name = "lightunique", Position = at, Element = "ltng", Velocity = 20 }];
+
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
 
+        Assert.Equal(stuns, steps.Escapes.Count == 0); // (No step out of a bolt while the ring is held: run4487 03:12:50, 30 December 2026.)
         Assert.Equal(1, legacy.Calls.Count(c => c == "stun the crowd"));
         Assert.Equal(stuns ? 0 : 1, movement.Hops.Count); // (Walked clear only where the ring is not held.)
     }
