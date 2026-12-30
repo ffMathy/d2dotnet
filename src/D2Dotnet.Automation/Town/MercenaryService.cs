@@ -708,7 +708,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             return;
         if (DiesOnTheWay())
         {
-            Log(_logger, $"The boss is a long walk off, and no life of {WorthALife.TotalMinutes:0} minutes of the mercenary's is known in this act: brought back from its door, not here.");
+            Log(_logger, $"No life of {WorthALife.TotalMinutes:0} minutes of the mercenary's is known in this act, and they are dear: brought back at the boss's door, not for the way to it.");
             return;
         }
 
@@ -723,19 +723,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
     }
 
-    /// <summary>How many levels on foot a level is from town, or from the waypoint of theirs nearest it; null: no way known from this act.</summary>
-    public Func<AreaId, int?>? OnFoot { get; set; }
-
-    // As many levels on foot are a long walk: some minutes, among everything that stands on the way.
-    private const int LongWalk = 3;
-
     private AreaId? _bossIn;
 
-    // Whether the next boss is a long walk off for a mercenary who is dear and is not known to live long: dead before they see it. The boss's fight fetches them from its door
+    // Whether a boss is next for a mercenary who is dear and is not known to live long: dead before they see it. The boss's fight fetches them from its door
     // (BringBackBeforeBoss).
     // (Kessra's at 41,070 gold a time for Hephasto, three levels from the Pandemonium Fortress: dead after 2 min 23 s, 2 min 10 s and 89 s in the Outer Steppes and the Plains of
     // Despair, and Kessra off hunting for the gold of their potions; run4468 22:52:52-22:57:54, run4469 23:07:08-23:08:37, 29 December 2026.)
-    private bool DiesOnTheWay() => _bossIn is { } area && OnFoot is { } onFoot && onFoot(area) is null or >= LongWalk && NotWorthFarming();
+    // (However near the waypoint is: 42,180 gold for Hephasto, 150 steps from the River of Flame's, and dead among the Urdars of the way 16 s after they came there; run4480
+    // 01:54:33-01:55:08, 30 December 2026.)
+    private bool DiesOnTheWay() => _bossIn is not null && NotWorthFarming();
 
     // Whether a boss comes after this visit and the gold did not reach for the mercenary: asked again with what the visit's sale brings.
     // (Refused at 29,983 gold on the way to Mephisto, and 43,002 more from three finds sold ten seconds later; run4353 14:20:25-14:20:36, 28 December 2026.)

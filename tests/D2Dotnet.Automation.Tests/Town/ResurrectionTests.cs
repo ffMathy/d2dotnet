@@ -240,18 +240,16 @@ public sealed class ResurrectionTests
         Assert.False(town.Service.State.NeededForBoss);
     }
 
-    // (41,070 gold a time for a boss three levels off, dead within two and a half minutes on the way each time: run4468 22:52:52-22:57:54, run4469 23:07:08-23:08:37, 29 December 2026.)
+    // (41,070 gold a time for a boss three levels off, dead within two and a half minutes on the way each time: run4468 22:52:52-22:57:54, run4469 23:07:08-23:08:37, 29 December 2026;
+    // and 16 s into the boss's own level, run4480 01:55:08, the day after.)
     [Theory]
-    [InlineData(3, 75, 35_000, false)]
-    [InlineData(null, 75, 35_000, false)] // bound for another act: how far is not known yet
-    [InlineData(1, 75, 35_000, true)] // a waypoint nearby
-    [InlineData(3, 75, 60_000, false)] // twice their price: run4471 23:26:01
-    [InlineData(3, 75, 1_000_000, true)] // gold to spare
-    [InlineData(3, 12, 35_000, true)] // cheap
-    public void Who_dies_on_a_long_walk_is_not_brought_back_in_town_for_the_boss_at_its_end(int? onFoot, int level, int stash, bool back)
+    [InlineData(75, 35_000, false)]
+    [InlineData(75, 60_000, false)] // twice their price: run4471 23:26:01
+    [InlineData(75, 1_000_000, true)] // gold to spare
+    [InlineData(12, 35_000, true)] // cheap
+    public void Who_dies_on_the_way_is_not_brought_back_in_town_for_the_boss_at_its_end(int level, int stash, bool back)
     {
         var town = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1) { TheirGear = true, Stash = stash };
-        town.Service.OnFoot = _ => onFoot;
         var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
@@ -259,6 +257,9 @@ public sealed class ResurrectionTests
         (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.MissedOnTheWay) = (true, true, level, true);
         town.Service.BossNext(AreaId.RiverOfFlame);
         Assert.Equal(back, town.Service.State.NeededForBoss || town.Service.WorthBringingBack(stash));
+        // At its door they are, with the gold there.
+        town.Service.State.NeededForBoss = true;
+        Assert.True(town.Service.WorthBringingBack(stash));
     }
 
     // (29,983 gold before the sale, 43,002 more from it, and to Mephisto alone: run4353 14:20:25-14:20:36, 28 December 2026.)

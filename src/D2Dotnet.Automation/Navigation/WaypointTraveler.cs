@@ -291,18 +291,6 @@ public sealed class WaypointTraveler : IWaypointActivation
         return best.Level;
     }
 
-    /// <summary>How many levels are walked to <paramref name="area"/> from town, or from the waypoint of theirs nearest it (its own: none); null: no way in this act.</summary>
-    /// <param name="area">Where the character is going.</param>
-    public int? LevelsOnFoot(AreaId area)
-    {
-        var player = Player();
-        var act = _act.Act;
-        if (act.Find(area) is null)
-            return null;
-        var mine = player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct().Where(w => act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w));
-        return act.Levels.Select(l => l.Id).Where(l => l.IsTown()).Concat(mine).Min(from => from == area ? 0 : act.FindRoute(from, area)?.Count);
-    }
-
     /// <summary>
     /// Takes a waypoint towards <paramref name="area"/> when the player's level has one, the player has the waypoint
     /// that leaves the fewest levels to walk, and it saves at least two of them. True when it took one.
