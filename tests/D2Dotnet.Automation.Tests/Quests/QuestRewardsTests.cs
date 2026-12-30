@@ -59,7 +59,22 @@ public sealed class QuestRewardsTests
 
         await services.Rewards.TalkAsync(giver);
 
-        Assert.Equal([$"MakeRoom {size}", "Visit selling", $"MakeRoom {size}", $"TalkTo {name} 5"], bot.Calls);
+        Assert.Equal([$"MakeRoom {size}", $"Park for {size}", "Visit selling", $"MakeRoom {size}", $"TalkTo {name} 5"], bot.Calls);
+    }
+
+    // (Charms all over the bag: the shops make no room, and Malah gives no scroll without it; run4525 16:56:35.)
+    [Theory]
+    [InlineData(MonsterId.Malah, "2x2", "Malah")]
+    [InlineData(MonsterId.Drehya, "2x4", "Drehya")]
+    public async Task Charms_are_parked_before_the_giver_is_spoken_to_and_no_shop_is_visited(MonsterId giver, string size, string name)
+    {
+        var (bot, services, _) = World();
+        bot.FillBag();
+        bot.OnPark = bot.EmptyBag;
+
+        await services.Rewards.TalkAsync(giver);
+
+        Assert.Equal([$"MakeRoom {size}", $"Park for {size}", $"TalkTo {name} 5"], bot.Calls);
     }
 
     [Fact]

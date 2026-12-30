@@ -39,6 +39,17 @@ internal sealed partial class FakeQuestBot
         return Task.CompletedTask;
     }
 
+    /// <summary>What parking in the stash does to the bag; null: nothing may go.</summary>
+    public Action? OnPark { get; set; }
+
+    /// <summary>Room made by parking, sent as <see cref="Automation.Town.ParkInStash"/>.</summary>
+    public Task<bool> ParkForAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken)
+    {
+        Calls.Add($"Park for {string.Join(", ", incoming.Select(i => $"{i.Info!.InventoryWidth}x{i.Info.InventoryHeight}"))}{(keep.Count > 0 ? $", {keep.Count} kept" : "")}");
+        OnPark?.Invoke();
+        return Task.FromResult(OnPark is not null);
+    }
+
     /// <summary>Fills every cell of the bag with small finds.</summary>
     public void FillBag() => SetItems([.. Items, .. Enumerable.Range(0, 40).Select(n => new Item
     {

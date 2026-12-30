@@ -71,6 +71,10 @@ public sealed class QuestRewards(QuestServices services, WaitingRewards? elsewhe
     public Task TakeFromAsync(MonsterId giver, ItemId item, int speech = 5, CancellationToken cancellationToken = default) =>
         TakeAsync(giver, (1, 1, 1, i => i.Class == item), speech, cancellationToken);
 
+    // What the bag has to have room for, by its size alone.
+    private static Item Gift(int width, int height) =>
+        new() { Info = new ItemInfo(default, ItemKind.Misc, "reward", "", "", "", "", "", "", width, height, 0, 0) };
+
     private async Task TakeAsync(MonsterId giver, (int Width, int Height, int Count, Func<Item, bool> Is) handed, int speech, CancellationToken cancellationToken)
     {
         await _steps.MarkAsync($"room for {NameOf(giver)}'s reward", cancellationToken).ConfigureAwait(false);
@@ -80,7 +84,17 @@ public sealed class QuestRewards(QuestServices services, WaitingRewards? elsewhe
             await bus.InvokeAsync(new Items.MakeRoom(handed.Width, handed.Height), cancellationToken).ConfigureAwait(false);
             // (No room by moving things together: what the bag holds is sold and stashed first, as the givers are in town. Anya's rare gift fell to the
             // ground beside a bag full of finds and was left there, for Thornwyn, Kessra and Osmund; run4116 21:56:54, 25 December 2026.)
-            if (services.Player().Area.IsTown() && !Items.InventoryRoom.Fits(services.ReadItems(), handed.Width, handed.Height))
+            bool Lacking() => services.Player().Area.IsTown() && !Items.InventoryRoom.Fits(services.ReadItems(), handed.Width, handed.Height);
+            // (Charms in all but two cells, nothing to sell: parked for the while. Malah lays no scroll on the ground as Anya does their gift: with no room
+            // four talks brought nothing, run4525 16:56:35-16:57:30, 30 December 2026; with some made between two talks it came in the second, run4255
+            // 13:21:10-13:21:14.)
+            if (Lacking())
+            {
+                QuestSteps.Log(services.Logger, $"No room for {NameOf(giver)}'s reward: what may go out of the bag is parked in the stash.");
+                await bus.InvokeAsync<bool>(new Town.ParkInStash([Gift(handed.Width, handed.Height)], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false);
+            }
+
+            if (Lacking())
             {
                 QuestSteps.Log(services.Logger, $"No room for {NameOf(giver)}'s reward: the bag is emptied first.");
                 await bus.InvokeAsync(new Town.VisitTown(Town.TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);

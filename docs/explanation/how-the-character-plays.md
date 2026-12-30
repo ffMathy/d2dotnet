@@ -743,7 +743,8 @@ when the monsters are no danger to the character.
 - **What a boss dropped is fetched**, a quest's boss or one fought for their drop (the Countess): the monsters about it are fought first, and called to town the moment they fell, the character goes back for it in the same game, also when the boss died of its burns after the character had left. One out of sight with no body seen counts as alive: the character looks where it last stood, and fights on. A boss left with half of its life or less is finished before gold is farmed or a new game begun, for as long as it keeps that wound. Radament's
   Lair counts as done once their Book of Skill is read; with the book lost with an old game, Radament is killed once more for it.
 - **Room for a gift**: before the character asks for a quest's reward in town (Qual-Kehk's runes, Malah's scroll, Anya's rare item), the bag is
-  laid out to take it, and sold and stashed empty first when that is not enough.
+  laid out to take it. When that is not enough, charms and the like are parked in the stash for the while, before the giver is spoken to, and what is
+  for sale is sold.
 - **Larzuk's sockets**: they wait until the character has a plain base that gets exactly the sockets of the best runeword their runes make, and that
   runeword is a clear gain over what is worn: they are given once in a difficulty. One put
   away in the stash is taken out for it, and it goes to Larzuk before the act's next quest. Where they wait in an easier difficulty, the character goes
