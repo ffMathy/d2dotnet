@@ -111,7 +111,7 @@ public sealed partial class BaseHunter
     /// stays the same. (Keyed by the seed alone, the shops were looked over once a run of the bot: four new games in ten
     /// minutes at Khalim's Brain and none looked at, run3702 04:41-04:48.)
     /// </summary>
-    public void ForgetGame() => (LookedOverIn, _seenIn) = (null, null);
+    public void ForgetGame() => (LookedOverIn, _seenIn, _askedForCurse) = (null, null, false);
 
     // Their gold at the last look over the shops, and whether Larzuk's sockets waited then.
     private (int Gold, bool Larzuk) _lookedWith;
@@ -349,7 +349,7 @@ public sealed partial class BaseHunter
             if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
                 || _shops.Purse() < Kept * 2
                 || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
-                || !await _shops.BuyThisAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
+                || !await _shops.BuyThisAsync(ui, weapon, _shops.Purse() - Kept, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
             bought = true;
             Log(_logger, $"From {vendor}'s shop: a {weapon.Info?.Name ?? weapon.Class.ToString()} with {WeaponSkills.ChargesOf(weapon, curse)?.Charges} charges of "
@@ -381,6 +381,8 @@ public sealed partial class BaseHunter
     {
         var inventory = _reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
+        if (await HuntCurseWandAsync(ui, gold, cancellationToken).ConfigureAwait(false))
+            return true;
         var savingUp = SavingUp();
         if (WantedBase() is { } wanted && gold < wanted.Gold)
         {

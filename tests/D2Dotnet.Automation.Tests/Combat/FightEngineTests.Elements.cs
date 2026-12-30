@@ -251,6 +251,37 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
     }
 
+    [Theory]
+    [InlineData(true, 143, false, 1)] // an Ancient of Hell
+    [InlineData(true, 4, false, 0)] // dead before it is worth the cast
+    [InlineData(true, 143, true, 0)] // cursed already
+    [InlineData(false, 143, false, 0)] // no wand on the swap
+    public async Task What_takes_long_to_kill_is_cursed_from_the_wand_on_the_swap_until_it_runs_out(bool wand, int seconds, bool cursed, int casts)
+    {
+        foreach (var build in new[] { Profiles.Trapsin, Profiles.FireSorceress })
+        {
+            var f = new Fixture();
+            f.Roles.Character = f.Roles.Character with
+            {
+                Class = build.Class, Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 81)]),
+            };
+            var foe = Foe(1, new Point(110, 100), MonsterId.AncientBarbarian, type: MonsterType.SuperUnique) with { States = cursed ? [StateId.LowerResist] : [] };
+            f.World.Monsters.Add(foe);
+            var (cast, marks) = (0, new CurseMarks(f.Clock.Time));
+            var tactic = new CurseFromTheSwap(marks, new CharacterProfileProvider([build]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines)
+            {
+                OnSwap = curse => wand && curse == SkillId.LowerResist, SecondsToKill = (_, _) => seconds, Cast = (_, _, _) => Task.FromResult<int?>(3 + (0 * ++cast)),
+            };
+            for (var look = 0; look < 5; look++)
+                await tactic.TryAsync(f.Context(foe));
+            Assert.Equal(casts, cast);
+            Assert.Equal(casts == 1 ? 3 : null, marks.LowerResistOn(foe.Id));
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(25));
+            await tactic.TryAsync(f.Context(foe));
+            Assert.Equal(2 * casts, cast);
+        }
+    }
+
     // (Brakka never shouted it, 18 points in it: run4151 08:11:38, 26 December 2026.)
     [Theory]
     [InlineData(false, 2)]

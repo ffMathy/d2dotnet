@@ -142,8 +142,8 @@ keep up with it.
 A character on foot does not run through a pack of their own level or higher: three or more with clear ground between are fought where they are met,
 since they would follow into the next pack. In a hunt for gold that holds for every pack that still gives real experience at their level, before a chest is
 opened with it behind them, unless they scarcely hurt it. Weaker ones are passed by, as is any pack by a character who teleports.
-Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, from Nightmare and
-level 30, from a wand on their weapon swap: it breaks an immunity just over 100). A build with a point in a skill of another
+Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, an Assassin or an Amazon, from Nightmare and
+level 30, from a wand on their weapon swap: it breaks an immunity just over 100). So does whatever takes longer than ten seconds to kill, a boss above all, and again each time it runs out. A build with a point in a skill of another
 element kept for them (a Druid's Arctic Blast, held on them as a stream, a wind Druid's Hurricane doing most of the work from that close) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (the mercenary
 follows the character), nearer still while the mercenary stands at none of them, and keeps clear of their reach. A Sorceress takes the first share of their life with Static Field, where one or two of them stand and no more, fills an empty belt from
 the bag for the mercenary's sake, and
@@ -691,6 +691,7 @@ when the monsters are no danger to the character.
   and carried, before any other charm, and stay in the bag as long as the outfit stands on them.
 - **What gear from the shops may cost**: small gains and the mercenary's pieces share 35% of all the gold, at most 25,000 a look. What makes the character's own outfit clearly better, and is worth its price, may
   take everything beyond the money for repairs; when even that does not reach, the character farms gold for one like it, up to 100,000.
+- **A wand of Lower Resistance**: in Hell, a build that wants one farms the gold for it, some 72,000, then goes once a game round the towns whose vendors sell magic wands until one has it.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.
 - A javelin Amazon throws Lightning Fury at packs and at what is far, and strikes one alone within reach, and a boss a few steps farther off too, with Charged Strike, which uses up no javelin.

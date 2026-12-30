@@ -1,0 +1,78 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// The curse of the wand on their weapon swap (<see cref="ImmunityFallback.Curses"/>: Lower Resist) laid on a target that takes long to kill, a boss above all, and again
+/// each time it has run out: their attacks do that much more to it. One that is immune to everything has it from <see cref="ImmuneTarget"/>.
+/// </summary>
+// (Maxroll's Lightning Sentry Assassin: before Infinity, a Wand of Lower Resistance; maxroll.gg/d2/guides/lightning-sentry-assassin. An Ancient of Hell, 121,600 life at 50 lightning resistance, was reckoned at 143 s
+// and held out against the character 36 s at the longest; 30 December 2026.)
+public sealed class CurseFromTheSwap : IFightTactic
+{
+    private readonly CurseMarks _marks;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly TimeProvider _time;
+    private readonly StepScope _steps;
+    private readonly ILogger _logger;
+    private readonly List<(UnitId Id, DateTimeOffset At)> _last = [];
+
+    /// <summary>The seconds a target is to take from which the curse is worth the two swaps and the cast, about a second and a half of the fight.</summary>
+    public const double LongFight = 10;
+
+    /// <summary>Lays the curse.</summary>
+    /// <param name="marks">Where the curse is noted, so that the resistances count lower.</param>
+    /// <param name="profiles">Which curses their build wants.</param>
+    /// <param name="clock">The time of the last cast.</param>
+    /// <param name="steps">The step told.</param>
+    /// <param name="logger">The log lines.</param>
+    public CurseFromTheSwap(CurseMarks marks, ICharacterProfileProvider profiles, IGameClock clock, StepScope steps, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(steps);
+        (_marks, _profiles, _time, _steps) = (marks, profiles, clock.Time, steps);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>Whether their weapon swap holds charges of a curse (<see cref="WeaponSwapCast.OnSwap(SkillId)"/>).</summary>
+    public required Func<SkillId, bool> OnSwap { get; init; }
+
+    /// <summary>The cast from those charges, the hands changed for it and back: the curse's level, null when it did not go (<see cref="WeaponSwapCast.AtUnitAsync"/>).</summary>
+    public required Func<Monster, SkillId, CancellationToken, Task<int?>> Cast { get; init; }
+
+    /// <summary>How long the character needs to kill one, in seconds (<see cref="ThreatAssessment.SecondsToKill"/>).</summary>
+    public required Func<MainPlayer, Monster, double> SecondsToKill { get; init; }
+
+    /// <inheritdoc/>
+    // (Before the traps, whose shots it is for; after what is done against blows on the way.)
+    public int Order => 595;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var (player, target) = (context.Player, context.Target);
+        _last.RemoveAll(l => _time.GetUtcNow() - l.At >= CurseTheBoss.Every);
+        if (_last.Exists(l => l.Id == target.Id) || target.States.Contains(StateId.LowerResist) || player.Position.DistanceTo(target.Position) > context.Reach
+            || SwapCurses.Wanted(_profiles.For(player), player, SwapCurses.FromDifficulty).Where(OnSwap).Select(c => (SkillId?)c).FirstOrDefault() is not { } curse
+            || SecondsToKill(player, target) < LongFight)
+            return TacticResult.Pass;
+        var name = SkillWords.Of(curse);
+        await _steps.MarkAsync($"cursing {context.Session.Said} with {name} from the wand", cancellationToken).ConfigureAwait(false);
+        // (Noted also when it did not go: not tried again at every look.)
+        _last.Add((target.Id, _time.GetUtcNow()));
+        if (await Cast(target, curse, cancellationToken).ConfigureAwait(false) is not { } level)
+            return TacticResult.Pass;
+        _marks.Note(target.Id, curse, level);
+        CombatLog.Line(_logger, $"{name} of level {level} cast on {target.Class} from the wand on their weapon swap, at {target.LifePercent}% of its life.");
+        return TacticResult.Handled;
+    }
+}

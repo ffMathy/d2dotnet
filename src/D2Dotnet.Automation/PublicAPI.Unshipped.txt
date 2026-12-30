@@ -1963,3 +1963,14 @@ D2Dotnet.Automation.Items.GearEvaluator.CharmsHoldingUp.get -> System.Func<D2Dot
 D2Dotnet.Automation.Items.GearEvaluator.CharmsHoldingUp.set -> void
 D2Dotnet.Automation.Town.StashService.CharmsHoldingUp.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
 D2Dotnet.Automation.Town.StashService.CharmsHoldingUp.init -> void
+D2Dotnet.Automation.Combat.CurseFromTheSwap
+D2Dotnet.Automation.Combat.CurseFromTheSwap.CurseFromTheSwap(D2Dotnet.Automation.World.CurseMarks! marks, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.CurseFromTheSwap.OnSwap.get -> System.Func<D2Dotnet.SkillId, bool>!
+D2Dotnet.Automation.Combat.CurseFromTheSwap.OnSwap.init -> void
+D2Dotnet.Automation.Combat.CurseFromTheSwap.Cast.get -> System.Func<D2Dotnet.Game.Monster!, D2Dotnet.SkillId, System.Threading.CancellationToken, System.Threading.Tasks.Task<int?>!>!
+D2Dotnet.Automation.Combat.CurseFromTheSwap.Cast.init -> void
+D2Dotnet.Automation.Combat.CurseFromTheSwap.Order.get -> int
+D2Dotnet.Automation.Combat.CurseFromTheSwap.SecondsToKill.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>!
+D2Dotnet.Automation.Combat.CurseFromTheSwap.SecondsToKill.init -> void
+D2Dotnet.Automation.Combat.CurseFromTheSwap.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+const D2Dotnet.Automation.Combat.CurseFromTheSwap.LongFight = 10 -> double
