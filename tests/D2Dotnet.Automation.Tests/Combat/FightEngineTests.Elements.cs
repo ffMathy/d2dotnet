@@ -478,19 +478,46 @@ public sealed partial class FightEngineTests
             Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
             // (On the way home, those come up since the last cast are held by another at once: run4487 03:16:51, 30 December 2026.)
             await f.Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Test");
-            Assert.Equal((hard || about >= StunTheCrowd.Crowd || type == MonsterType.Champion) && type != MonsterType.Unique, await tactic.HoldAsync(f.Roles.Character));
+            Assert.Equal((hard || about >= StunTheCrowd.Crowd) && type == MonsterType.Normal, await tactic.HoldAsync(f.Roles.Character));
             return first;
         }
 
         Assert.Equal(TacticResult.Handled, await Fight(3));
         Assert.Equal(TacticResult.Pass, await Fight(2));
-        Assert.Equal(TacticResult.Handled, await Fight(2, MonsterType.Champion));
+        Assert.Equal(TacticResult.Pass, await Fight(3, MonsterType.Champion)); // (no stun holds one)
         Assert.Equal(TacticResult.Pass, await Fight(3, on: StateId.Stunned));
         Assert.Equal(TacticResult.Pass, await Fight(3, MonsterType.Unique));
         // (One whose blows take a tenth of their life is a crowd alone, a leader no stun holds: run4476 00:50:14, 30 December 2026.)
         Assert.Equal(TacticResult.Handled, await Fight(1, hard: true));
         Assert.Equal(TacticResult.Pass, await Fight(1, hard: true, on: StateId.Stunned));
         Assert.Equal(TacticResult.Pass, await Fight(1, MonsterType.Unique, hard: true));
+    }
+
+    // (Beside a unique Urdar, chilled to 35 % of their pace, 88 % to 50 % of Kessra's life in one blow; run4505 08:53:30, 30 December 2026.)
+    [GoldenTheory] // (how fast an Urdar comes is in the game's tables)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 2, true)]
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Champion, 35, 2, true)]
+    [InlineData(CharacterClass.Barbarian, SkillId.WarCry, MonsterType.Unique, 35, 2, true)] // (any build with such a skill)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Normal, 35, 2, false)] // (the stun's)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 9, false)] // (not beside them)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 300, 2, false)] // (walked away from)
+    public async Task The_strong_that_cannot_be_walked_away_from_is_thrown_back(CharacterClass characterClass, SkillId skill, MonsterType type, int pace, int off, bool thrown)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.VelocityPercent), new Stat(StatId.VelocityPercent, pace)]) };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(at.X + off, at.Y), MonsterId.Urdar, type));
+        f.Monsters.HitHard(f.World.Monsters[0].Class);
+        var profiles = new CharacterProfileProvider([Profiles.Generic(characterClass) with { PushAside = skill }]);
+        var push = new PushAside(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), profiles, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));
+        var trapsWork = false;
+        var tactic = new ThrowTheStrongBack(f.Monsters, push, f.Clock, f.Lines) { TrapsWork = (_, _) => trapsWork };
+        var context = f.Context(f.World.Monsters[0]);
+        Assert.Equal(thrown ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (an attack between two throws)
+        trapsWork = true;
+        Assert.Equal(thrown ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context)); // (none lost with the traps at work)
     }
 
     // (Fourteen Ghosts and Dark Archers threw a trap Assassin off the Countess's floor four times, Cloak of Shadows learned and never cast: run4419 10:24:27, 29 December 2026.)

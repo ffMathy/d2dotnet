@@ -334,6 +334,7 @@ public static partial class AutomationServiceCollectionExtensions
             new PotionsWhileClear(monsters, () => sp.Get<TownTripCheck>().OutOfPotions(), ct => sp.Get<TownTripCheck>().PotionTripAsync(ct)),
             sp.Get<BlindTheCrowd>(),
             sp.Get<StunTheCrowd>(),
+            new ThrowTheStrongBack(monsters, sp.Get<PushAside>(), clock, sp.Log<ThrowTheStrongBack>()) { TrapsWork = traps.On },
             new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),
             new WayOutKeptNear(ct => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().BringPortalIntoFightAsync(ct)) { NoTrapYet = traps.NoneYet },

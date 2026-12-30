@@ -1,0 +1,73 @@
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// A champion or a named monster at arm's length that strikes hard and that the character cannot walk away from is thrown back with the build's skill for it
+/// (<see cref="Characters.CharacterProfile.PushAside"/>): no stun holds one, and standing by it is a blow taken.
+/// </summary>
+// (Two steps from a unique Urdar, chilled to 35 % of their pace, Kessra stood by five traps at 88 % of their life, "no danger", and one blow left 50 %; run4505 08:53:30-08:53:32,
+// 30 December 2026. In 40 looks after a Mind Blast it held no champion and no unique, and diablo.fandom.com's "Stuns" says uniques are immune; Psychic Hammer throws one back in 50 to 100 %
+// of the casts by its level, a boss in 25 to 99 %: skills.txt's Param3 to Param6, strategywiki.org "Shadow Disciplines".)
+public sealed class ThrowTheStrongBack : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly PushAside _push;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private DateTimeOffset _last;
+
+    // The one thrown last and how far off it was, to tell once whether it went.
+    private (UnitId Id, int Off)? _thrown;
+
+    // Between two throws for a character who has to cast to hurt anything: most of their casts stay attacks. A trapper's traps fight meanwhile.
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(2);
+
+    /// <summary>Throws through <paramref name="push"/>.</summary>
+    /// <param name="monsters">The enemies near the character.</param>
+    /// <param name="push">The throw.</param>
+    /// <param name="clock">The time of the last one.</param>
+    /// <param name="logger">The log lines.</param>
+    public ThrowTheStrongBack(MonsterQueries monsters, PushAside push, IGameClock clock, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(push);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_monsters, _push, _time, _logger) = (monsters, push, clock.Time, logger ?? NullLogger.Instance);
+    }
+
+    /// <summary>Whether the character's traps fight a monster on their own (<see cref="TrapsAtWork"/>): a throw costs no attack then (null: never).</summary>
+    public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
+
+    /// <inheritdoc/>
+    // (After the stun of those it holds, 555.)
+    public int Order => 556;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = context.Player;
+        if (_thrown is { } last)
+        {
+            _thrown = null;
+            if (_monsters.Enemies(player.Position, 40).FirstOrDefault(m => m.Id == last.Id) is { } went)
+                CombatLog.Line(_logger, $"{went.Class} thrown from {last.Off} to {player.Position.DistanceTo(went.Position):F0} off, mode {went.Mode}, {(_time.GetUtcNow() - _last).TotalMilliseconds:F0} ms after (life {player.LifePercent}%).");
+        }
+
+        // (One a summon or the mercenary holds strikes at them.)
+        if (_monsters.AtArmsLength(player.Position).Where(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique
+                    && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && _monsters.StrikesHard(player, m)
+                    && (_monsters.KeepsUp(m, player) || _monsters.CatchesSlowed(m, player)) && !_monsters.AllHeld([m], player.Position))
+                .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } strong
+            || _time.GetUtcNow() - _last < Between && TrapsWork?.Invoke(player, strong) != true
+            || !await _push.TryAsync(player, strong, cancellationToken).ConfigureAwait(false))
+            return TacticResult.Pass;
+        (_last, _thrown) = (_time.GetUtcNow(), (strong.Id, (int)player.Position.DistanceTo(strong.Position)));
+        return TacticResult.Handled;
+    }
+}

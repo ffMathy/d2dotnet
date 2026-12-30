@@ -1906,3 +1906,9 @@ D2Dotnet.Automation.Combat.AvoidRetaliation.Portal.get -> System.Func<D2Dotnet.G
 D2Dotnet.Automation.Combat.AvoidRetaliation.Portal.init -> void
 D2Dotnet.Automation.Combat.HazardService.Portal.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Point?>?
 D2Dotnet.Automation.Combat.HazardService.Portal.init -> void
+D2Dotnet.Automation.Combat.ThrowTheStrongBack
+D2Dotnet.Automation.Combat.ThrowTheStrongBack.ThrowTheStrongBack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.PushAside! push, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.ThrowTheStrongBack.Order.get -> int
+D2Dotnet.Automation.Combat.ThrowTheStrongBack.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.ThrowTheStrongBack.TrapsWork.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.ThrowTheStrongBack.TrapsWork.init -> void

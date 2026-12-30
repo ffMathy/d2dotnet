@@ -23,12 +23,9 @@ public sealed class StunTheCrowd : IFightTactic
     private readonly ILogger _logger;
     private DateTimeOffset _last;
 
-    // The stun whose hold on the champions and the named monsters in its reach is to be looked at, for the log alone: no guide says whether it holds one of them (30 December 2026).
-    private StateId? _lookAtNamed;
     private static readonly TimeSpan Settles = TimeSpan.FromMilliseconds(40);
 
-    /// <summary>How near a monster counts, and how many of them, not stunned yet, hem the character in: a champion counts for two.</summary>
-    // (Two champion Abyss Knights at 3 and 4 took 48 % of Kessra's life in 2 s: run4099 16:01:43, 25 December 2026.)
+    /// <summary>How near a monster counts, and how many of them, not stunned yet, hem the character in.</summary>
     public const int Close = 5, Crowd = 3;
 
     /// <summary>
@@ -65,33 +62,19 @@ public sealed class StunTheCrowd : IFightTactic
     public int Order => 555;
 
     internal static List<Monster> AtArmsLength(MonsterQueries monsters, Point from, StateId stunned) =>
-        [.. monsters.Enemies(from, Close).Where(m => m.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
+        [.. monsters.Enemies(from, Close).Where(m => m.Type is not (MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique)
             && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && !m.States.Contains(stunned))];
 
     // (One whose blow takes a tenth of their life is a crowd alone: an extra strong Pit Lord and its leader, 4 off, took 87 % of Kessra's life in 14 s, the character standing by
     // the traps for 5 s of them without a cast, no Mind Blast for one; run4476 00:50:14-00:50:26, 30 December 2026.)
     internal static bool HemsIn(IEnumerable<Monster> crowd, MonsterQueries monsters, MainPlayer player) =>
-        crowd.Sum(m => monsters.StrikesHard(player, m) ? Crowd : m.Type == MonsterType.Champion ? 2 : 1) >= Crowd;
+        crowd.Sum(m => monsters.StrikesHard(player, m) ? Crowd : 1) >= Crowd;
 
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        LookAtNamed(context.Player);
         return await CastAsync(context.Player, Every, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
-    }
-
-    // Says, once after each cast, which champions and uniques beside the character the stun holds and which it does not.
-    // (Looked at from 200 ms on, a step back was always there first, and nothing was ever said; run4485, 30 December 2026.)
-    private void LookAtNamed(MainPlayer player)
-    {
-        if (_lookAtNamed is not { } stunned || _time.GetUtcNow() - _last < Settles)
-            return;
-        _lookAtNamed = null;
-        if (_time.GetUtcNow() - _last > Every)
-            return;
-        foreach (var named in _monsters.Enemies(player.Position, Together).Where(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique))
-            CombatLog.Line(_logger, $"{(_time.GetUtcNow() - _last).TotalMilliseconds:F0} ms after the stun the {(named.Type == MonsterType.Champion ? "champion" : "unique")} {named.Class} {named.Position.DistanceTo(player.Position):F0} off is {(named.States.Contains(stunned) ? "" : "not ")}stunned, in mode {named.Mode}.");
     }
 
     /// <summary>
@@ -115,7 +98,7 @@ public sealed class StunTheCrowd : IFightTactic
     private async Task<bool> CastAsync(MainPlayer player, TimeSpan since, CancellationToken cancellationToken)
     {
         if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < since
-            // (Act bosses and named monsters are not counted: a stun does not hold them.)
+            // (Act bosses, named monsters and champions are not counted: a stun does not hold them. Of 17 champions looked at 40 to 985 ms after a Mind Blast none was stunned; 30 December 2026.)
             || AtArmsLength(_monsters, player.Position, stun.State) is var crowd && !HemsIn(crowd, _monsters, player)
             || !_mana.CanCast(player, stun.Skill) || !_cast.CanSelect(player, stun.Skill))
             return false;
@@ -124,7 +107,7 @@ public sealed class StunTheCrowd : IFightTactic
         await _steps.MarkAsync($"stunning the {crowd.Count} round them with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, at, stun.Skill, "StunTheCrowd", cancellationToken).ConfigureAwait(false))
             return false;
-        (_last, _lookAtNamed) = (_time.GetUtcNow(), stun.State);
+        _last = _time.GetUtcNow();
         CombatLog.Line(_logger, $"{name} cast at {at.Class}: {crowd.Count} not stunned within {Close} of them (life {player.LifePercent}%).");
         return true;
     }
