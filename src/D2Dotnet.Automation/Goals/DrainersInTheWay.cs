@@ -73,7 +73,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         var unhurt = monsters.Enemies(me.Position, About).Where(m => HardlyTouched(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).ToList();
         var drainers = unhurt.Where(monsters.DrainsMana).ToList();
         From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
-        var (drained, held) = (Count(act.Seed, me.Area, [.. drainers.Select(m => m.Id)]), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
+        var (drained, held) = (Count(act.Seed, me.Area, Drove(me.ManaPercent ?? 100, drainers.Count, monsters.Enemies(me.Position, About).Count()) ? [.. drainers.Select(m => m.Id)] : []), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
         var near = monsters.Enemies(me.Position, About).ToList();
         var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
         var among = NoWayBackAmong?.Invoke() ?? 0;
@@ -92,6 +92,14 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     // (Five Abyss Knights immune to a trapper's lightning, worn down by the blasts of the dead trip by trip to 29 to 57 %, one of them killed, and the game given up as if nothing
     // hurt them; run4481 02:06:08-02:07:53, 30 December 2026.)
     internal static bool HardlyTouched(Monster monster) => (monster.LifePercent ?? 100) > 100 - Hurt;
+
+    // So much of their mana left says it was not what drove them home.
+    private const int ManaLeft = 25;
+
+    /// <summary>Whether those that burn mana are what drove the character home: their mana is all but gone, or at least half of those about are such.</summary>
+    // (Thirteen round the portal at Lord De Seis's seal, two of them Storm Casters, and home by the Venom Lords' blows with the mana at 100 %: the game given up for the Storm Casters,
+    // twelve minutes of a cleared hall with it; run4496 06:26:58-06:27:07, 30 December 2026.)
+    internal static bool Drove(int manaPercent, int drainers, int about) => drainers > 0 && (manaPercent < ManaLeft || drainers * 2 >= about);
 
     /// <summary>Forgets the flights and the pack of the game before: a monster's id means another in a new one.</summary>
     public void ForgetGame()

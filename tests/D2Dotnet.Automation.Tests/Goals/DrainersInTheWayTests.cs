@@ -32,6 +32,15 @@ public sealed class DrainersInTheWayTests
         Assert.Equal(last, way.Count(1, AreaId.ChaosSanctuary, Ids(first, count)));
     }
 
+    // (Home from the Venom Lords' blows, two Storm Casters among them: run4496 06:27:00, 30 December 2026.)
+    [Theory]
+    [InlineData(100, 2, 13, false)]
+    [InlineData(0, 2, 13, true)] // the mana gone
+    [InlineData(100, 2, 4, true)] // half of them such
+    [InlineData(0, 0, 13, false)]
+    public void A_flight_is_from_mana_burners_only_when_they_caused_it(int mana, int drainers, int about, bool theirs) =>
+        Assert.Equal(theirs, DrainersInTheWay.Drove(mana, drainers, about));
+
     // (The Palace Cellar's Dune Beasts: run4439 15:15:48-15:17:58, 29 December 2026.)
     [Theory]
     [InlineData(true, 2)]
