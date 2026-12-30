@@ -388,7 +388,7 @@ when the monsters are no danger to the character.
   there on sends the character home, not what the pack struck before the hop; so too after a hop out of a pack, or clear of them to open a town portal
   (of whatever stands at arm's length, also what shoots farther than the hop).
 - **A portal standing for the long fights**: at each boss, those of the acts and those of the quests (Radament, the Countess, Izual, Hephasto, the High Council), the
-  character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile.
+  character leaves a town portal standing and goes out through it when life runs low: the boss keeps what it has lost meanwhile. A click at it lost to the boss's blow is clicked again; only a pack in the way has another opened.
   Low means that the hardest blow the boss dealt in the last seconds could not be taken once more on the way out.
   One who walks opens it anew where the last is more than a short run away, and in the fight with the High Council as the fight moves on, while none of them is near; the walk up to the next of them stops for it, and no other fight is begun before it stands.
 - **Run past where they were driven out**: a level the character had to leave the game in for their life is run through the next time as those beyond the High

@@ -219,6 +219,8 @@ public sealed class RunPast
     // Those who close a passage the way leads through and take harm from the character, however few and whatever they are to them: none gets past them on foot. Told by there being no way round, or by the character standing
     // pressed against them. (A Sand Maggot fills the lanes of the Maggot Lair: run against for 11 s with Sand Warriors coming up behind, the portal then rose beyond it, and the game was left
     // at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
+    // (Nor those that only the attack kept in reserve scratches: two Abyss Knights "fought from here" a few steps into the run, and out at 50 % and 43 % life, theirs whole; run4492
+    // 04:18:19-04:18:40, 30 December 2026.)
     private List<Monster> Closing(MapGrid grid, Point target)
     {
         var me = _player.Player();
@@ -229,7 +231,7 @@ public sealed class RunPast
             return [];
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
         var ahead = way.Skip(at).Take(Ahead).ToList();
-        var near = Monsters.Enemies(me.Position, Ahead + Beside).Where(m => BlowsUp?.Invoke(m) != true && !Monsters.IsImmune(me, m)).ToList();
+        var near = Monsters.Enemies(me.Position, Ahead + Beside).Where(m => BlowsUp?.Invoke(m) != true && !Unhurt(me, m)).ToList();
         if (now - _stood.Since >= PressedFor && near.Where(m => m.Position.DistanceTo(me.Position) <= Against && ahead.Any(p => p.DistanceTo(m.Position) <= Moved)).ToList() is { Count: > 0 } pressed)
             return pressed;
         // (Round them to where the way goes on behind them, not to its far end: that is never within 40 steps of these 25, so no way round was ever found, and whoever stood within 2 of

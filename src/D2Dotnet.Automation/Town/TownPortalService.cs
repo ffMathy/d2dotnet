@@ -337,6 +337,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // decision to leave at 42 %; run4408 06:24:30, 29 December 2026.)
     private const int StandingTaken = 17;
 
+    // How many clicks at a portal a lone boss's blows may cost them before it counts as out of reach: some 1.5 s of them.
+    private const int LostToBlows = 8;
+
     // Out of the lightning that strikes them, before the cast and while the portal rises (a second and more, all of it stood in the beam):
     // the fight's own dodge, which ends with the fight as they leave for town.
     // (Diablo's red lightning took them from 81 % to 37 % beside the portal they opened in it, and the game was left with Diablo at 42 %;
@@ -646,7 +649,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 return false;
             }
 
-            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && _roles.Monsters.Enemies(me.Position, 12).Any() && openAnother)
+            // (Nor for a lone boss about: its blow stuns them and loses the clicks, nothing stands in the way. Kessra, 7 from the portal at 38 % life, struck once by Hephasto, gave it
+            // up after two clicks, had another to open and died 2 s later; run4491 04:15:48-04:15:51, 30 December 2026.)
+            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && openAnother && _roles.Monsters.Enemies(me.Position, 12).ToList() is { Count: > 0 } barring
+                && (clicks >= LostToBlows || barring is not [{ Type: MonsterType.Unique or MonsterType.SuperUnique }]))
             {
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: opening one where the character stands instead.");
                 return false;

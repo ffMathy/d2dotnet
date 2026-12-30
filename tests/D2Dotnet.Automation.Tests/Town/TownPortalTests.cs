@@ -773,6 +773,28 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (Two clicks lost to Hephasto's blow 7 from the portal, another one opened, and dead 2 s later: run4491 04:15:48-04:15:51, 30 December 2026.)
+    [Theory]
+    [InlineData(MonsterType.SuperUnique, false)]
+    [InlineData(MonsterType.Normal, true)] // it may well stand in the way
+    public async Task A_lone_boss_whose_blows_lose_the_clicks_is_no_reason_to_open_another_portal(MonsterType type, bool another)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(50, new Point(at.X + 5, at.Y), game.Player.Name) with { Mode = 2 });
+        game.Monsters = [Monster(1, MonsterId.Hephasto, type) with { Position = new Point(at.X - 4, at.Y) }];
+        legacy.ClicksLost = 4;
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(another, game.Objects.Exists(o => o.Id == new UnitId(99)));
+        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+    }
+
     // (Struck out of the cast by Scarabs, the charge gone, and 3 s of waiting for a portal: run4423 11:52:53, 29 December 2026.)
     [Fact]
     public async Task A_portal_cast_struck_short_is_cast_again_at_once()

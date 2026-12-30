@@ -169,7 +169,8 @@ public sealed class RunPastTests
     [InlineData(false, true, true, "walk walk", true)] // room beside it, and the way's end far off, two stretches of the run: run4467 22:37:51-22:40:38
     [InlineData(true, true, true, "walk fight walk walk", true)]
     [InlineData(true, true, false, "walk")] // none of their skills hurts it: run4428 12:52:04-12:52:09
-    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, bool hurts, string does, bool far = false)
+    [InlineData(true, true, true, "walk", false, true)] // next to nothing of it: run4492 04:18:19-04:18:40
+    public async Task One_that_closes_a_passage_is_fought_though_it_is_no_danger(bool lane, bool dies, bool hurts, string does, bool far = false, bool little = false)
     {
         var target = new Point(far ? 180 : 90, 100);
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
@@ -194,6 +195,7 @@ public sealed class RunPastTests
         var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
         {
             Monsters = world.Queries(hurts), Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            LittleHurt = (_, _) => little,
         };
 
         // (Ended on its way, it is no way run: told as one, the rest was walked with nobody fought, 30 Flayers behind them at its end; run4450 18:19:27-18:20:04, 29 December 2026.)
