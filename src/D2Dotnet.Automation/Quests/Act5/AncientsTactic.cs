@@ -132,6 +132,7 @@ public sealed class AncientsTactic : IBossTactic
                 break;
             // (The three are stone, and the portal stands: the moment for more scrolls, not the last roll fought whatever it is.)
             MorePortals();
+            await MercenaryHealedAsync(cancellationToken).ConfigureAwait(false);
             await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
             await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
         }
@@ -176,6 +177,23 @@ public sealed class AncientsTactic : IBossTactic
 
         return Done();
     }
+
+    // The mercenary's life back before the three wake again: nothing hurts them while the three are stone. (Struck for a second or two at each roll, by one of the three after another, the potion
+    // they were given not at work yet: 68, 17 and 32 % at three wakings in a row, dead at the fourth, before any fight and for 48,000 gold; run4532 18:28:39-18:28:48, 30 December 2026.)
+    private async Task MercenaryHealedAsync(CancellationToken cancellationToken)
+    {
+        int? Life() => _services.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.LifePercent > 0)?.LifePercent;
+        if (Life() is null or >= MercenaryWell)
+            return;
+        // (The heartbeat gives them the potion. The cap is for a belt with none to spare: the healer then, 20 s there and back.)
+        await _steps.MarkAsync("letting the mercenary heal before the Ancients wake again", cancellationToken).ConfigureAwait(false);
+        await _services.Clock.UntilAsync(() => Life() is null or >= MercenaryWell, TimeSpan.FromSeconds(8), "AncientsTactic.MercenaryHealed", cancellationToken).ConfigureAwait(false);
+        if (Life() is < MercenaryHurt and var left)
+            throw new NeedTownException($"The mercenary is at {left}% with no potion for them, and the Ancients are next: to the healer") { Errand = true };
+    }
+
+    // From what share of their life the mercenary lasts the second or two of a waking, and below which not another one.
+    private const int MercenaryWell = 70, MercenaryHurt = 50;
 
     // In Hell, where they are woken anew until they can be fought: one portal for that and one to leave by, or to town for more.
     private void MorePortals()

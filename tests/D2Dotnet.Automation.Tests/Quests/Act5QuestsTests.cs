@@ -613,6 +613,44 @@ public sealed class Act5QuestsTests
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
     }
 
+    // (Dead at the altar with 17 and 32 % at the wakings before: run4532 18:28:39-18:28:48, 30 December 2026.)
+    [Theory]
+    [InlineData(20, 60, true)] // healed by a potion meanwhile
+    [InlineData(20, 0, false)] // none for them: the healer
+    [InlineData(80, 0, true)] // well enough as they are
+    public async Task The_mercenary_heals_before_the_Ancients_are_woken_anew(int life, int healed, bool woken)
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.On = Difficulty.Hell;
+        for (var scroll = 0; scroll < 3; scroll++)
+            bot.Carry(ItemId.ScrollOfTownPortal);
+        Monster Them(int percent) => Unit(MonsterId.Guard, bot.Player().Position, MonsterType.Normal, id: 77) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * percent / 100)]) };
+        var rolls = 0;
+        List<Monster> Roll() => [.. Ancients().Select(m => rolls == 0 ? m with { Mods = [22, (int)MonsterMod.Cursed, 22] } : m), Them(life)];
+        bot.OnUse = _ => bot.Put("Monsters", Roll());
+        bot.OnOpenPortal = () =>
+        {
+            rolls++;
+            bot.Put("Monsters", (List<Monster>)[Them(life)]);
+        };
+        var done = bot.Clock.OnWait;
+        bot.Clock.OnWait = () =>
+        {
+            if (healed > 0 && !bot.ReadMonsters().Any(m => m.IsEnemy))
+                bot.Put("Monsters", (List<Monster>)[Them(life + healed)]);
+            done?.Invoke();
+        };
+
+        var fight = new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player()));
+        if (woken)
+            await fight;
+        else
+            await Assert.ThrowsAsync<NeedTownException>(() => fight);
+
+        Assert.Equal(woken ? 2 : 1, bot.Calls.Count(c => c == "UseObject AncientsAltar"));
+    }
+
     [Fact]
     public async Task With_one_town_portal_left_after_a_refused_roll_more_are_fetched_first()
     {
