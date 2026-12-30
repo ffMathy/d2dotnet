@@ -351,7 +351,7 @@ when the monsters are no danger to the character.
   monster on a ledge or over lava it is thrown at the open ground nearest to it, when its burst still reaches from there. One out of that reach counts as unhurt by it.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
-  them can see, waits there up to five seconds, and shoots those that come round it one by one; once three of them see the character again it is no cover, and the fight goes on. This is for every class, but one who
+  them can see, waits there up to five seconds, and shoots those that come round it one by one; once three of them see the character again it is no cover, and the fight goes on. A boss that cannot be shot from there waits for its guards: the nearest in sight is fought first. This is for every class, but one who
   fights at arm's length stays with two or more that strike beside them, as those would come along. With no such
   wall near, one who has Teleport hops out of their sight or range, drinks there until at 80 % life and goes back to them; one who has none runs round a corner up to
   24 steps off when five or more shoot, and meets them there; no healer or curser out of reach draws the character out of cover before then; a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on.

@@ -1826,6 +1826,17 @@ public sealed partial class FightEngineTests
 
     // ---- BossFighter ----
 
+    [Fact]
+    public void Of_those_about_a_boss_with_no_shot_at_it_the_nearest_in_sight_is_fought_first()
+    {
+        var here = new Point(100, 100);
+        var wall = Walled(Enumerable.Range(90, 21).Select(y => new Point(105, y)));
+        Monster behind = Foe(1, new Point(108, 100)), inSight = Foe(2, new Point(89, 100)), further = Foe(3, new Point(80, 100));
+        Assert.Equal(inSight.Id, PlainBossTactic.FirstOfThoseAbout(here, wall, [behind, further, inSight])?.Id);
+        Assert.Equal(behind.Id, PlainBossTactic.FirstOfThoseAbout(here, wall, [behind])?.Id);
+        Assert.Equal(behind.Id, PlainBossTactic.FirstOfThoseAbout(here, Walled([]), [behind, further, inSight])?.Id);
+    }
+
     // (Fetched for Hephasto with eight Urdars about, the mercenary was dead in 7 s: run4485 02:51:19, 30 December 2026.)
     [Theory]
     [InlineData(2, false)]

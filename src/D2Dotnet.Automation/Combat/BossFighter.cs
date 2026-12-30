@@ -226,6 +226,12 @@ public sealed class PlainBossTactic : IBossTactic
         return guards.Count >= 3 ? guards : [];
     }
 
+    /// <summary>Which of those <paramref name="about"/> a boss that cannot be shot is fought first: the nearest in sight of <paramref name="me"/>, else the nearest.</summary>
+    // (The nearest alone, a Venom Lord behind the wall the character had taken cover by: left at once for one in sight, then the Infector of Souls again, and the same Venom Lord
+    // again, ten times a second for four seconds, not a shot; run4513 12:32:47-51, 30 December 2026.)
+    internal static Monster? FirstOfThoseAbout(Point me, Maps.MapGrid grid, IEnumerable<Monster> about) =>
+        about.OrderBy(m => !grid.IsLineClear(me, m.Position, RangedPositioning.MissileHalfWidth)).ThenBy(m => m.Position.DistanceTo(me)).FirstOrDefault();
+
     /// <inheritdoc/>
     public int Priority => 0;
 
@@ -659,9 +665,7 @@ internal sealed class BossRounds
                     var me = _player.Player();
                     bool ToFight(Monster m) => m.IsEnemy && m.LifePercent > 0 && !IsBoss(m) && m.Position.DistanceTo(me.Position) <= PlainBossTactic.InReach
                                                && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true && guardFights.GetValueOrDefault(m.Id) < 8;
-                    var nearest = _reader.ReadMonsters()
-                        .Where(ToFight)
-                        .MinBy(m => m.Position.DistanceTo(me.Position));
+                    var nearest = PlainBossTactic.FirstOfThoseAbout(me.Position, _grid.GridHere(), _reader.ReadMonsters().Where(ToFight));
                     if (nearest is not null)
                     {
                         crowdFights++;
