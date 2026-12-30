@@ -323,7 +323,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
                 && Group(there, kind, 1, MonsterType.Normal, 0)[0] is var one
                 // (Nor one the fight passes by as not worth a skill of a few points: with five in Meteor Hell's den was said to be within them, and explored to its
                 // end with no Meteor cast and forty left alive; run4200 00:41:29-00:44:02, 27 December 2026.)
-                && (_monsters.IsImmune(there, one) || !CanKill(there, one, powers.Life))),
+                && (_monsters.IsImmuneAnywhere(there, one) || !CanKill(there, one, powers.Life))),
         ];
     }
 

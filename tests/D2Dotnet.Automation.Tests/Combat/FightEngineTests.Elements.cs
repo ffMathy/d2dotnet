@@ -1336,6 +1336,10 @@ public sealed partial class FightEngineTests
         var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
             f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.Trapsin])) { Grid = f.Roles };
         Assert.Equal(hurt, attack.CanHurt(f.Roles.Character, target));
+        // (Out there or not yet anywhere, it is no monster immune to them: the Grand Vizier of Chaos, weighed before the seal; run4505 08:43:24, 30 December 2026.)
+        var monsters = new MonsterQueries(f.Reader, GoldenGame.Install!.Data, f.Roles, new Lazy<IHurtCheck>(() => attack));
+        Assert.Equal((!hurt, false, false), (monsters.IsImmune(f.Roles.Character, target), monsters.IsImmuneAnywhere(f.Roles.Character, target), monsters.IsImmuneEveryGame(f.Roles.Character, target)));
+        Assert.True(attack.CanHurt(f.Roles.Character, target with { Position = default }));
     }
 
     // (Fourteen mercenaries lost to the Scarabs of Hell's Maggot Lair, no trap of theirs hurting one: run4425-4434, 29 December 2026.)

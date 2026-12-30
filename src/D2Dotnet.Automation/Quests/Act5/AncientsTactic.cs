@@ -245,7 +245,7 @@ public sealed class AncientsTactic : IBossTactic
         var queries = _services.Acts.Monsters;
         double Slower(Monster m) => _services.Acts.SecondsToKill is { } seconds && seconds(player, m) is > 0 and var rolled
             && seconds(player, queries.AsInEveryGame(m)) is > 0 and < double.PositiveInfinity and var plain ? rolled / plain : 1;
-        return Refused(awake, m => queries.IsImmune(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls, _services.Profile.UsesMana) is var (ancient, why)
+        return Refused(awake, m => queries.IsImmuneAnywhere(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls, _services.Profile.UsesMana) is var (ancient, why)
             ? $"{_services.NameOf(ancient.Class)} {why}"
             : null;
     }

@@ -598,7 +598,7 @@ internal sealed class BossRounds
                 // Immune to every skill the character has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
                 // staff among their pack until the character died): their mercenary's, when their build leaves them to them and they live; else
                 // left for another game, whose roll of their modifiers may differ.
-                if (_monsters.IsImmune(_player.Player(), found) || BeyondThisGame?.Invoke(_player.Player(), found) == true)
+                if (_monsters.IsImmuneAnywhere(_player.Player(), found) || BeyondThisGame?.Invoke(_player.Player(), found) == true)
                 {
                     var mercenaryAtIt = _byMercenary?.CanFight(_player.Player()) == true;
                     if (mercenaryAtIt && await _byMercenary!.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))

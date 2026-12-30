@@ -799,8 +799,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     // Whether the skill goes off only on open ground and none is near enough to the target for its burst to reach it.
     // (Four fights of 12 to 15 s with one eight steps out over the lava, 100 % of its life at each one's end; run4502 08:19:13-08:20:25, 30 December 2026.)
+    // (Never of one that stands nowhere, weighed before it is met: MonsterQueries.IsImmuneAnywhere.)
     private bool ComesToNothing(MainPlayer player, Monster target, SkillId skill) =>
-        _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } && Grid?.GridHere() is { } grid && !grid.IsWalkable(target.Position)
+        target.Position != default && _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } && Grid?.GridHere() is { } grid && !grid.IsWalkable(target.Position)
         && OpenGroundBefore(grid, player.Position, target.Position) is null;
 
     private ShotLead.Aim? OnOpenGround(MainPlayer player, Monster target, SkillId skill) =>

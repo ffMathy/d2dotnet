@@ -522,7 +522,7 @@ public sealed class AreaClearer : INearbyFight
                 // Left alone, one none of their skills hurt, with nobody to kill it: their mercenary is needed back.
                 var ledOff = LedOffHere?.Invoke() == true;
                 if (!ledOff && Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } them
-                    && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
+                    && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmuneAnywhere(player, m) && worth?.Invoke(m) != false))
                     them.NeededAgainstImmunes = true;
 
                 // And not stood among them: they hit them while nothing of theirs hurts them.

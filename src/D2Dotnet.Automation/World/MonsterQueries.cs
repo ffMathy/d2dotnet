@@ -444,7 +444,19 @@ public sealed class MonsterQueries
     /// </summary>
     // (The Grand Vizier of Chaos is fire enchanted in every game: a fire Assassin left for a new game at each try would only
     // meet them so again; 21 December 2026.)
-    public bool IsImmuneEveryGame(MainPlayer player, Monster monster) => IsImmune(player, AsInEveryGame(monster));
+    public bool IsImmuneEveryGame(MainPlayer player, Monster monster) => IsImmuneAnywhere(player, AsInEveryGame(monster));
+
+    /// <summary>
+    /// True when the monster is immune to them (<see cref="IsImmune"/>) wherever it stands: by its resistances alone, not as what they throw comes to nothing over the lava
+    /// it hovers on now. What is decided of a monster for longer than a shot, or of one that is not there yet, is decided by this.
+    /// </summary>
+    // (The Grand Vizier of Chaos, weighed before the seal was opened and so standing nowhere, was "only their mercenary's to hurt", with 50 % of their fire resisted: 55,000 gold and
+    // a quarter of an hour of farming for a mercenary, run4504 08:34:48 to run4505 08:48:57, 30 December 2026.)
+    internal bool IsImmuneAnywhere(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return IsImmune(player, monster with { Position = default });
+    }
 
     /// <summary>The monster with only what it has in every game: for a super unique, the modifiers superuniques.txt gives it, and none rolled for this game.</summary>
     internal Monster AsInEveryGame(Monster monster)
