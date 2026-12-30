@@ -288,7 +288,7 @@ public sealed class AncientsTactic : IBossTactic
 
     // What makes one of them hard to fight, though it can be killed as soon as without.
     private static readonly IReadOnlyList<(MonsterMod Mod, string Name)> Hard =
-        [(MonsterMod.ExtraStrong, "Extra Strong"), (MonsterMod.ExtraFast, "Extra Fast")];
+        [(MonsterMod.ExtraStrong, "Extra Strong"), (MonsterMod.ExtraFast, "Extra Fast"), (MonsterMod.ManaBurn, "Mana Burn")];
 
     // From how many times its plain length on the kill of one is too long.
     // (Korlic and Talic Lightning Enchanted, so that Static Field took nothing from either, which otherwise halves both in 2 s, and Madawc Cold Enchanted: Korlic at 94 %
@@ -313,7 +313,8 @@ public sealed class AncientsTactic : IBossTactic
         var queries = _services.Acts.Monsters;
         double Slower(Monster m) => _services.Acts.SecondsToKill is { } seconds && seconds(player, m) is > 0 and var rolled
             && seconds(player, queries.AsInEveryGame(m)) is > 0 and < double.PositiveInfinity and var plain ? rolled / plain : 1;
-        return Refused(awake, m => queries.IsImmuneAnywhere(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls, _services.Profile.UsesMana) is var (ancient, why)
+        return Refused(awake, m => queries.IsImmuneAnywhere(player, m) && !queries.IsImmuneEveryGame(player, m), Slower, _services.Difficulty, rolls, _services.Profile.UsesMana,
+            _services.Profile.Style.Kind is Characters.CombatKind.Trapper or Characters.CombatKind.Summoner) is var (ancient, why)
             ? $"{_services.NameOf(ancient.Class)} {why}"
             : null;
     }
@@ -325,8 +326,9 @@ public sealed class AncientsTactic : IBossTactic
     /// <param name="difficulty">The difficulty.</param>
     /// <param name="rolls">How many times they have woken.</param>
     /// <param name="usesMana">Whether the character fights with mana.</param>
+    /// <param name="strikesOn">Whether what they fight with strikes on when their mana is gone (traps, summoned ones), and no hop of theirs needs it.</param>
     internal static (Monster Ancient, string Why)? Refused(IReadOnlyList<Monster> awake, Func<Monster, bool> immuneByRoll, Func<Monster, double> slower,
-        Difficulty difficulty, int rolls, bool usesMana = true)
+        Difficulty difficulty, int rolls, bool usesMana = true, bool strikesOn = false)
     {
         if (rolls <= RollsForImmune && awake.FirstOrDefault(immuneByRoll) is { } immune)
             return (immune, "resists every skill the character has");
@@ -336,7 +338,9 @@ public sealed class AncientsTactic : IBossTactic
         if (rolls > RollsForHard || difficulty != Difficulty.Hell)
             return null;
         // (Talic's blows took the mana of a Sorceress from 413 to 16 within 7 s, and none was left to hop with; run4258 14:21:19-14:21:26, the same day.)
-        if (usesMana && awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ManaBurn)) is { } burns)
+        // (A trapper's five traps shoot on without any, and sixteen potions lay the next: hard like an extra strong one, no more. By all the pairs the three can wake with, one roll in 49 is
+        // then fought and not one in 68; 4 of 787 were, 30 December 2026.)
+        if (usesMana && !strikesOn && awake.FirstOrDefault(m => m.Mods.Contains((int)MonsterMod.ManaBurn)) is { } burns)
             return (burns, "burns mana away");
         // (Its blows bring Amplify Damage upon the character, which takes 100 off their physical resistance: all three strike for twice as much, not the one alone. The one hard
         // modifier of both fights that day once one was let through: 81 % to 20 % and 77 % to 22 % within 2 s; run4264 16:01:09 and 16:09:15.)
@@ -356,7 +360,7 @@ public sealed class AncientsTactic : IBossTactic
         // One of these over the three is fought. (With none allowed one roll in 200 passed, by the modifiers of 145 rolls, and none of those did: 100 gold a scroll, 20,000 a
         // fight. With one, one in 40; run4255-4263, 27 December 2026. Talic Extra Fast was upon them again after each hop of 16 to 20, and yet at 21 %, the best try of
         // that day; run4258 14:17:55-14:18:48.)
-        var hard = awake.SelectMany(m => Hard.Where(h => m.Mods.Contains((int)h.Mod)).Select(h => (Ancient: m, h.Name))).ToList();
+        var hard = awake.SelectMany(m => Hard.Where(h => m.Mods.Contains((int)h.Mod) && (h.Mod != MonsterMod.ManaBurn || usesMana)).Select(h => (Ancient: m, h.Name))).ToList();
         return hard.Count > 1 ? (hard[0].Ancient, $"is {hard[0].Name}, and {(hard[1].Ancient.Id == hard[0].Ancient.Id ? $"{hard[1].Name} too" : $"another {hard[1].Name}")}") : null;
     }
 }

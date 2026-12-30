@@ -782,6 +782,18 @@ public sealed class Act5QuestsTests
         Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, _ => 1, Difficulty.Hell, 1, usesMana) is not null);
     }
 
+    // (43 rolls of 787 were refused for it with a trapper, whose traps shoot on without mana; 30 December 2026.)
+    [Theory]
+    [InlineData(new[] { MonsterMod.ManaBurn }, true, false)]
+    [InlineData(new[] { MonsterMod.ManaBurn }, false, true)] // a caster is dry within seconds
+    [InlineData(new[] { MonsterMod.ManaBurn, MonsterMod.ExtraFast }, true, true)] // one hard one, no more
+    public void One_that_burns_mana_is_fought_by_those_whose_traps_or_minions_strike_on(MonsterMod[] mods, bool strikesOn, bool refused)
+    {
+        var three = Ancients().ToList();
+        List<Monster> awake = [three[0] with { Mods = [.. mods.Select(m => (int)m)] }, three[1] with { Mods = [] }, three[2] with { Mods = [] }];
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, _ => 1, Difficulty.Hell, 1, usesMana: true, strikesOn) is not null);
+    }
+
     // (Their states at two rolls refused, run4278 21:01:21 and 21:03:16, 27 December 2026: Blessed Aim, and Holy Freeze with Holy Fire of two of them.)
     [Theory]
     [InlineData(1, StateId.BlessedAim, false)]
