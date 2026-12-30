@@ -121,6 +121,19 @@ public sealed class BossKite : IFightTactic
         // The step back's roomiest spot, or the fight, comes after this rule.)
         IReadOnlyList<Point>? Open(IReadOnlyList<Point>? way, List<Monster> about) => way is not null && (canHop || OpenWay.Past(way, about)) ? way : null;
         bool WalksFree(Monster b) => !canHop && _monsters.IsSlower(b, player) && TrapsWork?.Invoke(player, b) == true;
+        IReadOnlyList<Point>? Escape(List<Monster> all, List<Monster> bosses, Point? portal, Func<Point, bool>? under, Func<Point, bool> leadsOn)
+        {
+            var ground = context.Grid;
+            IReadOnlyList<Point>? To(Func<Point, bool> fits, float longest) => Open(ground.FindPathTo(player.Position, p => fits(p) && leadsOn(p), maxLength: longest), all);
+            bool Shot(Point p) => ClearOfAll(p, all, bosses, Keep) && ground.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth);
+            // (By the portal and under the traps before either alone: run4488 03:37:28, 30 December 2026.)
+            return (under is null || portal is not { } door ? null : To(p => p.DistanceTo(door) <= BesidePortal && ClearOfAll(p, all, bosses, Keep) && under(p), 30))
+                   ?? (under is null ? null : To(p => ClearOfAll(p, all, bosses, Keep) && under(p), 30))
+                   ?? (portal is { } home ? To(p => p.DistanceTo(home) <= BesidePortal && Shot(p), 30) : null)
+                   ?? To(Shot, 24)
+                   ?? To(p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), 30);
+        }
+
         // (Too short a reach to keep a boss 11 away and still hit it: nothing to kite to.)
         if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
@@ -133,16 +146,8 @@ public sealed class BossKite : IFightTactic
             && context.Grid is var grid
             && (canHop ? null : Portal?.Invoke(player.Area)) is var portal
             && (canHop ? null : UnderTraps?.Invoke(player, bosses[0])) is var under
-            // (By the portal and under the traps before either alone: run4488 03:37:28, 30 December 2026.)
-            && ((under is null || portal is not { } door ? null : Open(grid.FindPathTo(player.Position, p => p.DistanceTo(door) <= BesidePortal && ClearOfAll(p, all, bosses, Keep) && under(p), maxLength: 30), all))
-                ?? (under is null ? null : Open(grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep) && under(p), maxLength: 30), all))
-                ?? Open(portal is { } home
-                    ? grid.FindPathTo(player.Position, p => p.DistanceTo(home) <= BesidePortal && ClearOfAll(p, all, bosses, Keep)
-                        && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 30)
-                    : null, all)
-                ?? Open(grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep)
-                    && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 24), all)
-                ?? Open(grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= Keep(b)), maxLength: 30), all)) is { Count: > 1 } escape)
+            // (On foot first where the ground leads on, away from them: see WayOn.)
+            && ((canHop ? null : Escape(all, bosses, portal, under, WayOn.From(grid, all))) ?? Escape(all, bosses, portal, under, _ => true)) is { Count: > 1 } escape)
         {
             session.BossKites++;
             if (!canHop && !bosses.All(WalksFree))

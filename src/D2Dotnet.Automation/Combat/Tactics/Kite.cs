@@ -254,13 +254,8 @@ public sealed class Kite : IFightTactic
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
             && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique || hardGuard, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
-                ?? (byPortal is not null ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, under is null, context.Reach, p => byPortal(p) && under?.Invoke(p) != false) : null)
-                ?? (under is not null ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach, under) : null)
-                ?? (byPortal is not null ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach, byPortal) : null)
-                ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach, back) : null)
-                ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true, context.Reach)
-                ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false, context.Reach) : null)
-                ?? (danger && !canHop ? Roomiest(grid, player, near, fire, bossNear.Count > 0) : null)
+                // (On foot first where the ground leads on, away from them: see WayOn.)
+                ?? (canHop ? null : Back(near, under, byPortal, WayOn.From(grid, near))) ?? Back(near, under, byPortal, null)
                 ?? NoWayBack(atArm.Concat(bossNear).Concat(closing).ToList(), player)) is { } away)
         {
             if (drainerClose)
@@ -286,6 +281,21 @@ public sealed class Kite : IFightTactic
             if (hopped)
                 Runners?.SteppedBack(player, away[^1], closing, context.Reach);
             return TacticResult.Handled;
+        }
+
+        // Where a step back ends, by what matters most: by their portal and under their traps, the way the character came, with a shot at the target, anywhere clear of them.
+        IReadOnlyList<Point>? Back(IReadOnlyList<Monster> about, Func<Point, bool>? under, Func<Point, bool>? byPortal, Func<Point, bool>? leadsOn)
+        {
+            var (ground, boss) = (context.Grid, bossNear.Count > 0);
+            IReadOnlyList<Point>? To(double seconds, bool shot, Func<Point, bool>? known = null) => Away(ground, player, monster, about, fire, boss, seconds, canHop, shot, context.Reach,
+                known is null ? leadsOn : leadsOn is null ? known : p => known(p) && leadsOn(p));
+            return (byPortal is not null ? To(cast, under is null, p => byPortal(p) && under?.Invoke(p) != false) : null)
+                   ?? (under is not null ? To(cast, false, under) : null)
+                   ?? (byPortal is not null ? To(cast, false, byPortal) : null)
+                   ?? (BackAlong(player) is { } back ? To(cast, true, back) : null)
+                   ?? To(cast, true) ?? To(0, true)
+                   ?? (danger ? To(cast, false) ?? To(0, false) : null)
+                   ?? (danger && !canHop ? Roomiest(ground, player, about, fire, boss, leadsOn) : null);
         }
 
         Stands(player, () => !danger ? $"no danger ({atArm.Count} at arm's length, {closing.Count} running up)"
@@ -386,7 +396,7 @@ public sealed class Kite : IFightTactic
     // Chaos Sanctuary's first seal against the Infector of Souls's nine Venom Lords: "no spot clear of them within reach",
     // so no step at all, and the character stood among them, 82% to 38% in 2 s, dead; their steps before had led into the platform's
     // corner by the lava, run3759 02:25:21-02:25:32. A player on foot backs off into the open, not nowhere.)
-    private IReadOnlyList<Point>? Roomiest(MapGrid grid, MainPlayer player, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss)
+    private IReadOnlyList<Point>? Roomiest(MapGrid grid, MainPlayer player, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, Func<Point, bool>? leadsOn)
     {
         if (near.Count == 0)
             return null;
@@ -397,7 +407,7 @@ public sealed class Kite : IFightTactic
         var best = grid.ReachableFrom(me, new Rect(me.X - reach, me.Y - reach, 2 * reach + 1, 2 * reach + 1))
             .Where(p => p.DistanceTo(me) <= reach && !HazardService.InFire(p, fire))
             .Select(p => (At: p, Room: Room(p)))
-            .Where(c => c.Room >= now + MoreRoom)
+            .Where(c => c.Room >= now + MoreRoom && leadsOn?.Invoke(c.At) != false)
             .OrderByDescending(c => c.Room).ThenBy(c => c.At.DistanceTo(me))
             .Take(8);
         foreach (var (at, _) in best)

@@ -1028,6 +1028,29 @@ public sealed partial class CombatTests
             SkillTableAttack.OpenGroundBefore(Walled(50, 60), new Point(40, 100), new Point(target, 100)));
 
     // An open level of 200 by 200 subtiles at the world's origin.
+    // (A stub of a lane, ten wide and fourteen deep, two Urdars before its mouth: run4498 06:44:16-06:44:44, 30 December 2026.)
+    [Fact]
+    public void The_ground_leads_on_from_a_lane_but_not_from_a_dead_end()
+    {
+        var cells = Enumerable.Repeat((ushort)CollisionMap.BlockPlayer, 200 * 200).ToArray();
+        void Lane(int left, int right, int top, int bottom)
+        {
+            for (var y = top; y < bottom; y++)
+                for (var x = left; x < right; x++)
+                    cells[y * 200 + x] = 0;
+        }
+
+        Lane(80, 90, 60, 160);
+        Lane(100, 110, 86, 100);
+        Lane(80, 110, 100, 105);
+        var grid = new MapGrid(new MapLevel { Id = AreaId.RiverOfFlame, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var before = Foe(1, new Point(104, 103));
+        Assert.False(WayOn.LeadsOn(grid, new Point(105, 88), [before]));
+        Assert.True(WayOn.LeadsOn(grid, new Point(85, 90), [before]));
+        Assert.False(WayOn.LeadsOn(grid, new Point(85, 90), [before, Foe(2, new Point(85, 75)), Foe(3, new Point(85, 104))]));
+        Assert.True(WayOn.LeadsOn(grid, new Point(105, 88), []));
+    }
+
     private static MapGrid Open() => Walled(0, 0);
 
     // The same with a wall from column from to to (exclusive), from row top to bottom (exclusive; all of them by default).
