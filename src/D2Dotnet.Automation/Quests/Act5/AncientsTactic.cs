@@ -116,6 +116,7 @@ public sealed class AncientsTactic : IBossTactic
             // (And their mercenary: once the three are awake no trip is made for them, see FightLostByLeaving.)
             if (bot.Acts.BringBackMercenary?.Invoke() is { } why)
                 throw new NeedTownException($"{why}; the Ancients are next") { Errand = true };
+            NoCurse();
             // (A trapper's traps first: they shoot as the three come down.)
             await TrapsReadyAsync(altar, cancellationToken).ConfigureAwait(false);
             await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
@@ -132,6 +133,7 @@ public sealed class AncientsTactic : IBossTactic
                 break;
             // (The three are stone, and the portal stands: the moment for more scrolls, not the last roll fought whatever it is.)
             MorePortals();
+            NoCurse();
             await MercenaryHealedAsync(cancellationToken).ConfigureAwait(false);
             await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
             await TrapsReadyAsync(altar, cancellationToken).ConfigureAwait(false);
@@ -209,6 +211,15 @@ public sealed class AncientsTactic : IBossTactic
     {
         if (_services.Difficulty == Difficulty.Hell && new Inventory { Items = _services.ReadItems() }.TownPortalCharges() <= 1)
             throw new NeedTownException("Hardly a town portal left to wake the Ancients anew with: to town for more") { Errand = true };
+    }
+
+    // A curse of theirs lasts on through the next wakings, whatever the next three are: the healer lifts it while they are stone.
+    // (Struck by the Cursed of one roll, their blows taken at double through five more, and the sixth was fought so: 100 % to 13 % in a second, three rejuvenation potions drunk, and the
+    // game left at 18 %; run4535 19:09:11-19:09:26, 30 December 2026.)
+    private void NoCurse()
+    {
+        if (Town.HealInTownHandler.Cursed(_services.Player()))
+            throw new NeedTownException("Cursed, and the Ancients are next: to the healer first") { Errand = true };
     }
 
     // The altar touched, and their speech closed until the first of them comes down.

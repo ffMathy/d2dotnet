@@ -111,6 +111,29 @@ public class BossFightTests(ITestOutputHelper output)
         Assert.Equal(1, Times(MonsterId.AncientBarbarian, 25), 2);
     }
 
+    // (Reckoned with their bare swings, and refused for a stone skin that Fire Blast does not meet: run4534 18:53-19:01, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(8, true)]
+    [InlineData(3, false)] // too few points to be an attack
+    public void One_immune_to_a_trappers_traps_is_reckoned_with_the_Fire_Blast_kept_for_it(ushort points, bool thrown)
+    {
+        var threat = Threat(Difficulty.Hell);
+        var character = Character() with
+        {
+            Class = CharacterClass.Assassin,
+            Area = AreaId.ArreatSummit,
+            Skills = Skills((SkillId.LightningSentry, 20), (SkillId.ChargedBoltSentry, 20), (SkillId.ShockWeb, 20), (SkillId.FireBlast, points)),
+        };
+        double Seconds(params int[] rolled) =>
+            threat.SecondsToKill(character, new Monster { Id = new UnitId(1), Class = MonsterId.AncientBarbarian2, Type = MonsterType.SuperUnique, Position = Here, Mods = [22, .. rolled] });
+        var (plain, stone, resistant) = (Seconds(), Seconds((int)MonsterMod.StoneSkin), Seconds((int)MonsterMod.MagicResistant));
+        output.WriteLine($"{points} points: {plain:F0} s, stone skin {stone:F0} s, magic resistant {resistant:F0} s");
+
+        Assert.Equal(thrown, plain < 5000);
+        Assert.True(stone < plain * 1.1, $"stone skin {stone:F0} s against {plain:F0}");
+        Assert.Equal(thrown, resistant > plain * 1.5);
+    }
+
     private ThreatReport Boss(MainPlayer character)
     {
         var report = Threat(Difficulty.Nightmare, healing: 31).AssessBoss(character, MonsterId.Diablo);

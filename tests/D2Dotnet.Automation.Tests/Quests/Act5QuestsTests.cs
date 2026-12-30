@@ -652,6 +652,35 @@ public sealed class Act5QuestsTests
         Assert.Equal(woken ? 2 : 1, bot.Calls.Count(c => c == "UseObject AncientsAltar"));
     }
 
+    // (Fought under the curse of a roll refused before, 100 % to 13 % in a second; run4535 19:09:21, 30 December 2026.)
+    [Theory]
+    [InlineData(StateId.AmplifyDamage, false)]
+    [InlineData(StateId.Fade, true)]
+    public async Task The_Ancients_are_not_woken_anew_while_the_character_is_cursed(StateId state, bool woken)
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.On = Difficulty.Hell;
+        for (var scroll = 0; scroll < 3; scroll++)
+            bot.Carry(ItemId.ScrollOfTownPortal);
+        var rolls = 0;
+        bot.OnUse = _ => bot.Put("Monsters", (List<Monster>)[.. Ancients().Select(m => rolls == 0 ? m with { Mods = [22, (int)MonsterMod.Cursed, 22] } : m)]);
+        bot.OnOpenPortal = () =>
+        {
+            rolls++;
+            bot.Put("Monsters", new List<Monster>());
+            bot.Put("MainPlayer", bot.Player() with { States = [state] });
+        };
+
+        var fight = new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player()));
+        if (woken)
+            await fight;
+        else
+            await Assert.ThrowsAsync<NeedTownException>(() => fight);
+
+        Assert.Equal(woken ? 2 : 1, bot.Calls.Count(c => c == "UseObject AncientsAltar"));
+    }
+
     [Fact]
     public async Task With_one_town_portal_left_after_a_refused_roll_more_are_fetched_first()
     {

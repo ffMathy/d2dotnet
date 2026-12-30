@@ -384,7 +384,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         bool InTime(double damage) => damage > heals && life / (damage - heals) * _options.AttackSeconds <= _options.OneIsBeyond;
         bool OnOnePool(SkillId skill, double damage) => _onTarget.StrikesWithTheWeapon(skill) || _data.Skills.Find(skill) is not { } info
             || life / (damage - heals) * info.ManaCost(SkillLevels.Total(_data, character, skill)) <= (character.GetStat(StatId.MaxMana) ?? 0);
-        return _profiles.For(character).Skills.Attacks.Any(s => _onTarget.DamageTo(character, s, monster) is > 0 and var damage && InTime(damage) && OnOnePool(s, damage))
+        return AttacksOn(character, monster).Any(s => _onTarget.DamageTo(character, s, monster) is > 0 and var damage && InTime(damage) && OnOnePool(s, damage))
             || InTime(SwingOn(character, monster));
     }
 
@@ -484,11 +484,21 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         return [.. foes.Select(f => new FightForecast.Fighter(character.Position.DistanceTo(f.Monster.Position), f.Arrives, f.Shoots, f.PerSecond * (StrikeShare?.Invoke(f.Monster.Class) ?? 1), f.Flinches, f.Shock, [.. foes.Select((_, i) => Share(f, i))]))];
     }
 
+    // The attacks the character fights it with, as the fight chooses them: their own, or those kept in reserve for one that none of their own hurts.
+    // (Madawc, immune to lightning, was reckoned with a trapper's bare swings: 999 s, and six times that for the stone skin Fire Blast does not meet, so 21 of 265 rolls
+    // were refused for it alone; run4531-run4534, 30 December 2026.)
+    private IReadOnlyList<SkillId> AttacksOn(MainPlayer character, Monster monster)
+    {
+        var skills = _profiles.For(character).Skills;
+        return skills.Reserve.Count == 0 || skills.Attacks.Any(s => _onTarget.DamageTo(character, s, monster) > 0)
+            ? skills.Attacks : [.. skills.InReserve(s => character.Skills.TryGetValue(s, out var points) ? points.Learned : 0)];
+    }
+
     // Their best attack on it (null: the weapon's swing) and what it takes off it.
     private (SkillId? Skill, double Damage) BestOn(MainPlayer character, Monster monster)
     {
         (SkillId? Skill, double Damage) best = (null, 0);
-        foreach (var attack in _profiles.For(character).Skills.Attacks)
+        foreach (var attack in AttacksOn(character, monster))
             if (_onTarget.DamageTo(character, attack, monster) is var damage && damage > best.Damage)
                 best = (attack, damage);
 

@@ -291,7 +291,7 @@ when the monsters are no danger to the character.
   included. Its guards fall first, those beside it before the others, and no body is blown up away from it. The character then goes past the dead so that the boss comes over them, and blows them up beside it. When none are left, or nothing is taken off it for 40 seconds, it goes to the mercenary, who is fetched for the rest of its life when dead, or is left for a new game.
 - **Fire for what lightning does not hurt**: a trap Assassin's last points go into Fire Blast, once the sentries, Shock Web and Death Sentry are full; the sentries' points
   make it over seven times as strong. From eight points on they throw it at monsters immune to lightning, and lay no traps for those. When others stand about that lightning does hurt, the traps go down for them first.
-  Fire Blast stops at a wall, so for such a monster they walk round to a clear line.
+  Fire Blast stops at a wall, so for such a monster they walk round to a clear line. How long such a one takes to kill, and so whether it is worth fighting, is reckoned with it too.
 - **Clear of them, and onward**: a character on their way somewhere who steps clear of monsters none of their skills hurts picks a spot farther along their way where there is one.
 - **One in the only way on**: a monster that stands in a passage is fought from there, or left to the mercenary, and never taken for a wall to walk round. A gap beside a monster counts as a way past it only when it has room for the character and the monster both. When the way stays shut and
   the waypoint would only lead to the same passage, or the mercenary fell to monsters there that nothing else of theirs hurts and there is gold to bring them back, the character goes to town, is healed there, has the mercenary brought back and comes back by their own portal, so what they killed stays dead.
@@ -436,7 +436,7 @@ when the monsters are no danger to the character.
   With no potion left for it, the character goes on on foot while the mana comes back, where the way on foot leads there.
 - **The Ancients woken until they can be fought**: they wake with other modifiers each time, and a town portal opened turns them to stone again. So three of which one resists all the
   character has, or takes at least twice as long to kill for what it woke with (or two of them half as long again), are sent back, and in Hell also three with one that has an aura (but for Blessed Aim: their blows land anyway), is Cursed or burns a caster's mana,
-  two that teleport, or two that are extra strong or fast. With hardly a scroll left the character buys more in town and comes back by their portal. A mercenary who was hurt meanwhile heals first, by a potion or in town, while the three are still stone.
+  two that teleport, or two that are extra strong or fast. With hardly a scroll left the character buys more in town and comes back by their portal. A mercenary who was hurt meanwhile heals first, by a potion or in town, while the three are still stone, and a curse one of them left on the character is lifted in town before they wake again.
 - **Mana before a boss**: a build that lives on mana fills up before going down to Duriel, at the Ancients' altar, or beside one of Diablo's seals that calls a boss, once all
   about it are dead; with
   less than half of it and no mana potion left, it fetches more in town first. One that fights from afar also does with mana, in its pool and its
