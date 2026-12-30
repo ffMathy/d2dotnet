@@ -31,6 +31,27 @@ public sealed class RunPastTests
         Assert.Equal(runs, await run.RunForGoodAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
     }
 
+    // (Six of seven runs that "ended 40 on" had come to a stretch's end, read a step short of it a moment later; run4518 14:56:38, 30 December 2026.)
+    [Fact]
+    public async Task A_run_goes_on_from_a_stretch_s_end_though_the_character_is_read_a_step_short_of_it_after()
+    {
+        var world = new MoveWorld { At = new Point(20, 100), Enemy = false };
+        var walks = 0;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            walks++;
+            world.At = new Point(Math.Min(100, world.At.X + 41), 100);
+            if (walk.Until?.Invoke() == true)
+                world.At = new Point(world.At.X - 2, 100);
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask) { Monsters = world.Queries(true) };
+
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(100, 100), 3, "the way out"));
+        Assert.Equal(3, walks);
+    }
+
     // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)
     [Theory]
     [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk")]

@@ -368,10 +368,10 @@ public sealed class RunPast
             var began = _player.Player().Position;
             List<Monster> filling = [];
             Monster? against = null;
-            var seen = false;
+            var (seen, stretched) = (false, false);
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
-                Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (seen = blinds && SeenByACrowd?.Invoke() == true)
+                Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (against = PressedAgainst(thrown)) is not null || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0
                     || owed && PortalWaits?.Invoke() != true || OthersNow(),
                 What: what), cancellationToken).ConfigureAwait(false);
@@ -432,7 +432,9 @@ public sealed class RunPast
                 continue;
             }
 
-            if (_player.Player() is var now && (now.Area != from.Area || now.Position.DistanceTo(began) < Stretch))
+            // (A stretch is one as the walk saw it end: read a step short of it a moment later, six runs of the seven that "ended 39 on" or "40 on" were given up at 77 % life and more, and
+            // the rest of the way fought for; run4518 14:56:38, 30 December 2026.)
+            if (_player.Player() is var now && (now.Area != from.Area || !stretched && now.Position.DistanceTo(began) < Stretch))
             {
                 if (Well())
                     why = $"the walk ended {now.Position.DistanceTo(began):0} on";
