@@ -349,6 +349,7 @@ public sealed class RunPast
         var thrown = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)
         var owed = false; // (a portal among them that waits for room)
+        var why = "they are hurt"; // (what ended it, for the log)
         while (Well() && until?.Invoke() != true)
         {
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
@@ -368,7 +369,11 @@ public sealed class RunPast
                     || owed && PortalWaits?.Invoke() != true || OthersNow(),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())
+            {
+                why = "most of those about take harm from them now";
                 break;
+            }
+
             // (Whether it can be thrown or not: once.)
             if (against is not null && Well() && until?.Invoke() != true)
             {
@@ -400,18 +405,30 @@ public sealed class RunPast
             {
                 var ids = filling.Select(m => m.Id).ToHashSet();
                 if (ids.IsSubsetOf(fought))
-                    break; // (fought, and there still: the rest of the way is fought for)
+                {
+                    why = "those fought for it fill the way still";
+                    break; // (the rest of the way is fought for)
+                }
+
                 fought.UnionWith(ids); // (once: whoever is left after it is run past)
                 NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here.");
                 await _bringPortal(cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Combat.ClearAround(Ahead, m => ids.Contains(m.Id)), cancellationToken).ConfigureAwait(false);
                 if (_player.Player().Area != from.Area)
+                {
+                    why = "the fight led out of the level";
                     break;
+                }
+
                 continue;
             }
 
             if (_player.Player() is var now && (now.Area != from.Area || now.Position.DistanceTo(began) < Stretch))
+            {
+                if (Well())
+                    why = $"the walk ended {now.Position.DistanceTo(began):0} on";
                 break; // (there, or a walk that ended for a reason of its own)
+            }
         }
 
         // (Ended without a word, a run could not be told from one that was never begun; run4375 19:59:36, 28 December 2026.)
@@ -423,7 +440,7 @@ public sealed class RunPast
         var there = until?.Invoke() == true;
         if (_player.Player() is var last && !(there |= until is null && last.Area != from.Area || last.Position.DistanceTo(target) <= arriveWithin))
             NavigationLog.Line(_logger, $"The run to {what} ended {last.Position.DistanceTo(target):0} from it: {last.LifePercent} % life, {(Town.HealInTownHandler.Cursed(last) ? "cursed, " : "")}"
-                + $"{Monsters?.Enemies(last.Position, Ahead).Count() ?? 0} monsters within {Ahead}.");
+                + $"{Monsters?.Enemies(last.Position, Ahead).Count() ?? 0} monsters within {Ahead}; {why}.");
         return there && Well();
     }
 }
