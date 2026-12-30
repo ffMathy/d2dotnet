@@ -132,6 +132,9 @@ public sealed class TrapsAheadInterjection : IInterjection
                 if (LifeOf(target) is var now && now >= left)
                     continue;
                 (left, since, taken) = (now, Now(), true);
+                // (Nobody left there, dead or gone: nothing to wait for. A lone archer 33 off, and 1.5 s more stood after it; run4519 15:13:40-15:13:45, 30 December 2026.)
+                if (now == 0 && !_monsters.Enemies(target.Position, Together).Any())
+                    break;
             }
 
             NavigationLog.Line(_logger, $"{laid} traps thrown ahead at {target.Class} {target.Id.Value}, {me.Position.DistanceTo(target.Position):F0} off: {(taken ? "they lose life to them" : "nothing taken yet")}{(Met() ? ", and come" : "")}.");
