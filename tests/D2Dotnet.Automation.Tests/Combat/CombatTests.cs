@@ -606,6 +606,20 @@ public sealed partial class CombatTests
         Assert.Equal(near.Id, AnotherTarget.Instead(f.Monsters, null, f.Player, target, Open(), 20, selector: selector)?.Id);
     }
 
+    // (The Grand Vizier's Storm Casters fought by turns, a cast each, and healed: run4512 11:39:21-11:39:28, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(35, 100, 2)] // the half dead one in range, not the nearest
+    [InlineData(70, 100, 1)] // much the same work: the nearest
+    [InlineData(80, 20, 0)] // the target itself, a step out of range and nearly dead: gone to
+    public void Of_those_in_range_whom_the_character_hardly_hurts_one_much_sooner_dead_is_fought(double second, double target, uint fought)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (near, other, far) = (Foe(1, new Point(106, 100), type: MonsterType.Unique), Foe(2, new Point(100, 110), type: MonsterType.Unique), Foe(3, new Point(116, 100), type: MonsterType.Unique));
+        f.World.Monsters.AddRange([near, other, far]);
+        var selector = new SummonersFirstSelector(f.Monsters) { SecondsToKill = (_, m) => m.Id == near.Id ? 90 : m.Id == other.Id ? second : target };
+        Assert.Equal(fought, AnotherTarget.Instead(f.Monsters, null, f.Player, far, Open(), 14, selector: selector)?.Id.Value ?? 0);
+    }
+
     [GoldenFact]
     public void A_summoner_behind_a_wall_waits_for_those_the_character_can_shoot()
     {

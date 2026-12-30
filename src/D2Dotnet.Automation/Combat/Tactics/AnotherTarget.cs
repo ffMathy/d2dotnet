@@ -35,15 +35,25 @@ internal static class AnotherTarget
     // not a shot; run3870 19:48:42, 22 December 2026, 77 fights ended so in twelve minutes.)
     // (Nor, of two bosses, one that takes them much longer to kill: SummonersFirstSelector.TakesMuchLonger.)
     // (Nor one that only stands there, a barricade, for one that can hurt them: run3972 01:23:51, 24 December 2026.)
+    // (Of several the character hardly hurts, the one that dies much sooner, as SummonerPriority has it, not the nearest; and none of them for a target much nearer its end and a few steps off.
+    // The Grand Vizier's Storm Casters, immune to lightning: the nearest fought "first", left within a second for one half dead, and the nearest "first" again, seven times in seven
+    // seconds with a cast each, while they healed; one of them from 1 % to 17 %, and two trips' mana without a kill; run4512 11:36:14-11:39:53, 30 December 2026.)
     public static Monster? Instead(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int reach, int killFirst = 0,
         SummonersFirstSelector? selector = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         var far = player.Position.DistanceTo(target.Position);
-        return Find(monsters, blacklist, player, target, grid, Math.Max(reach, StepOrTwo),
+        var others = Among(monsters, blacklist, player, target, grid, Math.Max(reach, StepOrTwo),
             m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (!monsters.OnlyStands(m) || monsters.OnlyStands(target)) && (!monsters.IsCopy(m) || monsters.IsCopy(target)) && !monsters.HoppedPast(player, m)
                 && (killFirst == 0 || monsters.KillFirstRank(m) >= killFirst)
                 && selector?.Waits(player, m) != true && selector?.TakesMuchLonger(player, target, m) != true);
+        if (selector is null)
+            return others.FirstOrDefault();
+        var inReach = others.ToList();
+        var one = inReach.Find(m => !inReach.Exists(o => o.Id != m.Id && GivesWay(m, o))) ?? inReach.FirstOrDefault();
+        return one is not null && far <= reach + StepOrTwo && GivesWay(one, target) && grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth) ? null : one;
+
+        bool GivesWay(Monster m, Monster to) => selector.HardlyHurt(player, m) && selector.GoesBeforeHardlyHurt(player, m, to);
     }
 
     /// <summary>
@@ -65,8 +75,11 @@ internal static class AnotherTarget
         CastReach.FromCloseBy(reach) && monsters.Enemies(player.Position, reach).Where(m => m.Id != target.Id && !monsters.IsImmune(player, m)).Take(BackToTheWall.Crowd).Count() == BackToTheWall.Crowd;
 
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
-        Func<Monster, bool>? also = null) =>
-        monsters.Enemies(player.Position, range).FirstOrDefault(m => m.Id != target.Id && blacklist?.GivenUp(m.Id) != true
+        Func<Monster, bool>? also = null) => Among(monsters, blacklist, player, target, grid, range, also).FirstOrDefault();
+
+    private static IEnumerable<Monster> Among(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
+        Func<Monster, bool>? also) =>
+        monsters.Enemies(player.Position, range).Where(m => m.Id != target.Id && blacklist?.GivenUp(m.Id) != true
             && !monsters.IsImmune(player, m) && (also?.Invoke(m) ?? true)
             && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth));
 }
