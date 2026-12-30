@@ -307,7 +307,7 @@ when the monsters are no danger to the character.
 - **Stunning a crowd**: with three or more monsters at arm's length, or a single one whose blow takes a tenth of their life, a trap Assassin casts Mind Blast at them, and again once the stun runs
   out; champions, named monsters and bosses are not held by it and do not count: one of them at arm's length that strikes hard and that the character cannot walk away from is thrown back with Psychic Hammer, again as it comes up, while the traps go on shooting. On the way home, hemmed in on foot, the character stuns the ring, again at once when others have come up, and opens the portal right there, among
   them, up and gone through while the stun lasts, without a step aside from a bolt. A trapper still laying traps as the crowd, or one champion, unique or
-  boss, arrives leaves the rest for after it.
+  boss, arrives leaves the rest for after it, and so when a strong one that was near already comes to arm's length.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
   walking out of its reach, to a spot the traps still shoot at and near their own portal where there is one, as it comes along, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
   does not count: another is laid in its place.

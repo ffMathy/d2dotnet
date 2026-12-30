@@ -274,8 +274,11 @@ public sealed class LayTraps : IFightTactic
     // than 1.5 s.)
     private async ValueTask<int> RoundAsync(MainPlayer player, Point spot, SkillId trap, int count, CancellationToken cancellationToken)
     {
-        var (laid, leaderClose, hemmedIn, inFire) = (0, LeaderClose(player), HemmedIn(player), InFire?.Invoke() == true);
-        while (laid < count && (laid == 0 || (leaderClose || !LeaderClose(player)) && (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
+        // (And one that strikes hard, near before the first and at arm's length since: five laid in 2.3 s as a unique Urdar walked up from 5 off, 100 % to 53 % of Kessra's life,
+        // twice; run4507 09:07:58 and 09:08:20, 30 December 2026.)
+        bool Struck() => Monsters is { } monsters && ThrowTheStrongBack.Strong(monsters, player) is not null;
+        var (laid, leaderClose, struck, hemmedIn, inFire) = (0, LeaderClose(player), Struck(), HemmedIn(player), InFire?.Invoke() == true);
+        while (laid < count && (laid == 0 || (leaderClose || !LeaderClose(player)) && (struck || !Struck()) && (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
             && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
             laid++;
         return laid;

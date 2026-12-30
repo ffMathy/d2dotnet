@@ -27,6 +27,9 @@ public sealed class ThrowTheStrongBack : IFightTactic
     // Between two throws for a character who has to cast to hurt anything: most of their casts stay attacks. A trapper's traps fight meanwhile.
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2);
 
+    // When one thrown is looked at, for the log alone: 70 ms after the cast it had not moved yet.
+    private static readonly TimeSpan Flown = TimeSpan.FromMilliseconds(300);
+
     /// <summary>Throws through <paramref name="push"/>.</summary>
     /// <param name="monsters">The enemies near the character.</param>
     /// <param name="push">The throw.</param>
@@ -47,23 +50,25 @@ public sealed class ThrowTheStrongBack : IFightTactic
     // (After the stun of those it holds, 555.)
     public int Order => 556;
 
+    // The nearest at arm's length that strikes hard, is no stun's and is not walked away from (one a summon or the mercenary holds strikes at them).
+    internal static Monster? Strong(MonsterQueries monsters, MainPlayer player) => monsters.AtArmsLength(player.Position)
+        .Where(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && monsters.StrikesHard(player, m)
+            && (monsters.KeepsUp(m, player) || monsters.CatchesSlowed(m, player)) && !monsters.AllHeld([m], player.Position))
+        .MinBy(m => m.Position.DistanceTo(player.Position));
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
-        if (_thrown is { } last)
+        if (_thrown is { } last && _time.GetUtcNow() - _last >= Flown)
         {
             _thrown = null;
             if (_monsters.Enemies(player.Position, 40).FirstOrDefault(m => m.Id == last.Id) is { } went)
                 CombatLog.Line(_logger, $"{went.Class} thrown from {last.Off} to {player.Position.DistanceTo(went.Position):F0} off, mode {went.Mode}, {(_time.GetUtcNow() - _last).TotalMilliseconds:F0} ms after (life {player.LifePercent}%).");
         }
 
-        // (One a summon or the mercenary holds strikes at them.)
-        if (_monsters.AtArmsLength(player.Position).Where(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique
-                    && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && _monsters.StrikesHard(player, m)
-                    && (_monsters.KeepsUp(m, player) || _monsters.CatchesSlowed(m, player)) && !_monsters.AllHeld([m], player.Position))
-                .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } strong
+        if (Strong(_monsters, player) is not { } strong
             || _time.GetUtcNow() - _last < Between && TrapsWork?.Invoke(player, strong) != true
             || !await _push.TryAsync(player, strong, cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;

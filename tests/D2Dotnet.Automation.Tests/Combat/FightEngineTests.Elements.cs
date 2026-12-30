@@ -351,6 +351,30 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // (A unique Urdar walked up from 5 off while five were laid, twice; run4507 09:07:58 and 09:08:20, 30 December 2026.)
+    [GoldenTheory] // (how fast an Urdar comes is in the game's tables)
+    [InlineData(5, 2, 1)]
+    [InlineData(5, 5, 5)]
+    [InlineData(2, 2, 5)] // (beside them before the first)
+    public async Task Traps_are_laid_only_until_a_strong_leader_near_before_is_at_arms_length(int from, int to, int laid)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 1)) with { Class = CharacterClass.Assassin };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.VelocityPercent), new Stat(StatId.VelocityPercent, 35)]) };
+        var at = f.Roles.Character.Position;
+        var target = Foe(90, new Point(at.X + 9, at.Y));
+        f.World.Monsters.Add(target);
+        f.World.Monsters.Add(Foe(91, new Point(at.X - from, at.Y), MonsterId.Urdar, MonsterType.Unique));
+        f.Monsters.HitHard(MonsterId.Urdar);
+        var input = new Clicks { OnCast = () => f.World.Monsters[1] = Foe(91, new Point(at.X - to, at.Y), MonsterId.Urdar, MonsterType.Unique) };
+        var generic = Profiles.Generic(CharacterClass.Assassin);
+        var profile = generic with { Style = generic.Style with { Kind = CombatKind.Trapper }, Skills = generic.Skills with { Attacks = [SkillId.LightningSentry] } };
+        var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
+            f.Lines, new CharacterProfileProvider([profile])) { Monsters = f.Monsters };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(laid, input.RightClicks);
+    }
+
     // (62 rounds in 60 s in the Tower Cellar; run4461 21:37:27-21:38:28, 29 December 2026.)
     [GoldenTheory]
     [InlineData(false, 2)]
