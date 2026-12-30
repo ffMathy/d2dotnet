@@ -808,6 +808,23 @@ public sealed class TownServicesTests
 
     // ---- RepairService ----
 
+    // A pair of gloves worn down and a wand of Lower Resist on the weapon swap with 64 of its 67 charges: "repair all" filled those too, for
+    // 102,597 gold (run4551 22:54:26).
+    [Theory]
+    [InlineData(64, true)]
+    [InlineData(67, false)]
+    public void What_is_worn_down_is_repaired_on_its_own_when_charges_would_be_filled_with_it(int charges, bool byThePiece)
+    {
+        var gloves = new Item { Id = new UnitId(1), Class = ItemId.LeatherGloves, Location = ItemLocation.Equipped, Position = new Point(10, 0),
+            Stats = new StatList([new Stat(StatId.Durability, 5), new Stat(StatId.MaxDurability, 12)]) };
+        var wand = new Item { Id = new UnitId(2), Class = ItemId.BoneWand, Location = ItemLocation.Equipped, Position = new Point(11, 0),
+            Stats = new StatList([new Stat(StatId.Durability, 1), new Stat(StatId.MaxDurability, 15),
+                new Stat(StatId.ItemChargedSkill, (67 << 8) + charges, ((int)SkillId.LowerResist << 6) + 1)]) };
+        Assert.Equal((true, false), (RepairService.IsWornDown(gloves), RepairService.IsWornDown(wand)));
+        Assert.Equal(byThePiece, RepairService.IsRepairedByThePiece([gloves, wand], RepairService.IsWornDown));
+        Assert.Equal(1, new Inventory { Items = [wand] }.LowestDurability());
+    }
+
     [Theory]
     [InlineData(0.4, false, 5_000, 0, -1, true)]
     [InlineData(0.5, false, 5_000, 0, -1, false)]

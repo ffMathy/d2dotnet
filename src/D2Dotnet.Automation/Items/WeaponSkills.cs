@@ -399,6 +399,10 @@ public sealed class WeaponSkills
     /// <summary>The share of throws left from which the smith fills a stack again on a visit to town: a trip from the field later costs more.</summary>
     public const double RefillThrowsBelow = 0.9;
 
+    /// <summary>True when an item with charges of a skill holds fewer than its most: a smith's repair fills them, for gold.</summary>
+    internal static bool HasSpentCharges(Item item) =>
+        item.Stats.Concat(item.BaseStats).Any(s => s.Id == StatId.ItemChargedSkill && (s.Value & 0xFF) < (s.Value >> 8));
+
     /// <summary>
     /// The charges of <paramref name="skill"/> an item holds (a Wand of Lower Resistance's): the level they cast at and
     /// the charges left, or null for an item without them. (itemstatcost.txt's <c>item_charged_skill</c>: its layer is

@@ -116,7 +116,7 @@ public sealed partial class RepairService : IRepairBudget
     {
         ArgumentNullException.ThrowIfNull(ui);
         var lowest = _roles.Carried.LowestDurability();
-        var broken = Equipped().Any(i => i.IsBroken && !i.IsEthereal);
+        var broken = _reader.ReadInventory().LowestDurability() <= 0;
         var gold = _reader.ReadInventory().Gold + _reader.ReadInventory().StashGold.Sum();
         // (Throws are filled again at any visit, not only below half: thrown to the last one in the field, the character has no attack.)
         var spent = _gear.ThrowsLeft(Equipped()) < WeaponSkills.RefillThrowsBelow;
@@ -163,30 +163,7 @@ public sealed partial class RepairService : IRepairBudget
         {
             var gold = Purse();
             bool Whole() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) is { } now && !KeepPolicy.IsBroken(now);
-            // The game asks first: "Repair Hard Leather Armor, Gold: 474, Yes, No", Yes the row lit (seen at Halbu's); with
-            // No lit instead, as in the hirelings' list, Up and Return.
-            var whole = false;
-            for (var up = 0; up < 2 && !whole; up++)
-            {
-                // (The repair cursor is in no flag: the frames a click takes. The question is a dialog shown by no menu
-                // flag either: until a widget not shown before is, 250 ms capping it, the fixed wait it was.)
-                ui.ClickLeftPanel(RepairOneButton);
-                await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
-                var shown = ui.ShownWidgets();
-                ui.ClickRightPanel(_inventory.CentreOf(item));
-                await ui.WidgetShownAsync(shown, TimeSpan.FromMilliseconds(250), "TownChores.Repair", cancellationToken).ConfigureAwait(false);
-                if (up > 0)
-                {
-                    _input.PressKey(VkUp);
-                    await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-
-                _roles.Proof.Proof("the smith's question about a carried item");
-                _input.PressKey(VirtualKeys.Return);
-                whole = await WaitAsync(Whole, 1, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (whole)
+            if (await RepairPieceAsync(ui, _inventory.CentreOf(item), Whole, cancellationToken).ConfigureAwait(false))
             {
                 // (The item reads whole a moment before the gold is taken.)
                 await WaitAsync(() => Purse() != gold, 1, cancellationToken).ConfigureAwait(false);
@@ -201,14 +178,79 @@ public sealed partial class RepairService : IRepairBudget
         }
     }
 
-    // The smith's shop open: what the character wears repaired, all at once.
+    // One item repaired: the button for one, a click on it (at a place on the right panel) and Yes to the game's question.
+    private async Task<bool> RepairPieceAsync(GameUi ui, (int X, int Y) place, Func<bool> whole, CancellationToken cancellationToken)
+    {
+        // The game asks first: "Repair Hard Leather Armor, Gold: 474, Yes, No", Yes the row lit (seen at Halbu's); with
+        // No lit instead, as in the hirelings' list, Up and Return.
+        for (var up = 0; up < 2; up++)
+        {
+            // (The repair cursor is in no flag: the frames a click takes. The question is a dialog shown by no menu
+            // flag either: until a widget not shown before is, 250 ms capping it, the fixed wait it was.)
+            ui.ClickLeftPanel(RepairOneButton);
+            await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+            var shown = ui.ShownWidgets();
+            ui.ClickRightPanel(place);
+            await ui.WidgetShownAsync(shown, TimeSpan.FromMilliseconds(250), "TownChores.Repair", cancellationToken).ConfigureAwait(false);
+            if (up > 0)
+            {
+                _input.PressKey(VkUp);
+                await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            _roles.Proof.Proof("the smith's question about one item");
+            _input.PressKey(VirtualKeys.Return);
+            if (await WaitAsync(whole, 1, cancellationToken).ConfigureAwait(false))
+                return true;
+        }
+
+        return false;
+    }
+
+    // All of it by the one button; piece by piece when that would fill the charges of something not worn down as well.
+    private async Task<bool> RepairOnceAsync(GameUi ui, double lowest, CancellationToken cancellationToken)
+    {
+        bool Risen() => _roles.Carried.LowestDurability() > lowest;
+        if (!IsRepairedByThePiece(Equipped(), IsDue))
+        {
+            ui.ClickLeftPanel(RepairButton);
+            return await WaitAsync(Risen, 2, cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var item in Equipped().Where(IsDue))
+        {
+            var rect = item.Position.X == WeaponSkills.OtherHand ? QuestWeapons.SlotRects[GearSlot.Shield] : QuestWeapons.WornRect(item, _gear.SlotOf(item));
+            var done = await RepairPieceAsync(ui, (rect.X + rect.Width / 2, rect.Y + rect.Height / 2),
+                () => Equipped().FirstOrDefault(i => i.Id == item.Id) is { } now && !IsDue(now), cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"The {item.Class} {(done ? "repaired" : "not repaired")} on its own: repairing everything would fill the charges of what is worn too.");
+        }
+
+        return Risen();
+    }
+
+    /// <summary>
+    /// Whether the worn things are repaired one at a time: "repair all" also fills the charges of an item that is not worn down
+    /// (<paramref name="due"/> says which are), at far more than the repair itself. (102,597 gold for a pair of gloves, a wand of
+    /// Lower Resist on the weapon swap, where a new one costs 72,000; run4551 22:54:26, 30 December 2026.)
+    /// </summary>
+    internal static bool IsRepairedByThePiece(IEnumerable<Item> worn, Func<Item, bool> due) =>
+        worn.Any(i => WeaponSkills.HasSpentCharges(i) && !due(i));
+
+    // Worn down by a quarter or more, or its throws spent; not a wand kept on the swap for its charges.
+    private bool IsDue(Item item) => IsWornDown(item) || _gear.ThrowsLeft([item]) < WeaponSkills.RefillThrowsBelow;
+
+    /// <summary>Whether a worn item has lost a quarter of its durability or more (never one no smith should see: <see cref="InventoryExtensions.IsRepairable"/>).</summary>
+    internal static bool IsWornDown(Item item) =>
+        item.IsRepairable() && (item.IsBroken
+            || (item.GetStat(StatId.Durability) is { } now && item.GetStat(StatId.MaxDurability) is > 0 and var most && now <= most * 0.75));
+
+    // The smith's shop open: what the character wears repaired.
     private async Task RepairWornAsync(GameUi ui, MonsterId smith, double lowest, CancellationToken cancellationToken)
     {
         // (No fixed wait after the click: the wait is for their gear's durability to go up.)
         int Purse() => _reader.ReadInventory() is var purse ? purse.Gold + purse.StashGold.Sum() : 0;
         var before = Purse();
-        ui.ClickLeftPanel(RepairButton);
-        var repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
+        var repaired = await RepairOnceAsync(ui, lowest, cancellationToken).ConfigureAwait(false);
         _roles.Proof.Proof("after the repair click");
         // Short of gold with the smith's shop open: the loot sold to them here (every smith buys) and the repair tried
         // again in the same shop. The repairs come before the visit's sale, which is where their gold comes from (run2611:
@@ -220,8 +262,7 @@ public sealed partial class RepairService : IRepairBudget
         if (!repaired && await _roles.Bus.InvokeAsync<int>(new SellLootToSmith(), cancellationToken).ConfigureAwait(false) > 0)
         {
             before = Purse();
-            ui.ClickLeftPanel(RepairButton);
-            repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
+            repaired = await RepairOnceAsync(ui, lowest, cancellationToken).ConfigureAwait(false);
         }
 
         if (repaired)
