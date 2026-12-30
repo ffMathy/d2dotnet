@@ -214,12 +214,14 @@ public sealed class Engagement
     // On their way to something: all but those they cannot kill in good time (IThreatAssessment.IsBeyond), whom a fight only stands still before; asked once of each.
     // (On the way to the Hellforge a trapper stood 13 s before each of three Abyss Knights that shoot from 17 off, for 2 % of the life of each and half of their own, and went home by
     // portal seven times in seven minutes; run4483 02:21:51-02:28:06, 30 December 2026.)
+    // (But for those upon them, who do not let them by: Kessra walked on through five Urdars and three Pit Lords as if none were there, no trap laid, 100 % to 44 % of their life
+    // in 2 s and out of the game, or home at once, seven times in five minutes, though traps had killed twelve such Urdars; run4488 03:22:07-03:25:07, 30 December 2026.)
     private Func<Monster, bool> NotBeyond(MainPlayer character)
     {
         if (Purpose != FieldPurpose.OnOwnWay)
             return static _ => true;
         var beyond = new Dictionary<UnitId, bool>();
-        return m => !(beyond.TryGetValue(m.Id, out var known) ? known : beyond[m.Id] = _threats.IsBeyond(character, m));
+        return m => m.Position.DistanceTo(character.Position) <= UponThem || !(beyond.TryGetValue(m.Id, out var known) ? known : beyond[m.Id] = _threats.IsBeyond(character, m));
     }
 
     /// <summary>
@@ -245,6 +247,9 @@ public sealed class Engagement
 
     // How long a reading of the character counts for the monsters asked about one after another: one frame of the game (25 a second), before which nothing about them changes.
     private static readonly TimeSpan ReadFor = TimeSpan.FromMilliseconds(40);
+
+    // So near, one is at arm's length within a second, and a walk does not shake it off.
+    private const int UponThem = 10;
 
     private static readonly TimeSpan LooksAgain = TimeSpan.FromMilliseconds(250);
 }

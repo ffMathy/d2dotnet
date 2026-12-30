@@ -132,7 +132,9 @@ public class EngagementTests
         _walk.Travelling = travelling;
         var engagement = new Engagement(new Says(() => ThreatGrade.Danger) { Beyond = beyond }, _world.Queries(hurts: true), _field, _walk);
 
-        Assert.Equal(fought, engagement.Choice(_world.Player(), 18)(Of(MonsterType.Normal)));
+        Assert.Equal(fought, engagement.Choice(_world.Player(), 18)(Of(MonsterType.Normal) with { Position = new Point(Here.X + 14, Here.Y) }));
+        // (Upon them already, it is fought, whatever time it takes: run4488 03:23:41, 30 December 2026.)
+        Assert.True(engagement.Choice(_world.Player(), 18)(Of(MonsterType.Normal)));
     }
 
     [Fact]
