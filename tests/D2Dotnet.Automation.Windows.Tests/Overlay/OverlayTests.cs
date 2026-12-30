@@ -120,6 +120,16 @@ public sealed class OverlayTests
         Assert.Empty(ShownRoutes.Teleports(routes with { WalkingTo = new Point(60, 0) }, new Point(3, 3), T0.AddSeconds(5)));
     }
 
+    // (In the Chaos Sanctuary with the town's path still the last one walked: run4512 11:10:39, 30 December 2026.)
+    [Fact]
+    public void A_path_left_behind_in_another_level_is_not_shown()
+    {
+        IReadOnlyList<Point> town = [new(5089, 5064), new(5080, 5050)];
+        var (here, going) = (new Point(7775, 5318), new Point(7815, 5155));
+        Assert.Empty(ShownRoutes.Walk(new RouteSnapshot(town, T0, going, [], default), here, T0.AddSeconds(1)));
+        Assert.Empty(ShownRoutes.Teleports(new RouteSnapshot([], default, going, town, T0), here, T0.AddSeconds(1)));
+    }
+
     // ---- CharacterPanel ----
 
     [Fact]
