@@ -244,6 +244,12 @@ public sealed class Approach : IFightTactic
             if (Profiles?.For(player).Style.Kind == CombatKind.Stationary && player.Position.DistanceTo(monster.Position) <= StraightToTheSpot)
                 return TacticResult.Pass;
 
+            // Nor to one that blows corpses up, when traps thrown towards it from here see it: every step closer is one in among its own dead.
+            // (Nihlathak at 29 % life, walked closer to from 27 off over the bodies of their guards: one corpse took 57 % of Kessra's life in 113 ms, and the game was left;
+            // run4525 17:07:42-17:07:47, 30 December 2026. Kept at a distance: maxroll.gg/d2/meta/nihlathak-farming-guide.)
+            if (_monsters.BlowsUpCorpses(monster) > 0 && Shots?.TrapsGetTo(player, monster, grid) == true)
+                return TacticResult.Pass;
+
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
             var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= castRange - 1).i;

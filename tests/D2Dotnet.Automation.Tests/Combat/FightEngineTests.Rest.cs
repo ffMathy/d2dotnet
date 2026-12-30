@@ -635,6 +635,25 @@ public sealed partial class FightEngineTests
         Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
     }
 
+    // (Nihlathak walked closer to among the bodies of their guards, one of which took 57 % of Kessra's life; run4525 17:07:47, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Nihlathak, 25, false)]
+    [InlineData(MonsterId.Nihlathak, 5, true)] // the traps do not see so far
+    [InlineData(MonsterId.Zombie, 25, true)]
+    public async Task A_trapper_does_not_walk_closer_to_one_that_blows_up_corpses(MonsterId kind, int sees, bool walks)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = f.Roles.Character with { Class = CharacterClass.Assassin, Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LightningSentry] = new(20, 0, 0) } };
+        var profiles = new CharacterProfileProvider([Profiles.Trapsin]);
+        var target = Foe(1, new Point(126, 100), kind: kind);
+        f.World.Monsters.Add(target);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18)
+            { Profiles = profiles, Shots = new CastReach(profiles, () => throw new InvalidOperationException("No table is read here."), () => null) { TrapsSee = _ => sees } };
+        f.Movement.Blink = false;
+        Assert.Equal(!walks, await tactic.TryAsync(f.Context(target)) == TacticResult.Pass);
+        Assert.Equal(walks, f.Fight.Walks.Count > 0);
+    }
+
     [Fact]
     public void Traps_that_see_a_target_and_take_nothing_from_it_for_four_seconds_are_in_vain_until_it_loses_life()
     {
