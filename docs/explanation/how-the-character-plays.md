@@ -244,7 +244,7 @@ when the monsters are no danger to the character.
   Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as those are that lose half of their life or more to it. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
   monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard), or a unique one without a name of its own that takes as long. A fight with such a one
-  ends as soon as one the character can kill comes into reach. Such ones
+  ends as soon as one the character can kill comes into reach; among several such, one that takes twice as long as another or more goes after it. Such ones
   are not cleared away before a boss either. One to three that no skill hurts, and that take no life off the character, are walked past; from more, or from what does take life, the
   character gets clear.
 - **What stands beside the character is fought**: a monster that ran out of their reach, or that no shot got to, is left alone for a while and
@@ -456,7 +456,7 @@ when the monsters are no danger to the character.
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within
   two levels, with no boss between them to pass again: they walk there from the waypoint, and meet the pack from afar. With the waypoint in the very level,
-  a fifth of their life lost to the pack is enough, and three monsters make one. One that only looks dangerous is come back to through the portal.
+  a fifth of their life lost to the pack is enough, and three monsters make one; but not when that waypoint stands beside the portal, where the same monsters wait. One that only looks dangerous is come back to through the portal.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
   is brought along through a level. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.
@@ -468,7 +468,8 @@ when the monsters are no danger to the character.
   Walking on with less than 80 % of their life and nothing hurting them, the character drinks a healing potion on the way, keeping four, so that the next pack is met with more life.
   Life that goes because all of it shrinks (the Oak Sage that gave more of it dies) is no loss: nobody struck it off.
   Driven home twice in one game by monsters that burn their mana and hardly take harm from them (a wind Druid by Hell's Dark Shapes), the character begins a new game, which draws other
-  monsters for the level, instead of going back to the same ones; so too at the third flight from three or more that all still stand, next to nothing of their life gone. Never with a boss under way.
+  monsters for the level, instead of going back to the same ones; so too at the third flight from three or more that all still stand, next to nothing of their life gone, and at once when three or more that
+  hurt the character badly stand round their portal and the waypoint both, so that either way back leads in among them. Never with a boss under way.
   The same goes for a pack of three or more that none of their skills hurts, the same ones still standing: at the second flight home from it with the mercenary dead, else at the third.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk. When the monsters go on taking more than the healing potions give

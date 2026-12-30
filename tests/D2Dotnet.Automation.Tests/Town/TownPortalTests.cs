@@ -353,6 +353,27 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? AreaId.RiverOfFlame : null, service.Tracker.Area);
     }
 
+    // (The River of Flame's waypoint 6 from the portal, and 63 % to 22 % among the same four on coming by it: run4480 01:59:41, 30 December 2026.)
+    [Theory]
+    [InlineData(6, 44, 4, 4)]
+    [InlineData(40, 44, 4, 0)] // the waypoint out of their reach: over the ground from it
+    [InlineData(6, 70, 4, 0)] // not badly hurt: back through the portal
+    [InlineData(6, 44, 2, 0)]
+    public async Task With_the_waypoint_beside_the_portal_the_portal_is_kept_and_a_pack_round_both_leaves_no_way_back(int waypointOff, int life, int pack, int among)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.RiverOfFlame, life);
+        (game.WaypointNear, game.NothingBetween) = (true, true);
+        var here = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(here.X + 3, here.Y), game.Player.Name));
+        game.Objects.Add(new() { Id = new UnitId(9), Class = ObjectId.PandamoniumFortressWaypoint, Position = new Point(here.X, here.Y + waypointOff) });
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = here }).ToList();
+        Assert.Equal(among, service.NoWayBackAmong());
+        legacy.OnInteract = () => game.MoveTo(AreaId.PandemoniumFortress);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(waypointOff < 15 || pack < 3 ? AreaId.RiverOfFlame : null, service.Tracker.Area);
+    }
+
     [Theory]
     [InlineData(true, 3, false)]
     [InlineData(true, 2, true)]

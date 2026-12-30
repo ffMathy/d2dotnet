@@ -508,6 +508,22 @@ public sealed partial class CombatTests
         Assert.Equal(left, selector.HardlyHurt(f.Player, hard));
     }
 
+    // (A unique Urdar immune to lightning before its three minions, 3 % of its life in 30 s: run4480 01:58:48-01:59:18, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(200, 40, true)]
+    [InlineData(double.PositiveInfinity, 40, true)]
+    [InlineData(60, 40, false)] // much the same work: the nearer one
+    [InlineData(double.PositiveInfinity, double.PositiveInfinity, false)]
+    public void Of_those_hardly_hurt_one_that_takes_much_longer_goes_last(double takes, double others, bool last)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (hard, minion) = (Foe(1, new Point(104, 100), type: MonsterType.Unique), Foe(2, new Point(108, 100), type: MonsterType.Unique));
+        var selector = new SummonersFirstSelector(f.Monsters) { SecondsToKill = (_, m) => m.Id == hard.Id ? takes : others };
+        Assert.Equal(last ? minion : hard, selector.Next(f.Player, Open(), [hard, minion]));
+        Assert.Equal(last, selector.GoesBeforeHardlyHurt(f.Player, hard, minion));
+        Assert.False(selector.GoesBeforeHardlyHurt(f.Player, minion, hard));
+    }
+
     [GoldenFact]
     public void A_barricade_is_fought_after_all_that_can_hurt_them()
     {

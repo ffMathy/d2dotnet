@@ -1853,3 +1853,6 @@ D2Dotnet.Automation.Characters.BuffSpec.ForRuns.get -> bool
 D2Dotnet.Automation.Characters.BuffSpec.ForRuns.init -> void
 D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry?
 D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Waypoints.init -> void
+D2Dotnet.Automation.Town.TownPortalService.NoWayBackAmong() -> int
+D2Dotnet.Automation.Goals.DrainersInTheWay.NoWayBackAmong.get -> System.Func<int>?
+D2Dotnet.Automation.Goals.DrainersInTheWay.NoWayBackAmong.init -> void

@@ -71,8 +71,17 @@ public sealed class SummonersFirstSelector : ITargetSelector
         || monster.Type == MonsterType.Unique && !Survival.DefaultSurvivalPolicy.ActBosses.Contains(monster.Class) && _monsters.KillFirstRank(monster) <= 1
            && SecondsToKill?.Invoke(player, monster) > LongFight;
 
-    // From how many times as long on a boss is not left for another.
+    // From how many times as long on a boss is not left for another, and one hardly hurt goes after the others hardly hurt.
     private const double MuchLonger = 2;
+
+    /// <summary>
+    /// Whether <paramref name="other"/> goes before <paramref name="target"/>, one the character hardly hurts: it is not such a one, or it takes them half as long or less.
+    /// </summary>
+    // (A unique Urdar immune to lightning among three minions the traps took a quarter of their due off, all four over half a minute's work: Fire Blast after Fire Blast at the
+    // unique, 92 % to 89 % in 30 s, its lightning and its minions' blows meanwhile; run4480 01:58:48-01:59:18, 30 December 2026.)
+    internal bool GoesBeforeHardlyHurt(MainPlayer player, Monster target, Monster other) =>
+        !HardlyHurt(player, other)
+        || SecondsToKill is { } seconds && seconds(player, other) is var theirs && theirs < double.PositiveInfinity && seconds(player, target) >= theirs * MuchLonger;
 
     /// <summary>
     /// Whether <paramref name="other"/>, a boss like <paramref name="target"/>, takes the character so much longer to kill that the target is not left for it, though it is
@@ -164,7 +173,10 @@ public sealed class SummonersFirstSelector : ITargetSelector
 
         // (With another beside the character that one stays first: it strikes meanwhile.)
         var pressed = keyed.Exists(k => k.Distance <= CloseBy && k.M.LifePercent > NearlyDead);
-        return keyed.OrderBy(k => k.Last).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank)
+        // (Among those hardly hurt, the ones another takes half as long as or less after that other.)
+        var hard = keyed.Where(k => k.Last == 1).Select(k => k.M).ToList();
+        var longest = hard.Count < 2 ? [] : hard.Where(m => hard.Exists(o => o.Id != m.Id && GoesBeforeHardlyHurt(player, m, o))).Select(m => m.Id).ToHashSet();
+        return keyed.OrderBy(k => k.Last).ThenBy(k => longest.Contains(k.M.Id) ? 1 : 0).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank)
             .ThenBy(k => k.Rank > 0 && _monsters.WoundedHealer(k.M) ? k.M.LifePercent : 100).ThenBy(k => k.Drain).ThenBy(k => k.Line)
             .ThenBy(k => !pressed && k.M.LifePercent <= NearlyDead && k.Distance <= FinishedFrom ? 0 : 1).ThenBy(k => k.Distance)
             .Select(k => k.M).FirstOrDefault();

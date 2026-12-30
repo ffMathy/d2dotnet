@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <summary>
 /// Whether there is no point in going back to a level the character was driven home from: monsters stand in it that burn their mana away and that they
 /// cannot kill in good time, and they were driven home from them twice in this game; or a pack their skills hurt too little or not at all, the same ones still standing at the next flight; or
-/// any pack that stands as it did at the third flight, next to nothing of its life gone. A new game
+/// any pack that stands as it did at the third flight, next to nothing of its life gone; or a pack that stands round their portal and the waypoint both. A new game
 /// draws other kinds for the level.
 /// </summary>
 /// <remarks>Goes by flights that happened, never by what a level may hold; a game with a boss under way is kept.</remarks>
@@ -60,6 +60,9 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     /// <summary>Whether a boss is under way in this game, which is kept for it then (<see cref="GameWorthKeeping.BossWaits"/>); null: none ever is.</summary>
     public Func<bool>? BossWaits { get; init; }
 
+    /// <summary>How many stand round both ways back, the portal and the waypoint (<see cref="Town.TownPortalService.NoWayBackAmong"/>); null: never any.</summary>
+    public Func<int>? NoWayBackAmong { get; init; }
+
     /// <summary>Counts a flight home out of where the character stands now; why the game is to be left once the character is home, or null when it is not.</summary>
     public string? DrivenHome()
     {
@@ -72,8 +75,11 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         var (drained, held) = (Count(act.Seed, me.Area, drainers), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
         var near = monsters.Enemies(me.Position, About).ToList();
         var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
-        if (!drained && !held && !stands || BossWaits?.Invoke() == true)
+        var among = NoWayBackAmong?.Invoke() ?? 0;
+        if (!drained && !held && !stands && among == 0 || BossWaits?.Invoke() == true)
             return null;
+        if (!drained && !held && !stands)
+            return $"{among} monsters in {NameWords.Of(me.Area.ToString())}, {NameWords.Of(near.FirstOrDefault()?.Class.ToString() ?? "")} among them, stand round their portal and the waypoint both: a new game draws other monsters.";
         if (!drained && !held)
             return $"{_stood.Count} monsters in {NameWords.Of(me.Area.ToString())}, {NameWords.Of(near.First(m => _stood.ContainsKey(m.Id)).Class.ToString())} among them, drove them home {_flightsFromStanding} times and stand as they did: a new game draws other monsters.";
         return drained

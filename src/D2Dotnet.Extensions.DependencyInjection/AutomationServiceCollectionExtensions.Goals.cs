@@ -175,6 +175,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             BossWaits = () => sp.Get<GameWorthKeeping>().BossWaits || sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
             RanPast = area => sp.Get<PortalTracker>().WasRunPast(area),
+            NoWayBackAmong = () => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().NoWayBackAmong(),
             MercenaryDead = () => sp.Get<D2Dotnet.Automation.Town.MercenaryState>().MercenaryDead == true,
         });
         services.TryAddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.Get<QuestCatalog>(), sp.GetServices<PlacedActivity>()));

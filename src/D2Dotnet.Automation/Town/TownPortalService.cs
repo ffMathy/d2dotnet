@@ -235,8 +235,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if ((caged ? within : OwnPortalHere(here, StandingTaken) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
             var (leftAt, beatenHere) = (Now(), Beaten(here));
-            if (besetThere == 0)
-                besetThere = LeftAmong(standing.Position, here.Area);
+            besetThere = AtAWaypoint(standing.Position) ? 0 : besetThere == 0 ? LeftAmong(standing.Position, here.Area) : besetThere;
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8 && _movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true)))
@@ -454,7 +453,19 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // How many the portal is left among (BesetAt): fewer make a pack where the way from the waypoint is all in this level.
     // (Four Pit Lords round it, champions among them, left at 51 %, come back among two minutes of killing on, and 100 % to 59 % of Kessra's life within 2 s of
     // coming out: out of the game; run4479 01:30:37-01:30:59, 30 December 2026.)
-    private int LeftAmong(Point portal, AreaId area) => BesetAt(portal, least: _roles.NothingBetween(area) ? APack : Crowd);
+    private int LeftAmong(Point portal, AreaId area) => AtAWaypoint(portal) ? 0 : BesetAt(portal, least: _roles.NothingBetween(area) ? APack : Crowd);
+
+    // Whether a waypoint stands so near a portal that who stands round the one stands round the other: the way over the ground from it is no better.
+    // (Four Urdars round the portal, left at 44 %, and "over the ground" from the waypoint 6 from it, among the same four: 63 % to 22 % before the character had taken
+    // a step; run4480 01:59:18-01:59:41, 30 December 2026.)
+    private bool AtAWaypoint(Point portal) => _reader.ReadObjects().Any(o => o.IsWaypoint && o.Position.DistanceTo(portal) <= ClearToOpen);
+
+    /// <summary>
+    /// How many stand round the character here, a danger to them that has truly hurt them, with the waypoint of the way back over the ground among them as well as any
+    /// portal opened here: both ways back lead in among them. 0: there is a way back.
+    /// </summary>
+    public int NoWayBackAmong() => Player() is var here && (here.LifePercent ?? 100) < _options.WayBackClosedUnder && AtAWaypoint(here.Position)
+        ? BesetAt(here.Position, told: false, least: APack) : 0;
 
     /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character, and has hurt them, stands round it.</summary>
     public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false), Beaten(here), straightOut: false);

@@ -122,7 +122,7 @@ public sealed class SummonerPriority : IFightTactic
             _asked = Time.GetUtcNow();
             if (selector.HardlyHurt(player, monster)
                 && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, Math.Max(context.Reach, SummonersFirstSelector.CloseBy),
-                    m => !_monsters.OnlyStands(m) && !_monsters.IsCopy(m) && !selector.Waits(player, m) && !selector.HardlyHurt(player, m)) is not null)
+                    m => !_monsters.OnlyStands(m) && !_monsters.IsCopy(m) && !selector.Waits(player, m) && selector.GoesBeforeHardlyHurt(player, monster, m)) is not null)
                 return TacticResult.End(ForOneToKill);
         }
 
