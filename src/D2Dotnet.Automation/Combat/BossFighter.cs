@@ -110,7 +110,9 @@ public sealed class BossFighter : IBossFight
         // (Stage 43: their buffs and summons up before the boss, section 6.5's BeforeBoss.)
         await Steps.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
         // Not without their mercenary, when they can be brought back: to town first, and back to the boss after.
-        if (!_player.Player().Area.IsTown() && Mercenary?.BringBackBeforeBoss() is { } why)
+        // (Not while a pack stands about, whom they would come back to alone at the portal's mouth: the guards are fought first, and it is asked again once they are done
+        // (BossRounds). Fetched for Hephasto with eight Urdars about, Kessra's was dead 7 s after they came: 42,180 gold; run4485 02:51:19-02:51:48, 30 December 2026.)
+        if (!_player.Player().Area.IsTown() && !PackAbout(isBoss) && Mercenary?.BringBackBeforeBoss() is { } why)
             throw new NeedTownException($"{why}; {name} is next") { Errand = true };
         // (Back through the portal to a boss who waited there, or struck already: the fight's own rules at once, which step out of what strikes
         // first and put on the armour and the golem as they go. Readied before Diablo, half a second into the lightning, Osmund died twice;
@@ -126,6 +128,15 @@ public sealed class BossFighter : IBossFight
         await Steps.MarkAsync($"fighting {name}", cancellationToken).ConfigureAwait(false);
         return await tactic.FightAsync(context, cancellationToken).ConfigureAwait(false);
     }
+
+    // How many about, and how near, are a pack that the mercenary is not fetched into: what stands within sight of the way back.
+    private const int APack = 3, PackWithin = 30;
+
+    // Whether a pack beside the boss stands about.
+    internal bool PackAbout(Func<Monster, bool> isBoss) => Monsters?.Enemies(_player.Player().Position, PackWithin).Count(m => !isBoss(m)) >= APack;
+
+    /// <summary>The monsters about, for whether the mercenary is fetched before the guards are fought or after (null: before).</summary>
+    public MonsterQueries? Monsters { get; init; }
 
     /// <summary>The step scope its checkpoints are told in; the one from dependency injection shares the panel's tree.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }

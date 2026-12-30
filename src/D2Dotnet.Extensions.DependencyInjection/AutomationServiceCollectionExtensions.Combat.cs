@@ -273,7 +273,7 @@ public static partial class AutomationServiceCollectionExtensions
                 { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
-            Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(),
+            Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(), Monsters = sp.Get<MonsterQueries>(),
             // (Just back through their portal; or a twentieth of their life gone within the last second.)
             AtOnce = () => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().SinceArrival < TimeSpan.FromSeconds(3) || sp.Get<VitalsHistory>().HighestWithin(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime, TimeSpan.FromSeconds(1), 0) - (sp.Get<HeartbeatPlayer>().Player().LifePercent ?? 100) >= 5,
         });

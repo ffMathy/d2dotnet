@@ -1809,6 +1809,20 @@ public sealed partial class FightEngineTests
 
     // ---- BossFighter ----
 
+    // (Fetched for Hephasto with eight Urdars about, the mercenary was dead in 7 s: run4485 02:51:19, 30 December 2026.)
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public void The_mercenary_is_not_fetched_for_a_boss_while_its_pack_stands_about(int guards, bool pack)
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), MonsterId.Hephasto, MonsterType.SuperUnique));
+        for (var i = 0; i < guards; i++)
+            f.World.Monsters.Add(Foe((uint)(2 + i), new Point(112, 100 + i), MonsterId.Urdar));
+        Assert.Equal(pack, new BossFighter(f.Roles.Heart, []) { Monsters = f.Monsters }.PackAbout(m => m.Class == MonsterId.Hephasto));
+        Assert.False(new BossFighter(f.Roles.Heart, []).PackAbout(m => m.Class == MonsterId.Hephasto));
+    }
+
     [Fact]
     public async Task A_boss_is_fought_by_the_highest_tactic_that_can_be_used()
     {
