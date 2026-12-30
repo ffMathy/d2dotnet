@@ -159,4 +159,11 @@ public interface IThreatAssessment
     /// <param name="character">Them, as just read.</param>
     /// <param name="monster">The monster, with the life it has left.</param>
     bool IsBeyond(MainPlayer character, Monster monster) => false;
+
+    /// <summary>
+    /// True when a super unique would take the character far too long as this game rolled its modifiers, and not without them: another game may roll others.
+    /// </summary>
+    /// <param name="character">Them, as just read.</param>
+    /// <param name="boss">The super unique, with the life it has left.</param>
+    bool IsBeyondThisGame(MainPlayer character, Monster boss) => false;
 }

@@ -1921,6 +1921,11 @@ public sealed partial class FightEngineTests
         await Assert.ThrowsAsync<TooDangerousException>(() => plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Character)));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Contains("Andariel immune", f.Fight.Proofs);
+        // As good as immune by this game's roll: the same.
+        f.Roles.UnhurtByRoll.Clear();
+        var scratched = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock) { BeyondThisGame = (_, m) => m.Id == new UnitId(2) };
+        await Assert.ThrowsAsync<TooDangerousException>(() => scratched.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Character)));
+        Assert.Equal([new UnitId(1)], fights);
     }
 
     [Fact]

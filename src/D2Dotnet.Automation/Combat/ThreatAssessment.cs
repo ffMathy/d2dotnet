@@ -340,8 +340,25 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         if (_strength.Of(boss.Kind, difficulty, _data.Levels.Find(area)?.MonsterLevelIn(difficulty) ?? 0, boss.Type) is not { } powers)
             return false;
         var monster = Group(there, boss.Kind, 1, boss.Type, 0)[0] with { Mods = boss.Mods };
-        return powers.Life / Math.Max(1, BestOn(there, monster).Damage) * _options.AttackSeconds > _options.BossIsBeyond;
+        return SecondsFor(there, monster, powers) > _options.BossIsBeyond;
     }
+
+    /// <inheritdoc/>
+    // (Hephasto lightning enchanted, so immune to a trapper's sentries, and Fire Blast took a quarter of a percent a throw off them: not immune by the word, and fought twice at the end of
+    // fifteen minutes' way, 100 % to 99 %, before the game was left; run4489 03:53:28-03:54:12, 30 December 2026.)
+    public bool IsBeyondThisGame(MainPlayer character, Monster boss)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(boss);
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        return boss.Type == MonsterType.SuperUnique
+            && _strength.Of(boss.Class, difficulty, _data.Levels.Find(character.Area)?.MonsterLevelIn(difficulty) ?? 0, boss.Type) is { } powers
+            && SecondsFor(character, boss, powers) * Math.Clamp(boss.LifePercent ?? 100, 1, 100) / 100.0 > _options.BossIsBeyond
+            && SecondsFor(character, _monsters.AsInEveryGame(boss), powers) <= _options.BossIsBeyond;
+    }
+
+    // How long a boss at full life takes them, by the best of their attacks.
+    private double SecondsFor(MainPlayer character, Monster boss, MonsterMight powers) => powers.Life / Math.Max(1, BestOn(character, boss).Damage) * _options.AttackSeconds;
 
     /// <inheritdoc/>
     // (Hell's Huntresses, immune to cold: some 40 of the 105 s of a Blizzard Sorceress's first try for Radament went on them for a Meteor of level 7,

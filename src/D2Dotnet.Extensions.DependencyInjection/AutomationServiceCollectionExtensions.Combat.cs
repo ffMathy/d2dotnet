@@ -267,10 +267,10 @@ public static partial class AutomationServiceCollectionExtensions
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Tracker = sp.Get<D2Dotnet.Automation.Town.PortalTracker>(), Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Tracker = sp.Get<D2Dotnet.Automation.Town.PortalTracker>(), Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(), Monsters = sp.Get<MonsterQueries>(),

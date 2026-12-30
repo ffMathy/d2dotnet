@@ -162,6 +162,9 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>Whether a guard is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): not cleared away before the boss (null: none is).</summary>
     public Func<MainPlayer, Monster, bool>? HardlyHurt { get => _rounds.HardlyHurt; init => _rounds.HardlyHurt = value; }
 
+    /// <summary>Whether the boss is as good as immune by what this game rolled for it (<see cref="IThreatAssessment.IsBeyondThisGame"/>): left for another game's roll (null: never).</summary>
+    public Func<MainPlayer, Monster, bool>? BeyondThisGame { get => _rounds.BeyondThisGame; init => _rounds.BeyondThisGame = value; }
+
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
 
@@ -242,6 +245,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <summary>Whether a guard is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): not cleared away before the boss (null: none is).</summary>
     public Func<MainPlayer, Monster, bool>? HardlyHurt { get => _rounds.HardlyHurt; init => _rounds.HardlyHurt = value; }
+
+    /// <summary>Whether the boss is as good as immune by what this game rolled for it (<see cref="IThreatAssessment.IsBeyondThisGame"/>): left for another game's roll (null: never).</summary>
+    public Func<MainPlayer, Monster, bool>? BeyondThisGame { get => _rounds.BeyondThisGame; init => _rounds.BeyondThisGame = value; }
 
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
@@ -346,6 +352,9 @@ internal sealed class BossRounds
     internal TargetBlacklist? Blacklist { get; set; }
 
     internal Func<MainPlayer, Monster, bool>? HardlyHurt { get; set; }
+
+    // As good as immune by what this game rolled for it (IThreatAssessment.IsBeyondThisGame): left for another game's roll, as one immune is.
+    internal Func<MainPlayer, Monster, bool>? BeyondThisGame { get; set; }
 
     internal Func<string?>? BringBack { get; set; }
 
@@ -589,7 +598,7 @@ internal sealed class BossRounds
                 // Immune to every skill the character has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
                 // staff among their pack until the character died): their mercenary's, when their build leaves them to them and they live; else
                 // left for another game, whose roll of their modifiers may differ.
-                if (_monsters.IsImmune(_player.Player(), found))
+                if (_monsters.IsImmune(_player.Player(), found) || BeyondThisGame?.Invoke(_player.Player(), found) == true)
                 {
                     var mercenaryAtIt = _byMercenary?.CanFight(_player.Player()) == true;
                     if (mercenaryAtIt && await _byMercenary!.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))

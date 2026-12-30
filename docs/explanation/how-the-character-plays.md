@@ -148,7 +148,7 @@ fights whatever else comes, or walks up, that their skills do hurt; when the wai
 to either, is not waited for, nor held as a pack to fight where their next hop lands. When the mercenary does not get them within
 seconds they are left behind for a minute, not waited for again. On the way somewhere with the mana to
 teleport on, the character hops past them instead, and more than two of them are not waited beside where a level is only crossed
-for something in it. At a chest, an altar or a drop the character came for, none is waited beside. A boss immune to all their skills whom their mercenary
+for something in it. At a chest, an altar or a drop the character came for, none is waited beside. A boss immune to all their skills, or hurt by so few of them that it would take over three minutes only for what this game gave it (Hephasto lightning enchanted, for a Trap Assassin), whom their mercenary
 cannot kill (the mercenary takes nothing off it, or dies and cannot be brought back) is left with the game: a new game rolls the boss's modifiers anew. One the mercenary hurt before they died is kept: the mercenary is brought back in town, and the two finish it.
 One the character had to leave alive is gone back to in the same game, for the life already taken off it. One of Diablo's seal bosses that nothing hurts, with a crowd of guards that nothing hurts either, is not fought at all but left for that new game. Whatever the character waits for, the mercenary included, the character keeps giving
 the mercenary potions from the belt when the mercenary's life falls: the mercenary is looked after at every wait, not only while the character fights or walks.

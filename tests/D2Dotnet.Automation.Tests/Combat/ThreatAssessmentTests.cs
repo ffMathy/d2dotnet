@@ -126,6 +126,19 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(beyond, Threat(Difficulty.Hell).IsBeyond(trapper, One(1, kind, Here)));
     }
 
+    // (Fought twice for a hundredth of its life, fifteen minutes' way behind the character: run4489 03:53:28-03:54:12, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(17, true)] // lightning enchanted: nothing of the sentries', and Fire Blast at a quarter
+    [InlineData(18, false)] // cold enchanted, as often before: nothing to a trapper
+    [InlineData(6, false)]
+    public void Hephasto_lightning_enchanted_is_beyond_a_trapper_in_that_game_only(int rolled, bool beyond)
+    {
+        var trapper = Sorceress65(AreaId.RiverOfFlame) with { Class = CharacterClass.Assassin, Skills = Skills((SkillId.LightningSentry, 20), (SkillId.ShockWeb, 20), (SkillId.ChargedBoltSentry, 20), (SkillId.DeathSentry, 10), (SkillId.FireBlast, 8)) };
+        var hephasto = One(1, MonsterId.Hephasto, Here) with { Type = MonsterType.SuperUnique, Mods = [27, 30, 7, rolled, 22] };
+        Assert.Equal(beyond, Threat(Difficulty.Hell).IsBeyondThisGame(trapper, hephasto));
+        Assert.False(Threat(Difficulty.Hell).IsBeyondThisGame(trapper, hephasto with { Type = MonsterType.Unique }));
+    }
+
     [GoldenFact]
     public void In_normal_the_countess_tower_is_a_danger_at_12_and_nothing_at_65()
     {
