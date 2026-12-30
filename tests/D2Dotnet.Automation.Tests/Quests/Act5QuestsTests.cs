@@ -231,9 +231,10 @@ public sealed class Act5QuestsTests
 
     // (Fought for step by step, and out of the game twice within a quarter of the way: run4520 15:24:55-15:31:35, 30 December 2026.)
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Anya_is_run_to_past_what_stands_about_by_one_who_walks_where_the_level_is_run_through(bool runThrough)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Anya_is_run_to_past_what_stands_about_by_one_who_walks_where_the_level_is_run_through_or_one_run_is_enough(bool runThrough, bool forGood)
     {
         var (bot, _, _) = World();
         PrisonWorld(bot);
@@ -245,13 +246,13 @@ public sealed class Act5QuestsTests
                 return;
             ran.Add(walk);
             bot.StandAt(walk.Target);
-        }), _ => runThrough, _ => Task.CompletedTask);
+        }), _ => runThrough, _ => Task.CompletedTask) { ForGood = _ => forGood };
 
         await new PrisonOfIce(bot.Services()).RunAsync(Context);
 
-        Assert.Equal(runThrough, ran.Count > 0);
+        Assert.Equal(runThrough || forGood, ran.Count > 0);
         Assert.All(ran, run => Assert.Equal((Anya, false), (run.Target, run.Fight)));
-        Assert.Equal(!runThrough, bot.Calls.Contains("FightNearby 25"));
+        Assert.Equal(!runThrough && !forGood, bot.Calls.Contains("FightNearby 25"));
         Assert.Equal(2, bot.Calls.Count(c => c == "UseObject FrozenAnya"));
         Assert.True(bot.QuestState(QuestId.Act5PrisonOfIce).IsGoalMet());
     }
@@ -1028,7 +1029,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            typeof(SiegeOnHarrogath), typeof(RescueOnMountArreat), typeof(PrisonOfIce), typeof(BetrayalOfHarrogath), typeof(RewardsActivity),
+            typeof(SiegeOnHarrogath), typeof(RewardsActivity), typeof(RescueOnMountArreat), typeof(PrisonOfIce), typeof(BetrayalOfHarrogath),
             typeof(RiteOfPassage), typeof(CollectWaypointsActivity), typeof(EveOfDestruction),
         ], all.Select(q => q.GetType()));
         Assert.Equal(QuestId.Act5EveOfDestruction, all[^1].Quest);

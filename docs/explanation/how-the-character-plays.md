@@ -377,8 +377,8 @@ when the monsters are no danger to the character.
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
 - **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, opens Cain's cage, and finds and thaws the frozen Anya, without
-  fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are. One who walks, driven out of
-  the level before, runs there past what stands about and clicks it with them at their heels.
+  fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are. One who walks runs
+  there past what stands about, in Hell or in a level they were driven out of, and clicks it with them at their heels.
 - **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
   through before it is; it is fought only by one who cannot, or when it dies quickly.
 - **No cage left shut**: a cage of the captured soldiers whose door still stands is gone back to after the others, before the character reports to Qual-Kehk.
@@ -745,7 +745,7 @@ when the monsters are no danger to the character.
   laid out to take it, and sold and stashed empty first when that is not enough.
 - **Larzuk's sockets**: they wait until the character has a plain base that gets exactly the sockets of the best runeword their runes make, and that
   runeword is a clear gain over what is worn: they are given once in a difficulty. One put
-  away in the stash is taken out for it, and it goes to Larzuk before the Ancients are fought. Where they wait in an easier difficulty, the character goes
+  away in the stash is taken out for it, and it goes to Larzuk before the act's next quest. Where they wait in an easier difficulty, the character goes
   there with it in a game of its own; while such a base is owned, no gold is farmed for another.
 - **Anya's name on an item**: the character hands Anya a rare, set or unique item they wear, never jewelry or one that bears a name already; with none
   worn, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
