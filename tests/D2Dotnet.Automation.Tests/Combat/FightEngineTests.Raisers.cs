@@ -507,6 +507,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(life >= 70 ? 1 : 0, asked);
     }
 
+    // (Opened while the pack ran up and no trap stood, each of three ended in a flight 2 to 4 s later: run4486 03:05:42, 30 December 2026.)
+    [Theory]
+    [InlineData(true, 0, false)]
+    [InlineData(true, 1, true)] // where none can be laid, the portal comes after the first attack
+    [InlineData(false, 0, true)]
+    public async Task A_trapper_lays_the_first_trap_of_a_fight_before_the_portal(bool noTrapYet, int attacks, bool opened)
+    {
+        var f = new Fixture();
+        var foe = Foe(1, new Point(108, 100));
+        var tactic = new WayOutKeptNear(_ => Task.FromResult(true)) { NoTrapYet = (_, _) => noTrapYet };
+        var session = f.Context(foe).Session;
+        session.Attacks = attacks;
+        var character = FakeGame.Alive(D2Dotnet.AreaId.FrozenRiver, 88);
+        Assert.Equal(opened ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(new FightContext(session, character, foe, f.Roles.GridHere)));
+    }
+
     [GoldenFact]
     public void One_that_stood_still_for_more_than_two_seconds_among_two_others_gets_a_Meteor_before_a_ball_or_bolt()
     {

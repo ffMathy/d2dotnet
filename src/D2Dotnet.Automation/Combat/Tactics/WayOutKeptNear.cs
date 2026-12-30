@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
@@ -12,6 +14,11 @@ public sealed class WayOutKeptNear : IFightTactic
     public const int WellFrom = 70;
 
     private readonly Func<CancellationToken, Task<bool>> _open;
+
+    /// <summary>Whether none of the character's traps shoots at a monster yet, though they could lay one: the first ones go before the portal (null: never waited for).</summary>
+    // (Half a second and more for the portal while the pack runs up, and nothing of theirs shooting: opened with no trap standing, the character fled 2 to 4 s later each of
+    // three times; with traps standing they fought on. run4485 02:54:17 and 02:54:47, run4486 03:05:42, 30 December 2026.)
+    public Func<MainPlayer, Monster, bool>? NoTrapYet { get; init; }
 
     /// <summary>Opens the portal by <paramref name="open"/>.</summary>
     /// <param name="open">Opens another where the last is too far to flee to (<see cref="Town.TownPortalService.BringPortalIntoFightAsync"/>); false when none was opened.</param>
@@ -29,6 +36,9 @@ public sealed class WayOutKeptNear : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        // (Only until the fight's first attack: where no trap can be laid, something else is cast.)
+        if (context.Session.Attacks == 0 && NoTrapYet?.Invoke(context.Player, context.Target) == true)
+            return TacticResult.Pass;
         return context.Player.LifePercent >= WellFrom && await _open(cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 }

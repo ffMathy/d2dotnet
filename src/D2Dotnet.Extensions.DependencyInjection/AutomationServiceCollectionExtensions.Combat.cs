@@ -335,7 +335,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<StunTheCrowd>(),
             new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),
-            new WayOutKeptNear(ct => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().BringPortalIntoFightAsync(ct)),
+            new WayOutKeptNear(ct => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().BringPortalIntoFightAsync(ct)) { NoTrapYet = traps.NoneYet },
             sp.Get<SummonAtTheBoss>(),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Time = clock.Time, Reach = raisers, Blasts = sp.Get<SkillCooldowns>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector },
             new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>(), Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp), Reserve = RejuvenationReserveOf(sp), Vitals = sp.Get<VitalsHistory>(),

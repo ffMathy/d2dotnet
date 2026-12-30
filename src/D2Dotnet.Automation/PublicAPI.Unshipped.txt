@@ -1863,3 +1863,6 @@ D2Dotnet.Automation.Combat.Kite.UnderTraps.init -> void
 D2Dotnet.Automation.Combat.TrapsAtWork.Cover(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> System.Func<D2Dotnet.Point, bool>?
 D2Dotnet.Automation.Combat.BossFighter.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Combat.BossFighter.Monsters.init -> void
+D2Dotnet.Automation.Combat.TrapsAtWork.NoneYet(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.WayOutKeptNear.NoTrapYet.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.WayOutKeptNear.NoTrapYet.init -> void

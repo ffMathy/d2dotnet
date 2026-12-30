@@ -44,6 +44,19 @@ public sealed class TrapsAtWork
         return missing == 0 || missing < profile.Style.Traps && !_mana.CanCast(player, trap, false);
     }
 
+    /// <summary>True when a trapper with the mana for a trap has none standing that shoots at <paramref name="monster"/>.</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="monster">The monster the traps are to hit.</param>
+    public bool NoneYet(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        if (TrapOf(player, _profiles.For(player)) is not { } trap || !_mana.CanCast(player, trap, false))
+            return false;
+        var reach = TrapPlacement.Reach(_reader.Database, trap);
+        return TrapPlacement.Seeing([.. _reader.ReadTraps().Where(t => t.Position.DistanceTo(monster.Position) <= reach)], monster.Position, Grid?.GridHere()).Count == 0;
+    }
+
     /// <summary>
     /// Whether a spot is under the traps that shoot at <paramref name="monster"/> now: as many of them reach who stands there, with nothing between. Who walks there takes the
     /// monster along without taking it out of their fire. Null while the traps do not do the fighting (<see cref="On"/>).
