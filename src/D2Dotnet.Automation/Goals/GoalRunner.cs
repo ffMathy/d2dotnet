@@ -83,6 +83,10 @@ public sealed partial class GoalRunner
     // Driven out of one so often, another open quest of the act is tried first.
     private const int TurnsToAnother = 2;
 
+    // Whether it was asked for after all the others: nothing gives way to it.
+    // (Diablo, driven out of twice, gave way to the Hellforge the bot was started with as the last; run4492 04:20:14, 30 December 2026.)
+    private bool ComesLast(IActivity activity) => (_selector as PriorityActivitySelector)?.Last?.Invoke(activity) == true;
+
     private int DrivenOut(IActivity activity) => (_levels as ICountsTries)?.DrivenOut(activity) ?? 0;
 
     // One the character was driven out of twice, or that asks for more levels than they have, comes after the others of its act that need nothing of it: they give
@@ -96,7 +100,7 @@ public sealed partial class GoalRunner
         var (drivenOut, tooLow) = (DrivenOut(hard), level < _levels.RequiredLevel(hard, context));
         if (!tooLow && drivenOut < TurnsToAnother)
             return next;
-        IActivity? other = candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => !ReferenceEquals(q, hard) && q.NeedsNoOther && q.Quest.Act() == hard.Quest.Act()
+        IActivity? other = candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => !ReferenceEquals(q, hard) && !ComesLast(q) && q.NeedsNoOther && q.Quest.Act() == hard.Quest.Act()
             && !q.IsDone(context) && q.Readiness(context).IsReady && level >= _levels.RequiredLevel(q, context)
             && (tooLow || DrivenOut(q) < drivenOut)) ?? (tooLow && !Quests.QuestCatalog.IsRequired(hard.Quest) ? GoingOn(hard, level, candidates, context) : null);
         if (other is null)
@@ -116,7 +120,7 @@ public sealed partial class GoalRunner
         foreach (var on in candidates.SkipWhile(a => !ReferenceEquals(a, side)).Skip(1).Where(a => !a.IsDone(context)))
         {
             var readiness = on.Readiness(context);
-            if (readiness.IsReady && level >= _levels.RequiredLevel(on, context))
+            if (readiness.IsReady && !ComesLast(on) && level >= _levels.RequiredLevel(on, context))
                 return on;
             if (on is Quests.QuestActivity { IsErrand: false } quest && Quests.QuestCatalog.IsRequired(quest.Quest) && readiness.Kind != ReadinessKind.PutOff)
                 return null;

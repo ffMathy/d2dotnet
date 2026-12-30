@@ -248,12 +248,12 @@ public sealed class GoalRunnerTests
 
         public FakeLevels Levels { get; }
 
-        public Rig()
+        public Rig(Func<IActivity, bool>? last = null)
         {
             Preparation = new FakePreparation(Log);
             var levels = Levels = new FakeLevels(Log);
             Context = new ActivityContext(Reporter);
-            Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Preparation, levels),
+            Runner = new GoalRunner(new PriorityActivitySelector { Last = last }, GoalRunner.DefaultHandlers(Preparation, levels),
                 new UnexpectedErrorHandler(Preparation, Time), levels, Reporter, Preparation);
         }
 
@@ -303,6 +303,19 @@ public sealed class GoalRunnerTests
         var choice = rig.Runner.Next(goal, rig.Context);
         Assert.Contains(next, choice!.Activity.Title, StringComparison.Ordinal);
         Assert.Equal(forgeOpen && next == "Terror", choice.Reason.Contains("does not wait for it", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false, "Hell's Forge")]
+    [InlineData(true, "Terror")] // (run4492 04:20:14, 30 December 2026)
+    public void Nothing_gives_way_to_a_quest_asked_for_last(bool last, string next)
+    {
+        var rig = new Rig(a => last && a.Title == "Hell's Forge");
+        var services = new Quests.FakeQuestBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 }.Services(new Quests.ListLogger());
+        var act = D2Dotnet.Automation.Quests.Act4.Act4Quests.All(services, new Quests.Wearable());
+        var (forge, diablo) = (act.OfType<D2Dotnet.Automation.Quests.Act4.HellsForge>().Single(), act.OfType<D2Dotnet.Automation.Quests.Act4.TerrorsEnd>().Single());
+        rig.Levels.Failed[diablo] = 2;
+        Assert.Contains(next, rig.Runner.Next(new FakeGoal(diablo, forge), rig.Context)!.Activity.Title, StringComparison.Ordinal);
     }
 
     [Fact]
