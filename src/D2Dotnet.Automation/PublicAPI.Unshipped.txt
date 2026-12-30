@@ -1876,3 +1876,5 @@ D2Dotnet.Automation.Combat.PortalFirstBossTactic.BeyondThisGame.get -> System.Fu
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.BeyondThisGame.init -> void
 D2Dotnet.Automation.Combat.PlainBossTactic.BeyondThisGame.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.PlainBossTactic.BeyondThisGame.init -> void
+D2Dotnet.Automation.Goals.PriorityActivitySelector.Last.get -> System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>?
+D2Dotnet.Automation.Goals.PriorityActivitySelector.Last.init -> void

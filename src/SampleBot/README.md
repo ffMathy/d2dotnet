@@ -29,6 +29,8 @@ dotnet run -c Release --project src/SampleBot [-- [<flag>] [<the game's folder>]
                          computer has no save of that name; it starts on Normal
   --difficulty=<difficulty>  starts on Normal, Nightmare or Hell (when not given, the one played last); a game
                          on another difficulty is saved and left for it
+  --last=<quests>  does the quests of these names after all the others, divided by commas
+                         (--last="Hell's Forge,The Search for Cain")
   --help           this text
 ```
 

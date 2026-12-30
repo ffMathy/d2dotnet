@@ -63,6 +63,10 @@ public sealed class PriorityActivitySelector : IActivitySelector
     /// <summary>A selector; with <paramref name="funds"/>, an open request for gold puts the gold farming first.</summary>
     public PriorityActivitySelector(IFundsRequests? funds = null) => _funds = funds;
 
+    /// <summary>Which activities come only after all the others, though they are ready (null: none).</summary>
+    // (Hell's Forge, a side quest a trapper of level 76 was driven out of for five and a half hours, while Diablo and Act 5 waited behind it; run4466-4491, 30 December 2026.)
+    public Func<IActivity, bool>? Last { get; init; }
+
     /// <inheritdoc />
     public ActivityChoice? Next(IReadOnlyList<IActivity> candidates, ActivityContext context)
     {
@@ -101,6 +105,8 @@ public sealed class PriorityActivitySelector : IActivitySelector
     {
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var readiness = activity.IsDone(context) ? (Readiness?)null : activity.Readiness(context);
+        if (readiness is { IsReady: true } && Last?.Invoke(activity) == true)
+            readiness = Activities.Readiness.PutOff("asked for after all the others");
         if (readiness is { Kind: ReadinessKind.PutOff } later)
             _putOff ??= (activity, later.Reason);
         var due = readiness is { IsReady: true };

@@ -60,6 +60,7 @@ public sealed class GenericHostTests
 
         Assert.Equal(("Ayla", Difficulty.Nightmare, true), (options.Character, options.Difficulty, options.Trail));
         Assert.Null(Bind(["--trail"]).Difficulty);
+        Assert.Equal("Hell's Forge,The Search for Cain", Bind(["--last=Hell's Forge,The Search for Cain", "--trail"]).Last);
     }
 
     [Fact]

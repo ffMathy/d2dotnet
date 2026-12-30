@@ -31,7 +31,8 @@ internal static class SampleBotServices
     /// <param name="services">Where they are added.</param>
     /// <param name="hellRespec">The Sorceress's Hell respec to Frozen Orb and Fire Ball.</param>
     /// <param name="thisDifficultyOnly">Every quest of the difficulty the character plays, and then stop, not on to the next one.</param>
-    public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false, bool thisDifficultyOnly = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
+    /// <param name="last">The names of the quests done after all the others, divided by commas (null: none).</param>
+    public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false, bool thisDifficultyOnly = false, string? last = null) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
         .AddSingleton(new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(50) }) // (their life looked at every 50 ms in a wait: SurvivalCheck.AtLeastEvery)
@@ -59,6 +60,10 @@ internal static class SampleBotServices
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
             sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12, FirstAfter = TimeSpan.FromMinutes(20) }, sp.GetService<ILogger<BossRun>>()) { BossNext = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryService>().BossNext(), KeepsGame = () => sp.GetRequiredService<GameWorthKeeping>().Now,
             Beyond = () => sp.GetRequiredService<D2Dotnet.Memory.GameReader>().ReadMainPlayer() is { } character && sp.GetRequiredService<IThreatAssessment>().CannotKillBoss(character, AreaId.TowerCellarLevel5, "TheCountess"), Rounds = sp.GetRequiredService<D2Dotnet.Automation.Learned.FarmRounds>() }, a => a is RespecActivity))
+        .AddSingleton(sp => new PriorityActivitySelector(sp.GetRequiredService<IFundsRequests>())
+        {
+            Last = a => last?.Split(',', StringSplitOptions.TrimEntries).Contains(a.Title, StringComparer.OrdinalIgnoreCase) == true,
+        })
         // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
         .AddSingleton(sp => thisDifficultyOnly
             ? Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>())

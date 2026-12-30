@@ -331,6 +331,19 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
+    public void What_is_asked_for_last_comes_after_all_the_others()
+    {
+        var rig = new Rig();
+        var (forge, diablo) = (rig.Activity("Hell's Forge"), rig.Activity("Terror's End"));
+        var selector = new PriorityActivitySelector { Last = a => a.Title == "Hell's Forge" };
+        Assert.Same(diablo, selector.Next([forge, diablo], rig.Context)!.Activity);
+        diablo.Done = true;
+        Assert.Same(forge, selector.Next([forge, diablo], rig.Context)!.Activity);
+        forge.Done = true;
+        Assert.Null(selector.Next([forge, diablo], rig.Context));
+    }
+
+    [Fact]
     public void The_selector_asks_twice_over_so_a_later_check_can_put_an_earlier_one_first()
     {
         // The Leaf staff's check asks for gold farming (listed first): the first pass makes the request, the second sees it.

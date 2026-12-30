@@ -62,7 +62,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   character cannot hurt (Hell's den, full of what is immune to cold, for a Sorceress of Blizzard); so is a quest for a boss that always stands
   in its lair and that nothing of the character's hurts (Hell's Countess, for the same Sorceress), and the Blackened Temple while one of the three named
   members of the High Council is such a boss (Hell's Toorc Icefist, immune to cold and to fire). It is gone to once a skill, a level
-  or a better weapon can kill them, or when nothing else is left. With every room looked at, the character goes back to each monster seen
+  or a better weapon can kill them, or when nothing else is left. So are the quests the bot is started with as the last ones (`--last="Hell's Forge"`). With every room looked at, the character goes back to each monster seen
   alive and not seen dead, those in plain sight that could not be reached before too, twice at most for each.
 - **Short of gold for a town visit** (their repairs and a belt of potions), the character also picks up plain and magic
   weapons and armour that sell for the price of a potion, the plain ones as long as the bag keeps its free block, and sells
