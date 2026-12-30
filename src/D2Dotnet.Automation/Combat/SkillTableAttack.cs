@@ -430,8 +430,6 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var inFront = SkillCooldowns.FallOf(chosen) is { Ticks: > 0 } fall ? FallsAhead(player, target, fall)
                 : _reader.Database.SkillTraits.Find(chosen)?.AtItsSpot is { Ticks: > 0 } rains ? StormBefore(player, target, rains) : null;
             var lead = inFront is { } spot ? new ShotLead.Aim(spot, 0, TimeSpan.Zero, TimeSpan.Zero) : Lead?.For(player, target, chosen);
-            var onGround = lead is null ? OnOpenGround(player, target, chosen) : null;
-            lead ??= onGround;
             IDisposable? held = null;
             void AimAt(MainPlayer from)
             {
@@ -487,7 +485,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 var after = _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
                 Shots?.WentBy(player.Position, target, after, Casts.TraitOf(chosen) is { Wanders: true } ? looked.Nearest : null);
                 if (target.Type is MonsterType.Unique || after is not null && after.LifePercent >= target.LifePercent)
-                    Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : onGround is null ? "led" : $"at the open ground before it, {lead.At.DistanceTo(aim.Position):F0} off it")}, {aim.Position.DistanceTo(player.Position):F0} away, gone {after?.Position.DistanceTo(aim.Position) ?? 0:F0} from there since, its life "
+                    Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away, gone {after?.Position.DistanceTo(aim.Position) ?? 0:F0} from there since, its life "
                         + $"{target.LifePercent}% -> {after?.LifePercent ?? 0}%; {looked}.");
             });
             while (true)
@@ -499,7 +497,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     _input.ShiftLeftClick();
                 else
                     _input.RightClickStandingStill();
-                if (lead is not null && inFront is null && onGround is null)
+                if (lead is not null && inFront is null)
                     Lead?.Shot(aim, chosen, lead);
                 await _clock.DelayAsync(CastClick, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
                 Lead?.Look();
@@ -582,8 +580,6 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 Observe([now]);
                 Motion.Read([now]); // (one that stopped meanwhile is not led any more)
                 lead = Lead?.For(me, now, chosen);
-                onGround = lead is null ? OnOpenGround(me, now, chosen) : null;
-                lead ??= onGround;
                 AimAt(me);
             }
         }
@@ -768,45 +764,19 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>The level the character is on, where their traps go by the target (null: at the target itself).</summary>
     public IPlayerGrid? Grid { get; init; }
 
-    // How far from the target what lands on the ground may come down for its burst to reach it (a Fire Blast's radius: skills.txt's Param1, missiles.txt's sHitPar1).
-    private const int BurstReaches = 5;
-
     /// <summary>
-    /// Where to throw what goes off only on open ground (<see cref="Data.SkillTrait.LandsOnGround"/>) at a target standing on ground that cannot be walked on: the open ground nearest
-    /// to it, of two as near the one nearer to the character; null: at the target itself, or none within the burst's reach.
+    /// Whether what a skill throws comes to nothing at <paramref name="target"/>: it goes off only on open ground (<see cref="Data.SkillTrait.LandsOnGround"/>), and the target hovers
+    /// over ground that cannot be walked on. Its burst has no radius (missiles.txt: size 1, no <c>sHitPar1</c>), so it is not thrown at the floor beside the target either.
     /// </summary>
     // (A Storm Caster on the ledge beside the Chaos Sanctuary's hall: sixteen Fire Blasts in 12 s, all of them flown to it and eleven come to nothing, 47 % to 58 % of its life as it
-    // healed, and given up; run4496 06:20:05-06:20:16, 30 December 2026. On every side of it, not only before it: three steps beside the floor, 20 thrown for nothing; run4502
-    // 08:18:30-08:18:42. Of twelve no Fire Blast hurt that night, ten hovered off the floor, and of 82 hurt, 78 were on it.)
-    internal static Point? OpenGroundBefore(MapGrid grid, Point from, Point target)
-    {
-        if (grid.IsWalkable(target))
-            return null;
-        Point? nearest = null;
-        for (var dx = -BurstReaches; dx <= BurstReaches; dx++)
-        {
-            for (var dy = -BurstReaches; dy <= BurstReaches; dy++)
-            {
-                var at = new Point(target.X + dx, target.Y + dy);
-                if (at.DistanceTo(target) <= BurstReaches && grid.IsWalkable(at)
-                    && (nearest is not { } best || (at.DistanceTo(target), at.DistanceTo(from)).CompareTo((best.DistanceTo(target), best.DistanceTo(from))) < 0))
-                    nearest = at;
-            }
-        }
-
-        return nearest;
-    }
-
-    // Whether the skill goes off only on open ground and none is near enough to the target for its burst to reach it.
-    // (Four fights of 12 to 15 s with one eight steps out over the lava, 100 % of its life at each one's end; run4502 08:19:13-08:20:25, 30 December 2026.)
+    // healed, and given up; run4496 06:20:05-06:20:16, 30 December 2026. Of twelve no Fire Blast hurt that night, ten hovered off the floor, and of 82 hurt, 78 were on it.)
+    // (Thrown at the open ground nearest to it, 1 to 5 off, 260 times that day: one in a hundred took life off it, and one in seven of those thrown at one on the floor; the last, 21 in
+    // 12 s, 100 % to 100 % and 216 mana gone; run4515 13:08:08-13:08:19.)
     // (Never of one that stands nowhere, weighed before it is met: MonsterQueries.IsImmuneAnywhere.)
-    private bool ComesToNothing(MainPlayer player, Monster target, SkillId skill) =>
-        target.Position != default && _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } && Grid?.GridHere() is { } grid && !grid.IsWalkable(target.Position)
-        && OpenGroundBefore(grid, player.Position, target.Position) is null;
+    internal static bool ComesToNothing(MapGrid grid, Data.SkillTrait? thrown, Point target) => thrown is { LandsOnGround: true } && target != default && !grid.IsWalkable(target);
 
-    private ShotLead.Aim? OnOpenGround(MainPlayer player, Monster target, SkillId skill) =>
-        _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } && Grid?.GridHere() is { } grid && OpenGroundBefore(grid, player.Position, target.Position) is { } at
-            ? new ShotLead.Aim(at, 0, TimeSpan.Zero, TimeSpan.Zero) : null;
+    private bool ComesToNothing(MainPlayer player, Monster target, SkillId skill) =>
+        _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } thrown && Grid?.GridHere() is { } grid && ComesToNothing(grid, thrown, target.Position);
 
     // Whether the skill's missile runs along the ground and something on its way there cannot be walked on.
     private bool StopsShort(MainPlayer player, Monster target, SkillId skill) =>

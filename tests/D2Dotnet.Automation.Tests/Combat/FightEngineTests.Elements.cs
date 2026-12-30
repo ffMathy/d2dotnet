@@ -1449,9 +1449,10 @@ public sealed partial class FightEngineTests
 
     // (A Storm Caster eight steps out over the lava, fought four times for nothing: run4502 08:19:13-08:20:25, 30 December 2026.)
     [GoldenTheory]
-    [InlineData(112, true)] // the floor is near enough for the burst
+    [InlineData(109, true)] // on the floor
+    [InlineData(112, false)] // two steps off it: 21 thrown at the floor beside one for nothing, run4515 13:08:08-13:08:19
     [InlineData(118, false)]
-    public void What_hovers_out_of_the_burst_s_reach_from_any_floor_is_not_hurt_by_a_thrown_bomb(int x, bool hurt)
+    public void What_hovers_off_the_floor_is_not_hurt_by_a_thrown_bomb(int x, bool hurt)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = With(f, (SkillId.LightningSentry, 20), (SkillId.FireBlast, 8)) with { Class = CharacterClass.Assassin };

@@ -1044,22 +1044,17 @@ public sealed partial class CombatTests
     private static Missile Bolt(uint id, Point at) =>
         new() { Id = new UnitId(id), Name = "chargedbolt", Position = at, Element = "ltng", Velocity = 20 };
 
-    // (A Storm Caster one step in on a ledge: every bomb thrown at it came to nothing, run4496 06:20:05-06:20:16, 30 December 2026.)
+    // (A Storm Caster two steps off the floor, 21 bombs thrown at the floor beside it and not one hurt it: run4515 13:08:08-13:08:19, 30 December 2026.)
     [Theory]
-    [InlineData(49, null)] // on open ground: at the target itself
-    [InlineData(50, 49)] // the last open ground before it
-    [InlineData(52, 49)]
-    [InlineData(54, 49)] // as far as its burst reaches
-    [InlineData(55, null)] // out of its reach
-    [InlineData(66, 70)] // the floor on the far side
-    public void What_goes_off_on_the_ground_is_thrown_at_the_open_ground_before_a_target_on_a_ledge(int target, int? thrownAt) =>
-        Assert.Equal(thrownAt is { } x ? new Point(x, 100) : null,
-            SkillTableAttack.OpenGroundBefore(Walled(50, 70), new Point(40, 100), new Point(target, 100)));
+    [InlineData(49, true, false)] // on open ground
+    [InlineData(50, true, true)] // one step in on a ledge
+    [InlineData(66, true, true)]
+    [InlineData(66, false, false)] // what flies on to its target
+    public void What_goes_off_on_the_ground_comes_to_nothing_at_a_target_off_the_floor(int target, bool landsOnGround, bool nothing) =>
+        Assert.Equal(nothing, SkillTableAttack.ComesToNothing(Walled(50, 70),
+            GoldenTrait with { LandsOnGround = landsOnGround }, new Point(target, 100)));
 
-    // (Three steps beside the floor and the character straight down the lane: 20 thrown for nothing, run4502 08:18:30-08:18:42, 30 December 2026.)
-    [Fact]
-    public void It_is_thrown_at_the_open_ground_nearest_to_the_target_also_off_the_line_to_it() =>
-        Assert.Equal(new Point(49, 100), SkillTableAttack.OpenGroundBefore(Walled(50, 60), new Point(48, 120), new Point(52, 100)));
+    private static D2Dotnet.Data.SkillTrait GoldenTrait => new(SkillId.FireBlast, Element.Fire, [], false, true);
 
     // An open level of 200 by 200 subtiles at the world's origin.
     // (A stub of a lane, ten wide and fourteen deep, two Urdars before its mouth: run4498 06:44:16-06:44:44, 30 December 2026.)
