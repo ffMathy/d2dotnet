@@ -468,7 +468,7 @@ when the monsters are no danger to the character.
   Walking on with less than 80 % of their life and nothing hurting them, the character drinks a healing potion on the way, keeping four, so that the next pack is met with more life.
   Life that goes because all of it shrinks (the Oak Sage that gave more of it dies) is no loss: nobody struck it off.
   Driven home twice in one game by monsters that burn their mana and hardly take harm from them (a wind Druid by Hell's Dark Shapes), the character begins a new game, which draws other
-  monsters for the level, instead of going back to the same ones; never with a boss under way.
+  monsters for the level, instead of going back to the same ones; so too at the third flight from three or more that all still stand, next to nothing of their life gone. Never with a boss under way.
   The same goes for a pack of three or more that none of their skills hurts, the same ones still standing: at the second flight home from it with the mercenary dead, else at the third.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk. When the monsters go on taking more than the healing potions give

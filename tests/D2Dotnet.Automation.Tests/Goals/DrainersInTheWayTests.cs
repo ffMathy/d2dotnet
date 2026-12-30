@@ -43,6 +43,21 @@ public sealed class DrainersInTheWayTests
         Assert.False(way.CountPack(AreaId.MaggotLairLevel3, Ids(10, 4), true)); // others
     }
 
+    // (Three Abyss Knights, one of them at 60 % after four flights in 70 s: run4479 01:25:07-01:26:07, 30 December 2026.)
+    [Theory]
+    [InlineData(3, 96, true)]
+    [InlineData(3, 70, false)] // they are being worn down
+    [InlineData(2, 100, false)] // too few to be a pack
+    [InlineData(4, 96, false)] // the fourth gone at the last flight: killed or left behind
+    public void A_pack_that_stands_as_it_did_at_the_third_flight_is_left_with_the_game(int about, int life, bool left)
+    {
+        var way = New();
+        way.Count(1, AreaId.RiverOfFlame, []);
+        Assert.False(way.CountStanding(AreaId.RiverOfFlame, Ids(1, about).ToDictionary(i => i, _ => 100)));
+        Assert.False(way.CountStanding(AreaId.RiverOfFlame, Ids(1, about).ToDictionary(i => i, _ => 100)));
+        Assert.Equal(left, way.CountStanding(AreaId.RiverOfFlame, Ids(1, Math.Min(about, 3)).ToDictionary(i => i, _ => life)));
+    }
+
     // (Two flights on one run past the Spider Forest, the second farther on: run4442 16:30:48-16:32:13, 29 December 2026.)
     [Theory]
     [InlineData(true, 60, false)]

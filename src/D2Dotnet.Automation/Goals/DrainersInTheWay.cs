@@ -6,7 +6,8 @@ namespace D2Dotnet.Automation.Goals;
 
 /// <summary>
 /// Whether there is no point in going back to a level the character was driven home from: monsters stand in it that burn their mana away and that they
-/// cannot kill in good time, and they were driven home from them twice in this game; or a pack none of their skills hurts, the same ones still standing at the next flight. A new game
+/// cannot kill in good time, and they were driven home from them twice in this game; or a pack their skills hurt too little or not at all, the same ones still standing at the next flight; or
+/// any pack that stands as it did at the third flight, next to nothing of its life gone. A new game
 /// draws other kinds for the level.
 /// </summary>
 /// <remarks>Goes by flights that happened, never by what a level may hold; a game with a boss under way is kept.</remarks>
@@ -50,6 +51,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         {
             _flights.Remove(area);
             _fromPack = default;
+            _stood.Clear();
         }
 
         _from = (area, at);
@@ -64,14 +66,19 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         if (acts.KnownAct is not { } act || player.Player() is not { } me || me.Area.IsTown())
             return null;
         var drainers = monsters.Enemies(me.Position, About).Where(m => monsters.DrainsMana(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).Select(m => m.Class).ToList();
-        var unhurt = monsters.Enemies(me.Position, About).Where(m => monsters.IsImmune(me, m)).ToList();
+        // (Or whom they only scratch: a Fire Blast took a hundredth of an Abyss Knight's life, run4479 01:26:51-01:27:04, 30 December 2026.)
+        var unhurt = monsters.Enemies(me.Position, About).Where(m => monsters.IsImmune(me, m) || threats.IsBeyond(me, m)).ToList();
         From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
         var (drained, held) = (Count(act.Seed, me.Area, drainers), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
-        if (!drained && !held || BossWaits?.Invoke() == true)
+        var near = monsters.Enemies(me.Position, About).ToList();
+        var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
+        if (!drained && !held && !stands || BossWaits?.Invoke() == true)
             return null;
+        if (!drained && !held)
+            return $"{_stood.Count} monsters in {NameWords.Of(me.Area.ToString())}, {NameWords.Of(near.First(m => _stood.ContainsKey(m.Id)).Class.ToString())} among them, drove them home {_flightsFromStanding} times and stand as they did: a new game draws other monsters.";
         return drained
             ? $"{NameWords.Of(drainers[0].ToString())} in {NameWords.Of(me.Area.ToString())} burn the character's mana and hardly take harm from them, and drove them home {_flights[me.Area]} times: a new game draws other monsters."
-            : $"{unhurt.Count} monsters in {NameWords.Of(me.Area.ToString())} that none of their skills hurts, {NameWords.Of(unhurt[0].Class.ToString())} among them, drove them home {_fromPack.Flights} times, the same ones: a new game draws other monsters.";
+            : $"{unhurt.Count} monsters in {NameWords.Of(me.Area.ToString())} that their skills hurt too little or not at all, {NameWords.Of(unhurt[0].Class.ToString())} among them, drove them home {_fromPack.Flights} times, the same ones: a new game draws other monsters.";
     }
 
     /// <summary>Forgets the flights and the pack of the game before: a monster's id means another in a new one.</summary>
@@ -80,6 +87,34 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         _flights.Clear();
         _unhurt.Clear();
         _fromPack = default;
+        _stood.Clear();
+        _flightsFromStanding = 0;
+    }
+
+    // Those about the character at the first of these flights, with their life in per cent then, and how many flights came since with all of them there.
+    private readonly Dictionary<UnitId, int> _stood = new();
+    private AreaId _stoodIn;
+    private int _flightsFromStanding;
+
+    // The share of their life, on average, that says the fight gets on: the next flight is the first again.
+    private const int Hurt = 20;
+
+    /// <summary>Counts a flight from <paramref name="near"/>, each with its life in per cent; true at the third from the same ones, not one gone and next to nothing off them.</summary>
+    // (Three Abyss Knights immune to a trapper's lightning, shooting from 17 off: home four times in 70 s with one of them at 60 % and the others whole; run4479
+    // 01:25:07-01:26:07, 30 December 2026. One gone, killed or left behind, is a fight that gets on: the count begins anew, so a pack thinned out trip by trip is fought to its end.)
+    internal bool CountStanding(AreaId area, IReadOnlyDictionary<UnitId, int> near)
+    {
+        var same = _stoodIn == area && _stood.Count >= Pack && _stood.Keys.All(near.ContainsKey) && _stood.Average(s => s.Value - near[s.Key]) < Hurt;
+        if (!same)
+        {
+            _stoodIn = area;
+            _stood.Clear();
+            foreach (var (id, life) in near)
+                _stood[id] = life;
+        }
+
+        _flightsFromStanding = same ? _flightsFromStanding + 1 : 1;
+        return near.Count >= Pack && _flightsFromStanding >= FlightsBesideMercenary;
     }
 
     /// <summary>Counts a flight from a pack none of their skills hurts (after <see cref="Count"/>, which forgets another game's); true when the same one drove them home once too often.</summary>
