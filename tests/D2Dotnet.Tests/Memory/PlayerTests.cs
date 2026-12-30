@@ -278,6 +278,7 @@ public sealed class PlayerTests
             m.WriteU16(s + 0x38, level);
             m.WriteU16(s + 0x40, quantity);
             m.WriteU16(s + 0x48, charges);
+            m.WriteU32(s + 0x44, charges > 0 ? 77 : uint.MaxValue); // the item that gives the charges, all ones for none
             return s;
         }
 
@@ -316,7 +317,7 @@ public sealed class PlayerTests
         Assert.Equal(SkillId.Teleport, pu.RightSkill);
         Assert.Equal(3, pu.Skills.Count);
         Assert.Equal(new SkillPoints(20, 0, 0), pu.Skills[SkillId.Teleport]); // the later entry wins
-        Assert.Equal(new SkillPoints(1, 2, 3), pu.Skills[SkillId.FireBolt]);
+        Assert.Equal(new SkillPoints(1, 2, 3) { Item = new UnitId(77) }, pu.Skills[SkillId.FireBolt]);
         Assert.Equal(new SkillPoints(4, 0, 0), pu.Skills[SkillId.None]);
         // Active (1) only, not the current area (3, Cold Plains); area 0 is no waypoint even when active.
         Assert.Equal([AreaId.RogueEncampment, AreaId.StonyField, (AreaId)7], pu.AvailableWaypoints);

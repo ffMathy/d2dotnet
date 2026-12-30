@@ -253,6 +253,9 @@ public sealed class GameReaderTests
         image.Memory.Write(blob + 0x1e, [0x09, 0x01]);             // Inventory secondary
         image.Memory.Write(blob + 0x118 + 0x14, [0x70, 0x00]);     // skill 1 primary: F1
         image.Memory.WriteU32(skills + 0x1c, (uint)SkillId.Teleport);
+        image.Memory.WriteU32(skills + 0x1c + 4, uint.MaxValue);   // a skill of the character's own
+        image.Memory.WriteU32(skills + 2 * 0x1c, (uint)SkillId.LowerResist);
+        image.Memory.WriteU32(skills + 2 * 0x1c + 4, 251);         // the charges of the wand with that unit id
         image.Memory.WriteU32(skills + 15 * 0x1c, 0x0001_FFFF);    // skill 15: the low 16 bits (-1)
         image.Memory.Write(blob + 0x384 + 8 * 0x14, [0x31, 0x32]); // skill 15 primary
         image.Memory.Write(blob + 0x1c2 + 3 * 0x14, [0x34, 0x00]); // belt 4 secondary
@@ -262,6 +265,7 @@ public sealed class GameReaderTests
         Assert.Equal(new KeyBinding(new Key(0x49, 0), new Key(0x09, 0x01)), kb.Inventory);
         Assert.Equal(16, kb.Skills.Count);
         Assert.Equal(new SkillBinding(SkillId.Teleport, new KeyBinding(new Key(0x70, 0), default)), kb.Skills[1]);
+        Assert.Equal(new SkillBinding(SkillId.LowerResist, default) { Item = new UnitId(251) }, kb.Skills[2]);
         Assert.Equal(new SkillBinding(SkillId.None, new KeyBinding(new Key(0x31, 0x32), default)), kb.Skills[15]);
         Assert.Equal(4, kb.UseBelt.Count);
         Assert.Equal(new KeyBinding(default, new Key(0x34, 0)), kb.UseBelt[3]);

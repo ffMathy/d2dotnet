@@ -358,7 +358,8 @@ when the monsters are no danger to the character.
   them can see, waits there up to five seconds, and shoots those that come round it one by one; once three of them see the character again it is no cover, and the fight goes on. A boss that cannot be shot from there waits for its guards: the nearest in sight is fought first. This is for every class, but one who
   fights at arm's length stays with two or more that strike beside them, as those would come along. With no such
   wall near, one who has Teleport hops out of their sight or range, drinks there until at 80 % life and goes back to them; one who has none runs round a corner up to
-  24 steps off when five or more shoot, and meets them there; no healer or curser out of reach draws the character out of cover before then; a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on.
+  24 steps off when five or more shoot, and meets them there; no healer or curser out of reach draws the character out of cover before then; a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on,
+  and takes cover the same way from one alone that hits hard from afar (Madawc's thrown axes) for as long as the traps shoot.
 - **Round a bend from a pack**: when the one the character fights stands round a wall and the way round leads into a pack, the character does
   not walk into them: the character holds where the character is up to four seconds for them to come round into their line, as long as they come
   nearer, and then looks for another. Archers and casters never come

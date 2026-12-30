@@ -14,7 +14,8 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// Several that shoot from afar with a clear line to them while their life goes: a few steps to a spot behind a wall that most
-/// of their lines do not reach, and the fight from there, at those that come round it one by one.
+/// of their lines do not reach, and the fight from there, at those that come round it one by one. One alone that hits hard from afar is
+/// hidden from as well, by a character whose traps fight on meanwhile.
 /// </summary>
 /// <remarks>
 /// For every class: what a player does against a pack of archers or casters, "break their line of sight and let them come to
@@ -58,7 +59,7 @@ public sealed class TakeCover : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
     private Point _spot;
-    private bool _healing;
+    private bool _healing, _fromOne;
     private DateTime _until = DateTime.MinValue, _last = DateTime.MinValue;
 
     /// <summary>Takes cover through <paramref name="movement"/>.</summary>
@@ -155,7 +156,11 @@ public sealed class TakeCover : IFightTactic
             return TacticResult.Pass;
         var shooters = Shooting(player).ToList();
         var seeing = shooters.Where(m => grid.IsLineClear(m.Position, player.Position)).ToList();
-        if (seeing.Count < Shooters)
+        // One alone whose blow is a hard one drives them behind a wall too, where the traps go on without them.
+        // (Madawc's axes from 13 and 17 off: 195 and 305 of their 1,219 life in one throw each, Korlic down to 16 % under the traps, and out of the game; run4543
+        // 20:54:05-20:54:08, 30 December 2026.)
+        var one = seeing.Count < Shooters;
+        if (one && !(trapsWork && seeing.Exists(m => _monsters.ShootsHard(player, m))))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, Within + Clear).ToList();
         if (Profiles?.For(player).Style.FightsFromAfar == false
@@ -177,7 +182,7 @@ public sealed class TakeCover : IFightTactic
                     CombatLog.Line(_logger, $"Hopped out of the line of {seeing.Count} shooting at them ({life}% life), {player.Position.DistanceTo(landing.At):F1} off "
                         + $"to where {landing.Seen} of them see; staying there until healed, {Holds.TotalSeconds:F0} s at most.");
                     (_spot, _last) = (landing.At, now);
-                    (_until, _healing) = (_clock.Time.GetUtcNow().UtcDateTime + Holds, true);
+                    (_until, _healing, _fromOne) = (_clock.Time.GetUtcNow().UtcDateTime + Holds, true, false);
                     return TacticResult.Handled;
                 }
             }
@@ -195,7 +200,7 @@ public sealed class TakeCover : IFightTactic
             {
                 await Steps.MarkAsync($"round a corner, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
                 await walk(grid, way[^1], cancellationToken).ConfigureAwait(false);
-                (_spot, _last, _healing) = (way[^1], now, false);
+                (_spot, _last, _healing, _fromOne) = (way[^1], now, false, false);
                 _until = _clock.Time.GetUtcNow().UtcDateTime + Holds;
                 CombatLog.Line(_logger, $"Went round a corner from {seeing.Count} shooting at them ({life}% life), {way.Count - 1} steps in {(_clock.Time.GetUtcNow().UtcDateTime - now).TotalSeconds:F1} s; "
                     + $"holding it {Holds.TotalSeconds:F0} s.");
@@ -207,7 +212,7 @@ public sealed class TakeCover : IFightTactic
             return TacticResult.Pass;
         }
 
-        (_spot, _until, _last, _healing) = (cover.At, now + Holds, now, false);
+        (_spot, _until, _last, _healing, _fromOne) = (cover.At, now + Holds, now, false, one);
         await Steps.MarkAsync($"behind a wall, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Took cover: {seeing.Count} shooting at them ({life}% life), to a spot {player.Position.DistanceTo(cover.At):F1} off "
@@ -244,6 +249,14 @@ public sealed class TakeCover : IFightTactic
         // (One close is the fight's own: a melee one round the corner is met by the tactics after this one.)
         if (_monsters.Enemies(player.Position, Clear).Any())
             return TacticResult.Pass;
+        // (From one alone the character hides while the traps shoot: with those spent, or the one's line to them clear again, there is nothing to stay for.)
+        if (_fromOne && (TrapsWork?.Invoke(player, context.Target) != true
+                || Shooting(player).Any(m => grid.IsLineClear(m.Position, player.Position) && _monsters.ShootsHard(player, m))))
+        {
+            _until = DateTime.MinValue;
+            return TacticResult.Pass;
+        }
+
         // Seen again by as many as send them into cover: they came round, or the steps ended short of it. No cover any more, and no waiting under their shots.
         // (Five Horror Archers in the Palace Cellar of Hell, "round a corner" 3 steps off in 0.1 s and in the open all the same: 3 s stood there, 85 % to 45 % life, and out of
         // the game; run4331 09:44:26-09:44:30, 28 December 2026.)

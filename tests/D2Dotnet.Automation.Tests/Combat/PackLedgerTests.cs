@@ -71,6 +71,23 @@ public class PackLedgerTests
         Assert.Equal([38], fell);
     }
 
+    [Theory]
+    [InlineData(100, false)] // turned to stone again
+    [InlineData(20, true)]
+    public void A_super_unique_gone_with_most_of_their_life_has_not_fallen(int percent, bool falls)
+    {
+        var fell = new List<int>();
+        _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines) { SuperUniqueFell = fell.Add };
+        var korlic = Monsters(1, striking: 0)[0] with
+        {
+            Id = new UnitId(90), Type = MonsterType.SuperUnique, SuperUniqueId = 45,
+            Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * percent / 100), new Stat(StatId.MaxLife, Monster.FullLife)]),
+        };
+        Beat(1000, [korlic]);
+        Beat(1000, []);
+        Assert.Equal(falls, fell.Count == 1);
+    }
+
     // (Lord De Seis behind their Doom Knights as an Abyss went at one of those; run4164 12:06:18, 26 December 2026.)
     [Fact]
     public void A_super_unique_that_falls_beyond_the_pack_is_told_by_their_body()

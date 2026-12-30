@@ -324,6 +324,27 @@ public sealed partial class FightEngineTests
         Assert.Equal(shouted, shouts);
     }
 
+    // (Madawc's axes from 13 and 17 off, 195 and 305 of their 1,219 life a throw: run4543 20:54:05-20:54:08, 30 December 2026.)
+    [GoldenTheory] // (that Madawc throws is in the game's tables)
+    [InlineData(MonsterId.AncientBarbarian2, true, 40, true)]
+    [InlineData(MonsterId.AncientBarbarian2, true, 95, false)] // (losing nothing)
+    [InlineData(MonsterId.AncientBarbarian2, false, 40, false)] // (without traps the character's own shots would end)
+    [InlineData(MonsterId.AncientBarbarian3, true, 40, false)] // (Korlic comes: no wall helps)
+    public async Task Cover_is_taken_from_one_that_hits_hard_from_afar_while_the_traps_work(MonsterId kind, bool traps, int life, bool covers)
+    {
+        // A pillar between a spot beside the character and the one who throws.
+        var walls = Enumerable.Range(103, 3).SelectMany(x => Enumerable.Range(103, 5).Select(y => new Point(x, y))).ToList();
+        var f = new Fixture(GoldenGame.Install!.Data, Walled(walls));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        var thrower = Foe(1, new Point(115, 105), kind, MonsterType.SuperUnique);
+        f.World.Monsters.Add(thrower);
+        f.Monsters.HitHard(kind);
+        var tactic = new TakeCover(f.Monsters, new MonsterStrength(f.Data), f.Data, f.Roles, f.Movement, f.Clock, f.Reporter, f.Lines) { TrapsWork = (_, _) => traps };
+        var result = await tactic.TryAsync(f.Context(thrower));
+        Assert.Equal(covers ? TacticResult.Handled : TacticResult.Pass, result);
+        Assert.Equal(covers, f.Lines.Lines.Exists(l => l.Contains("Took cover", StringComparison.Ordinal)));
+    }
+
     // (Eight Dark Archers in the open of the tower, no wall within a straight walk: run4319 06:32:30, 28 December 2026.)
     [Fact]
     public void A_corner_farther_off_is_walked_round_when_no_cover_is_near()

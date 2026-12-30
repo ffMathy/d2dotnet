@@ -209,7 +209,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private readonly Dictionary<MonsterId, double> _by = [];
         private readonly HashSet<UnitId> _killed = [];
         private HashSet<UnitId> _of = [];
-        private Dictionary<UnitId, (Point At, int? SuperUnique)> _near = [];
+        private Dictionary<UnitId, (Point At, int? SuperUnique, int? Life)> _near = [];
         private double _all = character.GetStat(StatId.MaxLife) ?? 0;
         private double _life = character.GetStat(StatId.Life) ?? 0, _lowest = character.GetStat(StatId.Life) ?? 0;
         private double _lost, _trickled, _hardest, _seconds, _nearSeconds, _armSeconds, _strikingSeconds;
@@ -315,7 +315,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                     hitHard?.Invoke(struck[0].Class);
             }
 
-            _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => (m.Position, m.SuperUniqueId));
+            _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => (m.Position, m.SuperUniqueId, m.LifePercent));
             if (near.Count > 0)
                 LastNear = now;
             if (near.Count > _largest && threats is not null)
@@ -331,10 +331,14 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
 
         // Those near them at the last look and no longer among the living, where the character would still see them: a pack passed by has
         // none, one fought to the end all. (The game's list of monsters has the living alone.)
+        // (Nor a super unique gone with more than half of their life: no blow takes that between two looks. The Ancients turned to stone for other modifiers nineteen times in a
+        // minute and a half were nineteen fights won for a hundredth of the character's life, and what is met is judged by such fights; run4543 20:44-20:51, 30 December 2026.)
         public void Fallen(MainPlayer character, IReadOnlyList<Monster> living, Action<int>? superUniqueFell)
         {
-            foreach (var (id, (at, superUnique)) in _near)
+            foreach (var (id, (at, superUnique, life)) in _near)
             {
+                if (superUnique is not null && life > 50)
+                    continue;
                 if (at.DistanceTo(character.Position) <= Loaded && living.All(m => m.Id != id) && _killed.Add(id) && superUnique is { } row)
                     superUniqueFell?.Invoke(row);
             }
