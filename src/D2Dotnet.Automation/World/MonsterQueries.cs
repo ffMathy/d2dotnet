@@ -101,8 +101,25 @@ public sealed class MonsterQueries
     internal IEnumerable<Monster> AtArmsLength(Point at, int arm = ArmsLength) => Enemies(at, arm + LongestArm).Where(m => m.Position.DistanceTo(at) <= StrikesFrom(m, arm));
 
     // Those near enough to strike by the time these seconds are over: there already, or on the move and at the pace to be.
+    // (Not one that shoots, on the move or not: it goes round the character, not up to them. A Dark Archers' leader 21 off with 1 % of its life left was "at arm's length in
+    // a moment" and thrown out of reach; run4529 17:46:07, 30 December 2026.)
     internal IEnumerable<Monster> AtArmsLengthWithin(Point at, double seconds) => Enemies(at, StrikesFromAhead)
-        .Where(m => m.Position.DistanceTo(at) - (OnTheMove(m) ? Comes(m, seconds) : 0) <= StrikesFrom(m));
+        .Where(m => m.Position.DistanceTo(at) - (OnTheMove(m) && !StandsOff(m) ? Comes(m, seconds) : 0) <= StrikesFrom(m));
+
+    private bool StandsOff(Monster monster)
+    {
+        if (_noTables)
+            return false;
+        try
+        {
+            return _strength.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.StandsOff == true;
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
 
     // How far off a monster can be and still strike a cast later: the longest arm, and what the fastest run in that time.
     private const int StrikesFromAhead = 25;

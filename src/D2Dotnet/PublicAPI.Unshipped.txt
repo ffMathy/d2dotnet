@@ -53,3 +53,5 @@ static D2Dotnet.Game.GameObject.Waypoints.get -> System.Collections.Frozen.Froze
 static D2Dotnet.Data.SkillLevels.TabLayer(D2Dotnet.CharacterClass characterClass, int page) -> int
 D2Dotnet.Data.SkillTrait.LandsOnGround.get -> bool
 D2Dotnet.Data.SkillTrait.LandsOnGround.init -> void
+D2Dotnet.Data.MonsterMight.StandsOff.get -> bool
+D2Dotnet.Data.MonsterMight.StandsOff.init -> void

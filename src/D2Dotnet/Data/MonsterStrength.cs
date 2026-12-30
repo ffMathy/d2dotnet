@@ -74,6 +74,9 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     // (A Blood Lord's 4: it strikes from 6 and 7 off, where it was taken neither for at arm's length nor for running up; run4302 03:23:34-03:23:38, 28 December 2026.)
     public int LongArm { get; init; }
 
+    /// <summary>Whether its ordinary attack is a shot or a spell from afar (monstats.txt's <c>rangedtype</c>): it stops to shoot and does not come up.</summary>
+    public bool StandsOff { get; init; }
+
     /// <summary>What its Amplify Damage or Decrepify takes off their physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
 
@@ -349,7 +352,8 @@ public sealed class MonsterStrength
                 }
             }
 
-            var shoots = casts || _monsters.GetInt32(row, "rangedtype") != 0 || Text("MissA1").Length > 0;
+            var standsOff = _monsters.GetInt32(row, "rangedtype") != 0;
+            var shoots = casts || standsOff || Text("MissA1").Length > 0;
             return new MonsterMight(
                 level,
                 (Scaled("minHP", "HP") + Scaled("maxHP", "HP")) / 2 * (1 + life / 100.0),
@@ -360,6 +364,7 @@ public sealed class MonsterStrength
                 _levels.GetInt32(_levels.FindRow("Level", level) ?? level, "L-DM" + suffix))
             {
                 Walks = _monsters.GetInt32(row, "Velocity"),
+                StandsOff = standsOff,
                 Hurries = HurryOf(Text("AI")),
                 LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),
                 Ai = Text("AI"),

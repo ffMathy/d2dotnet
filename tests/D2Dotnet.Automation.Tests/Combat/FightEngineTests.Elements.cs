@@ -621,13 +621,14 @@ public sealed partial class FightEngineTests
     [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, false, false)]
     [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, true, true)] // (beside them before the next cast is over: run4511 10:20:05, the same day)
     [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 300, 2, false, false)] // (walked away from)
-    public async Task The_strong_that_cannot_be_walked_away_from_is_thrown_back(CharacterClass characterClass, SkillId skill, MonsterType type, int pace, int off, bool comes, bool thrown)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, true, false, MonsterId.DarkArcher2)] // (it shoots, and does not come up: run4529 17:46:07, the same day)
+    public async Task The_strong_that_cannot_be_walked_away_from_is_thrown_back(CharacterClass characterClass, SkillId skill, MonsterType type, int pace, int off, bool comes, bool thrown, MonsterId kind = MonsterId.Urdar)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.VelocityPercent), new Stat(StatId.VelocityPercent, pace)]) };
         var at = f.Roles.Character.Position;
-        f.World.Monsters.Add(Foe(1, new Point(at.X + off, at.Y), MonsterId.Urdar, type) with { Mode = comes ? 2u : 1u });
+        f.World.Monsters.Add(Foe(1, new Point(at.X + off, at.Y), kind, type) with { Mode = comes ? 2u : 1u });
         f.Monsters.HitHard(f.World.Monsters[0].Class);
         var profiles = new CharacterProfileProvider([Profiles.Generic(characterClass) with { PushAside = skill }]);
         var push = new PushAside(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), profiles, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));
