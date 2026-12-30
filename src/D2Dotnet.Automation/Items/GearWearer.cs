@@ -228,7 +228,8 @@ public sealed partial class GearWearer
         var replaced = into is null ? _rules.Replaces(upgrade, player, equipped) : null;
         // (A two-handed weapon takes the shield off too.)
         var comesOff = into is null ? ComesOff(_rules, upgrade, replaced, equipped) : [.. equipped.Where(e => !WeaponSkills.IsOnSwap(e) && _rules.SlotOf(e) == slot)];
-        if (into is null)
+        // (For the weapon a wand takes the place of on the swap too: the Spirit sword went into the Horadric Cube with the bag full; run4541 20:22:41, 30 December 2026.)
+        if (into is null || comesOff.Count > 0)
         {
             if (!await MakeRoomAsync(ui, [upgrade], comesOff, () => Fits([.. Carried().Where(i => i.Id != upgrade.Id)], comesOff), cancellationToken).ConfigureAwait(false)
                 || Carried().FirstOrDefault(i => i.Id == upgrade.Id) is not { } still)

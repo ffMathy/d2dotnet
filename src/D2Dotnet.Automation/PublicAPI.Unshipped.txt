@@ -1984,3 +1984,5 @@ D2Dotnet.Automation.Combat.CurseFromTheSwap.OwnHands.get -> System.Func<D2Dotnet
 D2Dotnet.Automation.Combat.CurseFromTheSwap.OwnHands.init -> void
 D2Dotnet.Automation.Items.GearWearer.OwnHands.get -> System.Func<D2Dotnet.SkillId, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Items.GearWearer.OwnHands.init -> void
+D2Dotnet.Automation.Town.StashService.EmptyCube.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Town.StashService.EmptyCube.init -> void

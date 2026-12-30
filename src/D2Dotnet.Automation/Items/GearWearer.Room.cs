@@ -63,7 +63,7 @@ public sealed partial class GearWearer
         if (room())
             return true;
         static string Named(IEnumerable<Item> items) => string.Join(" and the ", items.Select(i => i.Info?.Name?.Trim() ?? i.Class.ToString()));
-        Log(_logger, off.Count == 0 ? $"No room in the bag for the {Named(swap)} from the stash: the bag cleared first."
+        Log(_logger, off.Count == 0 ? $"No room in the bag for the {Named(swap)}: the bag cleared first."
             : $"No room in the bag for the {Named(off)} coming off for the {Named(swap)}: the bag cleared first.");
         var keep = swap.Select(i => i.Id).Concat(_group).ToHashSet();
         await _bus.InvokeAsync(new StoreTreasuresBut(keep), cancellationToken).ConfigureAwait(false);

@@ -614,6 +614,30 @@ public sealed class Act5QuestsTests
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public async Task An_altar_that_woke_none_of_the_Ancients_is_touched_again()
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        var touches = 0;
+        bot.OnUse = _ =>
+        {
+            if (++touches == 2)
+                bot.Put("Monsters", Ancients());
+        };
+        var killed = bot.Clock.OnWait;
+        bot.Clock.OnWait = () =>
+        {
+            if (touches == 2)
+                killed?.Invoke();
+        };
+
+        await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player()));
+
+        Assert.Equal(2, touches);
+        Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
+    }
+
     [Theory]
     [InlineData(2, true)] // on it: the statue would stand round the character
     [InlineData(12, false)]

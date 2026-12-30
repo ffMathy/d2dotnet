@@ -152,15 +152,31 @@ public sealed partial class StashService
     private bool IsOwnKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear or WishKind.Craft }
                                          || (Outfits is { } outfits && item.IsIdentified && _items.SlotOf(item) != GearSlot.None && outfits.Keeps(item));
 
+    /// <summary>Takes everything out of the Horadric Cube into the bag (<see cref="HoradricCube.EmptyCubeAsync"/>); null: what is wanted from it is looked for in the stash.</summary>
+    public Func<CancellationToken, Task<bool>>? EmptyCube { get; init; }
+
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
     internal async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(wanted);
         if (wanted.Count == 0)
             return true;
+        var all = true;
+        // (What lies in the Horadric Cube comes out of it, not from the stash's cells of the same place: the Spirit sword stayed in it, and a charm was taken in its stead;
+        // run4542 20:28:00, 30 December 2026.)
+        if (EmptyCube is { } empty && wanted.Any(i => i.Location == ItemLocation.Cube))
+        {
+            var cubed = wanted.Where(i => i.Location == ItemLocation.Cube).ToList();
+            await empty(cancellationToken).ConfigureAwait(false);
+            var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
+            all = cubed.TrueForAll(i => carried.Contains(i.Id));
+            wanted = [.. wanted.Where(i => i.Location != ItemLocation.Cube)];
+            if (wanted.Count == 0)
+                return all;
+        }
+
         if (!await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
-        var all = true;
         // The tab shown, and of the shared tab its page (1 to 3; 0 on the others).
         (int Tab, int Page) shown = (LibraryStashPanel.PersonalTab, 0);
         foreach (var item in wanted)

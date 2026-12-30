@@ -11,8 +11,36 @@ public sealed partial class GearWearer
     // A trip to the stash is worth what a runeword worth making is.
     private const double WorthTheStash = RunewordPlanner.WorthMaking;
 
+    // What lies on the weapon swap without a curse's charges into the bag, to be weighed with the rest: nothing is fought with there.
+    // (The Spirit sword's shield stayed there when the wand had been in the character's hands by mistake, and no outfit counted it; run4541-4542, 30 December 2026.)
+    private async Task OffTheSwapAsync(GameUi ui, CancellationToken cancellationToken)
+    {
+        var player = _roles.Player.Player();
+        var curses = SwapCurses.Wanted(_profiles.For(player), player, _rules.Difficulty);
+        var left = Equipped().Where(i => WeaponSkills.IsOnSwap(i) && !curses.Any(c => WeaponSkills.ChargesOf(i, c) is { Charges: > 0 })).ToList();
+        if (left.Count == 0 || !await MakeRoomAsync(ui, left, [], () => Fits(Carried(), left), cancellationToken).ConfigureAwait(false))
+            return;
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await SwapHandsAsync(cancellationToken).ConfigureAwait(false))
+            return;
+        foreach (var piece in left)
+        {
+            var rect = QuestWeapons.SlotRects[piece.Position.X == WeaponSkills.SwapWeaponHand ? GearSlot.Weapon : GearSlot.Shield];
+            ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+            if (!await WaitAsync(() => OnCursor()?.Id == piece.Id, 2, cancellationToken).ConfigureAwait(false))
+                continue;
+            await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"The {piece.Quality} {piece.Class} taken off the weapon swap, to be weighed with the rest.");
+        }
+
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await SwapHandsAsync(cancellationToken).ConfigureAwait(false);
+        _weapons.Forget();
+    }
+
     private async Task WearOutfitAsync(GameUi ui, OutfitPlanner outfits, CancellationToken cancellationToken)
     {
+        await OffTheSwapAsync(ui, cancellationToken).ConfigureAwait(false);
         var player = _roles.Player.Player();
         var items = _reader.ReadInventory().Items;
         // The charms by whose Strength or Dexterity something better can be worn come out of the stash first, and what they let be worn is put on in the same visit.

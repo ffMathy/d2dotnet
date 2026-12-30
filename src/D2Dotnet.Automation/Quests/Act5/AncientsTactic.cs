@@ -248,6 +248,17 @@ public sealed class AncientsTactic : IBossTactic
         var keys = new[] { (int)' ', VirtualKeys.Escape };
         for (var press = 0; !awake() && clock.Time.GetUtcNow() < until; press++)
         {
+            // (Their speech is closed and none has come down: the altar did not take the touch, a moment after the portal had set them back. Touched once, the character
+            // stood there for 36 s, and the game was left with the way up cleared and the mercenary paid for; run4541 20:24:00-20:24:39, 30 December 2026.)
+            if (press > keys.Length)
+            {
+                QuestSteps.Log(_services.Logger, "The altar woke none of the Ancients: touched again.");
+                await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
+                press = 0;
+                if (awake())
+                    break;
+            }
+
             await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (press < keys.Length)
             {
