@@ -217,6 +217,20 @@ public sealed class TownServicesTests
     public void A_hunt_for_gold_sets_out_with_a_full_tome_where_the_portal_is_brought_along(int gold, int carried, bool along, int bought) =>
         Assert.Equal(bought, RestockService.ForTheHunt(gold, carried, along));
 
+    // (Misc.txt's costs. A way home to the healer costs a scroll of 100.)
+    [Theory]
+    [InlineData(Difficulty.Normal, false)]
+    [InlineData(Difficulty.Nightmare, true)]
+    [InlineData(Difficulty.Hell, true)]
+    public void A_hunt_for_gold_buys_no_potion_dearer_than_the_way_home_to_the_healer(Difficulty difficulty, bool tooDear) =>
+        Assert.Equal(tooDear, RestockService.TooDearForAHunt(difficulty, id => id switch
+        {
+            ItemId.SuperHealingPotion => 500,
+            ItemId.GreaterHealingPotion => 250,
+            ItemId.HealingPotion => 125,
+            _ => 30,
+        }));
+
     // (One potion in eight trips from Baal's throne room, all the gold kept for a repair just made: run4280 22:09:00, 27 December 2026.)
     [Theory]
     [InlineData(1, 0)]

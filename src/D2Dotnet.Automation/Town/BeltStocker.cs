@@ -51,6 +51,9 @@ public sealed partial class BeltStocker
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>Whether gold is being farmed: the belt's potions are kept for the fight it is for then, none drunk to change a column's kind; null: never.</summary>
+    public Func<bool>? HuntsGold { get; init; }
+
     /// <summary>True when a slot of the belt is empty, or it holds fewer mana potions than the build's columns take: all the character drinks from is the belt, so no visit leaves it short.</summary>
     public bool BeltRunsShort()
     {
@@ -93,6 +96,10 @@ public sealed partial class BeltStocker
         // from mana all the while by what was learned three days before, and was in town for mana four times in ten minutes; run4312-4313 05:18-05:33, 28 December 2026.)
         if ((_plan as IBeltUse)?.Observe(_reader.ReadInventory().Belt) is { } learned)
             Log(_logger, learned);
+        // (No mana potion is planned for a hunt, so a mana column was one too many: Super Mana Potions of 900 gold each drunk in town, with Baal waiting at 57 %; run4552 23:41:26,
+        // 30 December 2026.)
+        if (HuntsGold?.Invoke() == true)
+            return;
         var told = -1;
         for (var round = 0; round < 8; round++)
         {

@@ -177,6 +177,9 @@ public sealed partial class TownSeller
     public bool HasLeftoversToIdentify() =>
         Carried().Any(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted);
 
+    /// <summary>Whether something carried is not identified yet, and there is a scroll or Deckard Cain to identify it.</summary>
+    internal bool HasFindsToRead() => HasLeftoversToIdentify() && _identifier.CanIdentify();
+
     /// <summary>The leftovers identified and sold.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>

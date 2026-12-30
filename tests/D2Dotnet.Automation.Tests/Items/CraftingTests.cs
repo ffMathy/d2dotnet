@@ -356,6 +356,10 @@ public sealed class CraftingTests
         var ring = Magic("rin", 20) with { Location = ItemLocation.Inventory, IsIdentified = false };
         bank.Game.Inventory = new Inventory { Items = [ring, ring with { Id = new UnitId(21), Class = ItemId.Key, Quality = ItemQuality.Normal, IsIdentified = true }] };
         Assert.False(bank.Get<TownSeller>().HasLootToSell());
+        // (Read first, with a scroll to read it with: then it is known, and sold.)
+        Assert.False(bank.Get<TownSeller>().HasFindsToRead());
+        bank.Game.Inventory = new Inventory { Items = [ring, ring with { Id = new UnitId(23), Class = ItemId.ScrollOfIdentify, Quality = ItemQuality.Normal, IsIdentified = true }] };
+        Assert.True(bank.Get<TownSeller>().HasFindsToRead());
         // (Another class's: worn by none of them.)
         var theirs = bank.Game.Player!.Class == CharacterClass.Necromancer ? "am1" : "ne1";
         bank.Game.Inventory = new Inventory { Items = [Magic(theirs, 22) with { Location = ItemLocation.Inventory }] };

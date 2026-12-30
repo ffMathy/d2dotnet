@@ -133,6 +133,9 @@ public static class TownTaskNames
     /// <summary>Something worn still broken replaced by another for the slot (the quick visit's).</summary>
     public const string ReplaceBroken = nameof(ReplaceBroken);
 
+    /// <summary>Finds not identified yet identified when their gold is short, so that they can be sold (the quick visit's).</summary>
+    public const string IdentifyWhenShort = nameof(IdentifyWhenShort);
+
     /// <summary>What the character has no use for sold when their gold is short of the mercenary or of a visit's potions (the quick visit's).</summary>
     public const string SellWhenShort = nameof(SellWhenShort);
 
@@ -287,7 +290,7 @@ public sealed class TownVisitProfile
 
     /// <summary>
     /// Back from a hit-and-run fight (healed already): something worn broken repaired (or replaced), the belt refilled,
-    /// their mercenary brought back if they are dead, loot sold when gold is short, potions bought only when it runs short (TownChores.Run with quick). With their corpse in town, the full visit.
+    /// their mercenary brought back if they are dead, loot identified and sold when gold is short, potions bought only when it runs short (TownChores.Run with quick). With their corpse in town, the full visit.
     /// </summary>
     public static TownVisitProfile Quick { get; } = new("quick", [
         new(TownTaskNames.AnnounceQuickVisit),
@@ -304,6 +307,9 @@ public sealed class TownVisitProfile
         // (Before the potions, which their gold is for: back to the seal bosses with an empty belt and their mercenary dead, 1,598 gold
         // left and a Bone Wand of 8,749 in the bag; out of the game at 41 % life 30 s later, three opened seals lost with it, run3998
         // 12:32:52-12:33:25, 24 December 2026.)
+        // (The finds identified first: only what is known is sold. Three magic finds of a gold hunt, a Clasped Orb, a Codex and a Ring, were carried through its town stops and
+        // put in the stash unread, with 1,861 gold there of the 8,000 it was for; run4552 23:36:41-23:41:49, 30 December 2026.)
+        new(TownTaskNames.IdentifyWhenShort),
         new(TownTaskNames.SellWhenShort),
         new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at their side: brought back with the sale's gold"),
         new(TownTaskNames.TopUpPotions),

@@ -151,6 +151,10 @@ public sealed partial class RestockService
         // run3907 10:05:53-10:05:57, 10:16:01-10:16:06, 23 December 2026.)
         if (_roles.Field.NoPotions)
             (spare, tomes, antidotesMissing, thawingMissing, cubeShort, keysShort, scrollsShort) = (0, false, false, false, false, false, false);
+        // (Hell's shops have nothing below a Super Healing Potion at 450: twelve of them and the scrolls took all but a few hundred of the 6,709 gold two rounds of a hunt had
+        // brought in; run4552 23:36:45 and 23:41:41, 30 December 2026.)
+        if (_roles.Field.NoPotions && TooDearForAHunt(_roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal, id => _reader.Database.Items.Find(id)?.Cost ?? 0))
+            room = 0;
         if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && !keysShort && !scrollsShort)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
@@ -625,6 +629,15 @@ public sealed partial class RestockService
     // a pack of archers shot the character to 42 %, and the game was left with the hunt; run4379 21:18:46-21:20:59, 28 December 2026.)
     internal static int ForTheHunt(int gold, int carried, bool along) => carried >= GoneForBelow(along) ? 0
         : along && ShopService.FillsTome(gold, TomeSize - carried, ScrollCosts) ? TomeSize - carried : TownPortalsLow - carried;
+
+    /// <summary>
+    /// Whether a healing potion of the shops costs more than a scroll of town portal, with which the healer heals for nothing: a hunt for gold buys none then. Nightmare's and Hell's
+    /// shops sell the dearer kinds only.
+    /// </summary>
+    /// <param name="difficulty">The difficulty.</param>
+    /// <param name="cost">The table's cost of an item.</param>
+    internal static bool TooDearForAHunt(Difficulty difficulty, Func<ItemId, int> cost) =>
+        difficulty != Difficulty.Normal && Upkeep.PotionCost(PotionType.Healing, difficulty, cost) > ScrollCosts;
 
     private int TownPortalsForTheHunt() => ForTheHunt(_shops.Purse(), _roles.Carried.TownPortals(), PortalAlong?.Invoke() == true);
 

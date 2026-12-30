@@ -168,7 +168,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<InventoryPacker>()) { Mover = sp.Get<ItemMover>() });
         services.TryAddSingleton(sp => new BeltStocker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(), sp.Get<IRestockPlan>(),
-            sp.Get<IMessageBus>(), sp.Get<BeltRefiller>(), sp.Log<BeltStocker>()));
+            sp.Get<IMessageBus>(), sp.Get<BeltRefiller>(), sp.Log<BeltStocker>()) { HuntsGold = () => sp.Get<FieldMode>().NoPotions });
         services.TryAddSingleton(sp => new TownSeller(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GearEvaluator>(), sp.Get<SellPolicy>(), sp.Get<IWishList>(),
             sp.Get<StashService>(), sp.Get<ShopService>(), sp.Get<LootSale>(), sp.Get<IdentifyService>(), sp.Get<TownServiceRoles>(),
             sp.Log<TownSeller>()) { Upkeep = () => sp.Get<Upkeep>().Gold() });

@@ -1992,3 +1992,6 @@ D2Dotnet.Automation.Goals.GameWorthKeeping.StandsAtTheFight.get -> bool
 D2Dotnet.Automation.World.StuckWatchdogOptions.Fighting.get -> System.TimeSpan
 D2Dotnet.Automation.World.StuckWatchdogOptions.Fighting.init -> void
 D2Dotnet.Automation.World.StuckWatchdog.ForgetGame() -> void
+const D2Dotnet.Automation.Town.TownTaskNames.IdentifyWhenShort = "IdentifyWhenShort" -> string!
+D2Dotnet.Automation.Town.BeltStocker.HuntsGold.get -> System.Func<bool>?
+D2Dotnet.Automation.Town.BeltStocker.HuntsGold.init -> void

@@ -24,6 +24,7 @@ public static class TownTaskWords
         TownTaskNames.RefillBelt => "filling the belt from their bag",
         TownTaskNames.MergeKeys => "putting their keys together",
         TownTaskNames.Sell => "selling what the character has no use for",
+        TownTaskNames.IdentifyWhenShort => "finding out what their finds are worth",
         TownTaskNames.SellWhenShort => "selling loot to pay for potions and their mercenary",
         TownTaskNames.CloseDialog => "ending the talk",
         TownTaskNames.HireWithSaleGold => "having their mercenary brought back to life",

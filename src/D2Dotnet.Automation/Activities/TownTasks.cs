@@ -169,6 +169,8 @@ public sealed class TownTasks
             new ChoresTask(this, Names.RefillBelt, Do((_, cancellationToken) => roles.Bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken))),
             new ChoresTask(this, Names.MergeKeys, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.MergeKeys(), cancellationToken))),
             new ChoresTask(this, Names.Sell, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new SellLoot(), cancellationToken))),
+            new ChoresTask(this, Names.IdentifyWhenShort, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new IdentifyItems(), cancellationToken)), v => (v.MercenaryWantsGold || roles.Seller.ShortOfGold()) && roles.Seller.HasFindsToRead(),
+                "their gold is short, and finds not identified yet are not sold", "gold enough for potions and their mercenary, or nothing to identify"),
             new ChoresTask(this, Names.SellWhenShort, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new SellLoot(), cancellationToken)), v => (v.MercenaryWantsGold || roles.Seller.ShortOfGold()) && roles.Seller.HasLootToSell(),
                 "their gold does not reach for their mercenary or for a belt of potions", "gold enough for potions and their mercenary, or no loot to sell"),
             new ChoresTask(this, Names.CloseDialog, Do((_, cancellationToken) => roles.Dialogs.CloseDialogAsync(cancellationToken: cancellationToken))),
