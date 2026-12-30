@@ -3,10 +3,10 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Goals;
 
-/// <summary><see cref="DrainersInTheWay"/>: the second flight in one game from what burns their mana and takes no harm is the last.</summary>
+/// <summary><see cref="DrainersInTheWay"/>: the second flight in one game from the same ones that burn their mana and takes no harm is the last.</summary>
 public sealed class DrainersInTheWayTests
 {
-    private static readonly MonsterId[] Drainers = [MonsterId.DarkShape];
+    private static readonly UnitId[] Drainers = [new(40)];
 
     private static DrainersInTheWay New() => new(null!, null!, null!, null!);
 
@@ -17,6 +17,19 @@ public sealed class DrainersInTheWayTests
         Assert.False(way.Count(1, AreaId.FlayerDungeonLevel1, Drainers));
         Assert.False(way.Count(1, AreaId.FlayerDungeonLevel2, Drainers)); // (another level)
         Assert.True(way.Count(1, AreaId.FlayerDungeonLevel1, Drainers));
+    }
+
+    // (The Storm Casters of the Chaos Sanctuary, killed trip by trip: run4495 05:58:46-06:13:40, 30 December 2026.)
+    [Theory]
+    [InlineData(1, 4, true)]
+    [InlineData(3, 4, true)] // two of four left, and two more
+    [InlineData(4, 4, false)] // one left of four: they are being killed
+    [InlineData(20, 4, false)] // others
+    public void The_second_flight_is_the_last_only_with_most_of_the_same_ones_still_there(int first, int count, bool last)
+    {
+        var way = New();
+        Assert.False(way.Count(1, AreaId.ChaosSanctuary, Ids(1, 4)));
+        Assert.Equal(last, way.Count(1, AreaId.ChaosSanctuary, Ids(first, count)));
     }
 
     // (The Palace Cellar's Dune Beasts: run4439 15:15:48-15:17:58, 29 December 2026.)

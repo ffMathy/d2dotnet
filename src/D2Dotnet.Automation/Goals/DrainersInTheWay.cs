@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Goals;
 
 /// <summary>
 /// Whether there is no point in going back to a level the character was driven home from: monsters stand in it that burn their mana away and that they
-/// cannot kill in good time, and they were driven home from them twice in this game; or a pack their skills hurt too little or not at all, the same ones still standing at the next flight; or
+/// cannot kill in good time, and they were driven home from the same ones twice in this game; or a pack their skills hurt too little or not at all, the same ones still standing at the next flight; or
 /// any pack that stands as it did at the third flight, next to nothing of its life gone; or a pack that stands round their portal and the waypoint both. A new game
 /// draws other kinds for the level.
 /// </summary>
@@ -21,6 +21,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     private const int Flights = 2;
 
     private readonly Dictionary<AreaId, int> _flights = [];
+    private readonly HashSet<UnitId> _drainers = [];
     private uint? _seed;
 
     // As many of those no skill of theirs hurts make a pack, and how often the same one drives them home before the game is given up, with their mercenary alive to kill some.
@@ -70,9 +71,9 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
             return null;
         // (Or whom they only scratch: a Fire Blast took a hundredth of an Abyss Knight's life, run4479 01:26:51-01:27:04, 30 December 2026.)
         var unhurt = monsters.Enemies(me.Position, About).Where(m => HardlyTouched(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).ToList();
-        var drainers = unhurt.Where(monsters.DrainsMana).Select(m => m.Class).ToList();
+        var drainers = unhurt.Where(monsters.DrainsMana).ToList();
         From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
-        var (drained, held) = (Count(act.Seed, me.Area, drainers), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
+        var (drained, held) = (Count(act.Seed, me.Area, [.. drainers.Select(m => m.Id)]), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
         var near = monsters.Enemies(me.Position, About).ToList();
         var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
         var among = NoWayBackAmong?.Invoke() ?? 0;
@@ -83,7 +84,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         if (!drained && !held)
             return $"{_stood.Count} monsters in {NameWords.Of(me.Area.ToString())}, {NameWords.Of(near.First(m => _stood.ContainsKey(m.Id)).Class.ToString())} among them, drove them home {_flightsFromStanding} times and stand as they did: a new game draws other monsters.";
         return drained
-            ? $"{NameWords.Of(drainers[0].ToString())} in {NameWords.Of(me.Area.ToString())} burn the character's mana and hardly take harm from them, and drove them home {_flights[me.Area]} times: a new game draws other monsters."
+            ? $"{NameWords.Of(drainers[0].Class.ToString())} in {NameWords.Of(me.Area.ToString())} burn the character's mana and hardly take harm from them, and drove them home {_flights[me.Area]} times: a new game draws other monsters."
             : $"{unhurt.Count} monsters in {NameWords.Of(me.Area.ToString())} that their skills hurt too little or not at all, {NameWords.Of(unhurt[0].Class.ToString())} among them, drove them home {_fromPack.Flights} times, the same ones: a new game draws other monsters.";
     }
 
@@ -96,6 +97,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     public void ForgetGame()
     {
         _flights.Clear();
+        _drainers.Clear();
         _unhurt.Clear();
         _fromPack = default;
         _stood.Clear();
@@ -140,15 +142,20 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         return _fromPack.Flights >= (mercenaryDead ? Flights : FlightsBesideMercenary);
     }
 
-    /// <summary>Counts a flight from <paramref name="drainers"/>; true when it is one too many in this game.</summary>
-    internal bool Count(uint seed, AreaId area, IReadOnlyCollection<MonsterId> drainers)
+    /// <summary>Counts a flight from <paramref name="drainers"/>; true when it is one too many in this game from the same ones: with most of those of the last flight gone, it is the first again.</summary>
+    // (Eleven Storm Casters of the Chaos Sanctuary killed in ten minutes, the hall cleared as far as Lord De Seis's seal, and the game given up at the second flight from others of them:
+    // run4495 05:58:46-06:13:40, 30 December 2026.)
+    internal bool Count(uint seed, AreaId area, IReadOnlyCollection<UnitId> drainers)
     {
         if (_seed != seed)
             ForgetGame();
         _seed = seed;
         if (drainers.Count == 0)
             return false;
-        _flights[area] = _flights.GetValueOrDefault(area) + 1;
+        var same = drainers.Count(_drainers.Contains) * 2 >= _drainers.Count;
+        _drainers.Clear();
+        _drainers.UnionWith(drainers);
+        _flights[area] = same ? _flights.GetValueOrDefault(area) + 1 : 1;
         return _flights[area] >= Flights;
     }
 }
