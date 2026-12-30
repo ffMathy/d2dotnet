@@ -13,7 +13,7 @@ At a safe point the [`IHeartbeat`](xref:D2Dotnet.Automation.World.IHeartbeat) be
 | [`StopKeyGuard`](xref:D2Dotnet.Automation.World.StopKeyGuard) | End held down | [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) |
 | [`DeathGuard`](xref:D2Dotnet.Automation.World.DeathGuard) | Their death | [`CharacterDiedException`](xref:D2Dotnet.Automation.World.CharacterDiedException) |
 | [`AreaArrivalGuard`](xref:D2Dotnet.Automation.World.AreaArrivalGuard) | A new area | nothing; publishes [`AreaEntered`](xref:D2Dotnet.Automation.Diagnostics.AreaEntered) |
-| [`StuckWatchdog`](xref:D2Dotnet.Automation.World.StuckWatchdog) | Five minutes within one small spot | [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) |
+| [`StuckWatchdog`](xref:D2Dotnet.Automation.World.StuckWatchdog) | Five minutes within one small spot, unless a champion, unique or boss is still losing life there | [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) |
 
 A beat happens
 

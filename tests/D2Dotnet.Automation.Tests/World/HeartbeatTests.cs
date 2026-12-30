@@ -23,6 +23,8 @@ public sealed partial class HeartbeatTests
 
         public OpenMenus Menus { get; set; }
 
+        public IReadOnlyList<Monster> Monsters { get; set; } = [];
+
         public Dictionary<string, int> Reads { get; } = new(StringComparer.Ordinal);
 
         public T Read<T>(string read)
@@ -33,7 +35,7 @@ public sealed partial class HeartbeatTests
                 "Save" => null,
                 "MainPlayer" => Player,
                 "Menus" => Menus,
-                "Monsters" => (IReadOnlyList<Monster>)[],
+                "Monsters" => Monsters,
                 "Objects" => (IReadOnlyList<GameObject>)[],
                 "Quests" => (IReadOnlyDictionary<QuestId, QuestStatus>)new Dictionary<QuestId, QuestStatus>(),
                 "Inventory" => new Inventory(),
@@ -417,6 +419,29 @@ public sealed partial class HeartbeatTests
 
         Assert.Empty(differing);
         Assert.True(stops > 0, "no case reached the five minutes");
+    }
+
+    // (Madawc from 100 % to 11 % in one place, and the game left as "stuck": run4548 22:05:13-22:10:44, 30 December 2026.)
+    [Theory]
+    [InlineData(MonsterType.SuperUnique, true, false)]
+    [InlineData(MonsterType.SuperUnique, false, true)] // nothing taken off it: a fight that goes nowhere
+    [InlineData(MonsterType.Normal, true, true)]
+    public void A_long_fight_that_a_boss_is_losing_is_no_standstill(MonsterType type, bool loses, bool stops)
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 30, 22, 5, 0, TimeSpan.Zero));
+        var watchdog = new StuckWatchdog(new AutomationEventBus(), new ActivityReporter(), time: time);
+        var (state, source, _) = NewState(Alive());
+        var stopped = false;
+        for (var second = 0; second < 480 && !stopped; second += 5)
+        {
+            time.Advance(TimeSpan.FromSeconds(5));
+            // (A point of its life every fifteen seconds.)
+            source.Monsters = [new Monster { Id = new UnitId(7), Type = type, Stats = new StatList([new Stat(StatId.Life, loses ? 100 - second / 15 : 100)]) }];
+            state.Invalidate();
+            stopped = Record.Exception(() => watchdog.Check(new HeartbeatContext(state, time.GetUtcNow()))) is AutomationStoppedException;
+        }
+
+        Assert.Equal(stops, stopped);
     }
 
     // What a death costs, for the log: their experience just before it and once back to life.

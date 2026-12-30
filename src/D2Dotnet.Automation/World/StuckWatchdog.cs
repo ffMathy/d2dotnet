@@ -14,6 +14,11 @@ public sealed record StuckWatchdogOptions
 
     /// <summary>A gap between two beats longer than this (time out of a game, a new game being made) starts afresh: 30 s.</summary>
     public TimeSpan AwayGap { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// How lately a champion, unique or boss must have been brought lower than ever before for the character to be fighting it, and not stuck, however long: a minute.
+    /// </summary>
+    public TimeSpan Fighting { get; init; } = TimeSpan.FromMinutes(1);
 }
 
 /// <summary>
@@ -21,7 +26,7 @@ public sealed record StuckWatchdogOptions
 /// minutes (a door that will not open, a warp that does not take them, a fight that goes nowhere), it publishes
 /// <see cref="CharacterStuck"/> (the SampleBot logs it with a screenshot) and stops with an
 /// <see cref="AutomationStoppedException"/>, so the cause is fixed rather than retried for hours. Time out of a game (a
-/// new game being made) does not count.
+/// new game being made) does not count, and a long fight that a boss is losing is no standstill.
 /// </summary>
 public sealed class StuckWatchdog : IHeartbeatGuard
 {
@@ -31,6 +36,8 @@ public sealed class StuckWatchdog : IHeartbeatGuard
     private (AreaId Area, Point At) _settled;
     private DateTime _settledSince;
     private DateTime _lastSeen;
+    private DateTime _hurtAt = DateTime.MinValue;
+    private readonly Dictionary<UnitId, long> _lowest = [];
 
     /// <summary>
     /// A watchdog publishing on <paramref name="events"/>, naming the step of <paramref name="reporter"/>, its first
@@ -63,14 +70,46 @@ public sealed class StuckWatchdog : IHeartbeatGuard
         {
             _settled = (player.Area, player.Position);
             _settledSince = now;
+            ForgetGame();
             return;
         }
 
-        if (now - _settledSince <= _options.Limit)
+        // (Looked at in the last stretch alone: a read of the monsters at every beat for nothing otherwise.)
+        if (now - _settledSince <= _options.Limit - _options.Fighting)
+            return;
+        // (Madawc, the last of the Ancients, held in one place and brought from 100 % to 11 % in four and a half minutes, was left there as "stuck", Korlic and Talic dead: whole again,
+        // all three; run4548 22:05:13-22:10:44, 30 December 2026.)
+        if (BroughtLower(context.State.Monsters))
+            _hurtAt = now;
+        if (now - _settledSince <= _options.Limit || now - _hurtAt <= _options.Fighting)
             return;
         var message = $"Stuck: within 10 tiles of {_settled.At} in {player.Area} for {(now - _settledSince).TotalMinutes:F0} minutes (doing: {_reporter.Step}).";
         _settledSince = now; // (the screenshot taken on the event reads the player again)
         _events.Publish(new CharacterStuck(message));
         throw new AutomationStoppedException(message);
+    }
+
+    /// <summary>Forgets whom the character was fighting: unit ids are those of one game only.</summary>
+    public void ForgetGame()
+    {
+        _hurtAt = DateTime.MinValue;
+        _lowest.Clear();
+    }
+
+    // Whether one that is no ordinary monster has less life than at any look before: one that heals as fast as it is hurt is not.
+    private bool BroughtLower(IReadOnlyList<Monster> monsters)
+    {
+        var lower = false;
+        foreach (var monster in monsters.Where(m => m.IsElite && m.IsEnemy))
+        {
+            var life = (long)(monster.GetStat(StatId.Life) ?? 0);
+            var known = _lowest.TryGetValue(monster.Id, out var lowest);
+            if (known && life >= lowest)
+                continue;
+            _lowest[monster.Id] = life;
+            lower |= known;
+        }
+
+        return lower;
     }
 }
