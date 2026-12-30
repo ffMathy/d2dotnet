@@ -608,7 +608,8 @@ public sealed class Act5QuestsTests
 
         await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player()));
 
-        Assert.Equal(portals, bot.Calls.Count(c => c == "OpenPortalHere"));
+        // (At once, no step clear of them first: run4532 18:32:38-18:32:40, 30 December 2026.)
+        Assert.Equal(portals, bot.Calls.Count(c => c == "OpenPortalAtOnce"));
         Assert.Equal(begun ? 0 : portals + 1, bot.Calls.Count(c => c == "UseObject AncientsAltar"));
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
     }

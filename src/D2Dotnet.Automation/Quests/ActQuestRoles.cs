@@ -131,6 +131,12 @@ public sealed class ActQuestRoles
     /// <summary>What is known of their mercenary: told when a quest cannot do without them, so that the town brings them back (null: not told).</summary>
     public D2Dotnet.Automation.Town.MercenaryState? Mercenary { get; init; }
 
+    /// <summary>
+    /// Their town portal opened where the character stands, at once and whoever is beside them: for what a portal ends by opening, as it turns the Ancients to stone
+    /// (<see cref="Town.TownPortalService.OpenPortalAtOnceAsync"/>); null: opened as any other, clear of them first.
+    /// </summary>
+    public Func<CancellationToken, Task<bool>>? PortalAtOnce { get; init; }
+
     /// <summary>Why the character goes to town for their dead mercenary before a hard fight; null when they live, or it is not paid for (null: never asked).</summary>
     public Func<string?>? BringBackMercenary { get; init; }
 

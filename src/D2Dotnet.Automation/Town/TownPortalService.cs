@@ -780,6 +780,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     /// <summary>
+    /// Opens a town portal where the character stands at once, whoever is beside them: for a portal that ends the fight by opening, as it turns the Ancients to stone.
+    /// Anywhere else <see cref="OpenPortalHereAsync"/>, which gets clear of a pack first. False when none could be opened.
+    /// </summary>
+    /// <param name="cancellationToken">Ends the cast early.</param>
+    // (Of the 1.4 s from a roll refused to the three being stone, 0.9 went on a Shadow Master beside them and a walk clear of them: 91 % of their life to 39 meanwhile, out of the game
+    // half a second before the portal would have stood, and the mercenary dead a few rolls before; run4532 18:32:38-18:32:40, 30 December 2026.)
+    public Task<bool> OpenPortalAtOnceAsync(CancellationToken cancellationToken = default) => OpenHereAsync(Player(), TimeSpan.FromSeconds(3), cancellationToken);
+
+    /// <summary>
     /// In a hit-and-run level, with nothing near and their own portal some teleports behind (on foot: 25 steps, and a pack a short run ahead), another opened where the character
     /// stands (the old one closes): the way out, and the way back to where the character had got to, come along with them.
     /// </summary>

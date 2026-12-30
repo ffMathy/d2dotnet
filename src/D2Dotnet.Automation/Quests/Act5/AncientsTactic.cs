@@ -127,7 +127,8 @@ public sealed class AncientsTactic : IBossTactic
             QuestSteps.Log(_services.Logger, $"The Ancients' roll {rolls} is refused, {bad}: a town portal turns them to stone, and the altar wakes them with other modifiers.");
             await _steps.MarkAsync("sending the Ancients back to their pedestals, for easier ones", cancellationToken).ConfigureAwait(false);
             // (3 s caps the look for the statues: the game sets the three back as the portal opens.)
-            if (!await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false)
+            // (At once: nothing strikes once it stands, and every step clear of them first is another second of all three's blows.)
+            if (!await (bot.Acts.PortalAtOnce?.Invoke(cancellationToken) ?? bot.OpenPortalHereAsync(cancellationToken)).ConfigureAwait(false)
                 || !await clock.UntilAsync(() => !Awake(), TimeSpan.FromSeconds(3), "AncientsTactic.Statues", cancellationToken).ConfigureAwait(false))
                 break;
             // (The three are stone, and the portal stands: the moment for more scrolls, not the last roll fought whatever it is.)
