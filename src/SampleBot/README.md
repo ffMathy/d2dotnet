@@ -8,7 +8,7 @@ for their mercenary, and the Countess for a runeword's runes. What it does and w
 > Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.
 
 ```
-dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
+dotnet run -c Release --project src/SampleBot [-- [<flag>] [<the game's folder>]]
 
   (no flag)        plays; the End key stops it
   --plan           only lists the quests and their state, and sends no input

@@ -132,7 +132,7 @@ public sealed partial class MercenaryService
             if (State.KeptForImmune && !State.NeededAgainstImmunes)
                 Log(_logger, $"The mercenary stays dead for now: their price ({ResurrectionCostAtMost():N0} gold at most, of {total:N0}) is kept for a boss that only they can hurt.");
             else
-                Log(_logger, $"The mercenary stays dead for now: they lived less than {WorthALife.TotalMinutes:0} minutes the last time, and bringing them back costs up to {ResurrectionCostAtMost():N0} of the character's {total:N0} gold.");
+                Log(_logger, $"The mercenary stays dead for now: {(LastLife() is { Died: not null } ? "they lived less than" : "no life of theirs is known of")} {WorthALife.TotalMinutes:0} minutes{(LastLife() is { Died: not null } ? " the last time" : "")}, and bringing them back costs up to {ResurrectionCostAtMost():N0} of the character's {total:N0} gold.");
             return _askedForBoss;
         }
 

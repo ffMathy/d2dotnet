@@ -99,8 +99,8 @@ The whole program around it, a bot that plays the quests by itself, is in [Getti
 Or run the one that is here:
 
 ```bash
-dotnet run --project src/SampleBot                  # plays; End stops it
-dotnet run --project src/SampleBot -- --plan        # only lists the quests and their state
+dotnet run -c Release --project src/SampleBot                  # plays; End stops it
+dotnet run -c Release --project src/SampleBot -- --plan        # only lists the quests and their state
 ```
 
 ## Make it yours
