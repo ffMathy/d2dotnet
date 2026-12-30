@@ -70,6 +70,13 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     public bool AlongTheGround { get; init; }
 
     /// <summary>
+    /// True when that missile flies over what stands in its way and becomes another on the ground where it lands, which does the harm (missiles.txt's <c>CollideType</c> 6
+    /// with a <c>HitSubMissile1</c>: a Fire Blast's bomb, a Shock Web). On ground that cannot be walked on it mostly comes to nothing.
+    /// </summary>
+    // (Of 558 Fire Blasts thrown in the Chaos Sanctuary 517 of the 518 that came down on open ground went off, and 15 of the 36 on blocked ground; run4495 and run4496 06:10-06:22, 30 December 2026.)
+    public bool LandsOnGround { get; init; }
+
+    /// <summary>
     /// True when that missile wanders off its line as it flies (missiles.txt's <c>pSrvDoFunc</c> 27: a Tornado): the farther its target, the
     /// less often it gets there.
     /// </summary>
@@ -165,6 +172,9 @@ public sealed partial class SkillTraits
     /// <summary>missiles.txt's <c>CollideType</c> of a missile that runs along the ground, stopped by what cannot be walked on.</summary>
     public const int GroundCollision = 8;
 
+    // missiles.txt's CollideType of a missile thrown over what stands in its way, to land on the ground.
+    private const int LandingCollision = 6;
+
     /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that jumps to the next target (Chain Lightning, Lightning Strike).</summary>
     public const int ChainHitFunction = 12;
 
@@ -232,6 +242,7 @@ public sealed partial class SkillTraits
                 MissileVelocity = flier?.Velocity ?? 0,
                 MissileFrames = flier?.Range ?? 0,
                 Wanders = flier?.DoFunction == WanderFunction,
+                LandsOnGround = flier is { Collides: LandingCollision, Bursts.Length: > 0 },
                 AlongTheGround = flier?.Collides == GroundCollision && !(line >= 0 && skills.GetInt32(row, line) > 0),
             });
             foreach (var missile in missiles.Tree(made))

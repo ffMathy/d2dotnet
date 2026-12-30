@@ -1532,6 +1532,17 @@ public sealed partial class FightEngineTests
     public void The_table_says_which_skills_run_along_the_ground(SkillId skill, bool along) =>
         Assert.Equal(along, GoldenGame.Install!.Data.SkillTraits.Find(skill)!.AlongTheGround);
 
+    // (A Fire Blast's bomb and a Shock Web come to nothing on blocked ground: run4496 06:20:05, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(SkillId.FireBlast, true)]
+    [InlineData(SkillId.ShockWeb, true)]
+    [InlineData(SkillId.FireBall, false)]
+    [InlineData(SkillId.Meteor, false)]
+    [InlineData(SkillId.Firestorm, false)]
+    [InlineData(SkillId.Tornado, false)]
+    public void The_table_says_which_skills_go_off_on_the_ground_where_they_land(SkillId skill, bool lands) =>
+        Assert.Equal(lands, GoldenGame.Install!.Data.SkillTraits.Find(skill)!.LandsOnGround);
+
     // (Eight Tornados at a Bone Mage 13 off, none hit: run4089 12:37:24, 25 December 2026.)
     [GoldenFact]
     public void A_Tornado_wanders_and_gets_to_none_past_its_range()

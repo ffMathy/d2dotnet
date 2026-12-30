@@ -1017,6 +1017,16 @@ public sealed partial class CombatTests
     private static Missile Bolt(uint id, Point at) =>
         new() { Id = new UnitId(id), Name = "chargedbolt", Position = at, Element = "ltng", Velocity = 20 };
 
+    // (A Storm Caster one step in on a ledge: every bomb thrown at it came to nothing, run4496 06:20:05-06:20:16, 30 December 2026.)
+    [Theory]
+    [InlineData(49, null)] // on open ground: at the target itself
+    [InlineData(50, 49)] // the last open ground before it
+    [InlineData(52, 49)]
+    [InlineData(53, null)] // its burst would not reach from there
+    public void What_goes_off_on_the_ground_is_thrown_at_the_open_ground_before_a_target_on_a_ledge(int target, int? thrownAt) =>
+        Assert.Equal(thrownAt is { } x ? new Point(x, 100) : null,
+            SkillTableAttack.OpenGroundBefore(Walled(50, 60), new Point(40, 100), new Point(target, 100)));
+
     // An open level of 200 by 200 subtiles at the world's origin.
     private static MapGrid Open() => Walled(0, 0);
 
