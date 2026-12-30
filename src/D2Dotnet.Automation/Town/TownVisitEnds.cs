@@ -74,14 +74,13 @@ public sealed partial class TownVisitEnds
         ArgumentNullException.ThrowIfNull(ui);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (Asked before the cursor is cleared: what goes down now has no room yet, and waits for the next visit.)
-        var down = Guard?.TakePutDown();
+        // (What goes down now too: the character may leave the game before the next visit.)
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await FetchPutDownAsync(down, cancellationToken).ConfigureAwait(false);
+        await FetchPutDownAsync(Guard?.TakePutDown(), cancellationToken).ConfigureAwait(false);
         RefreshWishes();
     }
 
-    // What was put down in town for want of room, fetched now that the bag has some. (Tal Rasha's belt lay in Harrogath through a whole town
+    // What was put down in town for want of room, fetched with room made for it in the stash, and never walked away from unnoticed: it is lost with the game. (Tal Rasha's belt lay in Harrogath through a whole town
     // visit, and was lost with the game: run4118 22:43:50-22:51:20, 25 December 2026.)
     private async Task FetchPutDownAsync(IReadOnlySet<UnitId>? down, CancellationToken cancellationToken)
     {
@@ -91,7 +90,13 @@ public sealed partial class TownVisitEnds
         if (_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && down.Contains(i.Id)).ToList() is not { Count: > 0 } lying)
             return;
         Log(_logger, $"Put down before for want of room, fetched now: {string.Join(", ", lying.Select(WantedGuard.NameOf))}.");
+        // (The bag as full as when it went down: a Spirit sword was "fetched" so and left lying; run4481 02:06:50, 30 December 2026.)
+        await _roles.Bus.InvokeAsync<bool>(new ParkInStash(lying, new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false);
+        me = _roles.Player.Player().Position;
         await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby((int)Math.Ceiling(lying.Max(i => i.Position.DistanceTo(me)))), cancellationToken).ConfigureAwait(false);
+        var left = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && lying.Any(l => l.Id == i.Id)).Select(WantedGuard.NameOf).ToList();
+        if (left.Count > 0)
+            _roles.Proof.Failure($"Could not fetch what was put down in town: {string.Join(", ", left)}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

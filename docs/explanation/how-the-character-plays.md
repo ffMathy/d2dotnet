@@ -740,8 +740,8 @@ when the monsters are no danger to the character.
   there with it in a game of its own; while such a base is owned, no gold is farmed for another.
 - **Anya's name on an item**: the character hands Anya a rare, set or unique item they wear, never jewelry or one that bears a name already; with none
   worn, the reward waits until there is. A worn belt is never taken off for it: its potions would fill the bag.
-- **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched at the end of their next town visit, once the
-  stash has taken the rest.
+- **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched before the town visit ends, with other things
+  parked in the stash for its room. What lies in the Horadric Cube is taken out only once there is room for it.
 - **A quest item at their feet first**: what falls out of a chest or a stand for a quest within a few steps of the character is picked up before anything is fought, and no blow breaks that off while the character's life holds.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a

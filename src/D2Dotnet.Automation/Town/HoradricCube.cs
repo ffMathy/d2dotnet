@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -42,6 +43,9 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
         (_reader, _data, _panel, _inventory, _roles) = (reader, data, panel, inventory, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
+
+    /// <summary>What the character is looking for: such an item left in the cube is never put down for want of room; null: none is known.</summary>
+    public IWishList? Wishes { get; init; }
 
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
     /// <exception cref="NavigationStuckException">The cube did not open, an input was missing or not picked up, or nothing came out.</exception>
@@ -88,7 +92,7 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
         // potions, 5 s each to take out and put back).
         IReadOnlyList<Item> InCube() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).ToList();
         var missing = Missing(inputs, InCube(), (input, item) => input.Is(item));
-        if (missing is null && await EmptyCubeAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (missing is null && await EmptyAsync(Carried().Where(i => inputs.Any(input => input.Is(i))).Select(i => i.Id).ToHashSet(), cancellationToken).ConfigureAwait(false))
         {
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
@@ -183,10 +187,14 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
 
     /// <summary>
     /// Takes everything out of the open cube, one item at a time: picked up from its cell, then into the inventory where
-    /// it fits, else dropped at their feet (ClearCursor) and left there. True when something was
-    /// taken out (the panels are closed then).
+    /// it fits; without room for it, something else is parked in the stash first (in town), and only what nobody wants is dropped at their
+    /// feet (ClearCursor) and left there. True when something was taken out (the panels are closed then).
     /// </summary>
-    public async Task<bool> EmptyCubeAsync(CancellationToken cancellationToken = default)
+    /// <exception cref="NavigationStuckException">Something wanted is in it, and there is no room for it anywhere: it stays there.</exception>
+    public Task<bool> EmptyCubeAsync(CancellationToken cancellationToken = default) => EmptyAsync(new HashSet<UnitId>(), cancellationToken);
+
+    // (As above, with what of the bag stays in it: the parts of the recipe the cube is emptied for.)
+    private async Task<bool> EmptyAsync(IReadOnlySet<UnitId> keep, CancellationToken cancellationToken)
     {
         var panel = _panel;
         var emptied = false;
@@ -194,6 +202,22 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
         {
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube) is not { } stray)
                 break;
+            // (Kessra's Spirit sword, got into the cube with the bag full: taken out for a rejuvenation, put down in the Pandemonium Fortress, marked as left there, passed over by
+            // the visit's end, and lost with the game; run4481 02:06:47, 30 December 2026.)
+            bool HasRoom() => InventoryPanel.FreePlace(Carried(), stray.Info?.InventoryWidth ?? 1, stray.Info?.InventoryHeight ?? 1) is not null;
+            var wanted = Wishes?.For(stray) is not null;
+            if (!HasRoom() && _roles.Player.Player().Area.IsTown())
+            {
+                _roles.Panels.ClosePanels();
+                await _roles.Bus.InvokeAsync<bool>(new ParkInStash([stray], keep), cancellationToken).ConfigureAwait(false);
+            }
+
+            if (wanted && !HasRoom())
+            {
+                _roles.Panels.ClosePanels();
+                throw new NavigationStuckException($"The {WantedGuard.NameOf(stray)} in the cube is wanted, and there is no room for it: it stays there.");
+            }
+
             if (!_reader.ReadMenus().Cube)
             {
                 await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -214,8 +238,8 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
 
             _roles.Panels.ClosePanels();
             await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Dropped for want of room: left there (picking it up again would only want a trip to town to sell).
-            if (_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Ground))
+            // Dropped for want of room: left there (picking it up again would only want a trip to town to sell). Not what is wanted: the visit's end fetches it.
+            if (!wanted && _reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Ground))
                 _roles.Loot.Value.Ignore(stray.Id);
             emptied = true;
         }

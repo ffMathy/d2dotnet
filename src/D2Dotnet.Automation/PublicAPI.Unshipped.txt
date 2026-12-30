@@ -1883,6 +1883,8 @@ D2Dotnet.Automation.Navigation.RunPast.SeesNothing.init -> void
 D2Dotnet.Automation.Town.PortalTracker.QuestLeftIn.get -> D2Dotnet.AreaId?
 D2Dotnet.Automation.Goals.GameWorthKeeping.QuestLeft.get -> bool
 D2Dotnet.Automation.Survival.SurvivalContext.OwnPortalRises.get -> bool
+D2Dotnet.Automation.Town.HoradricCube.Wishes.get -> D2Dotnet.Automation.Items.IWishList?
+D2Dotnet.Automation.Town.HoradricCube.Wishes.init -> void
 D2Dotnet.Automation.Survival.SurvivalContext.OwnPortalRises.init -> void
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection.TrapsAheadInterjection(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.World.IGameClock! clock, System.Func<D2Dotnet.AreaId, bool>! drivenOutOf, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
