@@ -31,7 +31,8 @@ public sealed partial class OutfitPlanner
         public int Points { get; init; }
     }
 
-    private Wearer CharacterWearer(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead, int toSpend)
+    // With the charms that count for what a piece asks (null: those in the bag).
+    private Wearer CharacterWearer(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead, int toSpend, IReadOnlyList<Item>? held = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(items);
@@ -39,7 +40,7 @@ public sealed partial class OutfitPlanner
         var charms = items.Where(i => i.Location == ItemLocation.Inventory).Concat(Parked?.Invoke(player, items) ?? [])
             .Where(i => i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
         // (What a piece asks is met by the charms in the bag now, not by a parked one.)
-        int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Where(c => c.Location == ItemLocation.Inventory).Sum(c => c.GetStat(stat) ?? 0);
+        int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + (held ?? charms.Where(c => c.Location == ItemLocation.Inventory)).Sum(c => c.GetStat(stat) ?? 0);
         var needs = _gear.Needs(player);
         var wanted = WeaponSkills.Shootable(_data, _gear.WeaponsWanted(player), items);
         // (No points for a weapon their attack cannot be cast with: one the character can hold as they are at the most.)

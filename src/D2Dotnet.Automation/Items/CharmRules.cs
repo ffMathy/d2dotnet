@@ -36,16 +36,19 @@ internal static class CharmRules
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(player);
+        var all = items.ToList();
+        if (IsCharm(data, item) && gear.CharmsHoldingUp?.Invoke(player, all).Any(c => c.Id == item.Id) == true)
+            return true;
         if (!IsGood(data, gear, item, player.Class))
             return false;
-        var all = items.ToList();
         return Best(gear, player, all, [.. all.Where(i => i.Id != item.Id && i.Location == ItemLocation.Inventory && i.IsIdentified && IsGood(data, gear, i, player.Class)), item])
             .Any(c => c.Id == item.Id);
     }
 
     /// <summary>
     /// The charms of <paramref name="charms"/> best carried together, over what the character wears, as many as leave a <see cref="FreeWidth"/> by
-    /// <see cref="FreeHeight"/> block of the bag free: those carried now, but for what others do better by <see cref="WorthCarrying"/>.
+    /// <see cref="FreeHeight"/> block of the bag free: those carried now, but for what others do better by <see cref="WorthCarrying"/>. Those an outfit stands on come first
+    /// (<see cref="GearEvaluator.CharmsHoldingUp"/>).
     /// </summary>
     /// <param name="gear">What an item is worth to them.</param>
     /// <param name="player">Them.</param>
@@ -57,7 +60,8 @@ internal static class CharmRules
     {
         var needs = gear.Needs(player);
         var worn = items.Where(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)).Aggregate(default(GearTotals), (all, i) => all + GearTotals.Of(i));
-        var all = charms.Select(c => new Weighed(c, GearValue.WithoutTotals(c, needs) + gear.Extra(c, needs), GearTotals.Of(c), Math.Max(1, ItemGrid.SizeOf(c).Height))).ToList();
+        var held = (gear.CharmsHoldingUp?.Invoke(player, items) ?? []).Select(c => c.Id).ToHashSet();
+        var all = charms.Concat(items.Where(i => held.Contains(i.Id))).DistinctBy(c => c.Id).Select(c => new Weighed(c, GearValue.WithoutTotals(c, needs) + gear.Extra(c, needs), GearTotals.Of(c), Math.Max(1, ItemGrid.SizeOf(c).Height))).ToList();
         double Worth(IEnumerable<Weighed> set)
         {
             var (own, totals) = (0.0, worn);
@@ -67,11 +71,11 @@ internal static class CharmRules
         }
 
         // (Too many: the one that gives least for its cells goes, one after the other.)
-        var chosen = all.Where(c => c.Item.Location == ItemLocation.Inventory).ToList();
-        while (!LeavesFree(chosen.Select(c => c.Item)))
+        var chosen = all.Where(c => c.Item.Location == ItemLocation.Inventory || Held(c)).ToList();
+        while (!LeavesFree(chosen.Select(c => c.Item)) && chosen.Exists(c => !Held(c)))
         {
             var whole = Worth(chosen);
-            chosen.Remove(chosen.MinBy(c => (whole - Worth(chosen.Where(o => o != c))) / c.Cells)!);
+            chosen.Remove(chosen.Where(c => !Held(c)).MinBy(c => (whole - Worth(chosen.Where(o => o != c))) / c.Cells)!);
         }
 
         // (One or two out for the best that then fit, or none out, while that is worth it. Each round is worth more than the last, so it ends.)
@@ -84,6 +88,8 @@ internal static class CharmRules
                 for (var b = a; b < (a < 0 ? 0 : chosen.Count); b++)
                 {
                     var (first, second) = (a, b);
+                    if (a >= 0 && (Held(chosen[a]) || Held(chosen[b])))
+                        continue;
                     var with = Filled([.. chosen.Where((_, n) => n != first && n != second)]);
                     if (Worth(with) - before is var more && more >= gain && with.Exists(c => !chosen.Contains(c)))
                         (best, gain) = (with, more);
@@ -94,6 +100,8 @@ internal static class CharmRules
                 return [.. chosen.Select(c => c.Item)];
             chosen = best;
         }
+
+        bool Held(Weighed charm) => held.Contains(charm.Item.Id);
 
         // What fits beside them added, the most for its cells first.
         List<Weighed> Filled(List<Weighed> set)

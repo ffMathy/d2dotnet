@@ -189,6 +189,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
     /// <summary>Whether <see cref="ResistWorthOf"/> has its answer for where the character is (<see cref="ResistNeeds.IsKnownFor"/>); null: always.</summary>
     public Func<MainPlayer, bool>? ResistWorthKnown { get; set; }
 
+    /// <summary>The charms among what the character owns that a clearly better outfit stands on by their Strength or Dexterity (<see cref="OutfitPlanner"/>'s answer); null: none is asked for.</summary>
+    public Func<MainPlayer, IReadOnlyList<Item>, IReadOnlyList<Item>>? CharmsHoldingUp { get; set; }
+
     /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
     public Difficulty Difficulty
     {

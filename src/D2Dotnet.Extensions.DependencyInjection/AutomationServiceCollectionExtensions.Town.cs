@@ -104,7 +104,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new ItemMover(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<StashPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<ItemMover>()));
         services.TryAddSingleton(sp => new StashService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(),
-            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { CharmsToCarry = (player, items) => sp.Get<SellPolicy>().CharmsToCarry(player, items), HuntsGold = () => sp.Get<IFundsRequests>().Farming, SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>(), Wishes = sp.Get<IWishList>(),
+            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { CharmsToCarry = (player, items) => sp.Get<SellPolicy>().CharmsToCarry(player, items), CharmsHoldingUp = (player, items) => sp.Get<OutfitPlanner>().CharmsHoldingUp(player, items), HuntsGold = () => sp.Get<IFundsRequests>().Farming, SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>(), Wishes = sp.Get<IWishList>(),
                 Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(), GearWeighed = () => sp.Get<GearEvaluator>().ResistWorthKnown?.Invoke(sp.ReadCharacter()()) != false,
                 StaysCarried = i => sp.Get<RunewordPlanner>().BestFor(i)?.Route == SocketRoute.Larzuk });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),

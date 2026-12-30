@@ -202,6 +202,28 @@ public sealed class OutfitTests
         Assert.NotEqual(carried, Outfits(character).Best(character, [helm, stashed]).Worth, 3);
     }
 
+    // (A Broad Sword asks 48 Strength: the character has 40, and charms of 5, 3 and 6 lie in the stash.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, 40, 2)] // the 5 and the 3: the 6 is larger, and one of them alone too little
+    [InlineData(CharacterClass.Paladin, 40, 2)]
+    [InlineData(CharacterClass.Sorceress, 48, 0)] // worn without any
+    [InlineData(CharacterClass.Sorceress, 30, 0)] // out of reach with all
+    public void Charms_that_let_a_better_sword_be_worn_are_carried_and_no_more_of_them(CharacterClass characterClass, int strength, int carried)
+    {
+        var character = Character(characterClass, 65, strength);
+        var outfits = Outfits(character);
+        Item[] items = [Made("Spirit", "bsd", 2, 4, GemSlot.Weapon), .. new[] { Piece("cm1", 7, (StatId.Strength, 5)), Piece("cm1", 8, (StatId.Strength, 3)), Piece("cm3", 9, (StatId.Strength, 6)),
+            Piece("cm1", 10, (StatId.MaxLife, 15)) }.Select(c => c with { Location = ItemLocation.Stash })];
+        var held = outfits.CharmsHoldingUp(character, items);
+        Assert.Equal(carried == 0 ? [] : new uint[] { 7, 8 }, held.Select(c => c.Id.Value).Order());
+        // Worn on them, they are still needed, and carried before a better charm.
+        var gear = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([Profiles.FireSorceress]));
+        gear.CharmsHoldingUp = outfits.CharmsHoldingUp;
+        var best = CharmRules.Best(gear, character, items, [items[^1]]);
+        Assert.Equal(carried + 1, best.Count);
+        Assert.All(held, c => Assert.True(CharmRules.IsKept(Data, gear, c, items, character)));
+    }
+
     // ---- Fixture ----
 
     private static OutfitPlanner Outfits(MainPlayer character, Func<MainPlayer, IReadOnlyList<Item>, IReadOnlyList<Item>>? parked = null)

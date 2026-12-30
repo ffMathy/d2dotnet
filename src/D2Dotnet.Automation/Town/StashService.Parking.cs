@@ -232,6 +232,10 @@ public sealed partial class StashService
             return;
         var go = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && _items.IsCharm(i) && best.All(b => b.Id != i.Id)).ToList();
         Log(_logger, $"Better charms to carry: {Told(come)}{(go.Count > 0 ? $", for {Told(go)}" : "")}.");
+        // (Those that let them wear something better have their room made: a bag of spare potions leaves none.)
+        var held = HoldingUp();
+        if (come.Where(c => held.Contains(c.Id)).ToList() is { Count: > 0 } needed && !Fits(Bag(), needed))
+            await ParkForAsync(needed, held, cancellationToken).ConfigureAwait(false);
         // (In turns, for a stash as full as the bag: each that goes in has its place from one that came out.)
         for (var left = come.Count + go.Count + 1; left > come.Count + go.Count && come.Count > 0;)
         {
@@ -316,12 +320,18 @@ public sealed partial class StashService
 
     // Not their tomes, their cube or a quest item: the character needs them out of town, and they are not theirs to lose in the stash.
     // (Nor what was just taken out to be sold: a Light Crossbow went back in, unsold, and was carried out again; run4274 20:06:21-20:06:29, 27 December 2026.)
+    // (Nor a charm by whose Strength or Dexterity they wear what they wear.)
     private bool MayPark(Item item) =>
-        !item.IsQuestItem && !ToSell.Contains(item.Id) && item.Class is not (ItemId.TomeOfTownPortal or ItemId.TomeOfIdentify or ItemId.HoradricCube);
+        !HoldingUp().Contains(item.Id) && !item.IsQuestItem && !ToSell.Contains(item.Id) && item.Class is not (ItemId.TomeOfTownPortal or ItemId.TomeOfIdentify or ItemId.HoradricCube);
 
     // Room for all of them, the bag laid out anew where a mover can (TakeAsync does so).
     private bool Fits(IReadOnlyList<Item> bag, IReadOnlyList<Item> incoming) =>
         Mover is null ? InventoryRoom.FitsAll(bag, incoming) : InventoryRoom.FitsLaidOut(bag, incoming);
+
+    /// <summary>The charms an outfit stands on (<see cref="Items.GearEvaluator.CharmsHoldingUp"/>): they stay in the bag; null: none.</summary>
+    public Func<MainPlayer, IReadOnlyList<Item>, IReadOnlyList<Item>>? CharmsHoldingUp { get; init; }
+
+    private HashSet<UnitId> HoldingUp() => CharmsHoldingUp is { } holding ? [.. holding(_roles.Player.Player(), _reader.ReadInventory().Items).Select(c => c.Id)] : [];
 
     private List<Item> Bag() => [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)];
 

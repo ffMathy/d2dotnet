@@ -169,6 +169,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
             _known.Clear();
             _asked.Clear();
             _refused.Clear();
+            _holding = null;
             _read = null;
         }
 

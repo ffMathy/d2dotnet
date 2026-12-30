@@ -1958,3 +1958,8 @@ D2Dotnet.Automation.Combat.TrapsAtWork.Monsters.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.PortalAtOnce.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Quests.ActQuestRoles.PortalAtOnce.init -> void
 D2Dotnet.Automation.Town.TownPortalService.OpenPortalAtOnceAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.OutfitPlanner.CharmsHoldingUp(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.GearEvaluator.CharmsHoldingUp.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
+D2Dotnet.Automation.Items.GearEvaluator.CharmsHoldingUp.set -> void
+D2Dotnet.Automation.Town.StashService.CharmsHoldingUp.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>?
+D2Dotnet.Automation.Town.StashService.CharmsHoldingUp.init -> void
