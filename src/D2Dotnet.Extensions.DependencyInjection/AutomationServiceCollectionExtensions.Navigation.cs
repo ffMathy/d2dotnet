@@ -170,7 +170,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
                 ReadyToFight = ct => sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Lapsed, ct),
-                LittleHurt = LittleHurt(sp), GivenUp = m => sp.Get<TargetBlacklist>().GivenUp(m.Id), Leave = sp.Get<D2Dotnet.Automation.Combat.FightLeave>(),
+                LittleHurt = LittleHurt(sp), GivenUp = m => sp.Get<TargetBlacklist>().GivenUp(m.Id) || sp.Get<TargetBlacklist>().WasInVain(m.Id), Leave = sp.Get<D2Dotnet.Automation.Combat.FightLeave>(),
                 SeesNothing = (me, m) => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).CrowdBlind is { } blind && m.States.Contains(blind.State),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct), PortalWaits = () => sp.Get<TownPortalService>().WaitsForRoom(),
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area),

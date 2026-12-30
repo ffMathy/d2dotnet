@@ -1932,3 +1932,5 @@ D2Dotnet.Automation.Combat.PressingAttacker.TrapsHurt.get -> System.Func<D2Dotne
 D2Dotnet.Automation.Combat.PressingAttacker.TrapsHurt.init -> void
 D2Dotnet.Automation.Navigation.RunPast.ReadyToFight.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.RunPast.ReadyToFight.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.NoteInVain(D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.World.TargetBlacklist.WasInVain(D2Dotnet.Game.UnitId id) -> bool

@@ -30,6 +30,9 @@ public sealed class TargetBlacklist
     // fight at 20:28:04, their seal's quest looking for them until it left the game at 20:49:23; run3871, 22 December 2026).
     private readonly HashSet<int> _superUniquesKilled = [];
 
+    // Those the character left a fight with that had taken next to nothing from them.
+    private readonly HashSet<UnitId> _inVain = [];
+
     /// <summary>A blacklist timed by <paramref name="clock"/>.</summary>
     public TargetBlacklist(IGameClock clock)
     {
@@ -44,6 +47,7 @@ public sealed class TargetBlacklist
     {
         _givenUp.Clear();
         _noShot.Clear();
+        _inVain.Clear();
         _struck.Clear();
         _unhurtGiveUps.Clear();
         _killed.Clear();
@@ -79,6 +83,14 @@ public sealed class TargetBlacklist
         return monster.Type is MonsterType.Normal or MonsterType.Minion
                && _unhurtGiveUps.TryGetValue((player.Area, monster.Class), out var times) && times >= 3;
     }
+
+    /// <summary>Notes that the character had to leave a fight with the monster that had taken next to nothing from it.</summary>
+    /// <param name="id">The monster.</param>
+    public void NoteInVain(UnitId id) => _inVain.Add(id);
+
+    /// <summary>True for one the character had to leave a fight with in this game that had taken next to nothing from it: no reason to leave it alone, but one to run past it.</summary>
+    /// <param name="id">The monster.</param>
+    public bool WasInVain(UnitId id) => _inVain.Contains(id);
 
     /// <summary>Gives up on the monster for <paramref name="time"/> (the fight's minute).</summary>
     public void GiveUp(UnitId id, TimeSpan time)

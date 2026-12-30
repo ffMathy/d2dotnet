@@ -215,6 +215,10 @@ public sealed class FightEngine : IMonsterFight
             // Mephisto's first try, run3868 19:24:50-19:25:03: neither their life nor the casts were known.)
             finally
             {
+                // (Thresh Socket, immune to lightning, by the way into the Crystalline Passage: fought for 13, 11 and 23 s, home at 50 to 57 % life each time and past it again by the
+                // waypoint, 89 % of its life left after 45 attacks; run4520 15:17:21-15:21:18, 30 December 2026.)
+                if (!ended && session.Attacks >= FairTry && startLife - _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent <= NextToNothing)
+                    _blacklist.NoteInVain(id);
                 if (!ended && session.Notable)
                     Log($"{name} {id.Value}: broken off after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks, "
                         + $"its life {startLife}% -> {_reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent}%. Spent: {session.SpentSaid}.");
@@ -282,6 +286,9 @@ public sealed class FightEngine : IMonsterFight
     // The outcome of a fight with one that their skills hurt, but not from where the character stands, and how long another is fought meanwhile.
     internal const string NotFromHere = "not from here";
     internal static readonly TimeSpan AnotherMeanwhile = TimeSpan.FromSeconds(2);
+
+    // So many attacks are a fair try at a monster, and so much of its life (percent) is next to nothing for them.
+    private const int FairTry = 5, NextToNothing = 10;
 
     // How much of its life (percent of it all) a fight that ran out of time has to have taken for the monster to be fought on.
     private const int WornDown = 10;

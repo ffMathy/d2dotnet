@@ -51,6 +51,38 @@ public sealed partial class FightEngineTests
         Assert.StartsWith("Zombie 1: broken off after ", line, StringComparison.Ordinal);
     }
 
+    // (Thresh Socket fought three times in four minutes on the way past it, 89 % of its life left; run4520 15:17:21-15:21:18, 30 December 2026.)
+    [Theory]
+    [InlineData(8, 95, true)]
+    [InlineData(8, 60, false)] // hurt well
+    [InlineData(2, 100, false)] // hardly tried
+    public async Task A_fight_the_character_had_to_leave_is_remembered_as_in_vain_when_it_took_next_to_nothing(int attacks, int left, bool inVain)
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion, life: Monster.FullLife));
+        var driven = new Driven(session =>
+        {
+            session.Attacks = attacks;
+            f.World.Monsters[0] = Foe(1, new Point(110, 100), type: MonsterType.Champion, life: Monster.FullLife * left / 100);
+        });
+        await Assert.ThrowsAsync<OperationCanceledException>(() => f.Engine([driven]).FightAsync(new UnitId(1)));
+        Assert.Equal(inVain, f.Blacklist.WasInVain(new UnitId(1)));
+        Assert.False(f.Blacklist.GivenUp(new UnitId(1))); // (fought all the same where it cannot be run past)
+        f.Blacklist.ForgetGame();
+        Assert.False(f.Blacklist.WasInVain(new UnitId(1)));
+    }
+
+    private sealed class Driven(Action<FightSession> first) : IFightTactic
+    {
+        public int Order => 100;
+
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+        {
+            first(context.Session);
+            throw new OperationCanceledException();
+        }
+    }
+
     [Fact]
     public async Task The_hooks_before_the_aim_are_awaited_in_turn_and_the_first_that_casts_ends_them()
     {
