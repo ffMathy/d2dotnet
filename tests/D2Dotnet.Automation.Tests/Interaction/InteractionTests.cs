@@ -1085,11 +1085,13 @@ public sealed partial class InteractionTests
     }
 
     // (run4392 00:39:31, 29 December 2026: gold and a Sun Spirit nearer to the portal took the room of a base of the mercenary's.)
-    [Fact]
-    public async Task What_the_character_went_to_town_to_make_room_for_is_picked_up_before_what_lies_nearer()
+    [Theory]
+    [InlineData(103)]
+    [InlineData(120)] // past the reach of any other find: run4515 14:12:56, 30 December 2026
+    public async Task What_the_character_went_to_town_to_make_room_for_is_picked_up_before_what_lies_nearer(int x)
     {
         var f = new Fixture();
-        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare) with { Id = new UnitId(91), Position = new Point(103, 100) };
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare) with { Id = new UnitId(91), Position = new Point(x, 100) };
         var (again, gold) = (ring with { Id = new UnitId(92) }, Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(93), Position = new Point(101, 100) });
         f.Scene.Inventory = new Inventory { Items = [.. Fill(), ring] };
         f.Portals.Back = true;
@@ -1103,7 +1105,9 @@ public sealed partial class InteractionTests
         };
         await f.Loot.IsWantedAsync(ring, f.Movement.Player(), f.Scene.Inventory);
         await f.Loot.PickUpNearbyAsync();
-        Assert.Equal([again.Id, gold.Id], clicked);
+        // (The walk to one farther off is begun, and given up: nothing moves them on here.)
+        Assert.Equal(x > 103 ? [gold.Id] : [again.Id, gold.Id], clicked);
+        Assert.Equal(x > 103 ? [again.Id] : [], f.Loot.Ignored);
     }
 
     [Fact]

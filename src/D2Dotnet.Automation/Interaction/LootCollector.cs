@@ -255,6 +255,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // What the character wants and passed over for the monsters standing over it: fetched from this far off once they are gone. (A plain Broad Sword
     // for their Spirit, 7 minutes into looking for one: monsters stood over it, a corpse was opened meanwhile, and from there it lay past the 15 of
     // the pick-up on the way; run4021 19:46:12, 24 December 2026.)
+    // (Nor is what room was made for in town seen from the portal else: a unique Colossus Crossbow of Diablo's lay past the 15, a belt and a Scale Mail nearer by took its room;
+    // run4515 14:12:56-14:12:59, 30 December 2026.)
     private const int WaitingReach = 40;
     private readonly HashSet<UnitId> _waiting = [];
 
@@ -311,7 +313,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             }
 
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
-                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) || KeepPolicy.IsPrized(i) ? Math.Max(range, QuestItemReach) : _waiting.Contains(i.Id) ? Math.Max(range, WaitingReach) : range)
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) || KeepPolicy.IsPrized(i) ? Math.Max(range, QuestItemReach) : _waiting.Contains(i.Id) || _neededRoom.Contains((i.Class, i.Position)) ? Math.Max(range, WaitingReach) : range)
                          && (LevelOf(i.Position) is not { } level || level == player.Area))
                          .OrderBy(i => IsFetched(i) ? 0 : _neededRoom.Contains((i.Class, i.Position)) ? 1 : 2).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {

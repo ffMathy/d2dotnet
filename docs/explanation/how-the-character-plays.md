@@ -730,7 +730,7 @@ when the monsters are no danger to the character.
   where the potions gone and the rest moved together leave its room.
 - **A trip to sell when it is quiet**: a find the bag has no room for is worth a trip to town (while farming gold a rare one always, for
   what it sells for itself, whatever else is carried), but not while a pack stands where the
-  portal would be: the character kills it first, and then goes, sells and comes back through the same portal, whatever
+  portal would be: the character kills it first, and then goes, sells and comes back through the same portal, to that find before anything nearer, whatever
   the sale brings. For a find that does not come again, or one the character is after, charms make way too: they wait in the stash
   until the bag has room for them again. Five minutes lie between two such trips, except for a rare rune and for a find the character is after
   that does not come again (plain armour for a runeword, a unique or a set item): each of those is worth one at any time and out of any level. So is, in Hell and short of gold, a rare find, and a magic one of an exceptional or elite kind: a plain kind's sells for too little. Nor is another made
