@@ -1938,3 +1938,4 @@ override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.Readiness(D2Dotnet.
 D2Dotnet.Automation.Navigation.RunPast.BlindedSoon.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!, bool>?
 D2Dotnet.Automation.Navigation.RunPast.BlindedSoon.init -> void
 D2Dotnet.Automation.Combat.BlindTheCrowd.IsWantedSoon(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! pack) -> bool
+D2Dotnet.Automation.Town.PortalTracker.IsFoughtThrough(D2Dotnet.AreaId area) -> bool

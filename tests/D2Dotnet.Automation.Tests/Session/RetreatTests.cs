@@ -137,8 +137,10 @@ public sealed class RetreatTests
         // (Driven out of two runs too: fought through the next time, still hit and run, and run through again after that. Not one behind a boss: run through always.)
         tracker.DrivenOutOf(AreaId.PalaceCellarLevel2);
         Assert.True(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));
+        Assert.False(tracker.IsFoughtThrough(AreaId.PalaceCellarLevel2));
         tracker.DrivenOutOf(AreaId.PalaceCellarLevel2);
         Assert.False(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));
+        Assert.True(tracker.IsFoughtThrough(AreaId.PalaceCellarLevel2));
         Assert.True(retreat.IsHitAndRun(AreaId.PalaceCellarLevel2));
         tracker.DrivenOutOf(AreaId.PalaceCellarLevel2);
         Assert.True(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));

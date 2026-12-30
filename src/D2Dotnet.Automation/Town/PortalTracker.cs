@@ -134,6 +134,12 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // entrance of the City of the Damned, 27 s among Venom Lords and Stranglers, and home at 48 % life with its waypoint 200 steps off; run4471 23:33:15-23:33:42, 29 December 2026.)
     public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || (_drivenOutOf.Contains(area) ? _runThrough.Contains(area) : _ranPast.Count > 0 && !area.IsTown());
 
+    /// <summary>Whether <paramref name="area"/> is fought through this time, the character having been driven out of two runs in a row there: also on the way to what is reached once and kept.</summary>
+    /// <param name="area">The level.</param>
+    // (Eleven runs at the frozen Anya in an hour, each out of the game among Dark Lancers and Ghosts but for one that came to the last bend, while the Crystalline Passage before it was
+    // fought through from portal to portal with 25 killed and no game left; run4520 15:26 to run4524 16:37, 30 December 2026.)
+    public bool IsFoughtThrough(AreaId area) => !IsBehindABoss(area) && _drivenOutOf.Contains(area) && !_runThrough.Contains(area);
+
     // (Emptied with each game: in the next, all of them are alive again whichever way was taken.)
     private readonly HashSet<AreaId> _ranPast = [];
 
