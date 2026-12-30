@@ -32,7 +32,21 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>Notes that the character is in <paramref name="area"/>, whichever way they came: a quest left there waits no more (<see cref="QuestLeftIn"/>).</summary>
     /// <param name="area">The level.</param>
-    public void Entered(AreaId area) => QuestLeftIn = QuestLeftIn == area ? null : QuestLeftIn;
+    public void Entered(AreaId area)
+    {
+        QuestLeftIn = QuestLeftIn == area ? null : QuestLeftIn;
+        // (From one level to another, not by way of town: the one before lies behind the character.)
+        if (_in is { } last && last != area && !last.IsTown() && !area.IsTown())
+            _gotThrough[last] = (_ranPast.Contains(last), Lost: false);
+        _in = area;
+    }
+
+    private AreaId? _in;
+
+    // How the character got through a level the last time, at a run or fighting, and whether they were driven out the same way since: done again until it fails twice in a row.
+    // (Of the levels gone through in 130 games in Hell: fought through the last time, a fight got through again 221 of 262 times and a run 22 of 31; run through the last time, a run 46 of
+    // 69 and a fight 21 of 43. The Ancients' Way was fought through twice, and then run at five times by turns, out of the game each time; run4531 18:07:21-18:20:23, 30 December 2026.)
+    private readonly Dictionary<AreaId, (bool Ran, bool Lost)> _gotThrough = [];
 
     /// <summary>
     /// True while the portal, or the way over the ground where a pack stands round it, leads back to a quest broken off for town (potions, healing, room): what was
@@ -120,7 +134,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>
     /// Whether one who only passes through <paramref name="area"/>, to a way out of it or its waypoint, runs past what stands in it: a level behind a boss whom a new game brings
     /// back (<see cref="BehindABoss"/>), any that they come to after running past what stood in another this game, and any the character had to leave the game in for their life while they fought through it. Driven out of two runs as well, they fight
-    /// through it the next time, and then run again.
+    /// through it the next time, and then run again. However they got through it the last time, at a run or fighting, they do again, until driven out twice in a row that way.
     /// </summary>
     /// <param name="area">The level.</param>
     // (With the waypoint of the Durance's second level theirs, no boss lay before it any more, and the character fought on through it: out of the game four times in four minutes,
@@ -132,13 +146,14 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // run, most of them followed by two to six minutes of fighting there; run4483 to run4511, 30 December 2026.)
     // (Not yet driven out of it, but come to by running past what stood in one before it: on at the run. Across the Outer Steppes and the Plains of Despair in a minute, then a stand at the
     // entrance of the City of the Damned, 27 s among Venom Lords and Stranglers, and home at 48 % life with its waypoint 200 steps off; run4471 23:33:15-23:33:42, 29 December 2026.)
-    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || (_drivenOutOf.Contains(area) ? _runThrough.Contains(area) : _ranPast.Count > 0 && !area.IsTown());
+    public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || (_gotThrough.TryGetValue(area, out var way) ? way.Ran : _drivenOutOf.Contains(area) ? _runThrough.Contains(area) : _ranPast.Count > 0 && !area.IsTown());
 
     /// <summary>Whether <paramref name="area"/> is fought through this time, the character having been driven out of two runs in a row there: also on the way to what is reached once and kept.</summary>
     /// <param name="area">The level.</param>
     // (Eleven runs at the frozen Anya in an hour, each out of the game among Dark Lancers and Ghosts but for one that came to the last bend, while the Crystalline Passage before it was
     // fought through from portal to portal with 25 killed and no game left; run4520 15:26 to run4524 16:37, 30 December 2026.)
-    public bool IsFoughtThrough(AreaId area) => !IsBehindABoss(area) && _drivenOutOf.Contains(area) && !_runThrough.Contains(area);
+    public bool IsFoughtThrough(AreaId area) =>
+        !IsBehindABoss(area) && (_gotThrough.TryGetValue(area, out var way) ? !way.Ran : _drivenOutOf.Contains(area) && !_runThrough.Contains(area));
 
     private readonly HashSet<AreaId> _drivenFromARun = [];
 
@@ -188,6 +203,17 @@ public sealed class PortalTracker : IGameLifecycleHandler
         if (_ranPast.Contains(area))
             _drivenFromARun.Add(area);
         _drivenOutOf.Add(area);
+        if (_gotThrough.TryGetValue(area, out var way) && way.Ran == ran)
+        {
+            if (!way.Lost)
+            {
+                _gotThrough[area] = way with { Lost = true };
+                return;
+            }
+
+            _gotThrough.Remove(area);
+        }
+
         if (ran && !_ranOnce.Add(area))
         {
             _ranOnce.Remove(area);
@@ -266,6 +292,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         _ranPast.Clear();
+        _in = null;
         Forget();
         (Opened, BesideBoss, BossLevel, QuestLeftIn) = (null, null, null, null);
         return default;

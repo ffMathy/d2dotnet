@@ -195,6 +195,34 @@ public sealed class RetreatTests
         Assert.False(tracker.IsRunThrough(AreaId.RiverOfFlame));
     }
 
+    // (The Ancients' Way fought through twice, then run at five times and out of the game each time: run4531 18:07:21-18:20:23, 30 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_level_is_gone_through_as_it_was_the_last_time_until_that_fails_twice_in_a_row(bool ran)
+    {
+        var tracker = new PortalTracker();
+        tracker.Entered(AreaId.AncientsWay);
+        if (ran)
+            tracker.RunsPast(AreaId.AncientsWay);
+        tracker.Entered(AreaId.ArreatSummit);
+        await tracker.BeforeLeavingAsync(default!);
+        await tracker.AfterEnteringAsync(default!);
+        Assert.Equal(ran, tracker.IsRunThrough(AreaId.AncientsWay));
+        Assert.Equal(!ran, tracker.IsFoughtThrough(AreaId.AncientsWay));
+        tracker.DrivenOutOf(AreaId.AncientsWay);
+        Assert.Equal(ran, tracker.IsRunThrough(AreaId.AncientsWay));
+        // (Home by the portal and out of town again is no way through.)
+        tracker.Entered(AreaId.AncientsWay);
+        tracker.Entered(AreaId.Harrogath);
+        tracker.Entered(AreaId.FrozenTundra);
+        tracker.DrivenOutOf(AreaId.AncientsWay);
+        // (Then by turns, as where nothing got through yet: a fight lost, a run next, and a second run before a fight.)
+        Assert.True(tracker.IsRunThrough(AreaId.AncientsWay));
+        tracker.DrivenOutOf(AreaId.AncientsWay);
+        Assert.Equal(!ran, tracker.IsRunThrough(AreaId.AncientsWay));
+    }
+
     [Fact]
     public async Task The_retreat_hands_its_token_to_the_portal_and_to_the_walk_home()
     {
