@@ -98,7 +98,10 @@ public static partial class AutomationServiceCollectionExtensions
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined
         // in the cube with the stash full.
         services.TryAddSingleton(sp => new HoradricCube(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<CubePanel>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
-            sp.Log<HoradricCube>()) { Wishes = sp.Get<IWishList>() });
+            sp.Log<HoradricCube>())
+            {
+                Wishes = sp.Get<IWishList>(), LayOutBag = (width, height, token) => sp.Get<ItemMover>().RoomInBagAsync(sp.Get<GameUi>(), width, height, token),
+            });
         services.TryAddRole<ITransmuter, HoradricCube>();
         services.TryAddRole<IItemTransmuter, HoradricCube>();
         services.TryAddSingleton(sp => new ItemMover(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<StashPanel>(), sp.Get<TownServiceRoles>(),

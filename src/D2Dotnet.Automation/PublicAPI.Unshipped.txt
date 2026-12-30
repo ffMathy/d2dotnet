@@ -1986,3 +1986,5 @@ D2Dotnet.Automation.Items.GearWearer.OwnHands.get -> System.Func<D2Dotnet.SkillI
 D2Dotnet.Automation.Items.GearWearer.OwnHands.init -> void
 D2Dotnet.Automation.Town.StashService.EmptyCube.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Town.StashService.EmptyCube.init -> void
+D2Dotnet.Automation.Town.HoradricCube.LayOutBag.get -> System.Func<int, int, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Town.HoradricCube.LayOutBag.init -> void

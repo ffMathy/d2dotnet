@@ -47,6 +47,9 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
     /// <summary>What the character is looking for: such an item left in the cube is never put down for want of room; null: none is known.</summary>
     public IWishList? Wishes { get; init; }
 
+    /// <summary>The bag laid out so that an item of the width and height fits, when it can (<see cref="ItemMover.RoomInBagAsync"/>); null: things stay where they lie.</summary>
+    public Func<int, int, CancellationToken, Task>? LayOutBag { get; init; }
+
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
     /// <exception cref="NavigationStuckException">The cube did not open, an input was missing or not picked up, or nothing came out.</exception>
     public async Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true, CancellationToken cancellationToken = default)
@@ -206,10 +209,20 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
             // the visit's end, and lost with the game; run4481 02:06:47, 30 December 2026.)
             bool HasRoom() => InventoryPanel.FreePlace(Carried(), stray.Info?.InventoryWidth ?? 1, stray.Info?.InventoryHeight ?? 1) is not null;
             var wanted = Wishes?.For(stray) is not null;
+            // (Room enough in cells and none in one piece: what is in the bag moved together first, and again once some of it is parked. Kessra's sword stayed in the cube at
+            // three visits with eight cells free; run4542 20:28-20:32, 30 December 2026.)
+            async Task LayOutAsync()
+            {
+                if (!HasRoom() && LayOutBag is { } layOut)
+                    await layOut(stray.Info?.InventoryWidth ?? 1, stray.Info?.InventoryHeight ?? 1, cancellationToken).ConfigureAwait(false);
+            }
+
+            await LayOutAsync().ConfigureAwait(false);
             if (!HasRoom() && _roles.Player.Player().Area.IsTown())
             {
                 _roles.Panels.ClosePanels();
                 await _roles.Bus.InvokeAsync<bool>(new ParkInStash([stray], keep), cancellationToken).ConfigureAwait(false);
+                await LayOutAsync().ConfigureAwait(false);
             }
 
             if (wanted && !HasRoom())
