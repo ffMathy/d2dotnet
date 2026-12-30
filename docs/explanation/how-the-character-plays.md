@@ -687,6 +687,8 @@ when the monsters are no danger to the character.
 - **One judge of "better"**: the outfit planner weighs whole outfits (one hand and a shield against two hands, their charms
   counted, also those parked in the stash for a while to make room) for them and their mercenary; what the character keeps, sells, buys, gambles and crafts all asks it. On a trip to an easier difficulty, for gold or a plain base,
   gear is still weighed for the harder one the character goes back to, whose monsters and whose penalty on resistances it has to serve.
+- **What gear from the shops may cost**: small gains and the mercenary's pieces share 35% of all the gold, at most 25,000 a look. What makes the character's own outfit clearly better, and is worth its price, may
+  take everything beyond the money for repairs; when even that does not reach, the character farms gold for one like it, up to 100,000.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.
 - A javelin Amazon throws Lightning Fury at packs and at what is far, and strikes one alone within reach, and a boss a few steps farther off too, with Charged Strike, which uses up no javelin.

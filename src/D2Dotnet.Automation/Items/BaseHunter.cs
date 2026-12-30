@@ -149,7 +149,7 @@ public sealed partial class BaseHunter
     // How many of the goods for one slot are asked the price of: the best, then the next ones down.
     private const int AffordableTries = 3;
 
-    /// <summary>What a look over the shops may spend: 35% of all their gold, at most 25,000.</summary>
+    /// <summary>What a look over the shops may spend on small gains and on the mercenary: 35% of all their gold, at most 25,000. An outfit of theirs clearly better may cost more.</summary>
     // (The cap is from a magic Gothic Plate of 106,496 for the mercenary, who died the same hour. The share was 15%: a
     // Barbarian of level 22 in Act 3, defence 134, carried 29,000 gold and left boots of 5,500 to 7,500 and a Breast Plate of
     // 10,078 in the shops with 4,366 to spend, and was driven out of the Flayer Jungle again and again, run3704 05:00-05:07.)

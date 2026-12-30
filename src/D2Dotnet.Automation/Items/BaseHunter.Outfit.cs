@@ -10,6 +10,31 @@ public sealed partial class BaseHunter
     // Purchases at one vendor: one for each place of the body at most.
     private const int MostAtOneVendor = 4;
 
+    // The most gold farmed for a piece of an outfit, as for a runeword's base: what the best of them is worth.
+    private const int DearestSavedFor = 100_000;
+
+    // What the gold is farmed for, whichever piece it was seen in: each new game's shops have others.
+    private const string BetterGear = "better gear from the shops";
+
+    /// <summary>
+    /// What to buy of what a shop offers, and what to save up for. The look's budget is for small gains; an outfit clearly better (<see cref="BasePrices.ClearlyBetter"/>) may take
+    /// all the gold beyond the repairs, and one dearer than that is saved for.
+    /// </summary>
+    /// <param name="best">The best buy with so much gold, worth its price; null when there is none.</param>
+    /// <param name="budget">What is left of the look's budget.</param>
+    /// <param name="purse">All their gold beyond what stays for repairs.</param>
+    // (An Assassin of level 81 lost to the Ancients of Hell in armour from Nightmare: in every shop of Hell what was worth wearing cost 27,000 to 100,000 gold, and no look spent more than 25,000 however
+    // much there was; run4526 to run4535, 30 December 2026.)
+    internal static (OutfitPurchase? Buy, OutfitPurchase? SaveFor) Choose(Func<long, OutfitPurchase?> best, int budget, int purse)
+    {
+        var buy = budget > 0 ? best(Math.Min(budget, purse)) : null;
+        if (purse > budget && best(purse) is { } dear && IsClearlyBetter(dear) && dear.Gain.Gain > (buy?.Gain.Gain ?? 0))
+            buy = dear;
+        return (buy, buy is null && purse < DearestSavedFor && best(DearestSavedFor) is { } dearer && IsClearlyBetter(dearer) ? dearer : null);
+    }
+
+    private static bool IsClearlyBetter(OutfitPurchase purchase) => purchase.Gain.Gain >= BasePrices.ClearlyBetter;
+
     /// <summary>The best outfit of all the character has and what is on offer; null: each item against what the character wears in its place.</summary>
     public OutfitPlanner? Outfits { get; init; }
 
@@ -20,7 +45,7 @@ public sealed partial class BaseHunter
         var (bought, prices, refused) = (false, new Dictionary<UnitId, int>(), new HashSet<UnitId>());
         for (var n = 0; n < MostAtOneVendor; n++)
         {
-            var gold = Math.Min(mayCost(), _shops.Purse() - Kept);
+            var (budget, gold) = (mayCost(), _shops.Purse() - Kept);
             if (gold <= 0)
                 return bought;
             var (player, items) = (_roles.Player.Player(), _reader.ReadInventory().Items.Where(i => i.Location != ItemLocation.Vendor).ToList());
@@ -38,14 +63,20 @@ public sealed partial class BaseHunter
             }
 
             phases.Ended("their prices");
-            var bestBuy = outfits.BestBuy(offers, gold, player, items);
+            var (bestBuy, saveFor) = Choose(most => outfits.BestBuy(offers, most, player, items), budget, gold);
             phases.Ended("the best buy");
             Log(_logger, $"Outfits at {vendor}'s: {phases}.");
             // (Which were worth wearing and why none was bought: a Barbarian of level 22 in Act 3 with a defence of 134 and 29,000
             // gold bought nothing at Hratli's and Ormus's, 3 worth it at each, run3701 04:28, and the log said no more.)
             if (bestBuy is null && offers.Count > 0)
-                Log(_logger, $"Outfits at {vendor}'s worth wearing, none bought with {gold:N0} gold to spend: "
-                    + string.Join(", ", offers.Select(o => $"{outfits.NameOf(o.Item)} for {(o.Price == int.MaxValue ? "no price read" : $"{o.Price:N0}")}")) + ".");
+                Log(_logger, $"Outfits at {vendor}'s worth wearing, none bought with {budget:N0} gold to spend, {gold:N0} for one clearly better: "
+                    + string.Join(", ", offers.Select(o => $"{outfits.NameOf(o.Item)} for {(o.Price == int.MaxValue ? "no price read" : $"{o.Price:N0}")} ({outfits.Adds([o.Item], player, items).Gain:+0})")) + ".");
+            if (saveFor is { } dear && !_roles.Field.Farming)
+            {
+                Log(_logger, $"{string.Join(" and ", dear.Items.Select(outfits.NameOf))} would do much for them ({dear.Gain.Gain:+0}: {dear.Gain.Why}) for {dear.Price:N0} gold: the character saves for one like it.");
+                Funds?.Request(dear.Price + Kept, BetterGear);
+            }
+
             if (bestBuy is not { } best || !RoomFor(best.Items))
                 return bought;
             foreach (var item in best.Items)
@@ -57,6 +88,8 @@ public sealed partial class BaseHunter
             }
 
             Log(_logger, $"From {vendor}'s shop for {best.Price:N0} gold: {string.Join(" and ", best.Items.Select(outfits.NameOf))} for them: {best.Gain.Why} (the outfit {best.Gain.Gain:+0;-0}).");
+            if (IsClearlyBetter(best))
+                Funds?.Bought(BetterGear);
         }
 
         return bought;
