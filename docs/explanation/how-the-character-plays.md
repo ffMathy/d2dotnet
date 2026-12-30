@@ -375,7 +375,8 @@ when the monsters are no danger to the character.
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
 - **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, opens Cain's cage, and finds and thaws the frozen Anya, without
-  fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are.
+  fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are. One who walks, driven out of
+  the level before, runs there past what stands about and clicks it with them at their heels.
 - **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
   through before it is; it is fought only by one who cannot, or when it dies quickly.
 - **No cage left shut**: a cage of the captured soldiers whose door still stands is gone back to after the others, before the character reports to Qual-Kehk.

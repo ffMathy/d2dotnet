@@ -69,7 +69,8 @@ public sealed partial class QuestServices
     /// <summary>
     /// Uses an object that monsters stand about without a fight for it, where the character can teleport: straight there, those about it led off
     /// (<see cref="Combat.LeadOff"/>), and the object used, and what a quest wants of it picked up, before they are back. False when the character has no hop now,
-    /// they were not led off, or the use brought nothing: the object is then fought for.
+    /// they were not led off, or the use brought nothing: the object is then fought for. One who walks runs there past what stands about, in a level that is run
+    /// through (<see cref="Navigation.RunPast"/>), and uses it with them at their heels.
     /// </summary>
     /// <param name="objectClass">The object.</param>
     /// <param name="spot">Where it stands.</param>
@@ -81,11 +82,15 @@ public sealed partial class QuestServices
     // of life within 10 to 25 s; the pack had come 50 steps from the tree after the character each time. run4189 22:20-22:27, 26 December 2026.)
     public async Task<bool> SnatchAsync(ObjectId objectClass, Point spot, string what, Func<bool>? until, ItemId? gives = null, CancellationToken cancellationToken = default)
     {
-        if (Acts.LeadOff?.Can() != true)
+        // (One who walks fought all the way to the frozen Anya, some 490 steps: out of the game at 43 % and at 23 % of life within a quarter of it, by three champion Ghosts and
+        // then a unique Yeti's pack, while the level before was run through in 33 s past twenty at 91 % or better; run4520 15:24:55-15:31:35, 30 December 2026.)
+        var hops = Acts.LeadOff?.Can() == true;
+        if (!hops && Acts.Past is null)
             return false;
         if (gives is { } item)
             await RoomForAsync(item, cancellationToken).ConfigureAwait(false);
-        if (!await GoAmongAsync(spot, what, cancellationToken).ConfigureAwait(false) || !await UseObjectAsync(objectClass, until, cancellationToken).ConfigureAwait(false))
+        if (!(hops ? await GoAmongAsync(spot, what, cancellationToken).ConfigureAwait(false)
+                : await Acts.Past!.RunAsync(Grid.GridHere(), spot, 4, $"the {what}", cancellationToken: cancellationToken).ConfigureAwait(false)) || !await UseObjectAsync(objectClass, until, cancellationToken).ConfigureAwait(false))
             return false;
         QuestSteps.Log(Logger, $"Used the {what} with {Enemies(spot, ThreatTracker.OncomingRange).Count} monsters about it, none fought for it.");
         await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
