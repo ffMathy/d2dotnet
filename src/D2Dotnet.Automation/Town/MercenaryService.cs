@@ -522,8 +522,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (With the gold for two of them there, 99,029, one more was bought for the walk, and a gold hunt of eight minutes gone with it: run4471 23:26:01, 29 December 2026.)
         if (DiesOnTheWay())
             return gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() ? "their price is small change" : null;
+        // (Nor is a dear one bought blind with the gold the potions need, their last life not seen as the bot started since: 42,180 of 50,000 gold twice in a quarter of
+        // an hour, for lives of 98 and 146 seconds by the Hellforge, and the potions farmed for; run4475 00:43:36 and run4477 00:59:51, 30 December 2026.)
         if (life is not { Died: { } died } last)
-            return "no death of theirs known";
+            return State.BossNeedsThem || ResurrectionCostAtMost() <= EarnedInALife || gold >= ResurrectionCostAtMost() + GoldForThem() ? "no death of theirs known" : null;
         if (died - last.Back >= WorthALife)
             return $"their last life was {(died - last.Back).TotalMinutes:0} minutes";
         if (UtcNow - died >= ForgottenAfter)

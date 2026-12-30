@@ -162,7 +162,7 @@ public sealed class ResurrectionTests
     [Theory]
     [InlineData(2, false)]
     [InlineData(15, true)] // a life that paid for itself
-    [InlineData(null, true)] // never seen alive: as before
+    [InlineData(null, false)] // never seen alive: a dear one is not bought blind
     public void Who_was_alive_as_the_bot_started_has_lived_since_then(int? minutes, bool back)
     {
         var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
@@ -170,6 +170,18 @@ public sealed class ResurrectionTests
         (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
         (town.Service.State.AliveSince, town.Service.State.MercenaryDiedAt) = (minutes is { } m ? now.AddMinutes(-m) : null, now);
         Assert.Equal(back, town.Service.WorthBringingBack(town.Service.ResurrectionCostAtMost()));
+    }
+
+    // (42,180 of some 50,000 gold twice in a quarter of an hour, for lives of 98 and 146 seconds: run4475 00:43:36 and run4477 00:59:51, 30 December 2026.)
+    [Theory]
+    [InlineData(55, 30_000, false)]
+    [InlineData(55, 200_000, true)] // the gold for another there too
+    [InlineData(12, 2_000, true)] // cheap
+    public void A_dear_one_whose_last_life_was_not_seen_is_brought_back_only_with_gold_to_spare(int level, int gold, bool back)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel) = (true, true, level);
+        Assert.Equal(back, town.Service.WorthBringingBack(gold));
     }
 
     // (Ysmira's Guard, 103 seconds in the Sewers with nothing in their hands: left dead at two visits, so never armed; run3983 08:34:31, 24 December 2026.)
@@ -297,7 +309,7 @@ public sealed class ResurrectionTests
     public void Their_price_is_kept_for_a_boss_ahead_that_only_they_can_hurt()
     {
         var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true };
-        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind) = (true, true);
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel) = (true, true, 12);
         var price = town.Service.ResurrectionCostAtMost();
         Assert.True(town.Service.WorthBringingBack(2 * price - 1));
         town.Service.State.KeptForImmune = true;

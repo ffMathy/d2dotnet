@@ -161,7 +161,7 @@ public sealed partial class MercenaryService
 
             if (NotWorthFarming())
             {
-                Log(_logger, $"The mercenary stays dead: no life of {WorthALife.TotalMinutes:0} minutes of theirs is known in this act, and {GoldForThem():N0} gold is not farmed for a shorter one; with it there, they are brought back.");
+                Log(_logger, $"The mercenary stays dead: no life of {WorthALife.TotalMinutes:0} minutes of theirs is known in this act, and {GoldForThem():N0} gold is not farmed for a shorter one; with as much again there, they are brought back.");
                 // (Asked again after the visit's sale: 67,000 gold came in from it four seconds after this was said, and Kessra went out without them all the same, the way
                 // into the Maggot Lair then held by three immune to lightning; run4438 14:59:19-15:00:46, 29 December 2026.)
                 return true;
