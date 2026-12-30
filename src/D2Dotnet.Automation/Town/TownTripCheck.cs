@@ -84,7 +84,7 @@ public sealed partial class TownTripCheck
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>The levels fought hit and run (<see cref="RetreatOptions.HitAndRunAreas"/>): no selling trip out of one but for a unique or a set item.</summary>
+    /// <summary>The levels fought hit and run (<see cref="RetreatOptions.HitAndRunAreas"/>): no selling trip out of one but for a unique or a set item, or a find the character is after that does not come again.</summary>
     // (2026-12-14, 09:10:19: out of the Chaos Sanctuary to sell for a plain shield's sake, 23 monsters about, and back among them.)
     public IReadOnlySet<AreaId> BossLevels { get; init; } = new HashSet<AreaId>();
 
@@ -258,8 +258,15 @@ public sealed partial class TownTripCheck
         // (A rare rune at any time and out of any level, once for each: an Ort Rune was left lying with a bag full of charms, and a Fal Rune would have been too.
         // Its place is known by where it lies: it has another id once the character has been to town.)
         var prized = KeepPolicy.IsPrized(item) && !_prizedTrips.Contains((item.Class, item.Position));
-        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && !prized && BossLevels.Contains(_player.Player().Area))
+        // (Nor is a find the character is after left lying for the level it is in: a Broad Sword for their Spirit, +504, was passed three times in the River of Flame
+        // with the bag full of charms, and not a word said; run4497 06:36:02, run4498 06:39:38 and 06:42:23, 30 December 2026.)
+        var once = prized || ComesOnce(item) && Wishes?.For(item) is not null && !_prizedTrips.Contains((item.Class, item.Position));
+        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && !once && BossLevels.Contains(_player.Player().Area))
+        {
+            if (_notNowFor.Add(item.Id))
+                Log(_logger, $"No room for the {item.Quality} {item.Class}: left lying, no trip to sell is made out of this level.");
             return false;
+        }
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
@@ -267,7 +274,6 @@ public sealed partial class TownTripCheck
         // (Nor does a find the character is after wait for the five minutes, or for something new to sell: with one that does not come again, charms wait in the stash for it.
         // A Field Plate with two sockets for the mercenary's Smoke, looked for all day, was left lying two minutes after a trip for a magic helm, and not a
         // word said; run4342 12:22:30, 28 December 2026.)
-        var once = prized || ComesOnce(item) && Wishes?.For(item) is not null && !_prizedTrips.Contains((item.Class, item.Position));
         var notNow = _walk.Retreating ? "the character is on the way out"
             : _portals.ScrollsCarried() == 0 ? "no town portal is carried"
             : once ? null

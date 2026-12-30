@@ -528,6 +528,31 @@ public sealed partial class InteractionTests
         Assert.Equal(calls, f.Portals.Calls.Count);
     }
 
+    // (A Broad Sword for their Spirit passed three times in the River of Flame: run4497 06:36:02, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_base_they_are_after_is_fetched_out_of_a_boss_level_too(bool wished)
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        var data = GoldenGame.Install!.Data;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            BossLevels = new HashSet<AreaId> { f.Movement.Area },
+            Selling = new SellPolicy(data, new GearEvaluator(data, _ => null) { IsRunewordBase = i => i.Class == ItemId.BroadSword }) { Keeps = i => i.Class == ItemId.SmallCharm },
+            Wishes = new WishesFor(i => wished && i.Class == ItemId.BroadSword),
+            CanPark = _ => true,
+        };
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Select(i => Carried(ItemId.SmallCharm, "scha", i.Position.X, i.Position.Y) with { Quality = ItemQuality.Magic, IsIdentified = true })] };
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        var find = Ground(ItemId.BroadSword, "swor", 2, 3, ItemQuality.Normal);
+        Assert.True(trips.Selling.IsBase(find));
+        Assert.Equal(wished, await trips.NoRoomForAsync(find));
+        Assert.Equal(wished, f.Portals.Calls.Count > 0);
+        Assert.Equal(!wished, f.TripLines.Lines.Contains("No room for the Normal BroadSword: left lying, no trip to sell is made out of this level."));
+    }
+
     private sealed class WishesFor(Func<Item, bool> wanted) : IWishList
     {
         public Wish? For(Item item) => wanted(item) ? new Wish(WishKind.Supply, "looked for") : null;
