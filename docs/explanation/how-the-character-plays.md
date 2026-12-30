@@ -593,7 +593,7 @@ when the monsters are no danger to the character.
   What is about to come down is left before it does: a Meteor, a Blizzard, and the balls the siege's catapults throw, which lie for a second before they burst into spikes, bolts, fire or a cloud.
   With four or more monsters round them, one who teleports hops clear of those in the same cast, to the clearest spot there is.
 - **No corpse is stood beside in Nihlathak's sight**: they blow corpses up, each blast up to a fifth of the life the dead monster had. While they are about, the ground
-  round every corpse is kept off like fire, and left when the character stands in it; one who fights at arm's length stays with the monsters beside them.
+  round every corpse is kept off like fire, and left when the character stands in it, and what lies on the ground among them waits; one who fights at arm's length stays with the monsters beside them.
   Nihlathak is fought before their guards, whose bodies would only be more of that, and a trapper whose traps see Nihlathak from where the
   character stands goes no closer.
   Before such a hop a blast is cast at the landing when those that chase the character will be there as it falls, but not while

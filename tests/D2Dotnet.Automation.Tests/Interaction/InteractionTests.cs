@@ -1770,9 +1770,11 @@ public sealed partial class InteractionTests
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<IRepairBudget>(Rules), reader, Portals, RecordingBus.Over(Portals, Rules), Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Of((command, ct) => command is MakeRoom room ? Rules.MakeRoomForAsync(room.Width, room.Height, room.DropKept, room.KeepPotions)
                     : walker.WalkToAsync(((WalkTo)command).Grid, ((WalkTo)command).Target, ((WalkTo)command).ArriveWithin, ((WalkTo)command).Fight, ((WalkTo)command).Until, ((WalkTo)command).What, ct)),
-                reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement, Peril = new PerilWatch(Vitals) };
+                reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement, Peril = new PerilWatch(Vitals), WaitsAt = p => WaitsAt?.Invoke(p) == true };
             Shrines = new ShrineUser(Movement.Heart, Movement.Queries(Rules), Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
+
+        public Func<Point, bool>? WaitsAt { get; set; }
 
         public TellingReporter? Reporter { get; }
 

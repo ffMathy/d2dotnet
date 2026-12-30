@@ -257,7 +257,7 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton(sp => new LootCollector(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(), sp.Get<IScreenAim>(),
             sp.Get<IWalkState>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<IGameInput>(),
-            sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Peril = sp.Get<PerilWatch>() });
+            sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { WaitsAt = p => sp.Get<D2Dotnet.Automation.Combat.HazardService>().LeadsAmongCorpses(p), Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Peril = sp.Get<PerilWatch>() });
         services.TryAddRole<INearbyLoot, LootCollector>();
         services.TryAddRole<IQuestLoot, LootCollector>();
         services.TryAddRole<IPickupReach, LootCollector>();

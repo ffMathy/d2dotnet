@@ -26,6 +26,25 @@ public sealed partial class InteractionTests
         Assert.True(f.Clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(250));
     }
 
+    // (Gold among the bodies before Nihlathak, gone for and stepped back from ten times; run4526 17:23, 30 December 2026.)
+    [Fact]
+    public async Task What_lies_among_corpses_that_may_be_blown_up_is_left_for_now()
+    {
+        var f = PickUp(out _, casting: 0);
+        f.WaitsAt = _ => true;
+        var clicks = 0;
+        f.Navigation.OnClick = _ => ++clicks > 0;
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(0, clicks);
+    }
+
+    [Theory]
+    [InlineData(30, true)] // behind them
+    [InlineData(8, false)] // this side of them
+    public void The_way_to_what_lies_behind_corpses_leads_among_them(int off, bool among) =>
+        Assert.Equal(among, D2Dotnet.Automation.Combat.HazardService.LeadsAmongCorpses(new Point(0, 0), new Point(off, 0),
+            [new("a corpse", new Point(22, 0), 12, new("reach of a corpse", "A corpse")) { IsCorpse = true }]));
+
     [Fact]
     public async Task No_second_click_while_the_character_walks_up_to_it()
     {

@@ -117,6 +117,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <summary>Breaks a pick-up off when their life falls fast or monsters that are a danger come near (null: never).</summary>
     public PerilWatch? Peril { get; init; }
 
+    /// <summary>Whether what lies at a spot is left for now, as the ground on the way to it is stepped out of (<see cref="Combat.HazardService.LeadsAmongCorpses(Point)"/>); a quest's item never is. Null: nothing is.</summary>
+    public Func<Point, bool>? WaitsAt { get; init; }
+
     // Too much to stand at: monsters the character could fight about the spot, that are a danger for the moment it takes, or a pack
     // their mercenary is losing to.
     private bool Beset(MainPlayer player, Point spot) =>
@@ -323,6 +326,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 // (Nor is one asked about: room is made for it as it is picked up. With no monster about and a full bag the Scroll of Inifuss "needed room", the trip to
                 // town for it was refused for the one just made, and the character stood beside it for a minute until the bot stopped; run4317 06:17:57-06:18:57, 28 December 2026.)
                 if (!IsFetched(i) && (beset || !await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
+                    continue;
+                if (!IsFetched(i) && WaitsAt?.Invoke(i.Position) == true)
                     continue;
                 if (_walk.Retreating || IsFetched(i) || !Beset(player, i.Position))
                 {

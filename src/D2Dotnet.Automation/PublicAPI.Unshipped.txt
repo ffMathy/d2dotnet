@@ -1942,3 +1942,6 @@ D2Dotnet.Automation.Town.PortalTracker.IsFoughtThrough(D2Dotnet.AreaId area) -> 
 D2Dotnet.Automation.Town.PortalTracker.WasDrivenFromARunIn(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection.WayOut.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection.WayOut.init -> void
+D2Dotnet.Automation.Combat.HazardService.LeadsAmongCorpses(D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Interaction.LootCollector.WaitsAt.get -> System.Func<D2Dotnet.Point, bool>?
+D2Dotnet.Automation.Interaction.LootCollector.WaitsAt.init -> void

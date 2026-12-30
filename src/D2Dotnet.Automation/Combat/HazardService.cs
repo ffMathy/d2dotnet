@@ -94,6 +94,26 @@ public sealed partial class HazardService
     /// <summary>Where a cast of Teleport reaches in the window; null: anywhere.</summary>
     public TeleportPlanner? Casts { get; init; }
 
+    /// <summary>
+    /// Whether the straight way to <paramref name="to"/> leads into reach of a corpse that may be blown up: what lies there waits, as the character would be stepped out of it
+    /// again before they are there.
+    /// </summary>
+    /// <param name="to">Where something lies.</param>
+    // (Gold among the bodies before Nihlathak: gone for ten times and stepped back from each time, 27 s long, until the walk to the boss counted as stuck and the game was left at
+    // 83 % life with Nihlathak hurt; run4526 17:22:57-17:23:43, 30 December 2026.)
+    public bool LeadsAmongCorpses(Point to)
+    {
+        var player = _player.Player();
+        return !player.Area.IsTown() && LeadsAmongCorpses(player.Position, to, Hazards(player));
+    }
+
+    internal static bool LeadsAmongCorpses(Point from, Point to, IReadOnlyList<Hazard> hazards)
+    {
+        var corpses = hazards.Where(h => h.IsCorpse).ToList();
+        var steps = Math.Max(1, (int)from.DistanceTo(to));
+        return corpses.Count > 0 && Enumerable.Range(0, steps + 1).Any(i => new Point(from.X + (to.X - from.X) * i / steps, from.Y + (to.Y - from.Y) * i / steps) is var p && corpses.Exists(c => c.Burns(p)));
+    }
+
     internal bool ResistsLightning(MainPlayer player) => _price.ResistsLightning(player);
 
     internal bool StandsSparks(MainPlayer player) => _price.StandsSparks(player);
