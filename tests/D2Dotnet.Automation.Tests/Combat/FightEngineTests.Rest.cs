@@ -1098,6 +1098,17 @@ public sealed partial class FightEngineTests
         Assert.Equal(running ? 0 : 1, f.Fight.Walks.Count);
     }
 
+    // (Three sentries laid and left 47 steps behind within nine seconds, one of the five out of reach: run4556 00:38:47-00:38:56, 31 December 2026.)
+    [Theory]
+    [InlineData(5, true, true)]
+    [InlineData(4, false, true)]
+    [InlineData(2, false, true)]
+    [InlineData(1, false, false)]
+    [InlineData(1, true, true)] // all the mana pays for
+    [InlineData(0, true, false)]
+    public void A_trapper_stays_under_the_traps_that_shoot_though_not_all_of_them_do(int reaching, bool all, bool stays) =>
+        Assert.Equal(stays, TrapsAtWork.IsWorthStayingUnder(reaching, () => all));
+
     // (run3945 19:40:18, 23 December 2026: a Ghost let come 41 times in four seconds and given up without a swing.)
     // (And run4156 09:19:34, 26 December 2026: a Carver let come 39 times by a Warlock, who casts from afar and waits a little longer.)
     [Theory]

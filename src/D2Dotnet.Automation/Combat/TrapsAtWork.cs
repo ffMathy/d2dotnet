@@ -64,7 +64,7 @@ public sealed class TrapsAtWork
 
     /// <summary>
     /// Whether a spot is under the traps that shoot at <paramref name="monster"/> now: as many of them reach who stands there, with nothing between. Who walks there takes the
-    /// monster along without taking it out of their fire. Null while the traps do not do the fighting (<see cref="On"/>).
+    /// monster along without taking it out of their fire. Null while none shoots at it, or only one of the several the character lays (<see cref="On"/>).
     /// </summary>
     /// <param name="player">The character.</param>
     /// <param name="monster">The monster the traps hit.</param>
@@ -72,14 +72,21 @@ public sealed class TrapsAtWork
     // anew at arm's length, 100 % to 57 % of the character's life in 2 s; run4484 02:43:14-02:43:18, 30 December 2026.)
     public Func<Point, bool>? Cover(MainPlayer player, Monster monster)
     {
-        if (!On(player, monster) || TrapOf(player, _profiles.For(player)) is not { } trap)
+        if (TrapOf(player, _profiles.For(player)) is not { } trap)
             return null;
         var (grid, reach) = (Grid?.GridHere(), TrapPlacement.Reach(_reader.Database, trap) - TrapPlacement.FromTarget);
         int Reaching(IReadOnlyList<Monster> traps, Point at) => TrapPlacement.Seeing([.. traps.Where(t => t.Position.DistanceTo(at) <= reach)], at, grid).Count;
         var traps = _reader.ReadTraps();
         var now = Reaching(traps, monster.Position);
-        return now == 0 ? null : spot => Reaching(traps, spot) >= now;
+        return IsWorthStayingUnder(now, () => On(player, monster)) ? spot => Reaching(traps, spot) >= now : null;
     }
+
+    // (With all of them only, one trap of five out of reach gave the other four up: Lister's eight come down the aisle at Baal's throne, seven steps back in 20 s and 65 steps on, three
+    // sentries laid at 00:38:47 and 47 behind at 00:38:56, home at 53 % with two of the eight dead; run4556, 31 December 2026. The same eight, with four traps within 8 of the
+    // one fought from the 18th second on, fell in 27 s; run4552 23:27:33-23:28:01.)
+    internal static bool IsWorthStayingUnder(int reaching, Func<bool> all) => reaching >= AFew || reaching > 0 && all();
+
+    private const int AFew = 2;
 
     private static SkillId? TrapOf(MainPlayer player, CharacterProfile profile) => profile.Style.Kind != CombatKind.Trapper ? null
         : TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0);
