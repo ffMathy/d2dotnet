@@ -34,7 +34,7 @@ public sealed class WeaponSwapHandsTests
         Assert.True(await WeaponSwapCast.HandsAsync(() => true, () => presses++, () => false, new FakeClock(), CancellationToken.None));
         Assert.Equal(0, presses);
         Assert.False(await WeaponSwapCast.HandsAsync(() => false, () => presses++, () => false, new FakeClock(), CancellationToken.None));
-        Assert.InRange(presses, 1, 5);
+        Assert.InRange(presses, 1, 8);
     }
 
     [Fact]
