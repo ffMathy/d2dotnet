@@ -117,7 +117,8 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<HeartbeatPlayer>(), sp.Get<IWalkState>()),
                 new TrapsAheadInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
                     sp.Get<IPlayerGrid>(), sp.Get<IGameClock>(), sp.Get<PortalTracker>().ComesAlong, sp.Log<TrapsAheadInterjection>())
-                    { Steps = sp.Get<StepScope>(), Reach = trap => TrapPlacement.Reach(sp.Get<GameDatabase>(), trap) },
+                    { Steps = sp.Get<StepScope>(), Reach = trap => TrapPlacement.Reach(sp.Get<GameDatabase>(), trap),
+                        WayOut = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct) },
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
                     sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Doors = sp.Get<DoorService>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },
@@ -285,7 +286,7 @@ public static partial class AutomationServiceCollectionExtensions
     private static async Task ProtectAsync(IServiceProvider sp, CancellationToken cancellationToken)
     {
         var player = sp.Get<HeartbeatPlayer>();
-        await sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Running, cancellationToken).ConfigureAwait(false);
+        await sp.Get<IBuffStrategy>().KeepUpAsync(sp.Get<PortalTracker>().WasDrivenFromARunIn(player.Player().Area) ? BuffMoment.Lapsed : BuffMoment.Running, cancellationToken).ConfigureAwait(false);
         if (sp.Get<ISummonStrategy>() is var summons && summons.Wants(player.Player(), BuffMoment.Lapsed))
             await summons.MaintainAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
     }

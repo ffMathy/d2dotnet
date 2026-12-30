@@ -78,6 +78,11 @@ public sealed class TrapsAheadInterjection : IInterjection
     /// <summary>How far a trap of a skill looks for a target (<see cref="TrapPlacement.Reach"/>).</summary>
     public required Func<SkillId, int> Reach { get; init; }
 
+    /// <summary>Opens a way out where the character stands, when the last one is some way behind (<see cref="Town.TownPortalService.BringPortalIntoFightAsync"/>): once the traps are thrown, before the pack is there; null: never.</summary>
+    // (Four champion Infidels thrown at from 20 off with the portal some twenty steps back, 2 s later among them with no room to open one, and the game left at 46 % life with it 30 off;
+    // run4525 16:49:52-16:49:57, 30 December 2026.)
+    public Func<CancellationToken, Task>? WayOut { get; init; }
+
     /// <inheritdoc/>
     /// <remarks>After the portal brought along (50), before the fight on the way (100).</remarks>
     public int Priority => 90;
@@ -121,6 +126,8 @@ public sealed class TrapsAheadInterjection : IInterjection
                 laid++;
             if (laid == 0)
                 return;
+            if (WayOut is { } wayOut)
+                await wayOut(cancellationToken).ConfigureAwait(false);
 
             // While they lose life to the traps they stay where they are, or come: then the fight on the way has them.
             var before = _monsters.Enemies(target.Position, Together).ToDictionary(m => m.Id, m => m.LifePercent ?? 100);

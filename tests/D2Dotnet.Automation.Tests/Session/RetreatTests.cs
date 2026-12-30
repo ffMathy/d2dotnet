@@ -180,7 +180,11 @@ public sealed class RetreatTests
         // (Driven out of that run twice: fought through the next time, however they come to it.)
         tracker.DrivenOutOf(AreaId.CityOfTheDamned);
         Assert.True(tracker.IsRunThrough(AreaId.CityOfTheDamned));
+        // (Driven out of it on a run, and only then: the next keeps Fade on; run4525 16:51:43, 30 December 2026.)
+        Assert.False(tracker.WasDrivenFromARunIn(AreaId.CityOfTheDamned));
+        tracker.RunsPast(AreaId.CityOfTheDamned);
         tracker.DrivenOutOf(AreaId.CityOfTheDamned);
+        Assert.True(tracker.WasDrivenFromARunIn(AreaId.CityOfTheDamned));
         tracker.RunsPast(AreaId.PlainsOfDespair);
         Assert.False(tracker.IsRunThrough(AreaId.CityOfTheDamned));
         tracker.DrivenOutOf(AreaId.CityOfTheDamned);

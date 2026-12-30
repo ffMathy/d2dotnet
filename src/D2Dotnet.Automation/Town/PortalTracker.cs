@@ -140,6 +140,14 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // fought through from portal to portal with 25 killed and no game left; run4520 15:26 to run4524 16:37, 30 December 2026.)
     public bool IsFoughtThrough(AreaId area) => !IsBehindABoss(area) && _drivenOutOf.Contains(area) && !_runThrough.Contains(area);
 
+    private readonly HashSet<AreaId> _drivenFromARun = [];
+
+    /// <summary>Whether the character had to leave the game on a run in <paramref name="area"/>: the next run there keeps on what protects them, and is no faster for it.</summary>
+    /// <param name="area">The level.</param>
+    // (Burst of Speed in Fade's place costs nothing by and large: 0.14 games left a minute in 213 runs with it, 0.13 in 139 without, at one and a half times the pace. But 1.29 a minute in the
+    // Frozen River, whose Gloams shoot lightning for 700 life at once at 58 % resistance, 75 % with Fade; run4440 to run4525, 30 December 2026.)
+    public bool WasDrivenFromARunIn(AreaId area) => _drivenFromARun.Contains(area);
+
     // (Emptied with each game: in the next, all of them are alive again whichever way was taken.)
     private readonly HashSet<AreaId> _ranPast = [];
 
@@ -177,6 +185,8 @@ public sealed class PortalTracker : IGameLifecycleHandler
         if (area.IsTown())
             return;
         var ran = IsRunThrough(area);
+        if (_ranPast.Contains(area))
+            _drivenFromARun.Add(area);
         _drivenOutOf.Add(area);
         if (ran && !_ranOnce.Add(area))
         {

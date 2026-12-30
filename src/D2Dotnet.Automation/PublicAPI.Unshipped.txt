@@ -1939,3 +1939,6 @@ D2Dotnet.Automation.Navigation.RunPast.BlindedSoon.get -> System.Func<D2Dotnet.G
 D2Dotnet.Automation.Navigation.RunPast.BlindedSoon.init -> void
 D2Dotnet.Automation.Combat.BlindTheCrowd.IsWantedSoon(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! pack) -> bool
 D2Dotnet.Automation.Town.PortalTracker.IsFoughtThrough(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Town.PortalTracker.WasDrivenFromARunIn(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.WayOut.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.WayOut.init -> void
