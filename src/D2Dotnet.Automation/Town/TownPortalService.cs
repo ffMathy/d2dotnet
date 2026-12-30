@@ -236,8 +236,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Log(_logger, "Shut in by a Bone Prison: a town portal opened between its bars.");
         if ((caged ? within : OwnPortalHere(here, StandingTaken) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
-            var (leftAt, beatenHere) = (Now(), Beaten(here));
             besetThere = AtAWaypoint(standing.Position) ? 0 : besetThere == 0 ? LeftAmong(standing.Position, here.Area) : besetThere;
+            var (leftAt, beatenHere) = (Now(), Beaten(here, besetThere));
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8 && _movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true)))
@@ -247,7 +247,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 // (Where in town it stands, as for one opened anew: without it the way back was "none in sight", and Duriel was gone to
                 // by the waypoint and the tomb, 50 s each time; run3906 09:55:22-09:57:47, 23 December 2026.)
                 await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                Leave(here.Area, besetThere, beatenHere || Beaten(Player() with { Area = here.Area }), DrivenStraightOut(leftAt), Player() is { } home && home.Area == Town ? home.Position : null);
+                Leave(here.Area, besetThere, beatenHere || Beaten(Player() with { Area = here.Area }, besetThere), DrivenStraightOut(leftAt), Player() is { } home && home.Area == Town ? home.Position : null);
                 return true;
             }
 
@@ -320,7 +320,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!opened)
             return false;
 
-        var (beset, beaten, straightOut) = (LeftAmong(Player().Position, from), Beaten(Player()), DrivenStraightOut(Now()));
+        var beset = LeftAmong(Player().Position, from);
+        var (beaten, straightOut) = (Beaten(Player(), beset), DrivenStraightOut(Now()));
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: !held, cancellationToken).ConfigureAwait(false))
         {
@@ -332,7 +333,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
-            Leave(from, beset, beaten || Beaten(Player() with { Area = from }), straightOut, Player().Position);
+            Leave(from, beset, beaten || Beaten(Player() with { Area = from }, beset), straightOut, Player().Position);
         return Player().Area == Town;
     }
 
@@ -475,9 +476,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Whether those they stand before have truly taken of their life, and are not only reckoned to.
     // (With their waypoint in the very level a little of it is enough: six round the portal at the Hellforge, left at 63 %, come back among three times for 3, 7 and 1 s and then
     // out of the game with ten of the way's dead lost, their waypoint 154 steps off; run4475 00:35:15-00:36:23, 30 December 2026.)
-    private bool Beaten(MainPlayer here) => (here.LifePercent ?? 0) < (_roles.NothingBetween(here.Area) ? Math.Max(HurtNearTheWaypoint, _options.WayBackClosedUnder) : _options.WayBackClosedUnder);
+    // (So too among seven or more, wherever the waypoint is: 30 ways back in among so many lasted 14 s in the middle, 13 of them under 8 s, half a monster killed in each and the game
+    // lost in six. Ten round the portal in the Chaos Sanctuary, left at 68 %, come back among ten seconds later: 100 % to 27 % in 2 s; run4512 10:54:18-10:54:26, 30 December 2026.)
+    private bool Beaten(MainPlayer here, int beset) => (here.LifePercent ?? 0) < (_roles.NothingBetween(here.Area) || beset >= Ring
+        ? Math.Max(HurtALittle, _options.WayBackClosedUnder) : _options.WayBackClosedUnder);
 
-    private const int HurtNearTheWaypoint = 80;
+    private const int HurtALittle = 80;
+
+    // So many round a portal are all about whoever comes out of it.
+    private const int Ring = 7;
 
     // How many the portal is left among (BesetAt): fewer make a pack where the way from the waypoint is all in this level.
     // (Four Pit Lords round it, champions among them, left at 51 %, come back among two minutes of killing on, and 100 % to 59 % of Kessra's life within 2 s of
@@ -497,7 +504,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         ? BesetAt(here.Position, told: false, least: APack) : 0;
 
     /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character, and has hurt them, stands round it.</summary>
-    public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false), Beaten(here), straightOut: false);
+    public bool WayBackClosedHere() => Player() is var here && BesetAt(here.Position, told: false) is var beset && ClosedBy(here.Area, beset, Beaten(here, beset), straightOut: false);
 
     /// <summary>Whether a pack that is a danger to the character stands round them here: no moment to open a portal for an errand, whether it would be come back through or not.</summary>
     public bool BesetHere() => BesetAt(Player().Position, told: false) > 0;

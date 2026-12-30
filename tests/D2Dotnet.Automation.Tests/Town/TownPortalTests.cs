@@ -341,6 +341,8 @@ public sealed class TownPortalTests
     [InlineData(true, 51, 3, false)] // (four Pit Lords, and 41 % of their life gone within 2 s of coming back: run4479 01:30:37-01:30:59, the same day)
     [InlineData(true, 51, 2, true)]
     [InlineData(false, 51, 3, true)]
+    [InlineData(false, 68, 7, false)] // (so many are all about them as they come out, wherever the waypoint is: run4512 10:54:18, the same day)
+    [InlineData(false, 87, 9, true)] // (left for mana, not driven)
     public async Task With_a_waypoint_in_the_level_a_pack_that_hurt_them_a_little_closes_the_portal(bool nothingBetween, int life, int pack, bool remembered)
     {
         var (service, legacy, game) = Make();

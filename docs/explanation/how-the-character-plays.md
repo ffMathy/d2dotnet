@@ -463,7 +463,7 @@ when the monsters are no danger to the character.
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within
   two levels, with no boss between them to pass again: they walk there from the waypoint, and meet the pack from afar. With the waypoint in the very level,
-  a fifth of their life lost to the pack is enough, and three monsters make one; but not when that waypoint stands beside the portal, where the same monsters wait. One that only looks dangerous is come back to through the portal.
+  or with seven or more round the portal, a fifth of their life lost to them is enough, and with it in the level three monsters make a pack; but not when that waypoint stands beside the portal, where the same monsters wait. One that only looks dangerous is come back to through the portal.
   In a level where a fight can send them home, one who walks opens another portal ahead of a fight when the last is over a second's run behind: for three monsters in sight, for a champion or a named one, or for a single
   monster that strikes hard, as none can be opened in peace once it is in reach.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
@@ -479,7 +479,7 @@ when the monsters are no danger to the character.
   Driven home twice in one game by the same monsters that burn their mana and hardly take harm from them (a wind Druid by Hell's Dark Shapes), with their mana all but gone or half of those about such burners, the character begins a new game, which draws other
   monsters for the level, instead of going back to them (with most of them killed since, the fight gets on, and they go back); so too at the third flight from three or more that all still stand, next to nothing of their life gone, and at once when three or more that
   hurt the character badly stand round their portal and the waypoint both, so that either way back leads in among them. Never with a boss under way.
-  The same goes for a pack of three or more that none of their skills hurts, the same ones still standing with four fifths of their life or more: at the second flight home from it with the mercenary dead, else at the third.
+  The same goes for a pack of three or more that none of their skills hurts, half of those about or more, the same ones still standing with four fifths of their life or more: at the second flight home from it with the mercenary dead, else at the third.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk. When the monsters go on taking more than the healing potions give
   after a rejuvenation was drunk, so fast that it would soon be gone, the life it gave is used to get home by portal, not to stand there until the last one is gone.

@@ -72,8 +72,9 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         // (Or whom they only scratch: a Fire Blast took a hundredth of an Abyss Knight's life, run4479 01:26:51-01:27:04, 30 December 2026.)
         var unhurt = monsters.Enemies(me.Position, About).Where(m => HardlyTouched(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).ToList();
         var drainers = unhurt.Where(monsters.DrainsMana).ToList();
+        var about = monsters.Enemies(me.Position, About).Count();
         From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
-        var (drained, held) = (Count(act.Seed, me.Area, Drove(me.ManaPercent ?? 100, drainers.Count, monsters.Enemies(me.Position, About).Count()) ? [.. drainers.Select(m => m.Id)] : []), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
+        var (drained, held) = (Count(act.Seed, me.Area, Drove(me.ManaPercent ?? 100, drainers.Count, about) ? [.. drainers.Select(m => m.Id)] : []), CountPack(me.Area, MostOfThem(unhurt.Count, about) ? [.. unhurt.Select(m => m.Id)] : [], MercenaryDead?.Invoke() == true));
         var near = monsters.Enemies(me.Position, About).ToList();
         var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
         var among = NoWayBackAmong?.Invoke() ?? 0;
@@ -99,7 +100,12 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     /// <summary>Whether those that burn mana are what drove the character home: their mana is all but gone, or at least half of those about are such.</summary>
     // (Thirteen round the portal at Lord De Seis's seal, two of them Storm Casters, and home by the Venom Lords' blows with the mana at 100 %: the game given up for the Storm Casters,
     // twelve minutes of a cleared hall with it; run4496 06:26:58-06:27:07, 30 December 2026.)
-    internal static bool Drove(int manaPercent, int drainers, int about) => drainers > 0 && (manaPercent < ManaLeft || drainers * 2 >= about);
+    internal static bool Drove(int manaPercent, int drainers, int about) => drainers > 0 && (manaPercent < ManaLeft || MostOfThem(drainers, about));
+
+    /// <summary>Whether <paramref name="some"/> of those about are half of them or more, so that they are what drove the character home.</summary>
+    // (Four Storm Casters nothing of a trapper's hurts among thirteen at the Grand Vizier's seal, home twice within 17 s by the blows of nine Doom Knights, and the game given up for the
+    // Storm Casters, sixteen minutes of a cleared hall with it; run4512 10:54:08-10:54:33, 30 December 2026.)
+    internal static bool MostOfThem(int some, int about) => some * 2 >= about;
 
     /// <summary>Forgets the flights and the pack of the game before: a monster's id means another in a new one.</summary>
     public void ForgetGame()

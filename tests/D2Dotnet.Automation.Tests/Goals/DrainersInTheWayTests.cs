@@ -41,6 +41,13 @@ public sealed class DrainersInTheWayTests
     public void A_flight_is_from_mana_burners_only_when_they_caused_it(int mana, int drainers, int about, bool theirs) =>
         Assert.Equal(theirs, DrainersInTheWay.Drove(mana, drainers, about));
 
+    [Theory]
+    [InlineData(4, 13, false)] // four Storm Casters among nine Doom Knights: run4512 10:54:33, 30 December 2026
+    [InlineData(5, 8, true)]
+    [InlineData(3, 6, true)]
+    public void Those_nothing_hurts_drove_them_home_only_where_they_are_half_of_those_about(int unhurt, int about, bool theirs) =>
+        Assert.Equal(theirs, DrainersInTheWay.MostOfThem(unhurt, about));
+
     // (The Palace Cellar's Dune Beasts: run4439 15:15:48-15:17:58, 29 December 2026.)
     [Theory]
     [InlineData(true, 2)]
