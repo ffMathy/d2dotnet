@@ -136,6 +136,9 @@ public sealed partial class BaseHunter
     /// <summary>What the character wants now: no base bought when one as good lies in the stash. Null: only what the character carries is asked.</summary>
     public IWishList? Wishes { get; init; }
 
+    /// <summary>Whether a town portal of theirs stands in the town a round sets out from, to go back through; null: taken for standing.</summary>
+    public Func<bool>? PortalStands { get; init; }
+
     private readonly ShopSocketRecord _seen = new();
     private readonly BaseHuntPatience _patience = new();
     private uint? _seenIn;
@@ -359,7 +362,7 @@ public sealed partial class BaseHunter
     /// <summary>
     /// The runeword bases worth having (see <see cref="RunewordPlanner.Wanted"/>: clearly better than what the character or the
     /// mercenary wears, and than the best base carried) looked for in the shops of every other town the character has reached, by
-    /// waypoint, at most every 30 minutes, sooner for one not asked for before; then back to this town. Only the vendors who can have such a base are asked
+    /// waypoint, at most every 30 minutes, sooner for one not asked for before; the visit goes on in the last of them, or back in this town when their portal stands here (<see cref="PortalStands"/>). Only the vendors who can have such a base are asked
     /// (<see cref="ShopSupply"/>: nobody sells a Voulge in Nightmare, two a Broad Sword), and one seen with twenty of a kind
     /// and never the sockets wanted is not asked for it again (<see cref="ShopSocketRecord"/>). True when something was
     /// bought.
@@ -402,10 +405,19 @@ public sealed partial class BaseHunter
         var (rounds, asks) = (HuntKey(), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
         // (Not due yet, but something wanted that no shop was asked for: now. The half hour ran before the list was looked at, so
         // what the character wants since the character lost their staff waited for it, 2026-12-14.)
-        if (UtcNow < NextHunt && !_patience.AsksNew(rounds, asks))
+        if (UtcNow < NextHunt)
         {
-            return false;
+            if (!_patience.AsksNew(rounds, asks))
+                return false;
+            // (Then only of those asked something new: Elzix was asked for the same Broad Sword twice in two minutes, as Charsi had not been asked yet;
+            // run4497 06:32:51-06:35:11, 30 December 2026.)
+            var fresh = _patience.New(rounds, asks);
+            round = round.Where(r => r.Value.Any(kind => fresh.Contains($"{r.Key}: {kind}"))).ToDictionary(r => r.Key, r => r.Value);
         }
+
+        // (The shops of this town, looked over by the visit already, count as asked: the next visit is in another town, and one round led to the next. The same two minutes.)
+        if (LookedOverIn == _roles.Act.Act.Seed)
+            asks.AddRange(RoundFor(TownNpcs.Of(home)?.GearShops ?? [], gold, savingUp).Asked.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")));
         NextHunt = UtcNow.AddMinutes(30);
         Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
                      + (round.Count == 0 ? "No shop of another town can have one the character can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
@@ -435,7 +447,9 @@ public sealed partial class BaseHunter
         }
 
         _patience.Made(rounds, asks, bought, UtcNow);
-        if (_roles.Town != home)
+        // (Not back for nothing: round four towns to the Pandemonium Fortress, 15 s back to the Rogue Encampment, and to the Fortress again for Diablo;
+        // run4497 06:33:44-06:34:20, 30 December 2026.)
+        if (_roles.Town != home && PortalStands?.Invoke() != false)
         {
             await _roles.Bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
         }

@@ -27,6 +27,10 @@ public sealed class BaseHuntPatience
     /// <param name="asks">What each vendor would be asked for.</param>
     public bool AsksNew((string Character, Difficulty Difficulty) character, IEnumerable<string> asks) => Of(character) is { } rounds && asks.Except(rounds.Asked, StringComparer.Ordinal).Any();
 
+    // Those of the asks that none of the rounds on record had.
+    internal IReadOnlySet<string> New((string Character, Difficulty Difficulty) character, IEnumerable<string> asks) =>
+        asks.Except(Of(character)?.Asked ?? [], StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>A round made: forgotten when it bought something, else one more for nothing.</summary>
     /// <param name="character">Their character and difficulty.</param>
     /// <param name="asks">What each vendor was asked for.</param>

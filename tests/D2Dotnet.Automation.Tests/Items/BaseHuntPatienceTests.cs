@@ -12,6 +12,15 @@ public sealed class BaseHuntPatienceTests
 
     private readonly BaseHuntPatience _rounds = new();
 
+    // (Elzix asked for the same sword twice in two minutes, as Charsi had not been asked: run4497 06:32:51-06:35:11, 30 December 2026.)
+    [Fact]
+    public void The_new_asks_are_told_apart_from_those_a_round_had()
+    {
+        Assert.Equal(Both, _rounds.New(Character, Both).Order(StringComparer.Ordinal));
+        _rounds.Made(Character, Sword, bought: false, Start);
+        Assert.Equal(["Larzuk: Voulge for Insight"], _rounds.New(Character, Both));
+    }
+
     [Fact]
     public void Each_round_for_nothing_doubles_the_wait()
     {

@@ -133,7 +133,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IMercenaryKindCheck, MercenaryService>();
         services.TryAddSingleton(sp => new BaseHunter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(), sp.Get<GearEvaluator>(),
             sp.Get<RunewordPlanner>(), sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(), sp.Get<IWaypointRegistry>(), sp.Log<BaseHunter>(),
-            sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>(), ImbueBases = sp.Get<IImbueBases>(), Crafts = sp.Get<CraftPlanner>(), Funds = sp.Get<IGoldRequests>(), Wishes = sp.Get<IWishList>(), Outfits = sp.Get<OutfitPlanner>() });
+            sp.Get<ICharacterProfileProvider>()) { PortalStands = () => sp.Get<PortalTracker>().Area is not null, Steps = sp.Get<StepScope>(), Mover = sp.Get<ItemMover>(), ImbueBases = sp.Get<IImbueBases>(), Crafts = sp.Get<CraftPlanner>(), Funds = sp.Get<IGoldRequests>(), Wishes = sp.Get<IWishList>(), Outfits = sp.Get<OutfitPlanner>() });
         services.TryAddSingleton(sp => new LowerDifficultyWeapons(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(),
             sp.Get<ShopService>(), sp.Get<TownServiceRoles>(), sp.Get<INewGames>(), sp.Log<LowerDifficultyWeapons>())
             { KeepsGame = () => sp.Get<D2Dotnet.Automation.Goals.GameWorthKeeping>().Now, Steps = sp.Get<StepScope>() });
