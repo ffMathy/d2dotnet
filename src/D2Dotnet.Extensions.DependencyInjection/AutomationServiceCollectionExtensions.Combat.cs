@@ -347,6 +347,7 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 OnSwap = swap.OnSwap, Cast = (m, curse, token) => swap.AtUnitAsync(m, curse, "CurseFromTheSwap", token),
                 SecondsToKill = (me, m) => sp.Get<IThreatAssessment>() is ThreatAssessment threat ? threat.SecondsToKill(me, m) : 0,
+                Near = monsters.Enemies,
             },
             new CurseTheBoss(sp.Get<GameReader>(), mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<CurseTheBoss>()),
             new WayOutKeptNear(ct => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().BringPortalIntoFightAsync(ct)) { NoTrapYet = traps.NoneYet },

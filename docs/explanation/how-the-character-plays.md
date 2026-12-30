@@ -143,7 +143,7 @@ A character on foot does not run through a pack of their own level or higher: th
 since they would follow into the next pack. In a hunt for gold that holds for every pack that still gives real experience at their level, before a chest is
 opened with it behind them, unless they scarcely hurt it. Weaker ones are passed by, as is any pack by a character who teleports.
 Monsters immune to all their skills get a Lower Resist first where their build carries one (a Sorceress, an Assassin or an Amazon, from Nightmare and
-level 30, from a wand on their weapon swap: it breaks an immunity just over 100). So does whatever takes longer than ten seconds to kill, a boss above all, and again each time it runs out. A build with a point in a skill of another
+level 30, from a wand on their weapon swap: it breaks an immunity just over 100). So does whatever takes longer than ten seconds to kill, a boss above all, and a tough pack still out of arm's length, and again each time it runs out. A build with a point in a skill of another
 element kept for them (a Druid's Arctic Blast, held on them as a stream, a wind Druid's Hurricane doing most of the work from that close) fights them with that. The rest are left to their mercenary: the character comes up near enough for them to fight them (the mercenary
 follows the character), nearer still while the mercenary stands at none of them, and keeps clear of their reach. A Sorceress takes the first share of their life with Static Field, where one or two of them stand and no more, fills an empty belt from
 the bag for the mercenary's sake, and

@@ -270,7 +270,7 @@ public sealed partial class FightEngineTests
             var (cast, marks) = (0, new CurseMarks(f.Clock.Time));
             var tactic = new CurseFromTheSwap(marks, new CharacterProfileProvider([build]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines)
             {
-                OnSwap = curse => wand && curse == SkillId.LowerResist, SecondsToKill = (_, _) => seconds, Cast = (_, _, _) => Task.FromResult<int?>(3 + (0 * ++cast)),
+                OnSwap = curse => wand && curse == SkillId.LowerResist, SecondsToKill = (_, _) => seconds, Near = (_, _) => [], Cast = (_, _, _) => Task.FromResult<int?>(3 + (0 * ++cast)),
             };
             for (var look = 0; look < 5; look++)
                 await tactic.TryAsync(f.Context(foe));
@@ -280,6 +280,29 @@ public sealed partial class FightEngineTests
             await tactic.TryAsync(f.Context(foe));
             Assert.Equal(2 * casts, cast);
         }
+    }
+
+    [Theory]
+    [InlineData(5, 6, 115, 1)] // Blood Lords in a bunch
+    [InlineData(5, 6, 103, 0)] // the first of them at arm's length
+    [InlineData(2, 6, 115, 0)] // two are no pack
+    [InlineData(5, 1, 115, 0)] // dead in a few volleys
+    public async Task A_pack_that_takes_long_to_kill_is_cursed_from_the_wand_before_it_is_at_arms_length(int pack, int seconds, int at, int casts)
+    {
+        var f = new Fixture();
+        f.Roles.Character = f.Roles.Character with
+        {
+            Class = CharacterClass.Assassin, Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 81)]),
+        };
+        f.World.Monsters.AddRange(Enumerable.Range(0, pack).Select(n => Foe((uint)(n + 1), new Point(at, 98 + n), MonsterId.BloodLord8)));
+        var cast = 0;
+        var tactic = new CurseFromTheSwap(new CurseMarks(f.Clock.Time), new CharacterProfileProvider([Profiles.Trapsin]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines)
+        {
+            OnSwap = curse => curse == SkillId.LowerResist, SecondsToKill = (_, _) => seconds, Cast = (_, _, _) => Task.FromResult<int?>(3 + (0 * ++cast)),
+            Near = (from, range) => f.World.Monsters.Where(m => m.Position.DistanceTo(from) <= range),
+        };
+        await tactic.TryAsync(f.Context(f.World.Monsters[0]));
+        Assert.Equal(casts, cast);
     }
 
     // (Brakka never shouted it, 18 points in it: run4151 08:11:38, 26 December 2026.)

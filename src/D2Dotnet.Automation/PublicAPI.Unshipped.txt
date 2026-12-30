@@ -1974,3 +1974,8 @@ D2Dotnet.Automation.Combat.CurseFromTheSwap.SecondsToKill.get -> System.Func<D2D
 D2Dotnet.Automation.Combat.CurseFromTheSwap.SecondsToKill.init -> void
 D2Dotnet.Automation.Combat.CurseFromTheSwap.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 const D2Dotnet.Automation.Combat.CurseFromTheSwap.LongFight = 10 -> double
+const D2Dotnet.Automation.Combat.CurseFromTheSwap.Round = 7 -> int
+const D2Dotnet.Automation.Combat.CurseFromTheSwap.LongForAPack = 25 -> double
+const D2Dotnet.Automation.Combat.CurseFromTheSwap.ArmsLength = 5 -> int
+D2Dotnet.Automation.Combat.CurseFromTheSwap.Near.get -> System.Func<D2Dotnet.Point, int, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!>!
+D2Dotnet.Automation.Combat.CurseFromTheSwap.Near.init -> void

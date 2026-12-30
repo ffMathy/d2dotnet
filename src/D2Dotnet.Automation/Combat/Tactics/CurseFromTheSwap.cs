@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// The curse of the wand on their weapon swap (<see cref="ImmunityFallback.Curses"/>: Lower Resist) laid on a target that takes long to kill, a boss above all, and again
+/// The curse of the wand on their weapon swap (<see cref="ImmunityFallback.Curses"/>: Lower Resist) laid on a target that takes long to kill, a boss above all, or in the middle of a pack that does, and again
 /// each time it has run out: their attacks do that much more to it. One that is immune to everything has it from <see cref="ImmuneTarget"/>.
 /// </summary>
 // (Maxroll's Lightning Sentry Assassin: before Infinity, a Wand of Lower Resistance; maxroll.gg/d2/guides/lightning-sentry-assassin. An Ancient of Hell, 121,600 life at 50 lightning resistance, was reckoned at 143 s
@@ -25,6 +25,17 @@ public sealed class CurseFromTheSwap : IFightTactic
 
     /// <summary>The seconds a target is to take from which the curse is worth the two swaps and the cast, about a second and a half of the fight.</summary>
     public const double LongFight = 10;
+
+    /// <summary>How far round its target the curse falls (skills.txt, "aurarangecalc" of Lower Resist: 7 at its first level, one more a level).</summary>
+    public const int Round = 7;
+
+    /// <summary>The seconds of a pack, added up, from which it is worth cursing; each counts as <see cref="LongFight"/> at the most.</summary>
+    // (A trap's bolt goes through several: added up they say more than the fight lasts. Two packs of Blood Lords with their leaders, ten and more at once, ended four runs to the
+    // Arreat Summit at the same bend; run4539 19:57:03-19:59:23, 30 December 2026.)
+    public const double LongForAPack = 25;
+
+    /// <summary>With one of them this near, a pack is not cursed: the two swaps and the cast are a second and a half of standing among them.</summary>
+    public const int ArmsLength = 5;
 
     /// <summary>Lays the curse.</summary>
     /// <param name="marks">Where the curse is noted, so that the resistances count lower.</param>
@@ -51,6 +62,9 @@ public sealed class CurseFromTheSwap : IFightTactic
     /// <summary>How long the character needs to kill one, in seconds (<see cref="ThreatAssessment.SecondsToKill"/>).</summary>
     public required Func<MainPlayer, Monster, double> SecondsToKill { get; init; }
 
+    /// <summary>The monsters about a point that fight the character, within so many steps (<see cref="MonsterQueries.Enemies"/>).</summary>
+    public required Func<Point, int, IEnumerable<Monster>> Near { get; init; }
+
     /// <inheritdoc/>
     // (Before the traps, whose shots it is for; after what is done against blows on the way.)
     public int Order => 595;
@@ -63,7 +77,7 @@ public sealed class CurseFromTheSwap : IFightTactic
         _last.RemoveAll(l => _time.GetUtcNow() - l.At >= CurseTheBoss.Every);
         if (_last.Exists(l => l.Id == target.Id) || target.States.Contains(StateId.LowerResist) || player.Position.DistanceTo(target.Position) > context.Reach
             || SwapCurses.Wanted(_profiles.For(player), player, SwapCurses.FromDifficulty).Where(OnSwap).Select(c => (SkillId?)c).FirstOrDefault() is not { } curse
-            || SecondsToKill(player, target) < LongFight)
+            || !IsLong(player, target))
             return TacticResult.Pass;
         var name = SkillWords.Of(curse);
         await _steps.MarkAsync($"cursing {context.Session.Said} with {name} from the wand", cancellationToken).ConfigureAwait(false);
@@ -75,4 +89,9 @@ public sealed class CurseFromTheSwap : IFightTactic
         CombatLog.Line(_logger, $"{name} of level {level} cast on {target.Class} from the wand on their weapon swap, at {target.LifePercent}% of its life.");
         return TacticResult.Handled;
     }
+
+    private bool IsLong(MainPlayer player, Monster target) =>
+        SecondsToKill(player, target) >= LongFight
+        || (!Near(player.Position, ArmsLength).Any()
+            && Near(target.Position, Round).Where(m => !m.States.Contains(StateId.LowerResist)).Sum(m => Math.Min(SecondsToKill(player, m), LongFight)) >= LongForAPack);
 }
