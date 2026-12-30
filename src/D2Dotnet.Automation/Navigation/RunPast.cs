@@ -91,7 +91,7 @@ public sealed class RunPast
     /// <summary>Blinds those about, so that they do not come after the character; false when it could not be cast.</summary>
     public Func<CancellationToken, Task<bool>>? Blind { get; init; }
 
-    /// <summary>Opens a town portal among those about, when the last one is some way behind (<see cref="Town.TownPortalService.BringPortalIntoFightAsync"/>): done once they are blinded.</summary>
+    /// <summary>Opens a town portal among those about, when the last one is some way behind (<see cref="Town.TownPortalService.BringPortalIntoFightAsync"/>): done once they are blinded, and before a pack in the way is fought.</summary>
     // (With a crowd coming along behind, none was ever clear enough for one to be brought along: 16 s and two Cloaks of Shadows on from the last, 94 % of their life to 46 % in 2 s, "no portal of
     // theirs in sight" and out of the game; run4442 16:26:50-16:27:07, 29 December 2026.)
     public Func<CancellationToken, Task>? PortalAmongThem { get; init; }
@@ -452,6 +452,10 @@ public sealed class RunPast
                     foughtAtHand.UnionWith(ids);
                 NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here.");
                 await _bringPortal(cancellationToken).ConfigureAwait(false);
+                // (And with them running up already, once the last is over a second's run off: of the seventeen games left within seconds of such a stop on 30 December 2026, fourteen had their portal 18
+                // to 54 steps behind or out of sight, where those with one at the stop went home by it and kept what was killed; run4524 16:32:04-16:32:06 the last of them.)
+                if (PortalAmongThem is { } wayOut)
+                    await wayOut(cancellationToken).ConfigureAwait(false);
                 if (ReadyToFight is { } ready)
                     await ready(cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Combat.ClearAround(Ahead, m => ids.Contains(m.Id)), cancellationToken).ConfigureAwait(false);

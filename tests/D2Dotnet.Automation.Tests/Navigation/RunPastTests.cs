@@ -103,6 +103,11 @@ public sealed class RunPastTests
                 done.Add("ready");
                 return Task.CompletedTask;
             },
+            PortalAmongThem = _ =>
+            {
+                done.Add("among them");
+                return Task.CompletedTask;
+            },
             Monsters = world.Queries(true), BlowsUp = _ => blowUp, SeesNothing = (_, m) => m.Id.Value < 20 + blinded, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
         };
 
@@ -115,6 +120,9 @@ public sealed class RunPastTests
         Assert.Equal(done.Count(d => d == "fight"), done.Count(d => d == "ready"));
         Assert.All(Enumerable.Range(0, done.Count).Where(i => done[i] == "fight"), i => Assert.Equal("ready", done[i - 1]));
         done.RemoveAll(d => d == "ready");
+        // (And the way out is there before it, the pack running up or not: run4524 16:32:04, the same day.)
+        Assert.All(Enumerable.Range(0, done.Count).Where(i => done[i] == "fight"), i => Assert.Equal("among them", done[i - 1]));
+        done.RemoveAll(d => d == "among them");
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }
