@@ -157,6 +157,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Mover = sp.Get<ItemMover>(),
                 Outfits = sp.Get<OutfitPlanner>(),
                 Reporter = sp.Get<IActivityReporter>(),
+                OwnHands = (skill, token) => sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>().OwnHandsAsync(skill, token),
             });
         services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()) { Loot = sp.Get<LootSale>() });

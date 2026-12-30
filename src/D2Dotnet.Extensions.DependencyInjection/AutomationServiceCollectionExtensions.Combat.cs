@@ -345,7 +345,7 @@ public static partial class AutomationServiceCollectionExtensions
             new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
             new CurseFromTheSwap(sp.Get<CurseMarks>(), profiles, clock, sp.Get<StepScope>(), sp.Log<CurseFromTheSwap>())
             {
-                OnSwap = swap.OnSwap, Cast = (m, curse, token) => swap.AtUnitAsync(m, curse, "CurseFromTheSwap", token),
+                OnSwap = swap.OnSwap, OwnHands = swap.OwnHandsAsync, Cast = (m, curse, token) => swap.AtUnitAsync(m, curse, "CurseFromTheSwap", token),
                 SecondsToKill = (me, m) => sp.Get<IThreatAssessment>() is ThreatAssessment threat ? threat.SecondsToKill(me, m) : 0,
                 Near = monsters.Enemies,
             },

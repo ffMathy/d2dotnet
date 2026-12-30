@@ -21,6 +21,9 @@ public sealed class CurseFromTheSwap : IFightTactic
     private readonly TimeProvider _time;
     private readonly StepScope _steps;
     private readonly ILogger _logger;
+    // How often the hands are looked at: a read of all their items.
+    private static readonly TimeSpan LookAgain = TimeSpan.FromSeconds(2);
+    private DateTimeOffset _looked;
     private readonly List<(UnitId Id, DateTimeOffset At)> _last = [];
 
     /// <summary>The seconds a target is to take from which the curse is worth the two swaps and the cast, about a second and a half of the fight.</summary>
@@ -59,6 +62,9 @@ public sealed class CurseFromTheSwap : IFightTactic
     /// <summary>The cast from those charges, the hands changed for it and back: the curse's level, null when it did not go (<see cref="WeaponSwapCast.AtUnitAsync"/>).</summary>
     public required Func<Monster, SkillId, CancellationToken, Task<int?>> Cast { get; init; }
 
+    /// <summary>Their own weapon taken in hand when the one with a curse's charges is still there (<see cref="WeaponSwapCast.OwnHandsAsync"/>); null: not looked at.</summary>
+    public Func<SkillId, CancellationToken, Task<bool>>? OwnHands { get; init; }
+
     /// <summary>How long the character needs to kill one, in seconds (<see cref="ThreatAssessment.SecondsToKill"/>).</summary>
     public required Func<MainPlayer, Monster, double> SecondsToKill { get; init; }
 
@@ -74,6 +80,16 @@ public sealed class CurseFromTheSwap : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, target) = (context.Player, context.Target);
+        if (OwnHands is { } own && _time.GetUtcNow() - _looked >= LookAgain)
+        {
+            _looked = _time.GetUtcNow();
+            foreach (var wanted in SwapCurses.Wanted(_profiles.For(player), player, SwapCurses.FromDifficulty))
+            {
+                if (await own(wanted, cancellationToken).ConfigureAwait(false))
+                    return TacticResult.Handled;
+            }
+        }
+
         _last.RemoveAll(l => _time.GetUtcNow() - l.At >= CurseTheBoss.Every);
         if (_last.Exists(l => l.Id == target.Id) || target.States.Contains(StateId.LowerResist) || player.Position.DistanceTo(target.Position) > context.Reach
             || SwapCurses.Wanted(_profiles.For(player), player, SwapCurses.FromDifficulty).Where(OnSwap).Select(c => (SkillId?)c).FirstOrDefault() is not { } curse

@@ -83,6 +83,9 @@ public sealed partial class GearWearer
     /// <summary>The best outfit of all the character has, worn as a whole (see GearWearer.Outfit.cs); null: one place at a time, as before.</summary>
     public OutfitPlanner? Outfits { get; init; }
 
+    /// <summary>Their own weapon taken in hand when the one with a curse's charges, meant for the swap, is there: before what is worn is compared; null: not looked at.</summary>
+    public Func<SkillId, CancellationToken, Task<bool>>? OwnHands { get; init; }
+
     /// <summary>Told why an outfit is put on.</summary>
     public IActivityReporter? Reporter { get; init; }
 
@@ -102,6 +105,13 @@ public sealed partial class GearWearer
     internal async Task WearUpgradesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
+        if (OwnHands is { } own)
+        {
+            var player = _roles.Player.Player();
+            foreach (var curse in SwapCurses.Wanted(_profiles.For(player), player, _rules.Difficulty))
+                await own(curse, cancellationToken).ConfigureAwait(false);
+        }
+
         if (Outfits is { } outfits)
         {
             await WearOutfitAsync(ui, outfits, cancellationToken).ConfigureAwait(false);
@@ -361,14 +371,10 @@ public sealed partial class GearWearer
             // (Where it lies in the bag, not in the stash.)
             wand = Carried().FirstOrDefault(i => i.Id == wand.Id) ?? wand;
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            _input.Press(_keys.Keys.SwapWeapons);
-            // (Kept, both: which weapon set is in hand is in no flag the reader has, and the wand worn in the wrong set
-            // is worse than 300 ms. The skills a weapon gives are the signal WeaponSwapCast waits on; a wand still to
-            // be worn gives none yet.)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken).ConfigureAwait(false);
+            if (!await SwapHandsAsync(cancellationToken).ConfigureAwait(false))
+                return false;
             var worn = await WearAsync(ui, wand, GearSlot.Weapon, cancellationToken: cancellationToken).ConfigureAwait(false);
-            _input.Press(_keys.Keys.SwapWeapons);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken).ConfigureAwait(false);
+            await SwapHandsAsync(cancellationToken).ConfigureAwait(false);
             _weapons.Forget();
             if (!worn)
                 return false;
@@ -379,6 +385,15 @@ public sealed partial class GearWearer
         }
 
         return false;
+    }
+
+    // The other hands in use: what was in hand is on the swap then. Bare hands on both show nothing, and the cap is waited out. False when the key was not taken: the wand would go in place of their weapon.
+    private async Task<bool> SwapHandsAsync(CancellationToken cancellationToken)
+    {
+        HashSet<UnitId> InHand() => [.. Equipped().Where(i => !WeaponSkills.IsOnSwap(i) && _rules.SlotOf(i) is GearSlot.Weapon or GearSlot.Shield).Select(i => i.Id)];
+        var was = InHand();
+        _input.Press(_keys.Keys.SwapWeapons);
+        return await _clock.UntilAsync(() => !InHand().SetEquals(was), TimeSpan.FromMilliseconds(500), "TownChores.WearOnSwap", cancellationToken).ConfigureAwait(false) || was.Count == 0;
     }
 
     // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken

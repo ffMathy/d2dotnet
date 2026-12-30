@@ -18,8 +18,14 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>A skill cast from the weapon swap's charges: the hands swapped, the cast, the hands swapped back.</summary>
 public sealed partial class WeaponSwapCast
 {
-    // How long a swap is waited for (the game shows the other hands within a few frames).
+    // Caps the wait for the skill of the weapon taken in hand to be in the character's list, and for a cast or blow of theirs to end (the game takes no swap in the midst of one).
     private static readonly TimeSpan SwapWait = TimeSpan.FromSeconds(1);
+
+    // Caps the wait for the other hands after one press: they show within a few frames, or the press was not taken.
+    private static readonly TimeSpan PressTaken = TimeSpan.FromMilliseconds(400);
+
+    // Presses until the hands wanted are in use, the last look deciding.
+    private const int Presses = 4;
 
     private readonly GameReader _reader;
     private readonly HeartbeatPlayer _player;
@@ -70,18 +76,22 @@ public sealed partial class WeaponSwapCast
     public async Task<int?> AtUnitAsync(Monster target, SkillId skill, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var swap = _reader.ReadKeyBindings().SwapWeapons;
-        _input.Press(swap);
-        if (!await WaitForAsync(p => Level(p, skill) > 0, cancellationToken).ConfigureAwait(false))
+        // (By which hands the weapon is in, not by a press each way: one press lost in the midst of a cast, the one meant to undo it put the wand in Kessra's hands, and the
+        // character fought on without sword and shield; run4541 20:14:53, 30 December 2026.)
+        if (!await HandsAsync(() => InHands(_reader.ReadInventory().Items, skill), cancellationToken).ConfigureAwait(false))
         {
-            // The swap showed no such skill: their hands are swapped back if they were swapped (nothing the character had is missing).
-            LogNoSkill(_logger, SkillWords.Of(skill));
-            _input.Press(swap);
+            LogNotTaken(_logger, SkillWords.Of(skill));
             return null;
         }
 
         try
         {
+            if (!await WaitForAsync(p => Level(p, skill) > 0, cancellationToken).ConfigureAwait(false))
+            {
+                LogNoSkill(_logger, SkillWords.Of(skill));
+                return null;
+            }
+
             var swapped = _player.Player();
             if (_caster.KeyFor(skill) is null)
                 await _hotkeys.EnsureBoundAsync([skill], cancellationToken).ConfigureAwait(false);
@@ -89,10 +99,53 @@ public sealed partial class WeaponSwapCast
         }
         finally
         {
-            _input.Press(swap);
-            if (!await WaitForAsync(p => Level(p, skill) == 0, cancellationToken).ConfigureAwait(false))
+            if (!await HandsAsync(() => !InHands(_reader.ReadInventory().Items, skill), cancellationToken).ConfigureAwait(false))
                 LogNotBack(_logger, SkillWords.Of(skill));
         }
+    }
+
+    /// <summary>
+    /// Their own weapon taken in hand again when the one with charges of <paramref name="skill"/>, meant for the swap, is in their hands: a flight or a restart came between
+    /// the two swaps. True when it was.
+    /// </summary>
+    public async Task<bool> OwnHandsAsync(SkillId skill, CancellationToken cancellationToken = default)
+    {
+        if (!WrongHands(_reader.ReadInventory().Items, skill))
+            return false;
+        LogWrongHands(_logger, SkillWords.Of(skill));
+        return await HandsAsync(() => !InHands(_reader.ReadInventory().Items, skill), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The weapon with the charges is in the hands the character fights with.
+    internal static bool InHands(IEnumerable<Item> items, SkillId skill) =>
+        items.Any(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i) && WeaponSkills.ChargesOf(i, skill) is { Charges: > 0 });
+
+    // And another weapon, their own, is on the swap.
+    internal static bool WrongHands(IReadOnlyList<Item> items, SkillId skill) =>
+        InHands(items, skill) && items.Any(i => WeaponSkills.IsOnSwap(i) && i.Position.X == WeaponSkills.SwapWeaponHand) && !OnSwap(items, skill);
+
+    private Task<bool> HandsAsync(Func<bool> there, CancellationToken cancellationToken)
+    {
+        var swap = _reader.ReadKeyBindings().SwapWeapons;
+        return HandsAsync(there, () => _input.Press(swap), () => _player.Player().IsInAction, _clock, cancellationToken);
+    }
+
+    // The swap key pressed until the hands wanted are in use.
+    internal static async Task<bool> HandsAsync(Func<bool> there, Action press, Func<bool> acting, IGameClock clock, CancellationToken cancellationToken)
+    {
+        for (var presses = 0; !there(); presses++)
+        {
+            if (presses == Presses)
+                return false;
+            await clock.UntilAsync(() => !acting(), SwapWait, "WeaponSwapCast.Acting", cancellationToken).ConfigureAwait(false);
+            // (A press before it may have been taken meanwhile: another one would undo it.)
+            if (there())
+                return true;
+            press();
+            await clock.UntilAsync(there, PressTaken, "WeaponSwapCast.Hands", cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     private static int Level(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
@@ -110,9 +163,15 @@ public sealed partial class WeaponSwapCast
         }
     }
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "The weapon with {Skill} was not taken in hand: the game took none of the swap key's presses.")]
+    private static partial void LogNotTaken(ILogger logger, string skill);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The weapon with {Skill} is in their hands, not on the swap: their own weapon taken in hand again.")]
+    private static partial void LogWrongHands(ILogger logger, string skill);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "The weapon swap gave no {Skill}: their own weapon back.")]
     private static partial void LogNoSkill(ILogger logger, string skill);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "After the {Skill} from the weapon swap, their own weapon did not show back within a second.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "After the {Skill} from the weapon swap, their own weapon did not show back.")]
     private static partial void LogNotBack(ILogger logger, string skill);
 }
