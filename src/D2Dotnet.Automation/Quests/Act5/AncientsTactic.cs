@@ -127,6 +127,7 @@ public sealed class AncientsTactic : IBossTactic
             QuestSteps.Log(_services.Logger, $"The Ancients' roll {rolls} is refused, {bad}: a town portal turns them to stone, and the altar wakes them with other modifiers.");
             await _steps.MarkAsync("sending the Ancients back to their pedestals, for easier ones", cancellationToken).ConfigureAwait(false);
             // (3 s caps the look for the statues: the game sets the three back as the portal opens.)
+            await OffThePedestalsAsync(altar, cancellationToken).ConfigureAwait(false);
             // (At once: nothing strikes once it stands, and every step clear of them first is another second of all three's blows.)
             if (!await (bot.Acts.PortalAtOnce?.Invoke(cancellationToken) ?? bot.OpenPortalHereAsync(cancellationToken)).ConfigureAwait(false)
                 || !await clock.UntilAsync(() => !Awake(), TimeSpan.FromSeconds(3), "AncientsTactic.Statues", cancellationToken).ConfigureAwait(false))
@@ -180,6 +181,18 @@ public sealed class AncientsTactic : IBossTactic
 
         return Done();
     }
+
+    // Not on a pedestal as the three turn to stone: the statue stands round the character then, who cannot take a step.
+    // (On Madawc's, ten steps from the altar: thirty seconds of "Walk stalled", and the game left with 47,000 gold's worth of mercenary; run4532 18:46:59-18:47:30, 30 December 2026.)
+    private async Task OffThePedestalsAsync(Point altar, CancellationToken cancellationToken)
+    {
+        var here = _services.Player().Position;
+        if (new[] { ObjectId.AncientStatue1, ObjectId.AncientStatue2, ObjectId.AncientStatue3 }.Any(s => _services.PresetPosition(s) is { } at && at.DistanceTo(here) <= Pedestal))
+            await _services.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // How near its middle a statue holds the character.
+    private const int Pedestal = 4;
 
     // The mercenary's life back before the three wake again: nothing hurts them while the three are stone. (Struck for a second or two at each roll, by one of the three after another, the potion
     // they were given not at work yet: 68, 17 and 32 % at three wakings in a row, dead at the fourth, before any fight and for 48,000 gold; run4532 18:28:39-18:28:48, 30 December 2026.)

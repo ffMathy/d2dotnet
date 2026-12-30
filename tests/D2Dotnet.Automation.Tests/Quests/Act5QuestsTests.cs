@@ -614,6 +614,38 @@ public sealed class Act5QuestsTests
         Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(2, true)] // on it: the statue would stand round the character
+    [InlineData(12, false)]
+    public async Task The_character_is_off_the_pedestals_before_the_Ancients_turn_to_stone(int off, bool steps)
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.On = Difficulty.Hell;
+        for (var scroll = 0; scroll < 3; scroll++)
+            bot.Carry(ItemId.ScrollOfTownPortal);
+        var pedestal = new Point(Altar.X, Altar.Y - 40);
+        bot.Presets[ObjectId.AncientStatue2] = pedestal;
+        var rolls = 0;
+        bot.OnUse = _ =>
+        {
+            bot.Put("Monsters", (List<Monster>)[.. Ancients().Select(m => rolls == 0 ? m with { Mods = [22, (int)MonsterMod.Cursed, 22] } : m)]);
+            if (rolls == 0)
+                bot.StandAt(new Point(pedestal.X, pedestal.Y + off));
+        };
+        bot.OnOpenPortal = () =>
+        {
+            rolls++;
+            bot.Put("Monsters", new List<Monster>());
+        };
+
+        await new AncientsTactic(services).FightAsync(RiteOfPassage.TheAncients(bot.Player()));
+
+        var portal = bot.Calls.ToList().IndexOf("OpenPortalAtOnce");
+        Assert.True(portal > 0);
+        Assert.Equal(steps, bot.Calls[portal - 1].StartsWith("WalkTo", StringComparison.Ordinal));
+    }
+
     // (Dead at the altar with 17 and 32 % at the wakings before: run4532 18:28:39-18:28:48, 30 December 2026.)
     [Theory]
     [InlineData(20, 60, true)] // healed by a potion meanwhile
