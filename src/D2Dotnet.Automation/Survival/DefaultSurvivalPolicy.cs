@@ -239,6 +239,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 ? Math.Max(leftWithoutPoison, LifeAfter(v with { Burst = 0 }, way, Math.Max(threat.Loss, v.Burst), best)) : leftWithoutPoison;
             if (there >= kept && (leftAtQuit > 0 || there > leftWithoutPoison) || HomeInTime(c, v, losing, best) || bossLoss is null && HopsHome(c, v, losing, best))
                 return null;
+            // (Nor for the one blow the way home was taken for: sent to a portal opened there after 80 % to 55 % in 72 ms, and at the next look, not a step on and nothing more lost,
+            // "the portal would be too late" and the game left with 16 scrolls carried; run4515 13:15:34, 30 December 2026.)
+            if (OutlivesOneMore(c, v) || bossLoss is null && OpensAfterOneBlow(c, v))
+                return null;
             // (One hop clear on the way, which is judged anew from its landing by what is lost there; a second would only take them from the portal that opens.)
             return Rejuvenate($"{what}, on the way to town")
                 ?? (c.Now - landed > HopOnTheWay ? HopAway($"On the way to town with {what}") : null)

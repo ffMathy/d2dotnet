@@ -755,6 +755,9 @@ public sealed class DefaultSurvivalPolicyTests
         };
         var decided = Policy.Evaluate(struck);
         Assert.True(expected == decided.Action, $"{decided.Action}: {decided.Reason}");
+        // (On the way it is judged the same: 80 % to 55 % at one blow, sent home, and the game left at the next look; run4515 13:15:34, 30 December 2026.)
+        if (expected is SurvivalAction.Retreat)
+            Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck with { Retreating = true }).Action);
     }
 
     [Fact]
