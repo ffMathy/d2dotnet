@@ -109,6 +109,9 @@ public sealed class TownPortalRoles
     /// <summary>True when a waypoint the character has is in the level or within <see cref="WaypointNearBy"/> of it: the way back over the ground is short; never when not given.</summary>
     public Func<AreaId, bool> WaypointNear { get; init; } = static _ => false;
 
+    /// <summary>True when a rejuvenation was drunk within the last seconds: the life the character has is what it gave, not what the fight left (null: never).</summary>
+    public Func<bool>? Rejuvenated { get; init; }
+
     /// <summary>True when the way back to a level over the ground crosses no other: a waypoint the character has is in it, or it lies right outside the town; never when not given.</summary>
     public Func<AreaId, bool> NothingBetween { get; init; } = static _ => false;
 

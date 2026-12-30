@@ -69,6 +69,10 @@ public sealed class PotionDrinker
     /// <summary>The last rejuvenation drunk as a way out.</summary>
     public DateTime LastRejuvenation { get; private set; } = DateTime.MinValue;
 
+    /// <summary>Whether a rejuvenation was drunk so shortly before <paramref name="now"/> that the character's life is what it gave.</summary>
+    /// <param name="now">The time now.</param>
+    public bool RejuvenatedOfLate(DateTime now) => now - LastRejuvenation <= DefaultSurvivalPolicy.RejuvenatedOfLate;
+
     /// <summary>When a healing potion was last asked for (whether or not one was there to drink).</summary>
     public DateTime LastHealing { get; private set; } = DateTime.MinValue;
 

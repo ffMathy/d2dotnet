@@ -118,6 +118,7 @@ public static partial class AutomationServiceCollectionExtensions
                     LeftByWaypoint = area => sp.Get<D2Dotnet.Automation.Navigation.WaypointTraveler>().WaypointTowards(area)?.Left,
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count <= TownPortalRoles.WaypointNearBy)),
+                    Rejuvenated = () => sp.Get<PotionDrinker>().RejuvenatedOfLate(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),
                     NothingBetween = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && (act.Levels.Any(l => l.Id.IsTown() && act.FindRoute(l.Id, area)?.Count <= 1)
                             || known.WaypointsOf(act.Act).Any(w => w == area && known.Has(sp.Get<HeartbeatPlayer>().Player(), w))) },

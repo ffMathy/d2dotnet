@@ -401,19 +401,25 @@ public sealed class TownPortalTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Where_they_ran_past_what_stands_there_the_portal_is_taken_back_whoever_stands_round_it(bool nextGame, bool nothingBetween)
+    // (Nor among a ring of them, by the life they left or though potions gave it back: run4529 17:48:54-17:49:29, 30 December 2026.)
+    [InlineData(false, false, 7)]
+    [InlineData(false, false, 7, 100, true)]
+    [InlineData(false, false, 7, 100, false, true)]
+    [InlineData(false, false, 6, 100, true, true)]
+    public async Task Where_they_ran_past_what_stands_there_the_portal_is_taken_back_unless_a_ring_stands_round_it(bool nextGame, bool nothingBetween, int pack = 6, int life = 50,
+        bool rejuvenated = false, bool back = false)
     {
         var (service, legacy, game) = Make();
-        game.Player = FakeGame.Alive(AreaId.GreatMarsh, 50);
-        (game.WaypointNear, game.NothingBetween) = (true, nothingBetween);
+        game.Player = FakeGame.Alive(AreaId.GreatMarsh, life);
+        (game.WaypointNear, game.NothingBetween, game.Rejuvenated) = (true, nothingBetween, rejuvenated);
         service.Tracker.RunsPast(AreaId.GreatMarsh);
         if (nextGame)
             await service.Tracker.BeforeLeavingAsync(null!);
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
-        game.Monsters = Enumerable.Range(0, 6).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.KurastDocks);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
-        Assert.Equal(nextGame || nothingBetween ? null : AreaId.GreatMarsh, service.Tracker.Area);
+        Assert.Equal(!back && (nextGame || nothingBetween || pack > 6) ? null : AreaId.GreatMarsh, service.Tracker.Area);
     }
 
     // (The Durance of Hate behind the High Council, whose nearest waypoint is Travincal's; run4363 17:31:50, 28 December 2026.)
@@ -895,7 +901,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), new MonsterQueries(reader, new GameDatabase(new NoFiles()), legacy, new Lazy<IHurtCheck>(() => legacy)), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { TrapsFirst = (_, _) => game.TrapsFirst, BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { TrapsFirst = (_, _) => game.TrapsFirst, BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, Rejuvenated = () => game.Rejuvenated, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         (legacy.Queries, legacy.Clock) = (roles.Monsters, clock);
@@ -935,6 +941,8 @@ public sealed class TownPortalTests
         public bool WaypointNear { get; set; }
 
         public bool NothingBetween { get; set; }
+
+        public bool Rejuvenated { get; set; }
 
         public int? LeftByWaypoint { get; set; }
 

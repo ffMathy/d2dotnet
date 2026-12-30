@@ -461,7 +461,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // (Where they were run past, but the way back crosses no other level, it is taken: back out of the portal in the Outer Steppes among the eleven that had driven the character home at
     // 46 %, and home again ten seconds later; run4468 22:55:31-22:56:02. In that day's runs 42 ways back among a pack lasted 20 s in the middle, 17 of them under 15 s, and 68 where
     // nobody stood 77 s; 29 December 2026.)
-    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && (!_tracker.WasRunPast(area) || _roles.NothingBetween(area))) && beset > 0 && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
+    // (So too with a ring of them at it: among so many the game is lost, and a new one runs the same way past the same places. Fourteen Death Clans and their like round the portal in the
+    // Frozen Tundra, come back among 100 % to 31 % of Kessra's life in a second, and out of the game; run4529 17:49:29, 30 December 2026.)
+    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && (!_tracker.WasRunPast(area) || beset >= Ring || _roles.NothingBetween(area))) && beset > 0 && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
 
     // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
     // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395
@@ -478,7 +480,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // out of the game with ten of the way's dead lost, their waypoint 154 steps off; run4475 00:35:15-00:36:23, 30 December 2026.)
     // (So too among seven or more, wherever the waypoint is: 30 ways back in among so many lasted 14 s in the middle, 13 of them under 8 s, half a monster killed in each and the game
     // lost in six. Ten round the portal in the Chaos Sanctuary, left at 68 %, come back among ten seconds later: 100 % to 27 % in 2 s; run4512 10:54:18-10:54:26, 30 December 2026.)
-    private bool Beaten(MainPlayer here, int beset) => (here.LifePercent ?? 0) < (_roles.NothingBetween(here.Area) || beset >= Ring
+    // (Whatever life a rejuvenation just gave is the potion's: three drunk in two seconds among the fourteen in the Frozen Tundra, and home at 100 %; the same run, 17:48:54.)
+    private bool Beaten(MainPlayer here, int beset) => beset >= Ring && _roles.Rejuvenated?.Invoke() == true || (here.LifePercent ?? 0) < (_roles.NothingBetween(here.Area) || beset >= Ring
         ? Math.Max(HurtALittle, _options.WayBackClosedUnder) : _options.WayBackClosedUnder);
 
     private const int HurtALittle = 80;

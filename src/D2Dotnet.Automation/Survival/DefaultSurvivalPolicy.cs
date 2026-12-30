@@ -438,7 +438,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         && LifeAfter(v, Seconds(_options.PortalTakes), losing, best) >= v.Max * LeftAtHome && c.SafeLanding() is not null;
 
     // How long after a rejuvenation the life it gave is still what the character stands on.
-    private static readonly TimeSpan RejuvenatedOfLate = TimeSpan.FromSeconds(3);
+    internal static readonly TimeSpan RejuvenatedOfLate = TimeSpan.FromSeconds(3);
 
     // Two hops away within this long of each other: the first did not get them out of it.
     private static readonly TimeSpan HopsInARow = TimeSpan.FromSeconds(3);
