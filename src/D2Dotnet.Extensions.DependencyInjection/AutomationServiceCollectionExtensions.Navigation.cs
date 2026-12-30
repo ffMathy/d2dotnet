@@ -1,6 +1,7 @@
 using Wolverine;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
@@ -114,6 +115,9 @@ public static partial class AutomationServiceCollectionExtensions
             new InterjectionRunner([
                 new PortalAlongInterjection(area => sp.Get<PortalTracker>().ComesAlong(area), ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct),
                     sp.Get<HeartbeatPlayer>(), sp.Get<IWalkState>()),
+                new TrapsAheadInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
+                    sp.Get<IPlayerGrid>(), sp.Get<IGameClock>(), sp.Get<PortalTracker>().ComesAlong, sp.Log<TrapsAheadInterjection>())
+                    { Steps = sp.Get<StepScope>(), Reach = trap => TrapPlacement.Reach(sp.Get<GameDatabase>(), trap) },
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
                     sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Doors = sp.Get<DoorService>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },

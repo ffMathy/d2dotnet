@@ -270,6 +270,22 @@ public sealed class BossLootTests
         Assert.False(worth.BossBeforeGold(false));
     }
 
+    // (Half of the Chaos Sanctuary cleared, gold from the Jail, home by its portal, and off to the Countess, a new game after it: run4494 05:12:09, 30 December 2026.)
+    [Fact]
+    public void A_quest_broken_off_keeps_the_game_through_a_hunt_for_gold_until_the_character_is_back_at_it()
+    {
+        var portal = new D2Dotnet.Automation.Town.PortalTracker();
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(portal, new D2Dotnet.Automation.Survival.RetreatOptions(), new Automation.Quests.Act4.ChaosSanctuaryProgress());
+        portal.Remember(AreaId.FlayerJungle);
+        portal.BrokenOff();
+        portal.Forget();
+        portal.Open(AreaId.JailLevel1, new Point(1, 1));
+        portal.Remember(AreaId.JailLevel1);
+        Assert.Equal((false, true, true), (worth.QuestWaits, worth.QuestLeft, worth.Now));
+        portal.Open(AreaId.FlayerJungle, new Point(1, 1));
+        Assert.False(worth.QuestLeft);
+    }
+
     [Fact]
     public async Task The_character_goes_back_twice_at_most()
     {

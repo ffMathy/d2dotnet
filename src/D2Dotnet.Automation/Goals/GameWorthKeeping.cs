@@ -40,6 +40,9 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     /// <summary>True while the portal stands that leads back to a quest broken off for town.</summary>
     public bool QuestWaits => portal.QuestWaits;
 
+    /// <summary>True while a level holds a quest broken off for town in this game, whatever portal was taken since (<see cref="PortalTracker.QuestLeftIn"/>).</summary>
+    public bool QuestLeft => portal.QuestLeftIn is not null;
+
     /// <summary>Whether Mephisto was killed in this game (null: not known, taken for no).</summary>
     public Func<bool>? MephistoDead { get; init; }
 
@@ -52,5 +55,5 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     public bool HellGateWaits => MephistoDead?.Invoke() == true && PandemoniumFortressReached?.Invoke() == false;
 
     /// <summary>True while the game is not to be left.</summary>
-    public bool Now => BossWaits || QuestWaits || chaos.KeepsGame || HellGateWaits;
+    public bool Now => BossWaits || QuestWaits || QuestLeft || chaos.KeepsGame || HellGateWaits;
 }

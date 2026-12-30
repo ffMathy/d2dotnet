@@ -1880,3 +1880,14 @@ D2Dotnet.Automation.Goals.PriorityActivitySelector.Last.get -> System.Func<D2Dot
 D2Dotnet.Automation.Goals.PriorityActivitySelector.Last.init -> void
 D2Dotnet.Automation.Navigation.RunPast.SeesNothing.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Navigation.RunPast.SeesNothing.init -> void
+D2Dotnet.Automation.Town.PortalTracker.QuestLeftIn.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Goals.GameWorthKeeping.QuestLeft.get -> bool
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.TrapsAheadInterjection(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.World.IGameClock! clock, System.Func<D2Dotnet.AreaId, bool>! drivenOutOf, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Steps.init -> void
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Reach.get -> System.Func<D2Dotnet.SkillId, int>!
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Reach.init -> void
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Priority.get -> int
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
+D2Dotnet.Automation.Navigation.TrapsAheadInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

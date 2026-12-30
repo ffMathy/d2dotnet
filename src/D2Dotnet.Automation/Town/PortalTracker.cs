@@ -34,7 +34,19 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>Notes that a quest was broken off for the trip through the portal that stands, if one does.</summary>
     // (Not one whose fight begins anew: nothing waits at the Ancients' altar.)
-    public void BrokenOff() => QuestWaits = (Area ?? _overTheGround) is { } there && !there.BeginsAnew();
+    public void BrokenOff()
+    {
+        QuestWaits = (Area ?? _overTheGround) is { } there && !there.BeginsAnew();
+        QuestLeftIn = QuestWaits ? Area ?? _overTheGround : null;
+    }
+
+    /// <summary>
+    /// The level a quest was broken off in for town in this game, also once another portal was taken since (home from a hunt for gold): null once the character has opened a
+    /// portal there again. What was killed there is dead in this game alone.
+    /// </summary>
+    // (Half of the Chaos Sanctuary cleared in 16 minutes, home for mana without the gold for it, 101,585 gold from the Jail in the same game, and by its portal home the quest was
+    // forgotten: off to the Countess, a new game after it; run4494 05:06:16-05:12:09, 30 December 2026.)
+    public AreaId? QuestLeftIn { get; private set; }
 
     private AreaId? _overTheGround;
 
@@ -63,6 +75,8 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         if (BesideBoss is not null && Opened is { } last && (last.Area != area || last.At.DistanceTo(at) > SamePlace))
             BesideBoss = null;
+        if (QuestLeftIn == area)
+            QuestLeftIn = null;
         Opened = (area, at);
     }
 
@@ -224,7 +238,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         _ranPast.Clear();
         Forget();
-        (Opened, BesideBoss, BossLevel) = (null, null, null);
+        (Opened, BesideBoss, BossLevel, QuestLeftIn) = (null, null, null, null);
         return default;
     }
 
@@ -233,7 +247,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         _ranPast.Clear();
         Forget();
-        (Opened, BesideBoss, BossLevel) = (null, null, null);
+        (Opened, BesideBoss, BossLevel, QuestLeftIn) = (null, null, null, null);
         return default;
     }
 }
