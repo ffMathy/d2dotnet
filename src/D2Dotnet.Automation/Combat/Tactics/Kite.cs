@@ -103,6 +103,11 @@ public sealed class Kite : IFightTactic
     /// <summary>Which spots are still under the traps that shoot at a monster (<see cref="TrapsAtWork.Cover"/>): stepped back to before any other, as it comes along (null: not looked at).</summary>
     public Func<MainPlayer, Monster, Func<Point, bool>?>? UnderTraps { get; init; }
 
+    /// <summary>Where their own town portal stands in a level (null: none): on foot, a step back that starts near it stays near it where it can.</summary>
+    // (Six steps back from Hephasto, each away from it: from 4 off to 42 off it, two blows, and the game left with Hephasto at 48 % and the mercenary's price gone, where a way
+    // home would have kept Hephasto hurt; run4488 03:36:59-03:37:28, 30 December 2026.)
+    public Func<AreaId, Point?>? Portal { get; init; }
+
     /// <summary>Whether a monster is fought from where the character stands (<see cref="Combat.NearlyDead"/>, <see cref="BlastAboutToLand"/>): not stepped back from (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
 
@@ -243,11 +248,15 @@ public sealed class Kite : IFightTactic
             // that a look within 30 of them had not seen, 100 % to 57 % a second later, the Chaos Sanctuary, run3588 22:46:42.)
             && _monsters.Enemies(player.Position, (canHop ? (int)Teleport.Reach : 20) + FarthestKeep).ToList() is var near
             && context.Grid is var grid
+            && (canHop ? null : UnderTraps?.Invoke(player, monster)) is var under
+            && (canHop ? null : ByPortal(player)) is var byPortal
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
             && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique || hardGuard, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
-                ?? (!canHop && UnderTraps?.Invoke(player, monster) is { } under ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach, under) : null)
+                ?? (byPortal is not null ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, under is null, context.Reach, p => byPortal(p) && under?.Invoke(p) != false) : null)
+                ?? (under is not null ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach, under) : null)
+                ?? (byPortal is not null ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach, byPortal) : null)
                 ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach, back) : null)
                 ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true, context.Reach)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false, context.Reach) : null)
@@ -285,6 +294,14 @@ public sealed class Kite : IFightTactic
             : "no spot to step back to");
         return TacticResult.Pass;
     }
+
+    // The spots by their own portal, for one who stands within a run of it; null: none near.
+    private Func<Point, bool>? ByPortal(MainPlayer player) => Portal?.Invoke(player.Area) is { } home && player.Position.DistanceTo(home) <= ARunOff
+        ? p => p.DistanceTo(home) <= NearPortal : null;
+
+    // From so far off their portal is a way out for one on foot, and so near it a step back stays: a step's length and a little.
+    private const int ARunOff = 25;
+    internal const int NearPortal = 15;
 
     // Why the character stands with one that strikes hard close by: told once a second. (Two Blood Lords 6 and 8 off, a Blizzard cast at one of them 3 off, and no step back in 3 s: 692 of
     // 1,036 life gone in the last of them, and nothing in the log to say why; run4302 03:23:34-03:23:38, 28 December 2026.)

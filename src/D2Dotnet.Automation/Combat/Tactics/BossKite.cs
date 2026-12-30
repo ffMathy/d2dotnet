@@ -133,7 +133,9 @@ public sealed class BossKite : IFightTactic
             && context.Grid is var grid
             && (canHop ? null : Portal?.Invoke(player.Area)) is var portal
             && (canHop ? null : UnderTraps?.Invoke(player, bosses[0])) is var under
-            && ((under is null ? null : Open(grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep) && under(p), maxLength: 30), all))
+            // (By the portal and under the traps before either alone: run4488 03:37:28, 30 December 2026.)
+            && ((under is null || portal is not { } door ? null : Open(grid.FindPathTo(player.Position, p => p.DistanceTo(door) <= BesidePortal && ClearOfAll(p, all, bosses, Keep) && under(p), maxLength: 30), all))
+                ?? (under is null ? null : Open(grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep) && under(p), maxLength: 30), all))
                 ?? Open(portal is { } home
                     ? grid.FindPathTo(player.Position, p => p.DistanceTo(home) <= BesidePortal && ClearOfAll(p, all, bosses, Keep)
                         && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 30)

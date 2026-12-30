@@ -1406,6 +1406,23 @@ public sealed partial class FightEngineTests
         Assert.True(f.Movement.Moves[^1].To.Y >= 108);
     }
 
+    // (Six steps back, each farther from it, 42 off as two blows fell: run4488 03:37:28, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(15, true)]
+    [InlineData(40, false)] // too far to be a way out: the nearest spot, wherever
+    public async Task A_step_back_on_foot_stays_by_their_own_portal(int off, bool stays)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        f.World.Monsters.Add(Foe(1, new Point(103, 100), MonsterId.Thrasher));
+        f.World.Monsters.Add(Foe(2, new Point(103, 101), MonsterId.Thrasher));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.VelocityPercent, 124)]) };
+        var home = new Point(100, 100 + off);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { Portal = _ => home };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(stays, f.Movement.Moves[^1].To.DistanceTo(home) <= Kite.NearPortal);
+    }
+
     // (Three steps back of 8 to 13 from Diablo, no attack in 10 s: run4087 12:03:05, 25 December 2026.)
     [GoldenTheory]
     [InlineData(7, false)]

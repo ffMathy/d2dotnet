@@ -309,7 +309,7 @@ when the monsters are no danger to the character.
   them, up and gone through while the stun lasts, without a step aside from a bolt. A trapper still laying traps as the crowd, or one champion, unique or
   boss, arrives leaves the rest for after it.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
-  walking out of its reach, to a spot the traps still shoot at, as it comes along, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
+  walking out of its reach, to a spot the traps still shoot at and near their own portal where there is one, as it comes along, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
   does not count: another is laid in its place.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, a boss running up
   or one of its guards whose blow takes a tenth of their life, and the character steps back to a
