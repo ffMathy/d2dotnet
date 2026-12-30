@@ -106,8 +106,11 @@ public sealed class MercenaryBossFight
     public bool CanFight(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return _profiles.For(player).Immunity.Mercenary && !MercenaryDead();
+        return LeftToThem(player) && !MercenaryDead();
     }
+
+    /// <summary>Whether the character's build leaves what it cannot hurt to the mercenary, alive now or not.</summary>
+    internal bool LeftToThem(MainPlayer player) => _profiles.For(player).Immunity.Mercenary;
 
     /// <summary>
     /// The boss <paramref name="isBoss"/> picks fought by the mercenary until it is dead or out of sight (true), or until they

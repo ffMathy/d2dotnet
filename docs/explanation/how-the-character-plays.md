@@ -284,7 +284,7 @@ when the monsters are no danger to the character.
   Each corpse it blows up takes 40 to 80 % of the dead one's life off those near it, half as fire and half as plain force, so it also hurts
   monsters immune to lightning, and shortens the wait while the mercenary fights those.
 - **A boss only the dead can hurt**: one immune to all the character casts (Lord De Seis when a game makes them resistant to magic, for a Trap Assassin) is killed with those blasts, a Necromancer's Corpse Explosion
-  included. Its guards fall first, the character then goes past the dead so that the boss comes over them, and blows them up beside it. When none are left, or nothing is taken off it for 40 seconds, it goes to the mercenary or is left for a new game.
+  included. Its guards fall first, those beside it before the others, and no body is blown up away from it. The character then goes past the dead so that the boss comes over them, and blows them up beside it. When none are left, or nothing is taken off it for 40 seconds, it goes to the mercenary, who is fetched for the rest of its life when dead, or is left for a new game.
 - **Fire for what lightning does not hurt**: a trap Assassin's last points go into Fire Blast, once the sentries, Shock Web and Death Sentry are full; the sentries' points
   make it over seven times as strong. From eight points on they throw it at monsters immune to lightning, and lay no traps for those. When others stand about that lightning does hurt, the traps go down for them first.
   Fire Blast stops at a wall, so for such a monster they walk round to a clear line.

@@ -283,6 +283,29 @@ public sealed class QuestShapesTests
         Assert.Equal("BloodMoor places no DiabloSeal4 or DiabloSeal5.", none.Message);
     }
 
+    // The Grand Vizier met on the way to the next seal, whom only the blasts of the guards' bodies hurt, was left for later until none were left: run4512, 30 December 2026.
+    [Fact]
+    public async Task VisitAllPresets_leaves_the_way_for_what_it_meets_and_goes_on_with_it_after()
+    {
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
+        var met = 0;
+        await new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal1], options: new VisitOptions
+        {
+            Operate = false,
+            StopsFor = () => met == 0,
+            WhenMet = _ =>
+            {
+                Assert.DoesNotContain("FightNearby 30", bot.Calls);
+                met++;
+                return Task.CompletedTask;
+            },
+        }).RunAsync();
+        Assert.Equal(1, met);
+        Assert.Equal(new Point(1100, 1000), bot.ReadPlayer()!.Position);
+        Assert.Contains("FightNearby 30", bot.Calls);
+    }
+
     // Gold at the Chaos Sanctuary's edge took the character into the River of Flame: "No DiabloSeal3 in sight" (run3872, 22 December 2026).
     [Fact]
     public async Task VisitAllPresets_goes_back_when_the_walk_led_over_the_levels_edge()

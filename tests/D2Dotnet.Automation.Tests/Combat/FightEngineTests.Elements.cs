@@ -447,6 +447,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // Kept for a boss whom nothing but their blasts hurts: none is laid by dead that lie away from it, whoever stands about them.
+    // (The Grand Vizier at 60 % with no dead left, ten guards blown up mostly far from the boss: run4512 11:55:51, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(9, true)]
+    [InlineData(30, false)]
+    public async Task The_dead_are_kept_for_a_boss_nothing_else_hurts(int bossOff, bool laid)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.DeathSentry, 1)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.AddRange([Foe(1, new Point(at.X + 9, at.Y)), Foe(3, new Point(at.X + bossOff, at.Y + 1), type: MonsterType.SuperUnique)]);
+        f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y)) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var traps = new DeathTraps(f.Reader, f.Monsters, f.Roles, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            f.Clock.Time, CharacterProfileProvider.Default, new StepScope(f.Reporter), f.Lines) { KeptFor = new UnitId(3) };
+        Assert.Equal(laid, await traps.LayAsync(f.Roles.Character));
+    }
+
     // Lord De Seis resistant to magic: nothing but the blasts of the dead hurts them, and the dead lie 30 off, by the character. (Six games were left for it; run4510 10:17:16, 30 December 2026.)
     [GoldenTheory]
     [InlineData(1, 1, true)]
@@ -476,6 +493,7 @@ public sealed partial class FightEngineTests
             new DeathTraps(f.Reader, f.Monsters, f.Roles, f.Mana, cast, f.Clock.Time, CharacterProfileProvider.Default, steps, f.Lines), new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, cast),
             f.Mana, cast, steps, f.Clock, f.Lines);
         Assert.Equal(points > 0, fight.CanFight(f.Roles.Character, f.World.Monsters[0]));
+        Assert.Equal(killed, fight.HasDead(f.Roles.Character, f.World.Monsters[0]));
         Assert.Equal(killed, await fight.FightAsync(m => m.Id.Value == 1, "Lord De Seis"));
         Assert.Equal(killed ? 1 : 0, input.RightClicks);
     }

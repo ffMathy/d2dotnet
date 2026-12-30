@@ -42,6 +42,9 @@ public sealed class ChaosSanctuaryProgress
     // Those of them the blasts of the dead hurt: no mercenary is fetched for one.
     internal HashSet<int> HurtByTheDead { get; } = [];
 
+    // How often the way elsewhere was left for one of them.
+    internal Dictionary<int, int> Meetings { get; } = [];
+
     /// <summary>Whether Diablo was killed in this game.</summary>
     public bool DiabloDead { get; set; }
 
@@ -79,6 +82,7 @@ public sealed class ChaosSanctuaryProgress
         LifeCounted.Clear();
         Immune.Clear();
         HurtByTheDead.Clear();
+        Meetings.Clear();
         Returns.Clear();
         DiabloDead = false;
         MercenaryTrips = 0;

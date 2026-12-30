@@ -98,6 +98,17 @@ public sealed class BlastBossFight
         return Skill(player) is not null && Share(_monsters.Resistance(player, boss, StatId.FireResist), _monsters.Resistance(player, boss, StatId.DamageReduced)) >= LeastShare;
     }
 
+    /// <summary>Whether there is anything to blow up beside <paramref name="boss"/>: dead about it or the character, or living guards the character can hurt.</summary>
+    internal bool HasDead(MainPlayer player, Monster boss) =>
+        Skill(player) is { } skill
+        && ((TrapPlacement.IsTrap(skill) ? _traps.Unused(player) : _spell.Ready(player)).Any(d => About(player, boss, d)) || Living(player, boss, _reader.ReadMonsters()).Any());
+
+    private static bool About(MainPlayer player, Monster boss, Point at) => at.DistanceTo(player.Position) <= Guards || at.DistanceTo(boss.Position) <= Guards;
+
+    // The guards the character can hurt, about the character or the boss: each is one more of the dead.
+    private IEnumerable<Monster> Living(MainPlayer player, Monster boss, IReadOnlyList<Monster> about) =>
+        about.Where(m => m.IsEnemy && m.LifePercent > 0 && m.Id != boss.Id && About(player, boss, m.Position) && !_monsters.IsImmune(player, m) && Blacklist?.GivenUp(m.Id) != true);
+
     private SkillId? Skill(MainPlayer player) =>
         _profiles.For(player).Immunity.AtCorpse is { } skill && player.Skills.TryGetValue(skill, out var points) && points.Learned > 0 ? skill : null;
 
@@ -119,6 +130,18 @@ public sealed class BlastBossFight
     {
         ArgumentNullException.ThrowIfNull(isBoss);
         ArgumentNullException.ThrowIfNull(name);
+        try
+        {
+            return await RoundsAsync(isBoss, name, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _traps.KeptFor = null;
+        }
+    }
+
+    private async Task<bool> RoundsAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken)
+    {
         var fought = new Dictionary<UnitId, int>();
         // The dead the boss did not come to.
         var passed = new HashSet<Point>();
@@ -133,6 +156,9 @@ public sealed class BlastBossFight
                 return true;
             if (Skill(me) is not { } skill)
                 return false;
+            // (Not one corpse is spent on the guards alone while it lives: ten of the Grand Vizier's died about, and their blasts took 40 % of the boss's life, most of them far
+            // from it; run4512 11:41-11:55, 30 December 2026.)
+            _traps.KeptFor = boss.Id;
             var now = Now();
             if (boss.GetStat(StatId.Life) is { } life && life < least)
                 (least, lessAt) = (life, now);
@@ -159,9 +185,10 @@ public sealed class BlastBossFight
                 continue;
             }
 
-            // What the character can hurt about them falls first: each is one more of the dead.
-            var guards = about.Where(m => m.IsEnemy && m.LifePercent > 0 && !isBoss(m) && m.Position.DistanceTo(me.Position) <= Guards
-                                          && fought.GetValueOrDefault(m.Id) < 8 && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true).ToList();
+            // What the character can hurt about them falls first, those beside the boss before the others: each is one more of the dead.
+            var guards = Living(me, boss, about).Where(m => fought.GetValueOrDefault(m.Id) < 8).ToList();
+            if (guards.Exists(g => g.Position.DistanceTo(boss.Position) <= radius))
+                guards.RemoveAll(g => g.Position.DistanceTo(boss.Position) > radius);
             if (guards.Count > 0 && _selector.Next(me, _grid.GridHere(), guards) is { } guard)
             {
                 fought[guard.Id] = fought.GetValueOrDefault(guard.Id) + 1;

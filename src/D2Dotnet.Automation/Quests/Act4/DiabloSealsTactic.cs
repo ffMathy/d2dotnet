@@ -314,6 +314,15 @@ public sealed class DiabloSealsTactic : IBossTactic
                 }, new VisitOptions
                 {
                     CallsABossAt = at => side.Lair is { } lair ? [lair.Of(at)] : [],
+                    StopsFor = () => OnlyTheirBlastsHurt() is not null,
+                    WhenMet = async ct =>
+                    {
+                        if (OnlyTheirBlastsHurt() is not { SuperUniqueId: { } id } boss)
+                            return;
+                        Progress.Meetings[id] = Progress.Meetings.GetValueOrDefault(id) + 1;
+                        Log($"{Titled(Sides.First(s => s.Boss == id).Name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} off, and only the blasts of the dead hurt it: fought now, while its guards live to be blown up.");
+                        await FightSealBossesAsync(ct, Sides.First(s => s.Boss == id)).ConfigureAwait(false);
+                    },
                     // (Beside the seal that calls them, not before the walk to the side: the packs on the way and round its other seal
                     // cost mana and life of their own. The Infector of Souls was called at 30 % mana, 17 s of their fight went by with
                     // two attacks made, and the character died; run3921 14:19:08-14:19:29, 23 December 2026.)
@@ -589,6 +598,21 @@ public sealed class DiabloSealsTactic : IBossTactic
         lookedFor is not null && boss.SuperUniqueId is { } id && id != lookedFor.Boss
         && !_services.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && _services.Acts.Monsters.IsImmuneAnywhere(_services.Player(), boss);
 
+    // How near a seal boss only the blasts of the dead hurt is fought at once on the way elsewhere, and how often a game: a fight that ends otherwise is not begun again without end.
+    private const int BlastsFrom = 30, MostMeetings = 4;
+
+    // A seal boss about whom nothing but the blasts of the dead hurts, with something to blow up beside it.
+    // (The Grand Vizier stood 10 to 17 off for ten minutes while the guards were fought as whoever stands along the way to DiabloSeal4; when the boss's turn came no dead were left, and the
+    // game was, the two others dead; run4512 11:45:10-11:55:51, 30 December 2026.)
+    private Monster? OnlyTheirBlastsHurt()
+    {
+        var bot = _services;
+        if (bot.Acts.ByTheDead is not { } blasts || SealBossInSight() is not { SuperUniqueId: { } id } boss || Progress.Meetings.GetValueOrDefault(id) >= MostMeetings)
+            return null;
+        var me = bot.Player();
+        return me.Position.DistanceTo(boss.Position) <= BlastsFrom && bot.Acts.Monsters.IsImmuneAnywhere(me, boss) && blasts.CanFight(me, boss) && blasts.HasDead(me, boss) ? boss : null;
+    }
+
     // The nearest seal boss alive within 60.
     private Monster? SealBossInSight(Side? lookedFor = null)
     {
@@ -670,7 +694,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             var monsters = _services.Acts.Monsters;
             // (Not when it is so in every game: a new game would bring it back the same, and their mercenary is all there is.)
             var me = bot.Player();
-            var byTheDead = _services.Acts.ByTheDead?.CanFight(me, boss) == true;
+            var byTheDead = _services.Acts.ByTheDead is { } blasts && blasts.CanFight(me, boss) && blasts.HasDead(me, boss);
             if (monsters.IsImmuneAnywhere(me, boss) && !byTheDead && NotToFight(true, monsters.Resistance(me, boss, StatId.LightningResist),
                     monsters.Enemies(boss.Position, 25).Count(m => m.Id != boss.Id && monsters.IsImmune(me, m)))
                 // (Nor with another seal boss dead in this game: a new one brings those back too. The Infector of Souls, resistant to magic, was met with the
@@ -687,6 +711,8 @@ public sealed class DiabloSealsTactic : IBossTactic
                 // the two others' deaths gone with it; run4059 04:23:37-04:23:40.)
                 if (byTheDead)
                     Progress.HurtByTheDead.Add(id);
+                else
+                    Progress.HurtByTheDead.Remove(id);
                 if (monsters.IsImmuneAnywhere(bot.Player(), boss) && Progress.Immune.Add(id) && Sides.FirstOrDefault(s => s.Boss == id) is { } immune)
                     await MercenaryForAsync(immune, cancellationToken).ConfigureAwait(false);
             }
@@ -710,6 +736,9 @@ public sealed class DiabloSealsTactic : IBossTactic
                 if (Sides.FirstOrDefault(s => s.Boss == boss.SuperUniqueId) is { } side)
                 {
                     CountAnew(side);
+                    // (The dead have run out: the mercenary's again.)
+                    if (_services.Acts.ByTheDead?.HasDead(bot.Player(), boss) != true)
+                        Progress.HurtByTheDead.Remove(side.Boss);
                     await MercenaryForAsync(side, cancellationToken).ConfigureAwait(false);
                 }
 

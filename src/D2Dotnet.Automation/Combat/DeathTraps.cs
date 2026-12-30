@@ -90,12 +90,16 @@ public sealed class DeathTraps
             + $"in {(_time.GetUtcNow() - blast.At).TotalSeconds:F1} s.");
     }
 
+    // The one the dead are kept for, whom nothing but their blasts hurts: none is laid by dead that lie away from it (null: whoever stands about them).
+    internal UnitId? KeptFor { get; set; }
+
     /// <summary>A new game: its unit ids are other dead.</summary>
     public void ForgetGame()
     {
         _blast = null;
         _used.Clear();
         _thrown = null;
+        KeptFor = null;
     }
 
     /// <summary>
@@ -134,6 +138,7 @@ public sealed class DeathTraps
     private async ValueTask<bool> LayAsync(MainPlayer player, UnitId? beside, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(player);
+        beside ??= KeptFor;
         var profile = _profiles.For(player);
         if (profile.Immunity.AtCorpse is not { } trap || !TrapPlacement.IsTrap(trap) || !player.Skills.TryGetValue(trap, out var points) || points.Learned <= 0)
             return false;

@@ -63,6 +63,12 @@ public sealed record VisitOptions
 
     /// <summary>Run beside each one still shut, everything about it dead, right before it is opened; null: nothing.</summary>
     public Func<ObjectId, CancellationToken, Task>? BeforeOpening { get; init; }
+
+    /// <summary>What the way to one, and the fights beside it, are left for: <see cref="WhenMet"/> is run, and the way gone on with; null: nothing.</summary>
+    internal Func<bool>? StopsFor { get; init; }
+
+    /// <summary>What is done about what <see cref="StopsFor"/> tells of; it must tell of it no longer in the end.</summary>
+    internal Func<CancellationToken, Task>? WhenMet { get; init; }
 }
 
 /// <summary>
@@ -423,11 +429,11 @@ public sealed partial class QuestSteps
             var next = left.MinBy(s => here.DistanceTo(s.Spot));
             left.Remove(next);
             Log(_logger, $"{_name}: to {next.Object}.");
-            await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (OverTheEdge())
+            await _bot.WalkAsync(next.Spot, o.ArriveWithin, until: o.StopsFor, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (OverTheEdge() || await MetAsync().ConfigureAwait(false))
                 continue;
             await _bot.FightRoundObjectAsync(o.ClearRadius, cancellationToken).ConfigureAwait(false);
-            if (OverTheEdge())
+            if (OverTheEdge() || await MetAsync().ConfigureAwait(false))
                 continue;
             // (Not in sight at all is not open: "All" over none said every seal was, and one never clicked held Diablo back, the
             // Grand Vizier never called. Run 2793.)
@@ -437,7 +443,7 @@ public sealed partial class QuestSteps
             {
                 await _scope.MarkAsync($"clearing round the {_bot.NameOf(next.Object)} before it calls its boss", cancellationToken).ConfigureAwait(false);
                 await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], _bot.NameOf(next.Object), cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (OverTheEdge())
+                if (OverTheEdge() || await MetAsync().ConfigureAwait(false))
                     continue;
             }
             if (o.Operate)
@@ -468,6 +474,16 @@ public sealed partial class QuestSteps
             {
                 await _scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
                 await atEach(next.Object, cancellationToken).ConfigureAwait(false);
+            }
+
+            // Something the way is left for: seen to, and the object still to be visited.
+            async Task<bool> MetAsync()
+            {
+                if (o.WhenMet is not { } see || o.StopsFor?.Invoke() != true)
+                    return false;
+                await see(cancellationToken).ConfigureAwait(false);
+                left.Add(next);
+                return true;
             }
 
             // On another level than the object's: it is still to be visited.

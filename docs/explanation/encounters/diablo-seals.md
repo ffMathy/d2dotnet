@@ -26,6 +26,7 @@ Infector of Souls) are dead. The sanctuary's layout differs per game, and a seal
    for this game, whom the mercenary does not kill, is left with the game: the next one rolls them anew. One immune in every
    game is not, as another game would bring them back the same. The Trap Assassin takes up Lightning Sentry at 24 in Normal
    for this pack: their fire traps never hurt the Vizier.
+   A seal boss that only the blasts of the dead hurt is fought where it is met, on the way to another seal too, while its guards live to be blown up beside it.
 6. **Mana before Diablo.** The character fills it to 70% and goes to the star: with Teleport to a spot 7 beside it, since Diablo comes up on it, and opens
    a town portal there as the way out before they come. Once the character met them with 2%, after the teleports between the
    seals.

@@ -446,6 +446,9 @@ internal sealed class BossRounds
             if (endless || _monsters.BlowsUpCorpses(boss) > 0)
                 return [];
             var me = _player.Player();
+            // (Nor for one only the blasts of the dead hurt: that fight takes the guards itself, and keeps their corpses for the boss.)
+            if (_monsters.IsImmuneAnywhere(me, boss) && ByTheDead?.CanFight(me, boss) == true && ByTheDead.HasDead(me, boss))
+                return [];
             var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || _monsters.IsCopy(m) || HardlyHurt?.Invoke(me, m) == true || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8
                 || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
@@ -609,7 +612,8 @@ internal sealed class BossRounds
                 if (_monsters.IsImmuneAnywhere(_player.Player(), found) || BeyondThisGame?.Invoke(_player.Player(), found) == true)
                 {
                     // With the dead about it, where the character has the skill: it needs nobody else and no other game.
-                    if (ByTheDead?.CanFight(_player.Player(), found) == true && await ByTheDead.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
+                    var withTheDead = ByTheDead?.CanFight(_player.Player(), found) == true;
+                    if (withTheDead && await ByTheDead!.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
                         continue;
                     var mercenaryAtIt = _byMercenary?.CanFight(_player.Player()) == true;
                     if (mercenaryAtIt && await _byMercenary!.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
@@ -618,7 +622,9 @@ internal sealed class BossRounds
                     // the Infector of Souls at 29 %, the Grand Vizier dead and three seals open, all gone with it; run4066 06:28:33, 25 December 2026.) With none to
                     // fetch, the next look at the boss ends as below.
                     var now = _reader.ReadMonsters();
-                    if (mercenaryAtIt && now.FirstOrDefault(IsBoss)?.LifePercent is { } leftOfIt && leftOfIt < found.LifePercent && !now.Any(m => m.IsMercenary && m.LifePercent > 0))
+                    // (Nor when the dead have run out with life taken off it: the Grand Vizier at 60 %, the two others dead, all five seals open, and a new game; run4512 11:55:51, 30 December 2026.)
+                    if (now.FirstOrDefault(IsBoss)?.LifePercent is { } leftOfIt && !now.Any(m => m.IsMercenary && m.LifePercent > 0)
+                        && (mercenaryAtIt && leftOfIt < found.LifePercent || withTheDead && leftOfIt < 100 && _byMercenary?.LeftToThem(_player.Player()) == true))
                     {
                         Log($"{name} is left at {leftOfIt}% life: their mercenary is fetched for the rest.");
                         return false;
