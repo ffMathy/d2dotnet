@@ -23,9 +23,9 @@ public sealed class StunTheCrowd : IFightTactic
     private readonly ILogger _logger;
     private DateTimeOffset _last;
 
-    // The stun whose hold on the named monsters in its reach is to be looked at, for the log alone: no guide says whether it holds one of them (30 December 2026).
+    // The stun whose hold on the champions and the named monsters in its reach is to be looked at, for the log alone: no guide says whether it holds one of them (30 December 2026).
     private StateId? _lookAtNamed;
-    private static readonly TimeSpan Settles = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan Settles = TimeSpan.FromMilliseconds(40);
 
     /// <summary>How near a monster counts, and how many of them, not stunned yet, hem the character in: a champion counts for two.</summary>
     // (Two champion Abyss Knights at 3 and 4 took 48 % of Kessra's life in 2 s: run4099 16:01:43, 25 December 2026.)
@@ -81,7 +81,8 @@ public sealed class StunTheCrowd : IFightTactic
         return await CastAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 
-    // Says, once after each cast, which uniques beside the character the stun holds and which it does not.
+    // Says, once after each cast, which champions and uniques beside the character the stun holds and which it does not.
+    // (Looked at from 200 ms on, a step back was always there first, and nothing was ever said; run4485, 30 December 2026.)
     private void LookAtNamed(MainPlayer player)
     {
         if (_lookAtNamed is not { } stunned || _time.GetUtcNow() - _last < Settles)
@@ -89,8 +90,8 @@ public sealed class StunTheCrowd : IFightTactic
         _lookAtNamed = null;
         if (_time.GetUtcNow() - _last > Every)
             return;
-        foreach (var named in _monsters.Enemies(player.Position, Together).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique))
-            CombatLog.Line(_logger, $"{(_time.GetUtcNow() - _last).TotalMilliseconds:F0} ms after the stun the unique {named.Class} {named.Position.DistanceTo(player.Position):F0} off is {(named.States.Contains(stunned) ? "" : "not ")}stunned, in mode {named.Mode}.");
+        foreach (var named in _monsters.Enemies(player.Position, Together).Where(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique))
+            CombatLog.Line(_logger, $"{(_time.GetUtcNow() - _last).TotalMilliseconds:F0} ms after the stun the {(named.Type == MonsterType.Champion ? "champion" : "unique")} {named.Class} {named.Position.DistanceTo(player.Position):F0} off is {(named.States.Contains(stunned) ? "" : "not ")}stunned, in mode {named.Mode}.");
     }
 
     /// <summary>
