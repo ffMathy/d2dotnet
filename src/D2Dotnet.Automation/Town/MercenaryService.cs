@@ -210,6 +210,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     {
         _refusedByMercenary.Clear();
         (State.KeptForImmune, State.NextPricedToo) = (false, false);
+        // (A monster nothing of theirs hurts stays with its game; a boss only the mercenary can hurt is there in the next one too.)
+        State.NeededAgainstImmunes &= State.BossNeedsThem;
         (_enteredAt, _noneFollows, _seenThisGame) = (UtcNow, false, false);
     }
 
@@ -589,7 +591,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // Whether their last life, in this act, was over before the farming for it had been earned back, and their price is more than that long a farming earns: brought
     // back with the gold there, never farmed for. (However long ago: an hour after a life of some minutes among the Ancients of Hell their 43,320 gold were farmed for,
     // three times what was missing, 85 minutes at the 1,000 a minute Nightmare's tombs gave net; run4261 14:56:42, 27 December 2026.)
-    private bool NotWorthFarming() => !State.BossNeedsThem && !State.NeededAgainstImmunes && ResurrectionCostAtMost() > EarnedInALife
+    // (Nor for one monster of the field nothing else hurts, as FellAtOnceHere: 54,180 gold and as much twice over were gone hunting for in the Jail, two games after such a one
+    // was left by the Hellforge; run4479 01:33:25, 30 December 2026.)
+    private bool NotWorthFarming() => !State.BossNeedsThem && ResurrectionCostAtMost() > EarnedInALife
         && (State.DiedIn is not { } act || act == _roles.Player.Player().Area.GetAct())
         && LivedShortOrUnseen(LastLife());
 

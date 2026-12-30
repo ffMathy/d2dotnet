@@ -362,7 +362,8 @@ public sealed class ResurrectionTests
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddSeconds(-20 - ago));
         record.Died("Ayla", Difficulty.Normal, now.AddSeconds(-ago));
-        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
+        // (Level 35: a price that ten minutes earn, more than the gold there. A dear one is not farmed for however long ago: No_dear_price_is_farmed_for_one_who_lived_a_few_minutes_here.)
+        (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel) = (true, ActId.Act2, true, 35);
         // (A monster in the field that the character cannot hurt is no reason, a boss is.)
         (town.Service.State.NeededForBoss, town.Service.State.NeededAgainstImmunes, town.Service.State.BossNeedsThem) = (true, true, onlyThey);
         await town.Service.AfterEnteringAsync(null!); // a new game
@@ -390,7 +391,11 @@ public sealed class ResurrectionTests
 
         (town.Service.State.MercenaryDead, town.Service.State.DiedIn, town.Service.State.RightMercenaryKind) = (true, ActId.Act2, true);
         (town.Service.State.BossNeedsThem, town.Service.State.LastLevel) = (onlyThey, 55);
+        // (A monster in the field that the character cannot hurt is no reason to farm, and is gone with its game.)
+        town.Service.State.NeededAgainstImmunes = true;
         await town.Service.AfterEnteringAsync(null!); // a new game
+        Assert.Equal(onlyThey, town.Service.State.NeededAgainstImmunes);
+        town.Service.State.NeededAgainstImmunes = true; // (another met in this one)
         await town.HireAsync();
         Assert.Equal(asked, town.Funds.Open is not null);
     }
