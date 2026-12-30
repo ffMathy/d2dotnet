@@ -513,9 +513,11 @@ public sealed class TownPortalTests
     public async Task Their_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
         async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false, int away = 10, int pack = 3, MonsterType type = MonsterType.Normal,
-            bool running = false, bool trapper = false)
+            bool running = false, bool trapper = false, bool hard = false)
         {
-            var (service, _, game) = Make(hops: onFoot ? null : new Hopping());
+            var (service, legacy, game) = Make(hops: onFoot ? null : new Hopping());
+            if (hard)
+                legacy.Queries!.HitHard(MonsterId.Zombie);
             game.TrapsFirst = trapper;
             game.Player = FakeGame.Alive(area);
             game.TomeKey = 5;
@@ -550,6 +552,8 @@ public sealed class TownPortalTests
         // Nor for a straggler, unless it is a champion or a unique.
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
         Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1, type: MonsterType.Champion));
+        // Or one that strikes hard: no portal can be opened once it is in reach (run4509 09:43:28).
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1, hard: true));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 20, monster: true, scrolls: 10, onFoot: true, away: 30));
         // For two only where the last one is too far to flee to, and never for one.
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 2));

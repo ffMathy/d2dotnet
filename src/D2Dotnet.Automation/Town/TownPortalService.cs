@@ -791,7 +791,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // to at 56 % of their life; run4400 03:51:31-03:51:47, 29 December 2026.)
         // (But for two once the last is no way out any more: two archers fought 47 steps past it, a unique Infidel and its pack come up to them, and out of the game at 56 % with
         // a dozen killed for nothing; run4406 05:55:08-05:55:20, 29 December 2026.)
-        if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, FoughtHere)], StandsWithin(player, WalkedTo) ? APack : AFew))
+        // (But for one that strikes hard: ordinary Venom Lords one at a time, three more behind the first, and no portal could be opened with them in reach: out of the game at 52 %
+        // after seven minutes in the Chaos Sanctuary; run4509 09:43:28-09:43:36, 30 December 2026.)
+        if (!hops && !WorthAWayOut(player, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)], StandsWithin(player, WalkedTo) ? APack : AFew))
             return;
         // (Nor with a pack running up at one whose traps are still to be laid: 0.6 s for the portal, four champion Urdars 3 off as it stood and a unique one's pack the next time, no trap
         // laid before they were there, none of them killed, and the game left twice; run4489 03:39:57-03:40:06 and 03:40:49-03:40:55, 30 December 2026. The fight opens one after its first
@@ -814,7 +816,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         var player = Player();
         if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, ByOwnPortalInAFight)
-            || !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept)
+            || !WorthAWayOut(player, [.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept)
             return false;
         if (WaitsForRoom())
             return false;
@@ -856,8 +858,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private bool StandsWithin(MainPlayer player, int reach) => OwnPortalHere(player, reach) is not null
         || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= reach;
 
-    private static bool WorthAWayOut(IReadOnlyCollection<Monster> inSight, int pack) =>
-        inSight.Count >= pack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique);
+    private bool WorthAWayOut(MainPlayer player, IReadOnlyCollection<Monster> inSight, int pack) =>
+        inSight.Count >= pack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique || _roles.Monsters.StrikesHard(player, m));
 
     // Back among several that shoot, whom a level with nobody in it keeps where the character left them: out of their lines before the next way out is
     // opened, which the character then also comes back by. (Out beside three of Baal's cold mages, half a second spent opening it there, and at each of the next three

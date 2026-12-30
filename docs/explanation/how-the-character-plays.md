@@ -462,6 +462,8 @@ when the monsters are no danger to the character.
   Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within
   two levels, with no boss between them to pass again: they walk there from the waypoint, and meet the pack from afar. With the waypoint in the very level,
   a fifth of their life lost to the pack is enough, and three monsters make one; but not when that waypoint stands beside the portal, where the same monsters wait. One that only looks dangerous is come back to through the portal.
+  In a level where a fight can send them home, one who walks opens another portal ahead of a fight when the last is over a second's run behind: for three monsters in sight, for a champion or a named one, or for a single
+  monster that strikes hard, as none can be opened in peace once it is in reach.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
   is brought along through a level. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.
