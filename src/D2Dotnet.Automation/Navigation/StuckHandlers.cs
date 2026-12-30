@@ -496,7 +496,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(monsters);
-        bool At(Point p) => Math.Max(Math.Abs(p.X - ahead.X), Math.Abs(p.Y - ahead.Y)) <= 1 || Walker.InTheirWay(p, monsters, here);
+        bool At(Point p) => Math.Max(Math.Abs(p.X - ahead.X), Math.Abs(p.Y - ahead.Y)) <= 1 || Walker.InTheirWay(grid, p, monsters, here, target);
         return grid.FindPath(here, target, p => At(p) ? 1000f : 0f) is { } way && way.Any(At);
     }
 

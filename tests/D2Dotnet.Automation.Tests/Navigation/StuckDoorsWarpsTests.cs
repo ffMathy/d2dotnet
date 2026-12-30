@@ -119,7 +119,8 @@ public sealed class StuckDoorsWarpsTests
     [Theory]
     [InlineData(1, 1, 3, 1)] // in the only way on: cleared
     [InlineData(1, 1, 1, 1)] // at the first failed step
-    [InlineData(3, 1, 3, 0)] // room beside it: round it
+    [InlineData(3, 1, 3, 1)] // two subtiles beside it overlap the two, the third is against the wall, where nobody stands
+    [InlineData(4, 1, 3, 0)] // room beside it: round it
     [InlineData(3, 2, 1, 1)] // two side by side fill a wider lane; run4430 13:30:00-13:30:03
     [InlineData(20, 1, 3, 0)]
     [InlineData(1, 0, 3, 0)] // nobody there: something the map does not show

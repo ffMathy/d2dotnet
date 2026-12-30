@@ -38,13 +38,13 @@ public sealed partial class Walker
         if (monsters.Count == 0)
             return null;
         var ahead = path.Take(25).ToList();
-        var blocking = monsters.Where(m => ahead.Exists(p => Stops(p, m, me))).ToList();
+        var blocking = monsters.Where(m => ahead.Exists(p => Closes(grid, p, m, me, target))).ToList();
         if (blocking.Count == 0)
             return null;
         // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
         // them, the whole Chaos Sanctuary was searched, 0.9 s.)
-        var around = grid.FindPath(me, target, p => InTheirWay(p, monsters, me) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
-        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => InTheirWay(p, monsters, me));
+        var around = grid.FindPath(me, target, p => InTheirWay(grid, p, monsters, me, target) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
+        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => InTheirWay(grid, p, monsters, me, target));
         return (blocking.Count, clear ? around : null);
     }
 
@@ -65,20 +65,32 @@ public sealed partial class Walker
     // Two steps one way and one the other, squared: from there nearer the two of them overlap.
     private const int NoRoom = 5;
 
-    /// <summary>Whether one of <paramref name="monsters"/> stops the character there (<see cref="Stops"/>).</summary>
-    internal static bool InTheirWay(Point p, IReadOnlyList<Point> monsters, Point me)
+    /// <summary>
+    /// Whether the way past the monster at <paramref name="monster"/> does not lead over <paramref name="p"/>: it stops the character there (<see cref="Stops"/>), or a wall or the lava on its other
+    /// side does (<see cref="MapGrid.HasRoomToStand"/>). At the way's end, <paramref name="goal"/>, such ground counts as any other: what is gone to often stands against a wall.
+    /// </summary>
+    // (The last subtile before the lava taken for a way past a Strangler: walked against for 5 s, 95 % to 44 % of their life; run4503 08:31:38-08:31:43, 30 December 2026. Of 412 places the
+    // character stood on that night none had a blocked one beside it.)
+    internal static bool Closes(MapGrid grid, Point p, Point monster, Point me, Point goal) =>
+        Stops(p, monster, me) || p != me && p.DistanceTo(monster) <= PastIt && p.DistanceTo(goal) > AtTheGoal && !grid.HasRoomToStand(p);
+
+    // As far to the side as a way still leads past a monster, and as near to the goal as the ground there is taken as it is.
+    private const int PastIt = 4, AtTheGoal = 3;
+
+    /// <summary>Whether one of <paramref name="monsters"/> closes the way there (<see cref="Closes"/>).</summary>
+    internal static bool InTheirWay(MapGrid grid, Point p, IReadOnlyList<Point> monsters, Point me, Point goal)
     {
         foreach (var m in monsters)
         {
-            if (Stops(p, m, me))
+            if (Closes(grid, p, m, me, goal))
                 return true;
         }
 
         return false;
     }
 
-    /// <summary>How much a subtile that one of <paramref name="monsters"/> stops the character on costs a run past them: some thirty steps' worth, so any gap that has room is taken first.</summary>
-    internal static float Body(Point p, IReadOnlyList<Point> monsters, Point me) => InTheirWay(p, monsters, me) ? 30 : 0;
+    /// <summary>How much a subtile where one of <paramref name="monsters"/> closes the way costs a run past them: some thirty steps' worth, so any gap that has room is taken first.</summary>
+    internal static float Body(MapGrid grid, Point p, IReadOnlyList<Point> monsters, Point me, Point goal) => InTheirWay(grid, p, monsters, me, goal) ? 30 : 0;
 
     /// <summary>
     /// How much a subtile of a barricade's gate standing at one of <paramref name="gates"/> costs a walk: across it some 30 steps' worth, the time it takes to break it down.

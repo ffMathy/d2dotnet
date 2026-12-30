@@ -818,16 +818,19 @@ public sealed class WalkerTests
     {
         var me = new Point(100, 101);
         var strangler = new Point(103, 100);
-        // Of a lane six wide the monster leaves the character two subtiles on one side, one more than a single step needs: not enough for the character.
+        // Of a lane five wide the monster leaves the character two subtiles on one side, one more than a single step needs: not enough for the character.
         var lane = Corridor(98, 102);
         var path = lane.FindPath(me, new Point(150, 102))!;
         Assert.True(Walker.MonstersOnWay(lane, me, [strangler], path, path[^1]) is { Around: null });
         Assert.True(SidestepStuckHandler.OnlyWayBy(lane, me, new Point(150, 102), new Point(102, 102), [strangler]));
-        // With one subtile more there is room, and a run past it takes that way.
-        var wider = Corridor(98, 103);
+        // Nor with one more, the last before the lava, where nobody stands (run4503 08:31:38, 30 December 2026).
+        var edge = Corridor(98, 103);
+        Assert.True(Walker.MonstersOnWay(edge, me, [strangler], edge.FindPath(me, new Point(150, 102))!, new Point(150, 102)) is { Around: null });
+        // With another there is room, and a run past it takes that way.
+        var wider = Corridor(98, 104);
         Assert.NotNull(Walker.MonstersOnWay(wider, me, [strangler], wider.FindPath(me, new Point(150, 102))!, new Point(150, 102))!.Value.Around);
-        var run = wider.FindPath(me, new Point(150, 102), p => Walker.Danger(p, [strangler]) + Walker.Body(p, [strangler], me))!;
-        Assert.DoesNotContain(run, p => Walker.Stops(p, strangler, me));
+        var run = wider.FindPath(me, new Point(150, 102), p => Walker.Danger(p, [strangler]) + Walker.Body(wider, p, [strangler], me, new Point(150, 102)))!;
+        Assert.DoesNotContain(run, p => Walker.Closes(wider, p, strangler, me, new Point(150, 102)));
         // One they stand against already lets them go away from it.
         Assert.False(Walker.Stops(new Point(98, 101), new Point(101, 101), me));
     }
