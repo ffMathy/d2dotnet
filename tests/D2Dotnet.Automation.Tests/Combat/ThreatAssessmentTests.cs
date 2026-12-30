@@ -116,6 +116,16 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
             (StatId.MinDamage, 200), (StatId.MaxDamage, 400)]) }, huntress));
     }
 
+    [GoldenTheory]
+    [InlineData(MonsterId.AbyssKnight, true)] // immune to lightning, and heals nearly as fast as the blasts hurt it
+    [InlineData(MonsterId.WorldKiller, false)]
+    public void What_heals_as_fast_as_a_trappers_fire_blast_hurts_is_beyond_them(MonsterId kind, bool beyond)
+    {
+        var trapper = Sorceress65(AreaId.RiverOfFlame) with { Class = CharacterClass.Assassin, Skills = Skills((SkillId.LightningSentry, 20), (SkillId.ShockWeb, 20), (SkillId.ChargedBoltSentry, 20), (SkillId.DeathSentry, 10), (SkillId.FireBlast, 8)) };
+
+        Assert.Equal(beyond, Threat(Difficulty.Hell).IsBeyond(trapper, One(1, kind, Here)));
+    }
+
     [GoldenFact]
     public void In_normal_the_countess_tower_is_a_danger_at_12_and_nothing_at_65()
     {

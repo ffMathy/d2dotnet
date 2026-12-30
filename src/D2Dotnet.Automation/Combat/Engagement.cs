@@ -206,8 +206,20 @@ public sealed class Engagement
         if (Purpose == FieldPurpose.Monsters)
             return static _ => true;
         if (character.LifePercent < HurtBelow || At(character, character.Position, range, ThreatStay.Working).IsDanger)
+            return NotBeyond(character);
+        var worth = NotBeyond(character);
+        return OnFoot(character, range) is { Count: > 0 } pack ? m => pack.Contains(m.Id) && worth(m) || IsWanted(m) : IsWanted;
+    }
+
+    // On their way to something: all but those they cannot kill in good time (IThreatAssessment.IsBeyond), whom a fight only stands still before; asked once of each.
+    // (On the way to the Hellforge a trapper stood 13 s before each of three Abyss Knights that shoot from 17 off, for 2 % of the life of each and half of their own, and went home by
+    // portal seven times in seven minutes; run4483 02:21:51-02:28:06, 30 December 2026.)
+    private Func<Monster, bool> NotBeyond(MainPlayer character)
+    {
+        if (Purpose != FieldPurpose.OnOwnWay)
             return static _ => true;
-        return OnFoot(character, range) is { Count: > 0 } pack ? m => pack.Contains(m.Id) || IsWanted(m) : IsWanted;
+        var beyond = new Dictionary<UnitId, bool>();
+        return m => !(beyond.TryGetValue(m.Id, out var known) ? known : beyond[m.Id] = _threats.IsBeyond(character, m));
     }
 
     /// <summary>

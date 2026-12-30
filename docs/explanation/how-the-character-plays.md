@@ -243,9 +243,9 @@ when the monsters are no danger to the character.
   Only one who casts from close by and cannot teleport (a wind Druid) fights four or more within reach first: the way to Radament leads through them all.
   Nor is one that raises the dead and heals fast (Baal's mummies) left for the others while a Meteor or a Blizzard falls on it, as those are that lose half of their life or more to it. What only stands there (a barricade, a
   siege's door) is fought after everything that can hurt them, and before it, after all the others, what the character hardly hurts: an ordinary
-  monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard), or a unique one without a name of its own that takes as long. A fight with such a one
+  monster that would take over half a minute or more than all their mana (Hell's Huntresses, immune to cold, for a Sorceress of Blizzard), or a unique one without a name of its own that takes as long; what the monster heals by itself meanwhile counts (an Abyss Knight, for a trapper's Fire Blast). A fight with such a one
   ends as soon as one the character can kill comes into reach; among several such, one that takes twice as long as another or more goes after it. Such ones
-  are not cleared away before a boss either. One to three that no skill hurts, and that take no life off the character, are walked past; from more, or from what does take life, the
+  are not cleared away before a boss either, and on the way to something they are passed by, whatever danger they are. One to three that no skill hurts, and that take no life off the character, are walked past; from more, or from what does take life, the
   character gets clear.
 - **What stands beside the character is fought**: a monster that ran out of their reach, or that no shot got to, is left alone for a while and
   not run after, but once it comes within five steps the character takes it on again.

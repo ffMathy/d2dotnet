@@ -123,6 +123,18 @@ public class EngagementTests
         Assert.Equal(fought, Over(grade).Choice(_world.Player(), 18)(Of(MonsterType.Normal)));
     }
 
+    [Theory]
+    [InlineData(true, true, false)] // on their way, one that heals as fast as it is hurt: passed by, whatever danger it is
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)] // where the monsters are what the character came for it is fought
+    public void One_the_character_cannot_kill_in_good_time_holds_up_no_trip(bool travelling, bool beyond, bool fought)
+    {
+        _walk.Travelling = travelling;
+        var engagement = new Engagement(new Says(() => ThreatGrade.Danger) { Beyond = beyond }, _world.Queries(hurts: true), _field, _walk);
+
+        Assert.Equal(fought, engagement.Choice(_world.Player(), 18)(Of(MonsterType.Normal)));
+    }
+
     [Fact]
     public void A_pack_thinned_out_until_it_is_no_danger_is_left()
     {
@@ -229,5 +241,9 @@ public class EngagementTests
         public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = grade(), MetAtOnce = metAtOnce };
 
         public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(ThreatReport.None with { Grade = grade() }, ThreatReport.None);
+
+        public bool Beyond { get; init; }
+
+        public bool IsBeyond(MainPlayer character, Monster monster) => Beyond;
     }
 }

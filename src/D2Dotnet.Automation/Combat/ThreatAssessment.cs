@@ -361,9 +361,12 @@ public sealed partial class ThreatAssessment : IThreatAssessment
     // back as it hits). (A first point in Meteor hurts a Gargantuan Beast of 7,300 life for some 100 a cast: a den of them would take hours.)
     private bool CanKill(MainPlayer character, Monster monster, double life)
     {
-        bool InTime(double damage) => life / damage * _options.AttackSeconds <= _options.OneIsBeyond;
+        // (What it heals by itself meanwhile taken off: Abyss Knights heal 1.2 % of their 6,000 life a second, and 235 Fire Blasts of a trapper's took next to nothing off them; a
+        // Strangler at 72 % of its life had 78 % after nine more; run4483 02:27:22-02:29:31, 30 December 2026.)
+        var heals = _onTarget.HealsPerSecond(character, monster) * _options.AttackSeconds;
+        bool InTime(double damage) => damage > heals && life / (damage - heals) * _options.AttackSeconds <= _options.OneIsBeyond;
         bool OnOnePool(SkillId skill, double damage) => _onTarget.StrikesWithTheWeapon(skill) || _data.Skills.Find(skill) is not { } info
-            || life / damage * info.ManaCost(SkillLevels.Total(_data, character, skill)) <= (character.GetStat(StatId.MaxMana) ?? 0);
+            || life / (damage - heals) * info.ManaCost(SkillLevels.Total(_data, character, skill)) <= (character.GetStat(StatId.MaxMana) ?? 0);
         return _profiles.For(character).Skills.Attacks.Any(s => _onTarget.DamageTo(character, s, monster) is > 0 and var damage && InTime(damage) && OnOnePool(s, damage))
             || InTime(SwingOn(character, monster));
     }
