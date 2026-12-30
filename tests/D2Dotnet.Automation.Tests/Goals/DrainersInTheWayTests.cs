@@ -43,6 +43,14 @@ public sealed class DrainersInTheWayTests
         Assert.False(way.CountPack(AreaId.MaggotLairLevel3, Ids(10, 4), true)); // others
     }
 
+    // (Immune to lightning, and at 29 % all the same: run4481 02:07:49, 30 December 2026.)
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(85, true)]
+    [InlineData(57, false)]
+    public void One_worn_down_is_no_longer_one_their_skills_do_not_hurt(int life, bool untouched) =>
+        Assert.Equal(untouched, DrainersInTheWay.HardlyTouched(new Monster { Id = new UnitId(1), Class = MonsterId.AbyssKnight, Stats = new StatList([new Stat(StatId.Life, life * Monster.FullLife / 100)]) }));
+
     // (Three Abyss Knights, one of them at 60 % after four flights in 70 s: run4479 01:25:07-01:26:07, 30 December 2026.)
     [Theory]
     [InlineData(3, 96, true)]

@@ -68,9 +68,9 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     {
         if (acts.KnownAct is not { } act || player.Player() is not { } me || me.Area.IsTown())
             return null;
-        var drainers = monsters.Enemies(me.Position, About).Where(m => monsters.DrainsMana(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).Select(m => m.Class).ToList();
         // (Or whom they only scratch: a Fire Blast took a hundredth of an Abyss Knight's life, run4479 01:26:51-01:27:04, 30 December 2026.)
-        var unhurt = monsters.Enemies(me.Position, About).Where(m => monsters.IsImmune(me, m) || threats.IsBeyond(me, m)).ToList();
+        var unhurt = monsters.Enemies(me.Position, About).Where(m => HardlyTouched(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).ToList();
+        var drainers = unhurt.Where(monsters.DrainsMana).Select(m => m.Class).ToList();
         From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
         var (drained, held) = (Count(act.Seed, me.Area, drainers), CountPack(me.Area, [.. unhurt.Select(m => m.Id)], MercenaryDead?.Invoke() == true));
         var near = monsters.Enemies(me.Position, About).ToList();
@@ -86,6 +86,11 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
             ? $"{NameWords.Of(drainers[0].ToString())} in {NameWords.Of(me.Area.ToString())} burn the character's mana and hardly take harm from them, and drove them home {_flights[me.Area]} times: a new game draws other monsters."
             : $"{unhurt.Count} monsters in {NameWords.Of(me.Area.ToString())} that their skills hurt too little or not at all, {NameWords.Of(unhurt[0].Class.ToString())} among them, drove them home {_fromPack.Flights} times, the same ones: a new game draws other monsters.";
     }
+
+    /// <summary>Whether one still has nearly all of its life: what the character has truly taken off one goes before what they are reckoned to.</summary>
+    // (Five Abyss Knights immune to a trapper's lightning, worn down by the blasts of the dead trip by trip to 29 to 57 %, one of them killed, and the game given up as if nothing
+    // hurt them; run4481 02:06:08-02:07:53, 30 December 2026.)
+    internal static bool HardlyTouched(Monster monster) => (monster.LifePercent ?? 100) > 100 - Hurt;
 
     /// <summary>Forgets the flights and the pack of the game before: a monster's id means another in a new one.</summary>
     public void ForgetGame()
