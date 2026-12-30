@@ -38,10 +38,31 @@ public sealed class TrapsAtWork
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
         var profile = _profiles.For(player);
-        if (profile.Style.Kind != CombatKind.Trapper
-            || TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0) is not { } trap)
+        if (TrapOf(player, profile) is not { } trap)
             return false;
         var missing = TrapPlacement.Missing(trap, monster.Position, TrapPlacement.Seeing(_reader.ReadTraps(), monster.Position, Grid?.GridHere()), profile.Style.Traps, TrapPlacement.Reach(_reader.Database, trap));
         return missing == 0 || missing < profile.Style.Traps && !_mana.CanCast(player, trap, false);
     }
+
+    /// <summary>
+    /// Whether a spot is under the traps that shoot at <paramref name="monster"/> now: as many of them reach who stands there, with nothing between. Who walks there takes the
+    /// monster along without taking it out of their fire. Null while the traps do not do the fighting (<see cref="On"/>).
+    /// </summary>
+    /// <param name="player">The character.</param>
+    /// <param name="monster">The monster the traps hit.</param>
+    // (Kessra, four sentries beside Hephasto, walked 22 off and Hephasto came along: the traps stood 18 and 23 behind and one saw either of them, so that five were laid
+    // anew at arm's length, 100 % to 57 % of the character's life in 2 s; run4484 02:43:14-02:43:18, 30 December 2026.)
+    public Func<Point, bool>? Cover(MainPlayer player, Monster monster)
+    {
+        if (!On(player, monster) || TrapOf(player, _profiles.For(player)) is not { } trap)
+            return null;
+        var (grid, reach) = (Grid?.GridHere(), TrapPlacement.Reach(_reader.Database, trap) - TrapPlacement.FromTarget);
+        int Reaching(IReadOnlyList<Monster> traps, Point at) => TrapPlacement.Seeing([.. traps.Where(t => t.Position.DistanceTo(at) <= reach)], at, grid).Count;
+        var traps = _reader.ReadTraps();
+        var now = Reaching(traps, monster.Position);
+        return now == 0 ? null : spot => Reaching(traps, spot) >= now;
+    }
+
+    private static SkillId? TrapOf(MainPlayer player, CharacterProfile profile) => profile.Style.Kind != CombatKind.Trapper ? null
+        : TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0);
 }

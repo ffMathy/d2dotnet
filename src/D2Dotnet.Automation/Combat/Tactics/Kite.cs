@@ -100,6 +100,9 @@ public sealed class Kite : IFightTactic
     /// </summary>
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
+    /// <summary>Which spots are still under the traps that shoot at a monster (<see cref="TrapsAtWork.Cover"/>): stepped back to before any other, as it comes along (null: not looked at).</summary>
+    public Func<MainPlayer, Monster, Func<Point, bool>?>? UnderTraps { get; init; }
+
     /// <summary>Whether a monster is fought from where the character stands (<see cref="Combat.NearlyDead"/>, <see cref="BlastAboutToLand"/>): not stepped back from (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? NearlyDead { get; init; }
 
@@ -244,6 +247,7 @@ public sealed class Kite : IFightTactic
             // the character cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and the character stood and cast for
             // 4 s while the pack struck them, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
             && ((HopClear(context, player, near, atArm.Concat(bossNear).Concat(closing).Select(m => m.Id).Distinct().Count(), hardUnique || hardGuard, canHop, danger, fire) is { } landing ? new List<Point> { player.Position, landing } : (IReadOnlyList<Point>?)null)
+                ?? (!canHop && UnderTraps?.Invoke(player, monster) is { } under ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach, under) : null)
                 ?? (BackAlong(player) is { } back ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach, back) : null)
                 ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true, context.Reach)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false, context.Reach) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false, context.Reach) : null)

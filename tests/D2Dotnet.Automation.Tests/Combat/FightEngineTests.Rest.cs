@@ -1384,6 +1384,28 @@ public sealed partial class FightEngineTests
             Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
     }
 
+    // (Walked 22 off, out of sight of four of five traps, all laid anew beside Hephasto: run4484 02:43:14, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_walk_round_a_boss_and_the_step_back_stay_under_the_traps(bool bossWalk)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        var boss = bossWalk ? Foe(1, new Point(103, 100), MonsterId.Andariel, MonsterType.Unique) : Foe(1, new Point(103, 100), MonsterId.Thrasher);
+        f.World.Monsters.Add(boss);
+        if (!bossWalk)
+            f.World.Monsters.Add(Foe(2, new Point(103, 101), MonsterId.Thrasher));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.VelocityPercent, 124)]) };
+        // (Only the ground past the boss is in the traps' sight; the nearest way out is the other.)
+        static Func<Point, bool> Past(MainPlayer player, Monster monster) => p => p.Y >= 108;
+        IFightTactic tactic = bossWalk
+            ? new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { TrapsWork = (_, _) => true, UnderTraps = Past }
+            : new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { TrapsWork = (_, _) => true, UnderTraps = Past };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(boss)));
+        Assert.True(f.Movement.Moves[^1].To.Y >= 108);
+    }
+
     // (Three steps back of 8 to 13 from Diablo, no attack in 10 s: run4087 12:03:05, 25 December 2026.)
     [GoldenTheory]
     [InlineData(7, false)]

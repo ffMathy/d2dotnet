@@ -79,6 +79,9 @@ public sealed class BossKite : IFightTactic
     /// <summary>Whether the character's traps fight a boss on their own (<see cref="TrapsAtWork"/>): a walk costs no cast then, so one slower than the character is kept off all fight long (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
+    /// <summary>Which spots are still under the traps that shoot at a boss (<see cref="TrapsAtWork.Cover"/>): walked to before any other, as the boss comes along (null: not looked at).</summary>
+    public Func<MainPlayer, Monster, Func<Point, bool>?>? UnderTraps { get; init; }
+
     /// <summary>Whether a shut door stands between two points: a boss behind one reaches nobody, and the door is opened first (null: never).</summary>
     public Func<Point, Point, bool>? ShutDoor { get; init; }
 
@@ -129,7 +132,9 @@ public sealed class BossKite : IFightTactic
             && _monsters.Enemies(player.Position, 30).ToList() is var all
             && context.Grid is var grid
             && (canHop ? null : Portal?.Invoke(player.Area)) is var portal
-            && (Open(portal is { } home
+            && (canHop ? null : UnderTraps?.Invoke(player, bosses[0])) is var under
+            && ((under is null ? null : Open(grid.FindPathTo(player.Position, p => ClearOfAll(p, all, bosses, Keep) && under(p), maxLength: 30), all))
+                ?? Open(portal is { } home
                     ? grid.FindPathTo(player.Position, p => p.DistanceTo(home) <= BesidePortal && ClearOfAll(p, all, bosses, Keep)
                         && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 30)
                     : null, all)
