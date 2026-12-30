@@ -1868,3 +1868,5 @@ D2Dotnet.Automation.Combat.WayOutKeptNear.NoTrapYet.get -> System.Func<D2Dotnet.
 D2Dotnet.Automation.Combat.WayOutKeptNear.NoTrapYet.init -> void
 D2Dotnet.Automation.Combat.Kite.Portal.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Point?>?
 D2Dotnet.Automation.Combat.Kite.Portal.init -> void
+D2Dotnet.Automation.Town.TownPortalRoles.TrapsFirst.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Town.TownPortalRoles.TrapsFirst.init -> void

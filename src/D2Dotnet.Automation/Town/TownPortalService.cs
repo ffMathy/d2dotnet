@@ -756,6 +756,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // a dozen killed for nothing; run4406 05:55:08-05:55:20, 29 December 2026.)
         if (!hops && !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, FoughtHere)], StandsWithin(player, WalkedTo) ? APack : AFew))
             return;
+        // (Nor with a pack running up at one whose traps are still to be laid: 0.6 s for the portal, four champion Urdars 3 off as it stood and a unique one's pack the next time, no trap
+        // laid before they were there, none of them killed, and the game left twice; run4489 03:39:57-03:40:06 and 03:40:49-03:40:55, 30 December 2026. The fight opens one after its first
+        // traps: WayOutKeptNear.)
+        if (!hops && _roles.TrapsFirst is { } first && _roles.Monsters.Enemies(player.Position, FoughtHere).Any(m => MonsterQueries.OnTheMove(m) && first(player, m)))
+            return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
         Log(_logger, $"Their portal brought along: the last one {behind}.");

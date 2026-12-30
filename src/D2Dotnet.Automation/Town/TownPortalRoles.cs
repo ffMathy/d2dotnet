@@ -132,6 +132,9 @@ public sealed class TownPortalRoles
     /// <summary>Told as the character has teleported clear of the monsters round them, so that the watch on their life forgets what struck them there; null: not told.</summary>
     public Action? LandedClear { get; init; }
 
+    /// <summary>Whether the first traps against a monster are still to be laid (<see cref="Combat.TrapsAtWork.NoneYet"/>): with it running up, the walk brings no portal along, the fight opens one once they stand (null: never).</summary>
+    public Func<D2Dotnet.Game.MainPlayer, D2Dotnet.Game.Monster, bool>? TrapsFirst { get; init; }
+
     /// <summary>Where a hop takes them out of the line of several that shoot at them as they come out of a portal (<see cref="Combat.TakeCover.OutOfSight"/>); null: nowhere, or not given.</summary>
     public Func<D2Dotnet.Game.MainPlayer, Point?>? OutOfSight { get; init; }
 

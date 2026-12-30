@@ -121,10 +121,12 @@ public sealed class SurvivalGuardTests
             return SurvivalDecision.Continue;
         };
         await Task.Delay(SurvivalCheck.AtLeastEvery * 2);
-        var beat = Task.Run(() => check.CheckAtBeat(f.Game.Player!));
+        // (On threads of their own: both block, and on a busy build machine the pool had none to give for 10 s.)
+        static Task OnItsOwn(Action look) => Task.Factory.StartNew(look, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        var beat = OnItsOwn(() => check.CheckAtBeat(f.Game.Player!));
         Assert.True(deciding.Wait(TimeSpan.FromSeconds(10)));
         var before = check.Checks;
-        var own = Task.Run(() => check.CheckAsync(f.Game.Player!));
+        var own = OnItsOwn(() => check.CheckAsync(f.Game.Player!).GetAwaiter().GetResult());
         Assert.True(SpinWait.SpinUntil(() => check.Checks > before, TimeSpan.FromSeconds(10)));
         await Task.Delay(50); // (Past the mark that a look is under way, and at the lock the beat's holds.)
         goOn.Set();

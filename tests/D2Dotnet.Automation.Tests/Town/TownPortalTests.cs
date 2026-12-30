@@ -512,9 +512,11 @@ public sealed class TownPortalTests
     [Fact]
     public async Task Their_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
-        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false, int away = 10, int pack = 3, MonsterType type = MonsterType.Normal)
+        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls, bool onFoot = false, int away = 10, int pack = 3, MonsterType type = MonsterType.Normal,
+            bool running = false, bool trapper = false)
         {
             var (service, _, game) = Make(hops: onFoot ? null : new Hopping());
+            game.TrapsFirst = trapper;
             game.Player = FakeGame.Alive(area);
             game.TomeKey = 5;
             game.Inventory = new Inventory
@@ -524,7 +526,7 @@ public sealed class TownPortalTests
             var at = game.Player.Position;
             game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
             if (monster)
-                game.Monsters = [.. Enumerable.Range(1, pack).Select(n => Monster(n, MonsterId.Zombie, type) with { Position = new Point(at.X + away, at.Y) })];
+                game.Monsters = [.. Enumerable.Range(1, pack).Select(n => Monster(n, MonsterId.Zombie, type) with { Position = new Point(at.X + away, at.Y), Mode = running ? 2u : 1u })];
             await service.BringPortalAlongAsync();
             return game.Objects.Single().Id == new UnitId(99);
         }
@@ -541,6 +543,10 @@ public sealed class TownPortalTests
         // Not yet with the pack still far: the character runs on to it, and the portal is too far behind again (41 steps, run4400 03:51:47).
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 42));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10, onFoot: true));
+        // Not by a trapper with the pack running up: the traps come first (run4489 03:39:57). One that stands leaves the time for it.
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, running: true, trapper: true));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, running: true));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, trapper: true));
         // Nor for a straggler, unless it is a champion or a unique.
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
         Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1, type: MonsterType.Champion));
@@ -832,7 +838,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), new MonsterQueries(reader, new GameDatabase(new NoFiles()), legacy, new Lazy<IHurtCheck>(() => legacy)), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { TrapsFirst = (_, _) => game.TrapsFirst, BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         (legacy.Queries, legacy.Clock) = (roles.Monsters, clock);
@@ -844,6 +850,8 @@ public sealed class TownPortalTests
         public MainPlayer? Player { get; set; }
 
         public List<GameObject> Objects { get; } = [];
+
+        public bool TrapsFirst { get; set; }
 
         // (The monsters at the portal, as the monster reads read them.)
         public List<Monster> Monsters { get; set; } = [];
