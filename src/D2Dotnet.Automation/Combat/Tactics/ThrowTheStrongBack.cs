@@ -27,6 +27,11 @@ public sealed class ThrowTheStrongBack : IFightTactic
     // Between two throws for a character who has to cast to hurt anything: most of their casts stay attacks. A trapper's traps fight meanwhile.
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2);
 
+    // Within this of the character another strong one comes up as the first is thrown: thrown in turn at every tick, nothing else was done.
+    // (A unique Venom Lord and its champions in the Chaos Sanctuary: nine throws in 6 s and no attack, the traps run out meanwhile and none of them hurt; run4509 09:24:11-09:24:16,
+    // 30 December 2026.)
+    private const int Others = 10;
+
     // When one thrown is looked at, for the log alone: 70 ms after the cast it had not moved yet.
     private static readonly TimeSpan Flown = TimeSpan.FromMilliseconds(300);
 
@@ -43,7 +48,7 @@ public sealed class ThrowTheStrongBack : IFightTactic
         (_monsters, _push, _time, _logger) = (monsters, push, clock.Time, logger ?? NullLogger.Instance);
     }
 
-    /// <summary>Whether the character's traps fight a monster on their own (<see cref="TrapsAtWork"/>): a throw costs no attack then (null: never).</summary>
+    /// <summary>Whether the character's traps fight a monster on their own (<see cref="TrapsAtWork"/>): one alone is thrown again at once then (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
     /// <inheritdoc/>
@@ -69,7 +74,8 @@ public sealed class ThrowTheStrongBack : IFightTactic
         }
 
         if (Strong(_monsters, player) is not { } strong
-            || _time.GetUtcNow() - _last < Between && TrapsWork?.Invoke(player, strong) != true
+            || _time.GetUtcNow() - _last < Between && (TrapsWork?.Invoke(player, strong) != true
+                || _monsters.Enemies(player.Position, Others).Any(m => m.Id != strong.Id && Engagement.IsPrize(m) && _monsters.StrikesHard(player, m)))
             || !await _push.TryAsync(player, strong, cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
         (_last, _thrown) = (_time.GetUtcNow(), (strong.Id, (int)player.Position.DistanceTo(strong.Position)));

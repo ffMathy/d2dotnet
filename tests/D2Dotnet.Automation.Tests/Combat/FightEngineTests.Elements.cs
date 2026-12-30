@@ -542,6 +542,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (an attack between two throws)
         trapsWork = true;
         Assert.Equal(thrown ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context)); // (none lost with the traps at work)
+        f.World.Monsters.Add(Foe(2, new Point(at.X - 7, at.Y), MonsterId.Urdar, MonsterType.Champion));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (nine throws in turn at a pack of them and no attack: run4509 09:24:11, the same day)
+        await f.Clock.DelayAsync(TimeSpan.FromSeconds(2), "Test");
+        Assert.Equal(thrown ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
     }
 
     // (Fourteen Ghosts and Dark Archers threw a trap Assassin off the Countess's floor four times, Cloak of Shadows learned and never cast: run4419 10:24:27, 29 December 2026.)
