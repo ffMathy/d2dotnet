@@ -395,7 +395,7 @@ public sealed partial class BaseHunter
         var weighing = System.Diagnostics.Stopwatch.StartNew();
         var home = _roles.Town;
         var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
-            .SelectMany(t => t.GearShops.Select(v => (t.Town, Vendor: v))).ToList();
+            .SelectMany(t => t.GearShops.Where(Trades).Select(v => (t.Town, Vendor: v))).ToList();
         var (all, round, biggest) = RoundFor(shops.Select(s => s.Vendor), gold, savingUp);
         if (all.Count == 0)
         {
@@ -417,7 +417,7 @@ public sealed partial class BaseHunter
 
         // (The shops of this town, looked over by the visit already, count as asked: the next visit is in another town, and one round led to the next. The same two minutes.)
         if (LookedOverIn == _roles.Act.Act.Seed)
-            asks.AddRange(RoundFor(TownNpcs.Of(home)?.GearShops ?? [], gold, savingUp).Asked.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")));
+            asks.AddRange(RoundFor(GearVendors(), gold, savingUp).Asked.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")));
         NextHunt = UtcNow.AddMinutes(30);
         Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
                      + (round.Count == 0 ? "No shop of another town can have one the character can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
@@ -510,7 +510,11 @@ public sealed partial class BaseHunter
 
     // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
     // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
-    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(_roles.Town);
+    // (Anya's was named here and in no list, and never looked into: the one shop of Hell with claws. 30 December 2026.)
+    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(_roles.Town).Where(Trades);
+
+    // Whether the vendor is in their town yet: Anya only once freed.
+    private bool Trades(MonsterId vendor) => TownNpcs.TradesAfter(vendor) is not { } quest || _reader.ReadQuests().GetValueOrDefault(quest).IsCompleted();
 
     /// <summary>The town's vendors of weapons and armour (out of town, as the old switch's default: the smith and the potion seller).</summary>
     public static IEnumerable<MonsterId> GearVendorsIn(AreaId town) =>

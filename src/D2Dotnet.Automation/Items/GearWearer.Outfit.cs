@@ -15,6 +15,17 @@ public sealed partial class GearWearer
     {
         var player = _roles.Player.Player();
         var items = _reader.ReadInventory().Items;
+        // The charms by whose Strength or Dexterity something better can be worn come out of the stash first, and what they let be worn is put on in the same visit.
+        // (Taken by the choice of charms, which comes after it, they had Kessra go farming with 43 Dexterity and the Spirit sword still in the stash; run4537 19:40:09, 30 December 2026.)
+        if (_rules.ResistWorthKnown?.Invoke(player) != false
+            && outfits.CharmsHoldingUp(player, items).Where(c => c.Location != ItemLocation.Inventory).ToList() is { Count: > 0 } charms
+            && await MakeRoomAsync(ui, charms, [], () => FitAll(Carried(), charms), cancellationToken).ConfigureAwait(false)
+            && await _bus.InvokeAsync<bool>(new TakeFromStash(charms, "with it something better can be worn"), cancellationToken).ConfigureAwait(false))
+        {
+            player = _roles.Player.Player();
+            items = _reader.ReadInventory().Items;
+        }
+
         var worn = outfits.Best(player, [.. items.Where(i => i.Location == ItemLocation.Equipped || Charm(i))]);
         var carried = outfits.Best(player, [.. items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory)]);
         var best = outfits.Best(player, items);

@@ -89,6 +89,8 @@ public sealed class TownNpcsTests
     {
         AreaId.LutGholein => [MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix],
         AreaId.KurastDocks => [MonsterId.Hratli, MonsterId.Ormus, MonsterId.Asheara],
+        // (Anya's shop was never in the old switch.)
+        AreaId.Harrogath => [MonsterId.Larzuk, MonsterId.Malah, MonsterId.Drehya],
         _ => new[] { OldSmith(town), OldPotionVendor(town) }.Distinct(),
     };
 

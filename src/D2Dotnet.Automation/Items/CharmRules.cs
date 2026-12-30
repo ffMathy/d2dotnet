@@ -36,7 +36,7 @@ internal static class CharmRules
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(player);
-        var all = items.ToList();
+        var all = items as IReadOnlyList<Item> ?? items.ToList();
         if (IsCharm(data, item) && gear.CharmsHoldingUp?.Invoke(player, all).Any(c => c.Id == item.Id) == true)
             return true;
         if (!IsGood(data, gear, item, player.Class))

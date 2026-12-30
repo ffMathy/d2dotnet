@@ -17,7 +17,8 @@ namespace D2Dotnet.Data;
 /// <param name="Gambler">Who gambles: Gheed, Elzix, Alkor, Jamella, Anya (<see cref="MonsterId.Drehya"/>).</param>
 /// <param name="GearShops">
 /// The vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus, Jamella),
-/// Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara).
+/// Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya: Anya only once freed,
+/// <see cref="TownNpcs.TradesAfter"/>).
 /// </param>
 /// <param name="Residents">Every NPC who stands in this town and no other (not Cain or Tyrael, who stand in several).</param>
 public sealed record TownNpcSet(
@@ -57,6 +58,10 @@ public static class TownNpcs
     /// <param name="hireling">A town's hireling.</param>
     public static QuestId? HiresAfter(MonsterId hireling) => hireling == MonsterId.Kashya ? QuestId.Act1SistersBurialGrounds : null;
 
+    /// <summary>The quest that must be done before <paramref name="vendor"/> stands in the town and trades: Anya's rescue, the Prison of Ice; null for the others.</summary>
+    /// <param name="vendor">A town's vendor.</param>
+    public static QuestId? TradesAfter(MonsterId vendor) => vendor == MonsterId.Drehya ? QuestId.Act5PrisonOfIce : null;
+
     /// <summary>The five towns' NPCs, in act order.</summary>
     public static IReadOnlyList<TownNpcSet> All { get; } =
     [
@@ -89,7 +94,7 @@ public static class TownNpcs
             Healer: MonsterId.Malah, Smith: MonsterId.Larzuk, Buyer: MonsterId.Larzuk,
             Potions: MonsterId.Malah, Scrolls: MonsterId.Malah, Keys: MonsterId.Malah,
             Hireling: MonsterId.QualKehk, Cain: MonsterId.DeckardCain6, Gambler: MonsterId.Drehya,
-            GearShops: [MonsterId.Larzuk, MonsterId.Malah],
+            GearShops: [MonsterId.Larzuk, MonsterId.Malah, MonsterId.Drehya],
             Residents: [MonsterId.Larzuk, MonsterId.Malah, MonsterId.Drehya, MonsterId.QualKehk]),
     ];
 

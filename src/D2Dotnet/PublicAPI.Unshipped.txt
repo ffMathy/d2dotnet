@@ -57,3 +57,4 @@ D2Dotnet.Data.MonsterMight.StandsOff.get -> bool
 D2Dotnet.Data.MonsterMight.StandsOff.init -> void
 D2Dotnet.Data.MonsterMight.StandsFirm.get -> bool
 D2Dotnet.Data.MonsterMight.StandsFirm.init -> void
+static D2Dotnet.Data.TownNpcs.TradesAfter(D2Dotnet.MonsterId vendor) -> D2Dotnet.QuestId?
