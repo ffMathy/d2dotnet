@@ -608,7 +608,7 @@ when the monsters are no danger to the character.
 - **Going back to a seal's boss**: after a trip to town out of a seal boss's fight, the character goes straight back to that boss, where they were last seen, before
   another seal is opened, three times a game at most. Before Diablo comes, the character goes back to each of the three seal bosses still alive, that one and no other (one found nowhere may have died unseen: the character then goes to the star to see whether Diablo comes): the Grand
   Vizier of Chaos, when no attack of the character's hurts them, is passed by until the mercenary is there. Gold for a dead mercenary is then farmed first (as it is once
-  every member of the High Council still alive is one the character cannot hurt, who is then left to them as such a boss is, the character staying near), the
+  every member of the High Council still alive is one the character cannot hurt, who is then left to them as such a boss is, the character staying near; one who can blow up the dead does that beside such a member first), the
   seals still open.
   Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it. In among guards that are Extra Strong (Lord De Seis's own) they do not go: those are led off the boss first.
 - **A boss the game did not count**: with a quest's boss killed, or nowhere to be found in the level, and the quest log still where it was after the talk in town,

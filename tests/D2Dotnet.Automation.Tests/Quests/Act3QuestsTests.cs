@@ -136,6 +136,18 @@ public sealed class Act3QuestsTests
             .Select(c => int.Parse(c["WalkTo (1400, 1400) within ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
+    // (Geleb Flamefinger, immune to fire and to lightning in Hell: a quarter of each blast of the dead hurts them.)
+    [Fact]
+    public void The_nearest_of_the_council_that_only_the_dead_hurt_is_fought_with_them()
+    {
+        static Monster One(uint id, MonsterId kind, int x, int life) =>
+            Unit(kind, new Point(x, 100), id: id) with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) };
+        Monster[] about = [One(1, MonsterId.CouncilMember, 101, 100), One(2, MonsterId.CouncilMember2, 120, 90), One(3, MonsterId.CouncilMember2, 110, 90), One(4, MonsterId.CouncilMember2, 104, 0),
+            One(5, MonsterId.Zombie, 102, 100)];
+        Assert.Equal(3u, CouncilTactic.ForTheDead(new Point(100, 100), about, m => m.Id.Value != 1)!.Id.Value);
+        Assert.Null(CouncilTactic.ForTheDead(new Point(100, 100), about, _ => false));
+    }
+
     // (The nearest alone, and four at 16 to 44 % were healed while others were gone up to: run4232 07:46:27, 27 December 2026.)
     [GoldenFact]
     public async Task The_next_member_gone_up_to_is_one_the_character_can_hurt_and_the_wounded_one_of_those()

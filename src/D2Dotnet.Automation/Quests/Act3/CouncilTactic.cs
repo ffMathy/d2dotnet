@@ -139,6 +139,19 @@ public sealed class CouncilTactic : IBossTactic
         _services.Acts.ByMercenary is { } them && them.CanFight(_services.Player()) && Next() is { } member && _services.Acts.Monsters.IsImmune(_services.Player(), member)
         && await them.FightAsync(m => m.Id == member.Id, _services.NameOf(member.Class), cancellationToken).ConfigureAwait(false);
 
+    // A member in sight that no skill of the character's hurts, fought with the bodies of those about it, for one with a skill that blows up the dead: the others beside it fall first, and
+    // each is a blast. True when it fell or went out of sight; false with no such member, or with nothing left to blow up beside it: the rest is the mercenary's.
+    // (Geleb Flamefinger, fire enchanted in every game and lightning resistant, is immune to all a trapper casts, and a quarter of a blast hurts them still: so did Lord De Seis fall and the
+    // Grand Vizier of Chaos lose 40 % of its life, 30 December 2026.)
+    private async Task<bool> WithTheDeadAsync(CancellationToken cancellationToken) =>
+        _services.Acts.ByTheDead is { } blasts && _services.Player() is var me
+        && ForTheDead(me.Position, _services.ReadMonsters(), m => _services.Acts.Monsters.IsImmuneAnywhere(me, m) && blasts.CanFight(me, m) && blasts.HasDead(me, m)) is { } member
+        && await blasts.FightAsync(m => m.Id == member.Id, _services.NameOf(member.Class), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The nearest of the council in sight that only the blasts of the dead hurt; null: none.</summary>
+    internal static Monster? ForTheDead(Point me, IEnumerable<Monster> inSight, Func<Monster, bool> onlyBlasts) =>
+        inSight.Where(m => IsCouncil(m) && m.LifePercent > 0 && onlyBlasts(m)).MinBy(m => me.DistanceTo(m.Position));
+
     // The member gone up to next: one the character can hurt before one they cannot, one badly wounded before the others heal it, and the nearest of those.
     // (The nearest alone: four of them brought to 16 to 44 % and each healed to 65 to 91 % while others were gone up to; run4232 07:46:27-07:47:09, 27 December 2026.)
     private Monster? Next()
@@ -354,7 +367,7 @@ public sealed class CouncilTactic : IBossTactic
             before = Fallen();
             var from = bot.Player().Position;
             await PortalAlongAsync().ConfigureAwait(false);
-            if (await LeftToTheMercenaryAsync(cancellationToken).ConfigureAwait(false))
+            if (await WithTheDeadAsync(cancellationToken).ConfigureAwait(false) || await LeftToTheMercenaryAsync(cancellationToken).ConfigureAwait(false))
                 continue;
             // (On foot no other is begun once the portal is due.)
             await bot.FightNearbyAsync(FightReach, onFoot ? _ => !PortalIsDue() && !until() : null, cancellationToken).ConfigureAwait(false);
