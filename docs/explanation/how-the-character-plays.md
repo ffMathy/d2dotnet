@@ -456,7 +456,7 @@ when the monsters are no danger to the character.
   bring them no nearer to it (it stands beyond a wall), the character opens a new one where the character stands and goes into that one.
   Nor does the character come back from town into such a pack when it has hurt them (they left it under 60 % life) and a waypoint of theirs is within
   two levels, with no boss between them to pass again: they walk there from the waypoint, and meet the pack from afar. With the waypoint in the very level,
-  a fifth of their life lost to the pack is enough, and so are three monsters that drive them straight out again. One that only looks dangerous is come back to through the portal.
+  a fifth of their life lost to the pack is enough, and three monsters make one. One that only looks dangerous is come back to through the portal.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
   is brought along through a level. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.

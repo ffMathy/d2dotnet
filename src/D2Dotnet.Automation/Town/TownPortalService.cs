@@ -451,9 +451,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     private const int HurtNearTheWaypoint = 80;
 
-    // How many the portal is left among (BesetAt): fewer make a pack where they drove the character straight out again and the way from the waypoint is all in this level.
-    private int LeftAmong(Point portal, AreaId area) =>
-        BesetAt(portal) is > 0 and var beset ? beset : DrivenStraightOut(Now()) && _roles.NothingBetween(area) ? BesetAt(portal, least: APack) : 0;
+    // How many the portal is left among (BesetAt): fewer make a pack where the way from the waypoint is all in this level.
+    // (Four Pit Lords round it, champions among them, left at 51 %, come back among two minutes of killing on, and 100 % to 59 % of Kessra's life within 2 s of
+    // coming out: out of the game; run4479 01:30:37-01:30:59, 30 December 2026.)
+    private int LeftAmong(Point portal, AreaId area) => BesetAt(portal, least: _roles.NothingBetween(area) ? APack : Crowd);
 
     /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character, and has hurt them, stands round it.</summary>
     public bool WayBackClosedHere() => Player() is var here && ClosedBy(here.Area, BesetAt(here.Position, told: false), Beaten(here), straightOut: false);
