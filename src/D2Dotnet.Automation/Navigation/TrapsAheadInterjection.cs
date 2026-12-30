@@ -27,8 +27,10 @@ public sealed class TrapsAheadInterjection : IInterjection
     // half a second, and the game given up; run4499 07:15:33-07:15:36, 30 December 2026.)
     private const int UponThem = 10;
 
-    // The rounds thrown at the packs ahead before the walk goes on, and the looks without a loss of life before one is taken for nothing.
-    private const int Rounds = 4;
+    // The rounds thrown at the packs ahead before the walk goes on: a cap only, as they end with the pack, or once one takes nothing.
+    // (Four killed 26 in the Halls of Pain from 33 off without a scratch; with those done, the walk went on at 8 % mana to the pack that was left, five of the traps still
+    // shooting at it: nine round the character, not one trap standing, 100 % of their life to 46 % in 4 s; run4526 17:15:46-17:16:12, 30 December 2026.)
+    private const int Rounds = 12;
 
     // How far on another round is tried after one that took nothing from anyone.
     private const int GoneOn = 12;
@@ -153,9 +155,22 @@ public sealed class TrapsAheadInterjection : IInterjection
                 return;
             }
 
+            await ManaForARoundAsync(trap, style.Traps, cancellationToken).ConfigureAwait(false);
             losing = _monsters.Enemies(me.Position, style.CastRange + reach).Where(m => before.TryGetValue(m.Id, out var had) && m.LifePercent < had).Select(m => m.Id).ToFrozenSet();
         }
     }
+
+    // Mana for the next round, before the walk goes on to what is left of the pack with none: a potion's, drunk at these waits, or what comes back by itself.
+    private async Task ManaForARoundAsync(SkillId trap, int traps, CancellationToken cancellationToken)
+    {
+        for (var began = Now(); Short(_player.Player()) && !Met() && Now() - began < Longest;)
+            await _clock.DelayAsync(LayTraps.Wait, "TrapsAhead.Mana", cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        bool Short(MainPlayer me) => IsShort(me.GetStat(StatId.Mana) ?? 0, me.GetStat(StatId.MaxMana) ?? 0, _mana.ManaCostOf(me, trap), traps);
+    }
+
+    /// <summary>Whether <paramref name="mana"/> does not pay for a round of <paramref name="traps"/>, though the character can have as much.</summary>
+    internal static bool IsShort(double mana, double most, double cost, int traps) => Math.Min(cost * Math.Clamp(traps, 1, TrapPlacement.MaxTraps), most) > mana;
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
 

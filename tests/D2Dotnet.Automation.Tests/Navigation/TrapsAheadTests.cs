@@ -6,6 +6,15 @@ namespace D2Dotnet.Automation.Tests.Navigation;
 /// <summary>Whom a trapper throws their traps at before they are met: a pack by the way ahead, out of the fight's reach.</summary>
 public sealed class TrapsAheadTests
 {
+    // (On to what was left of a pack at 8 % mana, not one trap standing; run4526 17:16:00, 30 December 2026.)
+    [Theory]
+    [InlineData(33, 414, 20, 5, true)]
+    [InlineData(100, 414, 20, 5, false)]
+    [InlineData(60, 60, 20, 5, false)] // all the character can have
+    [InlineData(0, 414, 0, 5, false)]
+    public void Another_round_waits_for_the_mana_of_all_its_traps(int mana, int most, int cost, int traps, bool waits) =>
+        Assert.Equal(waits, TrapsAheadInterjection.IsShort(mana, most, cost, traps));
+
     private static readonly IReadOnlyList<Point> East = [.. Enumerable.Range(0, 80).Select(x => new Point(x, 0))];
 
     private static Monster At(uint id, int x, int y, MonsterType type = MonsterType.Normal) => new() { Id = new UnitId(id), Position = new Point(x, y), Type = type };
