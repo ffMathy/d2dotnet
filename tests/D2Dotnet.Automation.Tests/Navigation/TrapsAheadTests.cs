@@ -22,6 +22,27 @@ public sealed class TrapsAheadTests
         Assert.Equal(thrown ? 1u : null, TrapsAheadInterjection.FirstOf(pack, _ => true, new Point(0, 0), East)?.Id.Value);
     }
 
+    // (A Pit Lord alone 17 off, its leader's pack of five behind it: run4499 07:15:33, 30 December 2026.)
+    [Theory]
+    [InlineData(17, true)]
+    [InlineData(9, false)] // upon them: fought
+    public void One_alone_before_a_pack_does_not_keep_the_traps_from_the_pack(int off, bool thrown)
+    {
+        Monster[] about = [At(9, off, 0), At(1, 32, 0), At(2, 35, 0), At(3, 38, 0)];
+        Assert.Equal(thrown ? 1u : null, TrapsAheadInterjection.FirstOf(about, _ => true, new Point(0, 0), East)?.Id.Value);
+    }
+
+    // (Four Urdars had lost a third of their life to one round, and were walked up to: run4499 07:17:57, 30 December 2026.)
+    [Fact]
+    public void Those_who_lose_life_to_the_traps_are_thrown_at_again_wherever_they_stand()
+    {
+        Monster[] about = [At(1, 25, 25), At(2, 28, 25)];
+        Assert.Empty(TrapsAheadInterjection.AllOf(about, _ => true, new Point(0, 0), East, new HashSet<UnitId>()));
+        Assert.Equal(2u, Assert.Single(TrapsAheadInterjection.AllOf(about, _ => true, new Point(0, 0), East, new HashSet<UnitId> { new(2) })).Id.Value);
+        // (Also where their resistance says they would lose nothing.)
+        Assert.Equal(2u, Assert.Single(TrapsAheadInterjection.AllOf(about, _ => false, new Point(0, 0), East, new HashSet<UnitId> { new(2) })).Id.Value);
+    }
+
     [Theory]
     [InlineData(MonsterType.Normal, false)]
     [InlineData(MonsterType.Champion, true)]

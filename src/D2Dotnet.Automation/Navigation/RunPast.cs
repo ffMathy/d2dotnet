@@ -136,7 +136,12 @@ public sealed class RunPast
     // run4493 04:26:36-04:26:41, 30 December 2026.)
     public Func<MainPlayer, Monster, bool>? SeesNothing { get; init; }
 
-    private bool Unhurt(MainPlayer me, Monster m) => Monsters!.IsImmune(me, m) || LittleHurt?.Invoke(me, m) == true;
+    // At this much of its life (percent) or less a monster is being hurt, whatever its resistances say.
+    // (Four champion Urdars, 95 % resistant to lightning by their stats, down to 50 to 75 % after ten seconds of traps, and run up to as "takes no harm"; run4499 07:17:52-07:18:04,
+    // 30 December 2026.)
+    private const int BeingHurt = 50;
+
+    private bool Unhurt(MainPlayer me, Monster m) => (m.LifePercent ?? 100) > BeingHurt && (Monsters!.IsImmune(me, m) || LittleHurt?.Invoke(me, m) == true);
 
     // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
     // their life to 23 % in 2 s, no portal in sight; run4366 18:27:07-18:27:10, 28 December 2026.)
@@ -175,8 +180,14 @@ public sealed class RunPast
     // across the same level had cost next to nothing; run4429 13:06:25-13:06:52, run4428 12:54:52-12:57:59, 29 December 2026.)
     public bool IsFightNoUse()
     {
-        if (Monsters is null || Hops?.Invoke() == true || _player.Player() is not { LifePercent: >= Above } me)
+        return Hops?.Invoke() != true && _player.Player() is { LifePercent: >= Above } && MostUnhurt();
+    }
+
+    private bool MostUnhurt()
+    {
+        if (Monsters is null)
             return false;
+        var me = _player.Player();
         var about = Monsters.Enemies(me.Position, About).ToList();
         var unhurt = about.Count(m => Unhurt(me, m));
         return unhurt >= Few && 2 * unhurt >= about.Count;
@@ -284,6 +295,10 @@ public sealed class RunPast
         if (noUse && !IsFightNoUse())
             return false;
         NavigationLog.Line(_logger, $"To {what} past what stands about, without a fight: {(noUse ? "most of it takes no harm from them" : "the way on counts for more")}.");
+        // (A run begun for those who take no harm is over once others are the most of those about. Begun for five Stranglers immune to lightning, it went on past them into Maw Fiends,
+        // Grotesque Wyrms and more, 17 of them all about the character, the portal out of sight, and the game given up at 52 % life ten kills into it; run4499 07:21:37-07:21:48,
+        // 30 December 2026.)
+        bool OthersNow() => noUse && !MostUnhurt() && Monsters?.Enemies(_player.Player().Position, About).Skip(Pack - 1).Any() == true;
         Begun?.Invoke(from.Area);
         var fought = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)
@@ -301,8 +316,10 @@ public sealed class RunPast
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0
-                    || owed && PortalWaits?.Invoke() != true,
+                    || owed && PortalWaits?.Invoke() != true || OthersNow(),
                 What: what), cancellationToken).ConfigureAwait(false);
+            if (until?.Invoke() != true && OthersNow())
+                break;
             if (owed && PortalAmongThem is { } waited && until?.Invoke() != true && Well() && _player.Player().Area == from.Area && PortalWaits?.Invoke() != true)
             {
                 owed = false;
