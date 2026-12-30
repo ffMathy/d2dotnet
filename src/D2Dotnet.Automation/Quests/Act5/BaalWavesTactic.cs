@@ -67,6 +67,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // Fallen back, the character lets them come for so long before going up to those that do not.
     private static readonly TimeSpan LetsThemCome = TimeSpan.FromSeconds(6);
 
+    // A wave that comes is under way by then: in six of eight the first of it was met within a second or so. One held by the character's own is gone up to from then on.
+    private static readonly TimeSpan SetsOut = TimeSpan.FromSeconds(2);
+
     // One wave takes longer than this to beat, and the next comes later: one step back a wave.
     private static readonly TimeSpan OnceIn = TimeSpan.FromSeconds(20);
 
@@ -76,6 +79,15 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// </summary>
     internal static bool FallsBack(Point throne, Point character, bool fromAfar, bool called, IReadOnlyCollection<Point> wave) =>
         character.DistanceTo(throne) <= CursedWithin && (wave.Count > 0 || called && !fromAfar) && !wave.Any(m => m.DistanceTo(character) <= UponThem);
+
+    /// <summary>
+    /// Whether the <paramref name="wave"/> stays where it came out, held there by the character's own (<paramref name="ours"/>: the mercenary, a summon) with none of it down the
+    /// aisle yet: it is gone up to, not waited for.
+    /// </summary>
+    // (Lister's eight and the mercenary, who stayed at the throne: eight seconds of waiting 50 off and five potions given, the mercenary dead at the thirteenth, the first trap laid
+    // at the fifteenth, and the game left at 14 % life; in six of the seven waves met without a mercenary the fight began within a second or so; run4553 00:13:04-00:13:38, 31 December 2026.)
+    internal static bool IsHeldThere(Point character, IReadOnlyCollection<Point> ours, IReadOnlyCollection<Point> wave) =>
+        !wave.Any(m => m.DistanceTo(character) <= Followed) && ours.Any(o => wave.Any(m => m.DistanceTo(o) <= UponThem));
 
     private const string WhereItComesOut = "where Baal's next wave comes out";
 
@@ -303,7 +315,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool Told() => Now() - Progress.BegunAt <= LayEvery;
         bool WaveComing() => bot.ReadMissiles().Any(m => m.Name is { } name && name.StartsWith(WaveIsThrown, StringComparison.OrdinalIgnoreCase));
         DateTimeOffset? fellBack = null;
-        bool JustFellBack() => Now() - fellBack <= LetsThemCome;
+        bool HeldThere() => bot.Player().Position is var here && IsHeldThere(here,
+            [.. bot.ReadMonsters().Where(m => (m.IsMercenary || m.IsPet && !TrapPlacement.IsTrapUnit(m.Class)) && m.LifePercent > 0).Select(m => m.Position)],
+            [.. _services.Enemies(here, 80).Where(InTheRoom).Select(m => m.Position)]);
+        bool JustFellBack() => Now() - fellBack is { } since && since <= LetsThemCome && (since <= SetsOut || !HeldThere());
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
             if (WaveComing())

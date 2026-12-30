@@ -885,6 +885,19 @@ public sealed class Act5QuestsTests
         Assert.Equal(back, BaalWavesTactic.FallsBack(throne, new Point(throne.X, throne.Y + south), fromAfar, called, wave is { } off ? [new Point(throne.X, throne.Y + off)] : []));
     }
 
+    // (The mercenary held Lister's eight at the throne while the character waited down the aisle; run4553 00:13:04, 31 December 2026.)
+    [Theory]
+    [InlineData(12, 14, true)]
+    [InlineData(null, 14, false)] // nobody up there: they come
+    [InlineData(48, 14, false)] // the mercenary came along
+    [InlineData(12, 40, false)] // some of them on their way down
+    public void A_wave_the_character_s_own_hold_at_the_throne_is_not_waited_for(int? ours, int wave, bool held)
+    {
+        var throne = new Point(15090, 5011);
+        Point South(int off) => new(throne.X, throne.Y + off);
+        Assert.Equal(held, BaalWavesTactic.IsHeldThere(South(50), ours is { } off ? [South(off)] : [], [South(14), South(wave)]));
+    }
+
     [Fact]
     public async Task The_Eve_of_Destruction_waits_beside_the_throne_through_the_waves_then_takes_the_portal_and_kills_Baal()
     {

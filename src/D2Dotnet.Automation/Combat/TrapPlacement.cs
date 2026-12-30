@@ -35,7 +35,7 @@ public static class TrapPlacement
     }.ToFrozenDictionary();
 
     // True for a unit one of their trap skills leaves standing.
-    private static bool IsTrapUnit(MonsterId unit) => Units.Values.Contains(unit);
+    internal static bool IsTrapUnit(MonsterId unit) => Units.Values.Contains(unit);
 
     /// <summary>True when <paramref name="skill"/> lays a trap.</summary>
     public static bool IsTrap(SkillId skill) => Units.ContainsKey(skill);

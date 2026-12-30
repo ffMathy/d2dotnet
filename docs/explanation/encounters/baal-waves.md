@@ -21,7 +21,8 @@ collected when the portal is open.
 
 Who fights in sight of the throne is cursed by Baal: slower, and hit half as hard again. So as a wave comes out the character
 goes back down the aisle, 50 subtiles from the throne, lets the wave come there and fights it with the corridor behind. One who
-fights from afar lays the area skill on the wave first. With one of them on the character already they fight where they stand.
+fights from afar lays the area skill on the wave first. With one of them on the character already they fight where they stand,
+and a wave that the mercenary or a summon holds up at the throne is gone up to after two seconds, not waited for.
 
 ## Ready for the next wave
 
