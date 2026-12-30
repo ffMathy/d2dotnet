@@ -160,7 +160,7 @@ public sealed class TakeCover : IFightTactic
         // (Madawc's axes from 13 and 17 off: 195 and 305 of their 1,219 life in one throw each, Korlic down to 16 % under the traps, and out of the game; run4543
         // 20:54:05-20:54:08, 30 December 2026.)
         var one = seeing.Count < Shooters;
-        if (one && !(trapsWork && seeing.Exists(m => _monsters.ShootsHard(player, m))))
+        if (one && (now - _last < Between || !(trapsWork && seeing.Exists(m => _monsters.ShootsHard(player, m)))))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, Within + Clear).ToList();
         if (Profiles?.For(player).Style.FightsFromAfar == false
@@ -187,7 +187,9 @@ public sealed class TakeCover : IFightTactic
                 }
             }
 
-            if (trapsWork && Back(grid, player.Position, seeing, near) is { } back)
+            // (Not from one alone: Madawc throws as far, and three times ten steps back over the open took the character 31 off, the traps left behind and none laid where Korlic and
+            // Talic came after them; Korlic at 85 % and out of the game after 10 s; run4547 21:57:19-21:57:26, 30 December 2026.)
+            if (trapsWork && !one && Back(grid, player.Position, seeing, near) is { } back)
             {
                 await Steps.MarkAsync($"back from {seeing.Count} shooting at them while the traps work", cancellationToken).ConfigureAwait(false);
                 await _movement.MoveAsync(new MoveRequest(back) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);

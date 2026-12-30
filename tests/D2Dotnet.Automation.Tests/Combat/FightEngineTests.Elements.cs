@@ -349,6 +349,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(covers, f.Lines.Lines.Exists(l => l.Contains("Took cover", StringComparison.Ordinal)));
     }
 
+    // (Three times back from Madawc over the open, 31 off and away from the traps: run4547 21:57:19-21:57:21, 30 December 2026.)
+    [GoldenFact] // (that Madawc throws is in the game's tables)
+    public async Task From_one_that_throws_in_the_open_the_character_stays_by_the_traps()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data, Walled([]));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 40), new Stat(StatId.MaxLife, 100)]) };
+        var thrower = Foe(1, new Point(115, 105), MonsterId.AncientBarbarian2, MonsterType.SuperUnique);
+        f.World.Monsters.Add(thrower);
+        f.Monsters.HitHard(MonsterId.AncientBarbarian2);
+        var tactic = new TakeCover(f.Monsters, new MonsterStrength(f.Data), f.Data, f.Roles, f.Movement, f.Clock, f.Reporter, f.Lines) { TrapsWork = (_, _) => true };
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(thrower)));
+        Assert.DoesNotContain(f.Lines.Lines, l => l.Contains("Back from", StringComparison.Ordinal));
+    }
+
     // (Eight Dark Archers in the open of the tower, no wall within a straight walk: run4319 06:32:30, 28 December 2026.)
     [Fact]
     public void A_corner_farther_off_is_walked_round_when_no_cover_is_near()
