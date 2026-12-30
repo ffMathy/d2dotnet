@@ -325,13 +325,18 @@ public sealed partial class FightEngineTests
     [InlineData(2, SkillId.LightningSentry, 5)]
     [InlineData(0, SkillId.LightningSentry, 5)]
     [InlineData(1, SkillId.LightningSentry, 1, MonsterType.Unique)]
-    public async Task Traps_are_laid_only_until_a_crowd_or_a_leader_comes_to_arms_length(int come, SkillId trap, int laid, MonsterType type = MonsterType.Normal)
+    [InlineData(3, SkillId.LightningSentry, 1, MonsterType.Normal, true)]
+    [InlineData(0, SkillId.LightningSentry, 5, MonsterType.Normal, true)]
+    public async Task Traps_are_laid_only_until_a_crowd_or_a_leader_comes_to_arms_length(int come, SkillId trap, int laid, MonsterType type = MonsterType.Normal,
+        bool leaderBeside = false)
     {
         var f = new Fixture();
         f.Roles.Character = With(f, (trap, 1)) with { Class = CharacterClass.Assassin };
         var at = f.Roles.Character.Position;
         var target = Foe(90, new Point(at.X + 9, at.Y));
         f.World.Monsters.Add(target);
+        if (leaderBeside)
+            f.World.Monsters.Add(Foe(91, new Point(at.X - 2, at.Y), type: MonsterType.Unique));
         var input = new Clicks();
         input.OnCast = () =>
         {

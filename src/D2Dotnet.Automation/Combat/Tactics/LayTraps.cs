@@ -274,16 +274,17 @@ public sealed class LayTraps : IFightTactic
     // than 1.5 s.)
     private async ValueTask<int> RoundAsync(MainPlayer player, Point spot, SkillId trap, int count, CancellationToken cancellationToken)
     {
-        var (laid, hemmedIn, inFire) = (0, HemmedIn(player), InFire?.Invoke() == true);
-        while (laid < count && (laid == 0 || (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
+        var (laid, leaderClose, hemmedIn, inFire) = (0, LeaderClose(player), HemmedIn(player), InFire?.Invoke() == true);
+        while (laid < count && (laid == 0 || (leaderClose || !LeaderClose(player)) && (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
             && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
             laid++;
         return laid;
     }
 
     // (Or one leader alone, whom no stun holds. A lightning enchanted, extra strong Blood Lord ran up while four traps were laid: 92 % of Kessra's life to
-    // 49 % in 2 s; run4105 17:29:54, 25 December 2026.)
+    // 49 % in 2 s; run4105 17:29:54, 25 December 2026. Its guards coming up after it break the round off too: the stun is for them.)
+    private bool LeaderClose(MainPlayer player) => Monsters?.Enemies(player.Position, StunTheCrowd.Close).Any(Engagement.IsPrize) == true;
+
     private bool HemmedIn(MainPlayer player) =>
-        Monsters is { } monsters && (monsters.Enemies(player.Position, StunTheCrowd.Close).Any(Engagement.IsPrize)
-            || StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned), monsters, player));
+        Monsters is { } monsters && StunTheCrowd.HemsIn(StunTheCrowd.AtArmsLength(monsters, player.Position, StateId.Stunned), monsters, player);
 }
