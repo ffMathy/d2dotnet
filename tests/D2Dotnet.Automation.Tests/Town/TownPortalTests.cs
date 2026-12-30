@@ -795,6 +795,34 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (An Urdar at the portal fought for 25 s, 23 off it in the end, and out of the game: run4493 04:43:00-04:43:26, 30 December 2026.)
+    [Theory]
+    [InlineData(0, true, 1, 1)] // gone after a few seconds, the portal beside the character: into it
+    [InlineData(22, true, 1, 2)] // led away, nobody near: another
+    [InlineData(0, false, 12, 1)] // still there: some seconds at a time, and the portal tried again in between
+    public async Task The_way_to_the_portal_is_fought_for_a_few_seconds_at_a_time(int ledAway, bool gone, int fights, int portals)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        (game.TomeKey, game.PortalAway) = (5, 5);
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Monsters = [Monster(1, MonsterId.Urdar, MonsterType.Normal) with { Position = new Point(at.X + 4, at.Y + 3) }];
+        legacy.ClicksLost = gone ? 2 : 8;
+        legacy.OnFight = () =>
+        {
+            game.Player = game.Player! with { Position = new Point(at.X - ledAway, at.Y) };
+            if (gone)
+                game.Monsters = [];
+        };
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal((fights, portals), (legacy.Calls.Count(c => c == "fight"), game.PortalsOpened));
+        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+    }
+
     // (Struck out of the cast by Scarabs, the charge gone, and 3 s of waiting for a portal: run4423 11:52:53, 29 December 2026.)
     [Fact]
     public async Task A_portal_cast_struck_short_is_cast_again_at_once()
@@ -891,6 +919,11 @@ public sealed class TownPortalTests
         public Func<List<Missile>> Missiles { get; set; } = static () => [];
 
         public bool Clearing { get; set; }
+
+        /// <summary>The portals opened with the tome's key, and how far from the character each rises.</summary>
+        public int PortalsOpened { get; set; }
+
+        public int PortalAway { get; set; } = 2;
 
         public bool WaypointNear { get; set; }
 
@@ -1062,6 +1095,17 @@ public sealed class TownPortalTests
             return Task.CompletedTask;
         }
 
+        // ---- IMonsterFight ----
+
+        public Action? OnFight { get; set; }
+
+        public Task FightAsync(UnitId id, int seconds, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("fight");
+            OnFight?.Invoke();
+            return Task.CompletedTask;
+        }
+
         // ---- IPlayerGrid ----
 
         public MapGrid? Grid { get; set; }
@@ -1216,7 +1260,7 @@ public sealed class TownPortalTests
             }
 
             game.Objects.RemoveAll(o => o.Owner == player.Name);
-            game.Objects.Add(Portal(99, new Point(player.Position.X + 2, player.Position.Y), player.Name) with { Mode = game.PortalRises ? 1u : 2u });
+            game.Objects.Add(Portal(99 + (uint)game.PortalsOpened++, new Point(player.Position.X + game.PortalAway, player.Position.Y), player.Name) with { Mode = game.PortalRises ? 1u : 2u });
             return Task.FromResult(true);
         }
     }

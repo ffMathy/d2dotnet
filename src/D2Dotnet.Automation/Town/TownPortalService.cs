@@ -217,7 +217,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     // The trip home itself, which TakePortalHome's handler runs: into their standing portal, or one opened and gone through.
-    internal async Task<bool> HomeWorkAsync(CancellationToken cancellationToken)
+    internal async Task<bool> HomeWorkAsync(CancellationToken cancellationToken) => await HomeWorkAsync(again: false, cancellationToken).ConfigureAwait(false);
+
+    private async Task<bool> HomeWorkAsync(bool again, CancellationToken cancellationToken)
     {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
@@ -322,6 +324,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: !held, cancellationToken).ConfigureAwait(false))
         {
+            if (!again && _reader.ReadMainPlayer() is { } still && still.Area == from && !_roles.Monsters.Enemies(still.Position, RoomForAnother).Any())
+                return await HomeWorkAsync(again: true, cancellationToken).ConfigureAwait(false);
             _roles.Proof.Failure("Could not go through the town portal.");
             return false;
         }
@@ -336,6 +340,26 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // (Twelve, while the fight counted on one some thirteen off: the bear called at one beetle of a pack of nine, a walk clear of them to open another, and dead 1.5 s after the
     // decision to leave at 42 %; run4408 06:24:30, 29 December 2026.)
     private const int StandingTaken = 17;
+
+    // With nobody this near there is time for another portal: about a second, and what comes at them comes some ten subtiles in it.
+    private const int RoomForAnother = 10;
+
+    // The fight for the way into a portal, looked at again after so many seconds, so many times at most.
+    private const int FoughtAtATime = 3, FoughtTimes = 4;
+
+    // Those about fought until none is near enough to keep the character from the portal: not until they are dead, as the character is on the way home.
+    // (An Urdar 4 off the portal, "clearing the way": 25 s of fighting it, 23 off the portal in the end, at 100 % life with room round them on the way, and out of the game at 26 %, the
+    // whole River of Flame cleared and the Chaos Sanctuary's first hall with it; run4493 04:43:00-04:43:26, 30 December 2026.)
+    private async Task ClearTheWayAsync(CancellationToken cancellationToken)
+    {
+        for (var times = 0; times < FoughtTimes; times++)
+        {
+            var here = Player();
+            if (_roles.Monsters.Enemies(here.Position, times == 0 ? 12 : RoomForAnother).Where(m => !_roles.Monsters.IsImmune(here, m)).MinBy(m => m.Position.DistanceTo(here.Position)) is not { } nearest)
+                return;
+            await _roles.Bus.InvokeAsync(new Combat.FightMonster(nearest.Id, FoughtAtATime), cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     // How many clicks at a portal a lone boss's blows may cost them before it counts as out of reach: some 1.5 s of them.
     private const int LostToBlows = 8;
@@ -668,12 +692,19 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             {
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: clearing the way.");
-                await _roles.Bus.InvokeAsync(new Combat.ClearAround(12, _roles.Threats is null ? null : static _ => true), cancellationToken).ConfigureAwait(false);
+                await ClearTheWayAsync(cancellationToken).ConfigureAwait(false);
                 deadline = Now().AddSeconds(8);
                 reach = Math.Max(reach, 45);
                 clicks = 0;
                 lastDistance = double.MaxValue;
                 continue;
+            }
+
+            // (Led away by that fight, with room round the character: another opened there is quicker than the way back past them.)
+            if (fights > 0 && distance > StandingTaken && !_roles.Monsters.Enemies(me.Position, RoomForAnother).Any())
+            {
+                Log(_logger, $"The way to the town portal cleared {distance:F0} off it, nobody within {RoomForAnother}: another is quicker.");
+                return false;
             }
 
             lastDistance = distance;
