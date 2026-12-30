@@ -117,8 +117,7 @@ public sealed class AncientsTactic : IBossTactic
             if (bot.Acts.BringBackMercenary?.Invoke() is { } why)
                 throw new NeedTownException($"{why}; the Ancients are next") { Errand = true };
             // (A trapper's traps first: they shoot as the three come down.)
-            if (bot.Acts.Precast is { } precast)
-                await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await TrapsReadyAsync(altar, cancellationToken).ConfigureAwait(false);
             await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
         }
 
@@ -135,6 +134,7 @@ public sealed class AncientsTactic : IBossTactic
             MorePortals();
             await MercenaryHealedAsync(cancellationToken).ConfigureAwait(false);
             await bot.WalkAsync(altar, arriveWithin: 6, what: "the Ancients' altar", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await TrapsReadyAsync(altar, cancellationToken).ConfigureAwait(false);
             await WakeAsync(Awake, cancellationToken).ConfigureAwait(false);
         }
 
@@ -195,6 +195,14 @@ public sealed class AncientsTactic : IBossTactic
 
     // From what share of their life the mercenary lasts the second or two of a waking, and below which not another one.
     private const int MercenaryWell = 70, MercenaryHurt = 50;
+
+    // Those of a trapper's traps that are gone, laid by the altar again before each waking: whichever roll is fought begins with all of them. (Laid before the first waking alone, two were left
+    // at the fourth, the one fought, and the game took none beside Korlic: five stood 6 s into it; run4531 18:08:48-18:08:54, 30 December 2026.)
+    private async Task TrapsReadyAsync(Point altar, CancellationToken cancellationToken)
+    {
+        if (_services.Acts.Precast is { } precast)
+            await precast.LayTrapsAsync(altar, "by the altar before the Ancients wake", cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
 
     // In Hell, where they are woken anew until they can be fought: one portal for that and one to leave by, or to town for more.
     private void MorePortals()

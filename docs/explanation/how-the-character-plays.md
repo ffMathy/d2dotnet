@@ -299,7 +299,7 @@ when the monsters are no danger to the character.
 - **A way held for good**: when only monsters none of the character's skills hurts stand in a narrow passage, with no living mercenary, and three
   tries kill none of them, the character starts a new game, where other monsters stand there. Where a way round them
   is known, they take that instead.
-- **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, by a seal just opened before its boss comes
+- **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, each time they are woken, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
 - **Throwing back who stands in the way**: a monster that nothing of the character's hurts, in the only way on, is thrown back (an Assassin's Psychic Hammer); without such a skill
   and with no mercenary to kill it, the character looks for another way. On a run out of a danger (a fire, a pack, clear of monsters for a portal) whoever blocks the way is
