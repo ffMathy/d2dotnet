@@ -166,6 +166,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
                 Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
                 LittleHurt = LittleHurt(sp),
+                SeesNothing = (me, m) => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).CrowdBlind is { } blind && m.States.Contains(blind.State),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct), PortalWaits = () => sp.Get<TownPortalService>().WaitsForRoom(),
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())

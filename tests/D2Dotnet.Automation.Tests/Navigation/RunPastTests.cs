@@ -37,7 +37,9 @@ public sealed class RunPastTests
     [InlineData(8, 12, ThreatGrade.Danger, false, "walk")] // beside the way: round them
     [InlineData(2, 0, ThreatGrade.Danger, false, "walk")] // two do not fill it
     [InlineData(8, 0, ThreatGrade.Danger, true, "walk")] // they blow up as they die: never stopped for
-    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, bool blowUp, string does)
+    [InlineData(8, 0, ThreatGrade.Danger, false, "walk", 8)] // blinded: past them while they stand, run4493 04:26:36-04:26:41
+    [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk", 4)] // half of them see still
+    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, bool blowUp, string does, int blinded = 0)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.AddRange(Enumerable.Range(0, pack).Select(i => new Monster
@@ -58,7 +60,7 @@ public sealed class RunPastTests
                     break;
                 case ClearAround clear:
                     done.Add("fight");
-                    Assert.All(world.More, m => Assert.True(clear.Worth!(m)));
+                    Assert.All(world.More, m => Assert.Equal(m.Id.Value >= 20 + blinded, clear.Worth!(m)));
                     world.More.Clear();
                     break;
             }
@@ -74,7 +76,7 @@ public sealed class RunPastTests
                 done.Add("protect");
                 return Task.CompletedTask;
             },
-            Monsters = world.Queries(true), BlowsUp = _ => blowUp, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            Monsters = world.Queries(true), BlowsUp = _ => blowUp, SeesNothing = (_, m) => m.Id.Value < 20 + blinded, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
         };
 
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));

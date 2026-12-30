@@ -131,6 +131,11 @@ public sealed class RunPast
     // run4461 21:24:36-21:30:44, 29 December 2026.)
     public Func<MainPlayer, Monster, bool>? LittleHurt { get; init; }
 
+    /// <summary>Whether a monster is blinded: it stands until somebody is close, and is run past while it does; null: none is.</summary>
+    // (Four Pit Lords blinded on the way to the Chaos Sanctuary, and a second later "fought from here" beside them, 91 % life to 42 % in 4 s with none of them killed;
+    // run4493 04:26:36-04:26:41, 30 December 2026.)
+    public Func<MainPlayer, Monster, bool>? SeesNothing { get; init; }
+
     private bool Unhurt(MainPlayer me, Monster m) => Monsters!.IsImmune(me, m) || LittleHurt?.Invoke(me, m) == true;
 
     // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
@@ -140,7 +145,7 @@ public sealed class RunPast
         if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null || Threats is null)
             return [];
         var me = _player.Player();
-        var near = Monsters.Enemies(me.Position, Ahead).Where(m => !fought.Contains(m.Id) && BlowsUp?.Invoke(m) != true).ToList();
+        var near = Monsters.Enemies(me.Position, Ahead).Where(m => !fought.Contains(m.Id) && BlowsUp?.Invoke(m) != true && SeesNothing?.Invoke(me, m) != true).ToList();
         if (near.Count < Pack)
             return [];
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
