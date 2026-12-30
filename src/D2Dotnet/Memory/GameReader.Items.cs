@@ -148,6 +148,26 @@ public sealed partial class GameReader
     private bool HasMagic(nuint item) =>
         (ItemQuality)Process.ReadUInt32(Process.ReadPointer(unchecked(item + 0x10))) is >= ItemQuality.Magic and <= ItemQuality.Crafted;
 
+    // The stash as it was read last with its panel closed: nothing in it changes until the panel is open again, and a read with it open lets go of all of it.
+    // (Of 449 items some 400 lay there, read anew each time for 12 to 22 ms, in 317 places: a second went between two heaps of gold picked up in the Jail, 80 ms
+    // of it waited; run4495 05:50, 30 December 2026.) One reference, swapped whole: the survival watch reads too.
+    private sealed record KeptStash(long At, nuint Owner, IReadOnlyList<nuint> Tabs, int Pages, IReadOnlyDictionary<uint, byte> TabOf, IReadOnlyDictionary<nuint, KeptItem> Items);
+
+    private KeptStash? _keptStash;
+
+    // Read anew after this all the same: as a game is entered its items come in one after the other, and one that came late is missing no longer than so.
+    private static readonly TimeSpan KeptFor = TimeSpan.FromSeconds(3);
+
+    // An item there, how many of it, what sits in its sockets, and the marks its unit is known by: its class, id and place, and where its data, its path and its stats are.
+    private sealed record KeptItem((ulong ClassAndId, uint Where, ulong Data, ulong Path, ulong Stats) Marks, Item Item, int Count, IReadOnlyList<UnitId> Fillings)
+    {
+        public static (ulong ClassAndId, uint Where, ulong Data, ulong Path, ulong Stats) MarksOf(ReadOnlySpan<byte> unit) =>
+            (BinaryPrimitives.ReadUInt64LittleEndian(unit[0x04..]), BinaryPrimitives.ReadUInt32LittleEndian(unit[0x0C..]), BinaryPrimitives.ReadUInt64LittleEndian(unit[0x10..]),
+                BinaryPrimitives.ReadUInt64LittleEndian(unit[0x38..]), BinaryPrimitives.ReadUInt64LittleEndian(unit[0x88..]));
+
+        public bool IsStill(ReadOnlySpan<byte> unit) => MarksOf(unit) == Marks;
+    }
+
     internal Inventory ReadInventory(IReadOnlyList<PlayerUnit> players, HoveredUnit? hover)
     {
         var main = players.FirstOrDefault(p => p.IsMainPlayer);
@@ -160,13 +180,27 @@ public sealed partial class GameReader
             .OrderBy(s => s.Order)
             .Select(s => s.Unit)
             .ToArray();
-        var listedIn = allStashes.Select(s => WalkInventoryList(s.Address).ToList()).ToArray();
-        var pages = SharedPagesOf([.. listedIn.Select(items => items.Exists(HasMagic))]);
+        var kept = main is null || StashIsOpen ? null : _keptStash;
+        if (kept is not null && !(System.Diagnostics.Stopwatch.GetElapsedTime(kept.At) < KeptFor && kept.Owner == main!.Address && kept.Tabs.SequenceEqual(allStashes.Select(s => s.Address))))
+            kept = null;
+        int pages;
+        IReadOnlyDictionary<uint, byte> tabOf;
+        if (kept is not null)
+            (pages, tabOf) = (kept.Pages, kept.TabOf);
+        else
+        {
+            var listedIn = allStashes.Select(s => WalkInventoryList(s.Address).ToList()).ToArray();
+            pages = SharedPagesOf([.. listedIn.Select(items => items.Exists(HasMagic))]);
+            var tabs = new Dictionary<uint, byte>();
+            for (var t = 0; t < allStashes.Length; t++)
+                foreach (var listed in listedIn[t])
+                    tabs.TryAdd(Process.ReadUInt32(unchecked(listed + 0x08)), (byte)(t + 1));
+            tabOf = tabs;
+        }
+
         var stashes = allStashes.Take(pages).ToArray();
-        var tabOf = new Dictionary<uint, byte>();
-        for (var t = 0; t < allStashes.Length; t++)
-            foreach (var listed in listedIn[t])
-                tabOf.TryAdd(Process.ReadUInt32(unchecked(listed + 0x08)), (byte)(t + 1));
+        // (What lies in the stash and was not kept yet.)
+        var toKeep = new Dictionary<nuint, KeptItem>();
 
         var stashGold = new int[pages + 1];
         stashGold[0] = main?.BaseStats.GetValue(StatId.StashGold) ?? 0;
@@ -202,6 +236,15 @@ public sealed partial class GameReader
 
                 var itemClass = (ItemId)BinaryPrimitives.ReadUInt32LittleEndian(data[0x04..]);
                 var id = new UnitId(BinaryPrimitives.ReadUInt32LittleEndian(data[0x08..]));
+                if (kept?.Items.GetValueOrDefault(unit) is { } before && before.IsStill(data))
+                {
+                    foreach (var filling in before.Fillings)
+                        socketedIn.TryAdd(filling, id);
+                    for (var n = 0; n < before.Count; n++)
+                        items.Add(before.Item);
+                    continue;
+                }
+
                 // 0 in inventory, 1 equipped, 2 in belt, 3 on ground, 4 cursor, 5 dropping, 6 socketed
                 var where = BinaryPrimitives.ReadUInt32LittleEndian(data[0x0C..]);
 
@@ -274,11 +317,10 @@ public sealed partial class GameReader
                     beltClass = itemClass;
 
                 // (Not on the ground: nobody looks into it there, and the reads are saved.)
-                if ((0x00000800 & flags) != 0 && known != ItemLocation.Ground)
-                {
-                    foreach (var filling in WalkInventoryList(unit))
-                        socketedIn.TryAdd(new UnitId(Process.ReadUInt32(filling + 0x08)), id);
-                }
+                UnitId[] fillings = (0x00000800 & flags) != 0 && known != ItemLocation.Ground
+                    ? [.. WalkInventoryList(unit).Select(filling => new UnitId(Process.ReadUInt32(filling + 0x08)))] : [];
+                foreach (var filling in fillings)
+                    socketedIn.TryAdd(filling, id);
 
                 var statsEx = (nuint)BinaryPrimitives.ReadUInt64LittleEndian(data[0x88..]);
                 var (baseStats, stats) = ReadItemStats(statsEx);
@@ -306,17 +348,28 @@ public sealed partial class GameReader
                     RawStats = ReadRawItemStats(statsEx, stats),
                     Affixes = AffixesOf(unitData, quality),
                 };
+                // A stack in the gems, materials or runes tab (Reign of the Warlock): one unit, its count at item
+                // data +0x9C (an Emerald stack of 2 read 2, the single ones 1), listed once per item it holds.
+                var count = known == ItemLocation.StackedStash ? StackCount(unitData) : 1;
+                if (known is ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.StackedStash)
+                    toKeep[unit] = new KeptItem(KeptItem.MarksOf(data), item, count, fillings);
                 if (known == ItemLocation.StackedStash)
                 {
-                    // A stack in the gems, materials or runes tab (Reign of the Warlock): one unit, its count at item
-                    // data +0x9C (an Emerald stack of 2 read 2, the single ones 1), listed once per item it holds.
-                    var count = StackCount(unitData);
                     for (var n = 0; n < count; n++)
                         items.Add(item);
                 }
                 else
                     (known == ItemLocation.Belt ? belt : items).Add(item);
             }
+        }
+
+        if (main is null || StashIsOpen)
+            _keptStash = null;
+        else if (kept is null || toKeep.Count > 0)
+        {
+            foreach (var (unit, item) in kept?.Items ?? new Dictionary<nuint, KeptItem>())
+                toKeep.TryAdd(unit, item);
+            _keptStash = new KeptStash(kept?.At ?? System.Diagnostics.Stopwatch.GetTimestamp(), main.Address, [.. allStashes.Select(s => s.Address)], pages, tabOf, toKeep);
         }
 
         for (var i = 0; i < items.Count && socketedIn.Count > 0; i++)

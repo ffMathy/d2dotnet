@@ -332,6 +332,40 @@ public sealed class InventoryTests
         Assert.Equal(b, f);
     }
 
+    // (Of 449 items some 400 lay in the stash, read anew for 12 to 22 ms by every pick-up, walk and fight; run4495 05:50, 30 December 2026.)
+    [Fact]
+    public void What_lies_in_the_stash_is_read_anew_only_once_its_panel_is_open()
+    {
+        var image = WithPlayers();
+        ulong Of(uint defense) => image.ItemStats([new RawStat(StatId.Defense, defense)]);
+        var stored = image.AddItem(1, 71, location: 0, owner: MainId, invPage: 4, statsEx: Of(10));
+        var carried = image.AddItem(1, 72, location: 0, owner: MainId, invPage: 0, statsEx: Of(10));
+        var data = image.Memory.ReadU64(stored + 0x10);
+        var reader = image.Reader();
+        Inventory Later()
+        {
+            Thread.Sleep(20); // (past the moment in which the read just made is given again)
+            return reader.ReadInventory();
+        }
+
+        uint Quality(Inventory all, uint id) => (uint)all.Items.Single(i => i.Id == new UnitId(id)).Quality;
+        Assert.Equal((2u, 2u), (Quality(Later(), 71), Quality(Later(), 72)));
+
+        image.Memory.WriteU32(data, 4);
+        image.Memory.WriteU32(image.Memory.ReadU64(carried + 0x10), 4);
+        var closed = Later();
+        Assert.Equal((2u, 4u), (Quality(closed, 71), Quality(closed, 72)));
+
+        image.SetUIByte(0x18, 1);
+        Assert.Equal(4u, Quality(Later(), 71));
+
+        // Taken out of it: its place says so, whatever is kept.
+        image.SetUIByte(0x18, 0);
+        Later();
+        image.Memory.WriteU32(stored + 0x0C, 3);
+        Assert.Equal(ItemLocation.Ground, Later().Items.Single(i => i.Id == new UnitId(71)).Location);
+    }
+
     [Theory]
     [InlineData(0, 0)] // an emptied stack keeps its unit: none
     [InlineData(1, 1)]

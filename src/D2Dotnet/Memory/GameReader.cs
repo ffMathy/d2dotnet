@@ -166,6 +166,11 @@ public sealed partial class GameReader
     }
 
     /// <summary>The open panels.</summary>
+    // Where the panel flags say that the stash is open.
+    private const int StashFlag = 0x18;
+
+    private bool StashIsOpen => Process.ReadBytes(unchecked(Module(Offsets.UI) - UIFlagsBefore + StashFlag), 1)[0] != 0;
+
     /// <summary>
     /// The indices of the game's panel flags set now (the first 0x20 bytes of the row <see cref="ReadMenus"/> reads), for
     /// finding a panel's flag not named yet (an NPC's quest speech: 17 December 2026). Empty when replaying a recording.
@@ -192,7 +197,7 @@ public sealed partial class GameReader
             LoadingScreen = buffer[0x168] != 0, // d2go 0x16C; set during the loading screens of a running game
             NpcInteract = buffer[0x08] != 0,
             NpcShop = buffer[0x0B] != 0,
-            Stash = buffer[0x18] != 0,
+            Stash = buffer[StashFlag] != 0,
             Waypoint = buffer[0x13] != 0,
             MapShown = buffer[0x0A] != 0,
             SkillTree = buffer[0x04] != 0,

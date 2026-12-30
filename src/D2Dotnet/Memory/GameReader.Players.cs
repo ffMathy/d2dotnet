@@ -204,8 +204,9 @@ public sealed partial class GameReader
                 // (A unit of another type among them is passed over, not the units after it.)
                 if (Process.ReadUInt32(unit) == type)
                     yield return unit;
-                pending.Push(Process.ReadPointer(unchecked(unit + 0x158)));
-                pending.Push(Process.ReadPointer(unchecked(unit + 0x150)));
+                var next = Process.ReadBytes(unchecked(unit + 0x150), 16);
+                pending.Push((nuint)BinaryPrimitives.ReadUInt64LittleEndian(next.AsSpan(8)));
+                pending.Push((nuint)BinaryPrimitives.ReadUInt64LittleEndian(next));
             }
         }
     }
