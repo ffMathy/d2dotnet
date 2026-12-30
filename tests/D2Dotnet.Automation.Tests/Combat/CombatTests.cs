@@ -1035,10 +1035,17 @@ public sealed partial class CombatTests
     [InlineData(49, null)] // on open ground: at the target itself
     [InlineData(50, 49)] // the last open ground before it
     [InlineData(52, 49)]
-    [InlineData(53, null)] // its burst would not reach from there
+    [InlineData(54, 49)] // as far as its burst reaches
+    [InlineData(55, null)] // out of its reach
+    [InlineData(66, 70)] // the floor on the far side
     public void What_goes_off_on_the_ground_is_thrown_at_the_open_ground_before_a_target_on_a_ledge(int target, int? thrownAt) =>
         Assert.Equal(thrownAt is { } x ? new Point(x, 100) : null,
-            SkillTableAttack.OpenGroundBefore(Walled(50, 60), new Point(40, 100), new Point(target, 100)));
+            SkillTableAttack.OpenGroundBefore(Walled(50, 70), new Point(40, 100), new Point(target, 100)));
+
+    // (Three steps beside the floor and the character straight down the lane: 20 thrown for nothing, run4502 08:18:30-08:18:42, 30 December 2026.)
+    [Fact]
+    public void It_is_thrown_at_the_open_ground_nearest_to_the_target_also_off_the_line_to_it() =>
+        Assert.Equal(new Point(49, 100), SkillTableAttack.OpenGroundBefore(Walled(50, 60), new Point(48, 120), new Point(52, 100)));
 
     // An open level of 200 by 200 subtiles at the world's origin.
     // (A stub of a lane, ten wide and fourteen deep, two Urdars before its mouth: run4498 06:44:16-06:44:44, 30 December 2026.)

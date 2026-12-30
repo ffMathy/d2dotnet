@@ -768,29 +768,40 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>The level the character is on, where their traps go by the target (null: at the target itself).</summary>
     public IPlayerGrid? Grid { get; init; }
 
-    // How far before the target what lands on the ground is thrown at most: its burst still reaches (missiles.txt's Size 3 of a Fire Blast's).
-    private const int BurstReaches = 3;
+    // How far from the target what lands on the ground may come down for its burst to reach it (a Fire Blast's radius: skills.txt's Param1, missiles.txt's sHitPar1).
+    private const int BurstReaches = 5;
 
     /// <summary>
-    /// Where to throw what goes off only on open ground (<see cref="Data.SkillTrait.LandsOnGround"/>) at a target standing on ground that cannot be walked on: the last open
-    /// ground before it; null: at the target itself.
+    /// Where to throw what goes off only on open ground (<see cref="Data.SkillTrait.LandsOnGround"/>) at a target standing on ground that cannot be walked on: the open ground nearest
+    /// to it, of two as near the one nearer to the character; null: at the target itself, or none within the burst's reach.
     /// </summary>
     // (A Storm Caster on the ledge beside the Chaos Sanctuary's hall: sixteen Fire Blasts in 12 s, all of them flown to it and eleven come to nothing, 47 % to 58 % of its life as it
-    // healed, and given up; run4496 06:20:05-06:20:16, 30 December 2026.)
+    // healed, and given up; run4496 06:20:05-06:20:16, 30 December 2026. On every side of it, not only before it: three steps beside the floor, 20 thrown for nothing; run4502
+    // 08:18:30-08:18:42. Of twelve no Fire Blast hurt that night, ten hovered off the floor, and of 82 hurt, 78 were on it.)
     internal static Point? OpenGroundBefore(MapGrid grid, Point from, Point target)
     {
         if (grid.IsWalkable(target))
             return null;
-        var length = from.DistanceTo(target);
-        for (var before = 1; before <= BurstReaches && before < length; before++)
+        Point? nearest = null;
+        for (var dx = -BurstReaches; dx <= BurstReaches; dx++)
         {
-            var at = new Point((int)Math.Round(target.X + (from.X - target.X) * before / (double)length), (int)Math.Round(target.Y + (from.Y - target.Y) * before / (double)length));
-            if (grid.IsWalkable(at))
-                return at;
+            for (var dy = -BurstReaches; dy <= BurstReaches; dy++)
+            {
+                var at = new Point(target.X + dx, target.Y + dy);
+                if (at.DistanceTo(target) <= BurstReaches && grid.IsWalkable(at)
+                    && (nearest is not { } best || (at.DistanceTo(target), at.DistanceTo(from)).CompareTo((best.DistanceTo(target), best.DistanceTo(from))) < 0))
+                    nearest = at;
+            }
         }
 
-        return null;
+        return nearest;
     }
+
+    // Whether the skill goes off only on open ground and none is near enough to the target for its burst to reach it.
+    // (Four fights of 12 to 15 s with one eight steps out over the lava, 100 % of its life at each one's end; run4502 08:19:13-08:20:25, 30 December 2026.)
+    private bool ComesToNothing(MainPlayer player, Monster target, SkillId skill) =>
+        _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } && Grid?.GridHere() is { } grid && !grid.IsWalkable(target.Position)
+        && OpenGroundBefore(grid, player.Position, target.Position) is null;
 
     private ShotLead.Aim? OnOpenGround(MainPlayer player, Monster target, SkillId skill) =>
         _reader.Database.SkillTraits.Find(skill) is { LandsOnGround: true } && Grid?.GridHere() is { } grid && OpenGroundBefore(grid, player.Position, target.Position) is { } at
@@ -899,8 +910,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // has another. (Before the cooldowns: with that other one cooling, it is waited for.)
             // (27 Firestorms and Fissures at a Storm Caster hovering behind a ledge 5 away, the fires ending at the ledge, two
             // mana potions and 17.5 s for 9% of its life, run3870 19:52:08-26, 22 December 2026.)
-            if (target is not null && usable.Exists(s => !StopsShort(player, target, s.Skill)))
-                usable.RemoveAll(s => StopsShort(player, target, s.Skill));
+            if (target is not null && usable.Exists(s => !StopsShort(player, target, s.Skill) && !ComesToNothing(player, target, s.Skill)))
+                usable.RemoveAll(s => StopsShort(player, target, s.Skill) || ComesToNothing(player, target, s.Skill));
             // Hammers that end at the wall beside them before they come round to the one at arm's length, or pass it by, are no attack on it
             // (the steps onto their way come before any attack: MoveIntoReach): the weapon is swung instead. (Between a chasm, the dead and
             // the mercenary, 13 hammers past a Corpulent 3 south, run3963 23:28:34-46. Pinned with a hut at their back by three Zakarumites, 32 hammers in 45 s and not one hurt, run3962
@@ -1047,7 +1058,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         return Worth(skill) < Sideline * all.Max(Worth);
     }
 
-    /// <summary>Whether <paramref name="skill"/> hurts <paramref name="monster"/>: it is not immune to what the skill deals.</summary>
+    /// <summary>Whether <paramref name="skill"/> hurts <paramref name="monster"/>: it is not immune to what the skill deals, nor where that comes to nothing.</summary>
     /// <param name="player">Them, with what their gear and curses take off a resistance.</param>
     /// <param name="skill">The skill.</param>
     /// <param name="monster">The monster, with its resistances.</param>
@@ -1055,7 +1066,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
-        return !TryResistance(skill, out var element) || _monsters.Resistance(player, monster, element) < 95;
+        return (!TryResistance(skill, out var element) || _monsters.Resistance(player, monster, element) < 95) && !ComesToNothing(player, monster, skill);
     }
 
     /// <inheritdoc/>

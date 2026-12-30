@@ -346,7 +346,7 @@ when the monsters are no danger to the character.
 - **Over a ledge, lava or water** the character casts what flies (a Fire Ball) or comes down on the target (a Fissure); fire that runs
   along the ground (a Firestorm, a Molten Boulder, a Flame Wave) ends there, and is not cast at what hovers beyond it.
   What goes off on the ground where it lands (a Fire Blast's bomb, a Shock Web) comes to nothing on ground that cannot be walked on: at a
-  monster on a ledge it is thrown at the last open ground before it, when its burst still reaches from there.
+  monster on a ledge or over lava it is thrown at the open ground nearest to it, when its burst still reaches from there. One out of that reach counts as unhurt by it.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
   them can see, waits there up to five seconds, and shoots those that come round it one by one; once three of them see the character again it is no cover, and the fight goes on. This is for every class, but one who

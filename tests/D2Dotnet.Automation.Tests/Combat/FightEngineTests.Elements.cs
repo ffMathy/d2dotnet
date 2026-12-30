@@ -1322,6 +1322,22 @@ public sealed partial class FightEngineTests
         Assert.False(without.CanHurt(f.Roles.Character, immune));
     }
 
+    // (A Storm Caster eight steps out over the lava, fought four times for nothing: run4502 08:19:13-08:20:25, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(112, true)] // the floor is near enough for the burst
+    [InlineData(118, false)]
+    public void What_hovers_out_of_the_burst_s_reach_from_any_floor_is_not_hurt_by_a_thrown_bomb(int x, bool hurt)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 20), (SkillId.FireBlast, 8)) with { Class = CharacterClass.Assassin };
+        var target = Foe(1, new Point(x, 100)) with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.LightningResist, 110)]) };
+        var lava = new Point(118, 100);
+        f.Roles.GridHere().Block(lava, radius: 8);
+        var attack = new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.Trapsin])) { Grid = f.Roles };
+        Assert.Equal(hurt, attack.CanHurt(f.Roles.Character, target));
+    }
+
     // (Fourteen mercenaries lost to the Scarabs of Hell's Maggot Lair, no trap of theirs hurting one: run4425-4434, 29 December 2026.)
     [GoldenTheory]
     [InlineData(8, 110, 0, true)]
