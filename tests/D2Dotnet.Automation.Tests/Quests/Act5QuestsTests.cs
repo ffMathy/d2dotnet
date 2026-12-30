@@ -326,6 +326,26 @@ public sealed class Act5QuestsTests
         ], bot.Calls);
     }
 
+    // (Anya's answer is kept, the way home from them seldom clear of Yetis.)
+    [Fact]
+    public async Task Once_Anya_has_answered_Malah_is_asked_first_should_the_way_home_have_failed()
+    {
+        var (bot, services, _) = World();
+        PrisonWorld(bot);
+        var quest = new PrisonOfIce(services);
+        var talk = bot.OnTalk;
+        bot.OnTalk = _ =>
+        {
+            bot.OnTalk = talk;
+            throw new LowLifeException("the Yetis");
+        };
+        await Assert.ThrowsAsync<LowLifeException>(() => quest.RunAsync(Context));
+        bot.Calls.Clear();
+        await quest.RunAsync(Context);
+        Assert.True(bot.Calls.IndexOf("TalkTo Malah 5") is >= 0 and var malah && malah < bot.Calls.IndexOf("TravelTo FrozenRiver"), string.Join("; ", bot.Calls));
+        Assert.Equal(1, bot.Calls.Count(c => c == "UseObject FrozenAnya"));
+    }
+
     [Fact]
     public async Task The_Prison_of_Ice_stops_when_Malah_gives_no_potion_or_no_Anya_is_placed()
     {

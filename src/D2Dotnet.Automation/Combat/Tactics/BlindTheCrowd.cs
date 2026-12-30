@@ -57,9 +57,10 @@ public sealed class BlindTheCrowd : IFightTactic
 
     // Those it can blind that still see: not champions, uniques and bosses, and not those at arm's length, who strike blind too, unless the character is about to go away from them: they
     // do not come after. (Out of their portal with six at arm's length, "none to blind": 1,162 life to 636 in 3 s before the first Cloak of Shadows; run4443 16:44:06-16:44:09, 29 December 2026.)
-    internal static List<Monster> Seeing(MonsterQueries monsters, Point from, StateId blinded, bool goingOn = false) =>
-        [.. monsters.Enemies(from, Within).Where(m => m.Type is MonsterType.Normal or MonsterType.Minion && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class)
-            && (goingOn || m.Position.DistanceTo(from) > StunTheCrowd.Close) && !m.States.Contains(blinded))];
+    internal static List<Monster> Seeing(MonsterQueries monsters, Point from, StateId blinded, bool goingOn = false, int within = Within) =>
+        [.. monsters.Enemies(from, within).Where(m => Takes(m) && (goingOn || m.Position.DistanceTo(from) > StunTheCrowd.Close) && !m.States.Contains(blinded))];
+
+    private static bool Takes(Monster m) => m.Type is MonsterType.Normal or MonsterType.Minion && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class);
 
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
@@ -74,9 +75,25 @@ public sealed class BlindTheCrowd : IFightTactic
     public bool IsWanted(MainPlayer player, bool goingOn)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return _profiles.For(player).CrowdBlind is { } blind && player.Level >= blind.From && _time.GetUtcNow() - _last >= Every
-            && Seeing(_monsters, player.Position, blind.State, goingOn).Count >= Crowd && _mana.CanCast(player, blind.Skill) && _cast.CanSelect(player, blind.Skill);
+        return CanTake(player, goingOn, Within);
     }
+
+    // A crowd seen ahead on a run is blinded as they come within reach: this much further off, some two seconds' run.
+    private const int StepsOn = 10;
+
+    /// <summary>Whether a pack ahead of a character who goes on past it is blinded in a few steps: each of them takes it, they are a crowd with those beside them, and the character can cast it now.</summary>
+    /// <param name="player">The character, as just read.</param>
+    /// <param name="pack">Who stands in the way.</param>
+    public bool IsWantedSoon(MainPlayer player, IReadOnlyList<Monster> pack)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(pack);
+        return pack.All(Takes) && CanTake(player, goingOn: true, Within + StepsOn);
+    }
+
+    private bool CanTake(MainPlayer player, bool goingOn, int within) =>
+        _profiles.For(player).CrowdBlind is { } blind && player.Level >= blind.From && _time.GetUtcNow() - _last >= Every
+        && Seeing(_monsters, player.Position, blind.State, goingOn, within).Count >= Crowd && _mana.CanCast(player, blind.Skill) && _cast.CanSelect(player, blind.Skill);
 
     /// <summary>Blinds those about when they are enough, in a fight or as the character comes out of a portal among them; true when it was cast.</summary>
     /// <param name="player">The character, as just read.</param>

@@ -143,6 +143,11 @@ public sealed class RunPast
     // run4493 04:26:36-04:26:41, 30 December 2026.)
     public Func<MainPlayer, Monster, bool>? SeesNothing { get; init; }
 
+    /// <summary>Whether a pack in the way is blinded a few steps on, before the character is among them: run on to then; null: none is.</summary>
+    // (Four Dominuses seen 25 steps ahead, "fought from here", and Cloak of Shadows, which reaches 20, only in that fight: 100 % life to 59 % in 2 s, none killed, out of the game with the
+    // way past them open; run4523 16:14:39-16:14:42, 30 December 2026.)
+    public Func<MainPlayer, IReadOnlyList<Monster>, bool>? BlindedSoon { get; init; }
+
     /// <summary>Whether a fight with a monster was given up of late: one or two who take no harm are run past then, with no more others about; null: none was.</summary>
     public Func<Monster, bool>? GivenUp { get; init; }
 
@@ -158,7 +163,7 @@ public sealed class RunPast
 
     // Those who fill the way ahead and are a danger to them. (A unique Mauler with seven of its pack across the one corridor of the Durance's second level: run into, stunned, and 91 % of
     // their life to 23 % in 2 s, no portal in sight; run4366 18:27:07-18:27:10, 28 December 2026.)
-    private List<Monster> InTheWay(HashSet<UnitId> fought)
+    private List<Monster> InTheWay(HashSet<UnitId> fought, bool blinds)
     {
         if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null || Threats is null)
             return [];
@@ -176,7 +181,7 @@ public sealed class RunPast
         var unhurt = filling.Count(m => Unhurt(me, m));
         if (2 * unhurt >= filling.Count && (unhurt > Combat.AreaClearer.MostForTheMercenary || MercenaryLives?.Invoke() == false))
             return [];
-        return filling.Count >= Pack && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
+        return filling.Count >= Pack && !(blinds && BlindedSoon?.Invoke(me, filling) == true) && Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? filling : [];
     }
 
     /// <summary>Whether the character hops past what stands about anyway, and never runs; null: they walk.</summary>
@@ -316,6 +321,9 @@ public sealed class RunPast
             ? [.. near.Where(m => !fought.Contains(m.Id) && ahead.Any(p => Walker.Closes(grid, p, m.Position, me.Position, behind)))] : [];
     }
 
+    // So near what is reached for good, straight and by the way that is left, nobody ahead is stopped for: some two seconds' run.
+    private const int LastSteps = 30, LastWay = 45;
+
     /// <summary>Whether what is reached and kept for good (a waypoint) is run for whatever stands about, as the run has to succeed only once; null: as any other way.</summary>
     public Func<MainPlayer, bool>? ForGood { get; init; }
 
@@ -323,7 +331,7 @@ public sealed class RunPast
     // (Four levels in a row run through at the first try, the City of the Damned's waypoint at the end of it, and then six tries in the River of Flame fought from its first steps, each
     // out among Urdars and Maw Fiends 300 steps short of its waypoint; run4473 23:43:53-23:51:39, 29 December 2026.)
     internal Task<bool> RunForGoodAsync(MapGrid grid, Point target, int arriveWithin, string what, CancellationToken cancellationToken = default) =>
-        RunWhereAsync(grid, target, arriveWithin, what, null, player => _where(player) || ForGood?.Invoke(player) == true, cancellationToken);
+        RunWhereAsync(grid, target, arriveWithin, what, null, player => _where(player) || ForGood?.Invoke(player) == true, cancellationToken, forGood: true);
 
     /// <summary>Runs to within <paramref name="arriveWithin"/> of <paramref name="target"/>, or until <paramref name="until"/> holds: true when the character is there, still well.</summary>
     /// <param name="grid">The level's walkable grid.</param>
@@ -335,7 +343,7 @@ public sealed class RunPast
     public Task<bool> RunAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
         RunWhereAsync(grid, target, arriveWithin, what, until, _where, cancellationToken);
 
-    private async Task<bool> RunWhereAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool>? until, Func<MainPlayer, bool> where, CancellationToken cancellationToken)
+    private async Task<bool> RunWhereAsync(MapGrid grid, Point target, int arriveWithin, string what, Func<bool>? until, Func<MainPlayer, bool> where, CancellationToken cancellationToken, bool forGood = false)
     {
         ArgumentNullException.ThrowIfNull(grid);
         var from = _player.Player();
@@ -343,7 +351,12 @@ public sealed class RunPast
         // Dark Lord 9 off that cursed them, with two more: stopped at 99 % life, 30 s into a run nothing had touched, fought, and out of the game at 53 %; run4375 19:59:36-20:00:00.
         // Back through their portal among eleven, cursed in the first second and no run for
         // it: 100 % to dead in 6 s, a doll blown up beside them for 700 of 1078; run4367 18:38:29-18:38:35, 28 December 2026.)
-        bool Well() => _player.Player() is var now && (now.LifePercent >= Above
+        // (What is reached once and kept is worth its last steps whoever stands about, hurt or not: 94 % life and the last bend before Anya behind them after two minutes of running, Kessra
+        // stopped to fight Frozenstein's Yetis for a click that takes a moment, and was out of the game 2 s later at 42 %; run4523 16:18:32-16:18:34, 30 December 2026. What is deadly
+        // still sends the character home or out of the game: that is the heartbeat's to say.)
+        bool Last() => forGood && _player.Player() is var here && here.Area == from.Area && here.Position.DistanceTo(target) <= LastSteps
+            && Way?.Invoke() is { Count: > 0 } left && left.Count - Enumerable.Range(0, left.Count).MinBy(i => left[i].DistanceTo(here.Position)) <= LastWay;
+        bool Well() => Last() || _player.Player() is var now && (now.LifePercent >= Above
                 && (!Town.HealInTownHandler.Cursed(now) || Monsters?.Enemies(now.Position, Ahead).Any() == true)
             || BlowsUp is { } blowsUp && Monsters?.Enemies(now.Position, AmongThem).Any(blowsUp) == true);
         if (!Well())
@@ -369,7 +382,7 @@ public sealed class RunPast
         {
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
             // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
-            if (Protect is { } protect && InTheWay(fought).Count == 0 && Closing(grid, target, fought, out _).Count == 0)
+            if (Protect is { } protect && (Last() || InTheWay(fought, blinds).Count == 0) && Closing(grid, target, fought, out _).Count == 0)
                 await protect(cancellationToken).ConfigureAwait(false);
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
@@ -380,7 +393,7 @@ public sealed class RunPast
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
-                    || (against = PressedAgainst(thrown)) is not null || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
+                    || (against = PressedAgainst(thrown)) is not null || !Last() && (filling = InTheWay(fought, blinds)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
                     || owed && PortalWaits?.Invoke() != true || OthersNow(),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())

@@ -42,6 +42,9 @@ public sealed class PrisonOfIce : QuestActivity
     // (Act3.GoalMet.)
     private bool GoalMet() => Services.QuestState(Quest).IsGoalMet();
 
+    // Who has had an answer from the frozen Anya, and in which difficulty: Malah is asked for the potion first then, should the character have had to leave the game on the way home.
+    private (string Name, Difficulty Where)? _answered;
+
     /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
@@ -53,6 +56,14 @@ public sealed class PrisonOfIce : QuestActivity
         var clock = Services.Clock;
         if (!GoalMet())
         {
+            var who = (bot.Player().Name, bot.Difficulty);
+            if (_answered == who && !bot.HasItem(ItemId.MalahsPotion))
+            {
+                // (Once: with none given, Anya is asked again.)
+                _answered = null;
+                await bot.Rewards.TakeFromAsync(MonsterId.Malah, ItemId.MalahsPotion, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
             if (!bot.HasItem(ItemId.MalahsPotion))
             {
                 // Anya seen first: until then Malah has no potion to give.
@@ -60,7 +71,9 @@ public sealed class PrisonOfIce : QuestActivity
                 var seen = bot.QuestState(Quest);
                 // (A click Anya answered, the character come up to them, is all of it: the quest log does not move there, and seven characters of seven stood the whole 3 s
                 // beside them, the last at run3975 01:46:18, 24 December 2026. Unanswered: until the log moves on, 3 s at most.)
-                if (!await UseAnya(q, null, cancellationToken).ConfigureAwait(false))
+                if (await UseAnya(q, null, cancellationToken).ConfigureAwait(false))
+                    _answered = who;
+                else
                     await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
                 await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
                 await bot.Rewards.TakeFromAsync(MonsterId.Malah, ItemId.MalahsPotion, cancellationToken: cancellationToken).ConfigureAwait(false);

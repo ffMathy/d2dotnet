@@ -150,6 +150,95 @@ public sealed class RunPastTests
         Assert.Equal(stops, fights > 0);
     }
 
+    // (Frozenstein's Yetis fought at the last bend before Anya, for a click that takes a moment; run4523 16:18:32, 30 December 2026.)
+    [Theory]
+    [InlineData(true, 85, "walk")]
+    [InlineData(true, 130, "walk fight walk walk")] // still far off
+    [InlineData(false, 85, "walk fight walk")] // nothing that is kept
+    public async Task In_the_last_steps_to_what_is_kept_nobody_ahead_is_stopped_for(bool forGood, int to, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.AddRange(Enumerable.Range(0, 4).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Mauler, Position = new Point(75 + i % 2, 99 + i), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var done = new List<string>();
+        var bus = RecordingBus.Of(command =>
+        {
+            switch (command)
+            {
+                case WalkTo walk:
+                    done.Add("walk");
+                    if (walk.Until?.Invoke() != true)
+                        world.At = new Point(Math.Min(to, world.At.X + 45), 100);
+                    break;
+                case ClearAround:
+                    done.Add("fight");
+                    world.More.Clear();
+                    break;
+            }
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true), Threats = new EngagementTests.Says(() => ThreatGrade.Danger), Way = () => [.. Enumerable.Range(world.At.X, Math.Max(1, to - world.At.X)).Select(x => new Point(x, 100))],
+        };
+        var target = new Point(to, 100);
+        Assert.True(await (forGood ? run.RunForGoodAsync(MoveWorld.OpenGrid(), target, 3, "the waypoint") : run.RunAsync(MoveWorld.OpenGrid(), target, 3, "the way on")));
+        Assert.Equal(does, string.Join(' ', done));
+    }
+
+    // (Four Dominuses 25 steps ahead "fought from here" before Cloak of Shadows could reach them; run4523 16:14:39, 30 December 2026.)
+    [Theory]
+    [InlineData(true, true, "walk blind walk")]
+    [InlineData(true, false, "walk blind walk fight walk")] // (it did not go off: they fill the way as before)
+    [InlineData(false, true, "walk fight walk")] // champions, or no mana for it
+    public async Task A_pack_ahead_that_is_blinded_a_few_steps_on_is_not_stopped_for(bool soon, bool goesOff, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.AddRange(Enumerable.Range(0, 4).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Mauler, Position = new Point(83 + i % 2, 99 + i), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var (done, blinded, near) = (new List<string>(), false, false);
+        var bus = RecordingBus.Of(command =>
+        {
+            switch (command)
+            {
+                case WalkTo walk:
+                    done.Add("walk");
+                    if (walk.Until?.Invoke() == true)
+                        break;
+                    if (soon && !done.Contains("blind"))
+                    {
+                        // (A few steps on, they are within its reach.)
+                        near = true;
+                        Assert.True(walk.Until!());
+                        break;
+                    }
+
+                    world.At = new Point(world.At.X + 30, 100);
+                    break;
+                case ClearAround:
+                    done.Add("fight");
+                    world.More.Clear();
+                    break;
+            }
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true), Threats = new EngagementTests.Says(() => ThreatGrade.Danger), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            BlindedSoon = (_, pack) => soon && !blinded && pack.Count == 4, SeesNothing = (_, _) => blinded, SeenByACrowd = () => near && !blinded,
+            Blind = _ =>
+            {
+                done.Add("blind");
+                blinded = goesOff;
+                return Task.FromResult(goesOff);
+            },
+        };
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way on"));
+        Assert.Equal(does, string.Join(' ', done));
+    }
+
     // (21 monsters lightning does not hurt round them after a minute's run, and Cloak of Shadows never cast; run4441 16:15:44, 29 December 2026.)
     [Theory]
     [InlineData(true, "drink walk blind portal drink drink walk")]

@@ -638,8 +638,11 @@ public sealed partial class FightEngineTests
             var context = f.Context(f.World.Monsters[0]);
             // (One who goes away from them has those at arm's length blinded too: they do not come after.)
             Assert.Equal(about >= BlindTheCrowd.Crowd && type != MonsterType.Champion && on.Length == 0, tactic.IsWanted(f.Roles.Character, goingOn: true));
+            // (Seen ahead on a run, they count from some steps further off: 25 away, beyond its reach; run4523 16:14:39, 30 December 2026.)
+            Assert.Equal(tactic.IsWanted(f.Roles.Character, goingOn: true), tactic.IsWantedSoon(f.Roles.Character, f.World.Monsters));
             var first = await tactic.TryAsync(context);
             Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+            Assert.False(first == TacticResult.Handled && tactic.IsWantedSoon(f.Roles.Character, f.World.Monsters)); // just cast
             return first;
         }
 

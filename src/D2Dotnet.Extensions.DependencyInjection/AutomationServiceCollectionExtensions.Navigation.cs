@@ -177,6 +177,7 @@ public static partial class AutomationServiceCollectionExtensions
                 ThrowBack = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())
                     && await sp.Get<PotionDrinker>().DrinkAsync(PotionType.Stamina, ct).ConfigureAwait(false),
+                BlindedSoon = (me, pack) => sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().IsWantedSoon(me, pack),
                 SeenByACrowd = () => sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().IsWanted(sp.Get<HeartbeatPlayer>().Player(), goingOn: true),
                 Blind = async ct => await sp.Get<D2Dotnet.Automation.Combat.BlindTheCrowd>().BlindAsync(sp.Get<HeartbeatPlayer>().Player(), goingOn: true, ct).ConfigureAwait(false),
                 MercenaryLives = () => sp.Get<GameReader>().ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) });
