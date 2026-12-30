@@ -305,7 +305,7 @@ when the monsters are no danger to the character.
 - **A shadow as a shield**: a trap Assassin with a point in Shadow Warrior or Shadow Master, taken in Hell once Shock Web is full, calls it before a fight, beside a boss, and beside the
   nearest of a pack, so that the blows land on it.
 - **Stunning a crowd**: with three or more monsters at arm's length (a champion counts for two), or a single one whose blow takes a tenth of their life, a trap Assassin casts Mind Blast at them, and again once the stun runs
-  out; named monsters and bosses are not held by it and do not count. On the way home, hemmed in on foot, the character stuns the ring and opens the portal right there, among
+  out; named monsters and bosses are not held by it and do not count. On the way home, hemmed in on foot, the character stuns the ring, again at once when others have come up, and opens the portal right there, among
   them, up and gone through while the stun lasts, without a step aside from a bolt. A trapper still laying traps as the crowd, or one champion, unique or
   boss, arrives leaves the rest for after it.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps

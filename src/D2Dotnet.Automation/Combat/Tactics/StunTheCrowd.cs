@@ -78,7 +78,7 @@ public sealed class StunTheCrowd : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         LookAtNamed(context.Player);
-        return await CastAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
+        return await CastAsync(context.Player, Every, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 
     // Says, once after each cast, which champions and uniques beside the character the stun holds and which it does not.
@@ -106,13 +106,15 @@ public sealed class StunTheCrowd : IFightTactic
         if (_profiles.For(player).CrowdStun is not { } stun)
             return false;
         var free = AtArmsLength(_monsters, player.Position, stun.State);
-        return HemsIn(free, _monsters, player) ? await CastAsync(player, cancellationToken).ConfigureAwait(false)
+        // (Those who come up after the last cast are held by another at once: a second after one that held four, sixteen about, the walk clear of them and a portal passed by for them
+        // took 57 % to 9 % of Kessra's life; run4487 03:16:51-03:16:54, 30 December 2026.)
+        return HemsIn(free, _monsters, player) ? await CastAsync(player, Settles, cancellationToken).ConfigureAwait(false)
             : HemsIn(_monsters.Enemies(player.Position, Close).Where(m => m.States.Contains(stun.State)).Concat(free), _monsters, player);
     }
 
-    private async Task<bool> CastAsync(MainPlayer player, CancellationToken cancellationToken)
+    private async Task<bool> CastAsync(MainPlayer player, TimeSpan since, CancellationToken cancellationToken)
     {
-        if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < Every
+        if (_profiles.For(player).CrowdStun is not { } stun || player.Level < stun.From || _time.GetUtcNow() - _last < since
             // (Act bosses and named monsters are not counted: a stun does not hold them.)
             || AtArmsLength(_monsters, player.Position, stun.State) is var crowd && !HemsIn(crowd, _monsters, player)
             || !_mana.CanCast(player, stun.Skill) || !_cast.CanSelect(player, stun.Skill))

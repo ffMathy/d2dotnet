@@ -476,6 +476,9 @@ public sealed partial class FightEngineTests
             Assert.Equal((hard || about >= StunTheCrowd.Crowd) && type == MonsterType.Normal && on.Length > 0, on.Length > 0 && await tactic.HoldAsync(f.Roles.Character));
             var first = await tactic.TryAsync(context);
             Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+            // (On the way home, those come up since the last cast are held by another at once: run4487 03:16:51, 30 December 2026.)
+            await f.Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Test");
+            Assert.Equal((hard || about >= StunTheCrowd.Crowd || type == MonsterType.Champion) && type != MonsterType.Unique, await tactic.HoldAsync(f.Roles.Character));
             return first;
         }
 
