@@ -47,6 +47,15 @@ public static class SwapCurses
         return owned.Any(i => WeaponSkills.ChargesOf(i, curse) is { Charges: > 0 });
     }
 
+    // Those wanted that no weapon the character has holds charges of: worn (the swap's own hands too), carried or stashed.
+    // (Counted without what is worn, the wand just put on the swap was missing the next minute: gold was farmed for a second one with the portal to the Arreat Summit
+    // standing; run4540 20:05:12, 30 December 2026.)
+    internal static IReadOnlyList<SkillId> Missing(CharacterProfile profile, MainPlayer player, Difficulty difficulty, IEnumerable<Item> items)
+    {
+        var has = items.Where(i => i.IsOwned || i.Location == ItemLocation.Equipped).ToList();
+        return [.. Wanted(profile, player, difficulty).Where(c => !Holds(has, c))];
+    }
+
     /// <summary>
     /// The weapon of <paramref name="goods"/> to buy for the swap: a one-handed weapon the character can wear with at least
     /// <see cref="MinCharges"/> charges of <paramref name="curse"/>, the most charges first, then the highest level; null

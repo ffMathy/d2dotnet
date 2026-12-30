@@ -22,7 +22,8 @@ public sealed partial class BaseHunter
     // (Only in Hell: before it the shops are looked over with what gold there is, and one they have by chance is bought.)
     private async Task<bool> HuntCurseWandAsync(GameUi ui, int gold, CancellationToken cancellationToken)
     {
-        if (_askedForCurse || _roles.Field.Farming || _rules.Difficulty != Difficulty.Hell || MissingCurse() is not { } curse)
+        // (Not with their portal standing: what it leads to is lost by a round or a hunt for gold, the Arreat Summit before the Ancients; run4540 20:05:12, 30 December 2026.)
+        if (_askedForCurse || _roles.Field.Farming || PortalStands?.Invoke() == true || _rules.Difficulty != Difficulty.Hell || MissingCurse() is not { } curse)
             return false;
         var why = $"a wand of {Combat.SkillWords.Of(curse)} for their weapon swap";
         if (gold < CurseWandCosts + Kept)
@@ -67,8 +68,7 @@ public sealed partial class BaseHunter
         if (_profiles is not { } profiles)
             return null;
         var player = _roles.Player.Player();
-        var owned = _reader.ReadInventory().Items.Where(i => i.IsOwned).ToList();
-        return SwapCurses.Wanted(profiles.For(player), player, _rules.Difficulty).Where(c => !SwapCurses.Holds(owned, c)).Select(c => (SkillId?)c).FirstOrDefault();
+        return SwapCurses.Missing(profiles.For(player), player, _rules.Difficulty, _reader.ReadInventory().Items).Select(c => (SkillId?)c).FirstOrDefault();
     }
 
     private bool SellsWands(MonsterId vendor) => _data.ShopSupply.SoldBy(vendor, _rules.Difficulty).Any(k => _data.IsItemType(k.Type, "wand"));

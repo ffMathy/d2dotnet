@@ -342,11 +342,9 @@ public sealed partial class BaseHunter
         if (_profiles is not { } profiles)
             return false;
         var bought = false;
-        foreach (var curse in SwapCurses.Wanted(profiles.For(player), player, _rules.Difficulty))
+        foreach (var curse in SwapCurses.Missing(profiles.For(player), player, _rules.Difficulty, _reader.ReadInventory().Items))
         {
-            var owned = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Stash
-                or ItemLocation.SharedStash);
-            if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
+            if (SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
                 || _shops.Purse() < Kept * 2
                 || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
                 || !await _shops.BuyThisAsync(ui, weapon, _shops.Purse() - Kept, cancellationToken: cancellationToken).ConfigureAwait(false))
