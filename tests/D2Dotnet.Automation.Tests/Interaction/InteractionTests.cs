@@ -362,6 +362,26 @@ public sealed partial class InteractionTests
         Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
     }
 
+    // (The Tal Rune the Countess was killed for, left lying a few seconds after a trip to sell; run4552 23:52:33, 30 December 2026.)
+    [Theory]
+    [InlineData(ItemId.TalRune, true)]
+    [InlineData(ItemId.ShaelRune, false)]
+    public async Task The_rune_the_runs_are_made_for_is_worth_a_trip_whenever_the_last_one_was(ItemId rune, bool goes)
+    {
+        var f = new Fixture();
+        f.BossLevels.Add(AreaId.BloodMoor);
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            Hunted = r => r == ItemId.TalRune,
+        };
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        Assert.True(await trips.NoRoomForAsync(Ground(ItemId.FalRune, "r19", 1, 1, ItemQuality.Normal)));
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        Assert.Equal(goes, await trips.NoRoomForAsync(Ground(rune, "rune", 1, 1, ItemQuality.Normal)));
+    }
+
     // (An Ort Rune left lying with a bag full of charms; a Fal Rune is never: the user, 27 December 2026.)
     [Fact]
     public async Task A_rare_rune_is_worth_a_trip_out_of_any_level_at_any_time_once()

@@ -153,6 +153,8 @@ public sealed class RunewordsMadeTests
         (planner, _) = Planner(Character(characterClass, 41, 50), [.. lacking, ItemId.OrtRune, ItemId.OrtRune]);
         Assert.Null(planner.CubeTarget(30));
         Assert.Equal([ItemId.ThulRune], planner.CountessTarget(Difficulty.Nightmare, 30)?.Missing);
+        Assert.True(planner.IsHunted(ItemId.ThulRune));
+        Assert.False(planner.IsHunted(ItemId.TalRune));
     }
 
     [Fact]

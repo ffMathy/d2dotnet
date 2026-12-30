@@ -93,6 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
             CanPark = item => sp.Get<StashService>().CanPark(item),
+            Hunted = rune => sp.Get<RunewordPlanner>().IsHunted(rune),
             Beset = () => sp.Get<TownPortalService>().BesetHere(),
             BossWaits = () => sp.Get<D2Dotnet.Automation.Goals.GameWorthKeeping>().BossWaits,
             BringBackMercenary = () => sp.Get<MercenaryService>().BringBackOnTheWay(),

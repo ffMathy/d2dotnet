@@ -111,6 +111,14 @@ public sealed partial class TownTripCheck
     // (Four of Baal's waves beaten and the fifth hurt, and 51 s to town and back for a magic helm on the way there; run4413 09:02:26-09:03:03, 29 December 2026.)
     public Func<bool>? BossWaits { get; init; }
 
+    /// <summary>Whether a rune is one the runs under way are made for and still lacking (<see cref="Items.RunewordPlanner.IsHunted"/>): worth a trip as a rare one is. Null: none is.</summary>
+    // (The Countess's Tal Rune, the last one for their Spirit and what the run was for, left beside a Shael and a Thul: "the last trip to sell was under five minutes ago";
+    // run4552 23:52:33, 30 December 2026.)
+    public Func<ItemId, bool>? Hunted { get; init; }
+
+    // A find a trip is made for at any time and out of any level, whatever it takes: a rare rune, or the one hunted for.
+    private bool IsPrized(Item item) => KeepPolicy.IsPrized(item) || KeepPolicy.IsRune(item) && Hunted?.Invoke(item.Class) == true;
+
     // The one the wait was last told for.
     private UnitId? _waitsFor;
 
@@ -162,7 +170,7 @@ public sealed partial class TownTripCheck
     {
         // (A quest's own item always pays: the quest goes no further without it. The Scroll of Inifuss was left lying for
         // "about 0 gold" of loot, and the Search for Cain stopped the bot twice; run3805-3806, 16:31-16:37, 21 December 2026.)
-        if (Selling is not { } selling || item.IsQuestItem || KeepPolicy.IsPrized(item))
+        if (Selling is not { } selling || item.IsQuestItem || IsPrized(item))
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
@@ -257,7 +265,7 @@ public sealed partial class TownTripCheck
 
         // (A rare rune at any time and out of any level, once for each: an Ort Rune was left lying with a bag full of charms, and a Fal Rune would have been too.
         // Its place is known by where it lies: it has another id once the character has been to town.)
-        var prized = KeepPolicy.IsPrized(item) && !_prizedTrips.Contains((item.Class, item.Position));
+        var prized = IsPrized(item) && !_prizedTrips.Contains((item.Class, item.Position));
         // (Nor is a find the character is after left lying for the level it is in: a Broad Sword for their Spirit, +504, was passed three times in the River of Flame
         // with the bag full of charms, and not a word said; run4497 06:36:02, run4498 06:39:38 and 06:42:23, 30 December 2026.)
         var once = prized || ComesOnce(item) && Wishes?.For(item) is not null && !_prizedTrips.Contains((item.Class, item.Position));

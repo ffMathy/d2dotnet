@@ -508,6 +508,11 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// <summary>The runeword last chosen to hunt the runes of (<see cref="CountessTarget"/>), for the wish list; null when none was worth it.</summary>
     public CountessRunewordPlan? AimedAt { get; private set; }
 
+    /// <summary>Whether <paramref name="rune"/> is one the runeword aimed at (<see cref="AimedAt"/>) still lacks: what the runs are made for.</summary>
+    /// <param name="rune">The rune.</param>
+    public bool IsHunted(ItemId rune) =>
+        AimedAt is { } aimed && aimed.Missing.Contains(rune) && OwnedRunes().GetValueOrDefault(rune) < aimed.Plan.Runeword.Runes.Count(r => r == rune);
+
     private CountessRunewordPlan? TargetOf(Difficulty difficulty, double minGain, double maxRuns)
     {
         var (owned, worn) = Look();
