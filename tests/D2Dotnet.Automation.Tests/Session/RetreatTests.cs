@@ -195,6 +195,29 @@ public sealed class RetreatTests
         Assert.False(tracker.IsRunThrough(AreaId.RiverOfFlame));
     }
 
+    // (Home from four runs in a row with the portal closed by those round it, and at a run again each time: run4554 00:17:04-00:22:59, 31 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Two_runs_that_end_at_home_with_the_portal_closed_are_followed_by_a_fight(bool closed)
+    {
+        var tracker = new PortalTracker();
+        tracker.RunsPast(AreaId.WorldstoneKeepLevel2);
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            Assert.True(tracker.IsRunThrough(AreaId.WorldstoneKeepLevel2));
+            if (closed)
+                tracker.ByTheGround(AreaId.WorldstoneKeepLevel2);
+            else
+                tracker.Remember(AreaId.WorldstoneKeepLevel2);
+        }
+
+        Assert.Equal(closed, tracker.IsFoughtThrough(AreaId.WorldstoneKeepLevel2));
+        // (Home from the fight: what it killed stays dead, and it goes on.)
+        tracker.ByTheGround(AreaId.WorldstoneKeepLevel2);
+        Assert.Equal(closed, tracker.IsFoughtThrough(AreaId.WorldstoneKeepLevel2));
+    }
+
     // (The Ancients' Way fought through twice, then run at five times and out of the game each time: run4531 18:07:21-18:20:23, 30 December 2026.)
     [Theory]
     [InlineData(true)]

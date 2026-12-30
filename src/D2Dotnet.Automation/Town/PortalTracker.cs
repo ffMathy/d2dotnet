@@ -78,8 +78,13 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <param name="area">The level.</param>
     // (Twenty-odd killed on the way to Diablo, the portal given up for five standing round it, and off to the Countess in Act 1, a new game after it: all of them to kill
     // again; run4395 01:22:50-01:22:55, 29 December 2026.)
+    // (A run that ends so is lost as one that ends out of the game: nothing was killed on it, and the next begins at the waypoint again. Five runs into the Worldstone Keep's second level
+    // in six minutes, home from four of them with 5 to 24 round the portal, and the level never fought through; run4554 00:17:04-00:22:59, 31 December 2026. After one such way home a run
+    // came through 19 of 44 times and a fight 9 of 29; after two or more, a run 3 of 16. What a fight killed stays dead: home from one is not counted.)
     internal void ByTheGround(AreaId area)
     {
+        if (_ranPast.Contains(area) && IsRunThrough(area))
+            Lost(area);
         Forget();
         _overTheGround = area;
     }
@@ -202,9 +207,15 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         if (area.IsTown())
             return;
-        var ran = IsRunThrough(area);
         if (_ranPast.Contains(area))
             _drivenFromARun.Add(area);
+        Lost(area);
+    }
+
+    // The way through it failed, as it was gone: the same way once more, then the other.
+    private void Lost(AreaId area)
+    {
+        var ran = IsRunThrough(area);
         _drivenOutOf.Add(area);
         if (_gotThrough.TryGetValue(area, out var way) && way.Ran == ran)
         {
