@@ -23,6 +23,10 @@ public sealed class StunTheCrowd : IFightTactic
     private readonly ILogger _logger;
     private DateTimeOffset _last;
 
+    // The stun whose hold on the named monsters in its reach is to be looked at, for the log alone: no guide says whether it holds one of them (30 December 2026).
+    private StateId? _lookAtNamed;
+    private static readonly TimeSpan Settles = TimeSpan.FromMilliseconds(200);
+
     /// <summary>How near a monster counts, and how many of them, not stunned yet, hem the character in: a champion counts for two.</summary>
     // (Two champion Abyss Knights at 3 and 4 took 48 % of Kessra's life in 2 s: run4099 16:01:43, 25 December 2026.)
     public const int Close = 5, Crowd = 3;
@@ -73,7 +77,20 @@ public sealed class StunTheCrowd : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        LookAtNamed(context.Player);
         return await CastAsync(context.Player, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
+    }
+
+    // Says, once after each cast, which uniques beside the character the stun holds and which it does not.
+    private void LookAtNamed(MainPlayer player)
+    {
+        if (_lookAtNamed is not { } stunned || _time.GetUtcNow() - _last < Settles)
+            return;
+        _lookAtNamed = null;
+        if (_time.GetUtcNow() - _last > Every)
+            return;
+        foreach (var named in _monsters.Enemies(player.Position, Together).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique))
+            CombatLog.Line(_logger, $"{(_time.GetUtcNow() - _last).TotalMilliseconds:F0} ms after the stun the unique {named.Class} {named.Position.DistanceTo(player.Position):F0} off is {(named.States.Contains(stunned) ? "" : "not ")}stunned, in mode {named.Mode}.");
     }
 
     /// <summary>
@@ -104,7 +121,7 @@ public sealed class StunTheCrowd : IFightTactic
         await _steps.MarkAsync($"stunning the {crowd.Count} round them with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, at, stun.Skill, "StunTheCrowd", cancellationToken).ConfigureAwait(false))
             return false;
-        _last = _time.GetUtcNow();
+        (_last, _lookAtNamed) = (_time.GetUtcNow(), stun.State);
         CombatLog.Line(_logger, $"{name} cast at {at.Class}: {crowd.Count} not stunned within {Close} of them (life {player.LifePercent}%).");
         return true;
     }
