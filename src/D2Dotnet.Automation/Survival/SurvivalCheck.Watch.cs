@@ -33,7 +33,7 @@ public sealed partial class SurvivalCheck
     {
         ArgumentNullException.ThrowIfNull(player);
         using var held = _gate.EnterScope();
-        if (_checking || _pendingFlight is not null || _preparedFlight is not null || Now() < _underWayUntil)
+        if (Checking || _pendingFlight is not null || _preparedFlight is not null || Now() < _underWayUntil)
             return null;
         Checks++;
         var context = _reader.Read(player);

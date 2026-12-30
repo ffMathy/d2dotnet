@@ -105,6 +105,34 @@ public sealed class SurvivalGuardTests
         Assert.InRange(begun.Elapsed, TimeSpan.FromSeconds(0.45), TimeSpan.FromSeconds(30));
     });
 
+    // (Of two looks that overlapped the later one put "under way" back, and no wait looked at their life again: dead with a rejuvenation in the belt; run4482 02:16:16,
+    // 30 December 2026.)
+    [Fact]
+    public Task Two_looks_at_once_on_two_threads_leave_the_next_waits_looked_at() => Task.Run(async () =>
+    {
+        await using var f = new Fixture();
+        var check = f.Services.GetRequiredService<SurvivalCheck>();
+        using var deciding = new ManualResetEventSlim();
+        using var goOn = new ManualResetEventSlim();
+        f.Policy.By = _ =>
+        {
+            deciding.Set();
+            goOn.Wait(TimeSpan.FromSeconds(10));
+            return SurvivalDecision.Continue;
+        };
+        await Task.Delay(SurvivalCheck.AtLeastEvery * 2);
+        var beat = Task.Run(() => check.CheckAtBeat(f.Game.Player!));
+        Assert.True(deciding.Wait(TimeSpan.FromSeconds(10)));
+        var before = check.Checks;
+        var own = Task.Run(() => check.CheckAsync(f.Game.Player!));
+        Assert.True(SpinWait.SpinUntil(() => check.Checks > before, TimeSpan.FromSeconds(10)));
+        await Task.Delay(50); // (Past the mark that a look is under way, and at the lock the beat's holds.)
+        goOn.Set();
+        await Task.WhenAll(beat, own);
+        await Task.Delay(SurvivalCheck.AtLeastEvery * 2);
+        Assert.True(check.DueAtBeat);
+    });
+
     // (Four of the High Council dead and the game left at 64 %, in the middle of a Static Field: run4228 06:30:13, 27 December 2026.)
     [Fact]
     public Task With_a_town_portal_to_open_the_hop_not_made_becomes_the_way_home_not_out_of_the_game() => Task.Run(async () =>

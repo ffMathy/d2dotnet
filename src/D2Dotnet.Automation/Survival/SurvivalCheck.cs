@@ -118,15 +118,17 @@ public sealed partial class SurvivalCheck
         ArgumentNullException.ThrowIfNull(player);
         Checks++;
         LastDecision = null;
-        var outer = _checking;
-        (_checking, _lastCheck) = (true, Now());
+        if (Interlocked.Increment(ref _underWay) > 1 && _beater is { } beater)
+            _logger.LogInformation("Two looks at their life at once: a beat's on {Beater}, their own on {Own}.", beater, ThreadOf());
+        _lastCheck = Now();
         try
         {
             await DecideAndActAsync(player, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            (_checking, _lastCheck) = (outer, Now());
+            _lastCheck = Now();
+            Interlocked.Decrement(ref _underWay);
         }
     }
 
@@ -145,7 +147,8 @@ public sealed partial class SurvivalCheck
         ArgumentNullException.ThrowIfNull(player);
         if (!DueAtBeat)
             return;
-        _checking = true;
+        Interlocked.Increment(ref _underWay);
+        _beater = ThreadOf();
         try
         {
             using var held = _gate.EnterScope();
@@ -183,7 +186,8 @@ public sealed partial class SurvivalCheck
         }
         finally
         {
-            (_checking, _lastCheck) = (false, Now());
+            (_beater, _lastCheck) = (null, Now());
+            Interlocked.Decrement(ref _underWay);
         }
     }
 
@@ -214,7 +218,7 @@ public sealed partial class SurvivalCheck
     public bool ChecksAtBeats { get; set; } = true;
 
     /// <summary>True when nobody looks at their life now or did within <see cref="AtLeastEvery"/>.</summary>
-    public bool DueAtBeat => ChecksAtBeats && !_checking && Now() - _lastCheck >= AtLeastEvery;
+    public bool DueAtBeat => ChecksAtBeats && !Checking && Now() - _lastCheck >= AtLeastEvery;
 
     /// <summary>How long at most between two looks at their life, whatever is waited for.</summary>
     // (50 ms: at 200 the looks during a wait came every 200 ms at best: the pack ledgers of runs 2735 to 2740 showed a longest
@@ -222,9 +226,15 @@ public sealed partial class SurvivalCheck
     // A look reads them, the monsters near and the belt: about 2 ms, "Timings" in the log.)
     public static readonly TimeSpan AtLeastEvery = TimeSpan.FromMilliseconds(50);
 
-    // A check is under way (its own reads and waits beat the heart too), when the last one ended, and until when a flight just
-    // thrown is taken to be under way.
-    private bool _checking;
+    // How many checks are under way (their own reads and waits beat the heart too), the thread of a beat's, when the last one ended, and until when a
+    // flight just thrown is taken to be under way.
+    // (Counted, not a flag each check puts back as it found it: of two that overlapped on two threads the later one put back "under way", and from then on no wait
+    // and no watch looked at their life for the rest of the run. 64 % to 45 % while traps were laid, 45 % to 2 % in the next two seconds, a rejuvenation in the belt all the
+    // while, and dead; run4482 02:16:09-02:16:16, 30 December 2026, and all of run4475 after 00:30:14.)
+    private int _underWay;
+    private volatile string? _beater;
+    private bool Checking => Volatile.Read(ref _underWay) > 0;
+    private static string ThreadOf() => $"{Thread.CurrentThread.Name ?? "a pool thread"} ({Environment.CurrentManagedThreadId})";
     private DateTime _lastCheck = DateTime.MinValue, _underWayUntil = DateTime.MinValue;
 
     private async Task DecideAndActAsync(MainPlayer player, CancellationToken cancellationToken)
