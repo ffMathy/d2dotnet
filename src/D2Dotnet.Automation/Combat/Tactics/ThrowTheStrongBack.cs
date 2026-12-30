@@ -63,6 +63,12 @@ public sealed class ThrowTheStrongBack : IFightTactic
             && (monsters.KeepsUp(m, player) || monsters.CatchesSlowed(m, player)) && !monsters.AllHeld([m], player.Position))
         .MinBy(m => m.Position.DistanceTo(player.Position));
 
+    // With its guards about the character it is not alone: thrown, it comes back, and they strike on meanwhile.
+    // (A Blood Clan's leader in the Halls of Pain, thrown eleven times in 6 s with four of its guards at the character: one attack and one round of traps, 95 % to 55 % of Kessra's life;
+    // run4527 17:29:58-17:30:09, 30 December 2026.)
+    private bool IsAmongACrowd(MainPlayer player, Monster strong) =>
+        _monsters.Enemies(player.Position, StunTheCrowd.Close).Count(m => m.Id != strong.Id && !_monsters.AllHeld([m], player.Position)) >= StunTheCrowd.Crowd;
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
@@ -77,7 +83,7 @@ public sealed class ThrowTheStrongBack : IFightTactic
 
         if (Strong(_monsters, player) is not { } strong
             || _time.GetUtcNow() - _last < Between && (TrapsWork?.Invoke(player, strong) != true
-                || _monsters.Enemies(player.Position, Others).Any(m => m.Id != strong.Id && Engagement.IsPrize(m) && _monsters.StrikesHard(player, m)))
+                || _monsters.Enemies(player.Position, Others).Any(m => m.Id != strong.Id && Engagement.IsPrize(m) && _monsters.StrikesHard(player, m)) || IsAmongACrowd(player, strong))
             || !await _push.TryAsync(player, strong, cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
         (_last, _thrown) = (_time.GetUtcNow(), (strong.Id, (int)player.Position.DistanceTo(strong.Position)));

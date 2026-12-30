@@ -613,6 +613,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (an attack between two throws)
         trapsWork = true;
         Assert.Equal(thrown ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context)); // (none lost with the traps at work)
+        for (var i = 0u; i < StunTheCrowd.Crowd; i++)
+            f.World.Monsters.Add(Foe(10 + i, new Point(at.X - 3, at.Y + (int)i), MonsterId.Zombie));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (eleven throws at a leader while its guards struck on: run4527 17:29:58, the same day)
+        f.World.Monsters.RemoveRange(1, StunTheCrowd.Crowd);
         f.World.Monsters.Add(Foe(2, new Point(at.X - 7, at.Y), MonsterId.Urdar, MonsterType.Champion));
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context)); // (nine throws in turn at a pack of them and no attack: run4509 09:24:11, the same day)
         await f.Clock.DelayAsync(TimeSpan.FromSeconds(2), "Test");
