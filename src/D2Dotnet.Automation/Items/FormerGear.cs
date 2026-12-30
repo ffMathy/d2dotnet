@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Items;
 /// </summary>
 /// <remarks>
 /// Remembered for each character while the bot runs, by what tells an item apart across
-/// games (<see cref="RunewordPlanner.Fingerprint"/>). Unique and set items are not its matter: those are never sold.
+/// games (<see cref="RunewordPlanner.Fingerprint"/>); after a start, by what lies in the stash (<see cref="FoundInStash"/>). Unique and set items are not its matter: those are never sold.
 /// </remarks>
 public sealed partial class FormerGear
 {
@@ -28,6 +28,7 @@ public sealed partial class FormerGear
     private readonly Func<MainPlayer> _player;
     private readonly ILogger _logger;
     private readonly Dictionary<string, List<Kept>> _kept = [];
+    private readonly HashSet<string> _lookedAtStash = [];
 
     /// <summary>The former gear of them that <paramref name="player"/> reads.</summary>
     /// <param name="gear">The slots, and what an item is worth to them.</param>
@@ -65,6 +66,31 @@ public sealed partial class FormerGear
             kept.RemoveAll(k => k.Item == RunewordPlanner.Fingerprint(item));
             kept.Add(new Kept(slot, player.Level, worth, false, RunewordPlanner.Fingerprint(item)));
             Log(_logger, $"The {item.Info?.Name ?? item.Class.ToString()} the character wore is kept until the character has gained {LevelsOfProof} levels without it.");
+        }
+    }
+
+    /// <summary>
+    /// The first look into the stash since the start: its best weapon and its best shield are taken for what the character wore before, unless worth
+    /// less than half of what they wear now. Nothing else tells after a start what was put there to be kept.
+    /// </summary>
+    /// <param name="stashed">What lies on the character's own page, without what was parked there since the start.</param>
+    /// <param name="worn">What they wear.</param>
+    // (A wand with three levels of traps bought for 19,750 gold at 04:44:22, kept for two levels, and sold as left behind at 05:53:29, the bot started anew between; the one
+    // with 114 mana that was worn after it at 06:14:46, two minutes after a start; run4495, run4496, 30 December 2026.)
+    internal void FoundInStash(IEnumerable<Item> stashed, IReadOnlyList<Item> worn)
+    {
+        var player = _player();
+        if (!_lookedAtStash.Add(player.Name))
+            return;
+        foreach (var ofSlot in stashed.Where(i => i.IsIdentified && !KeepPolicy.IsTreasure(i) && !i.IsQuestItem && !KeepPolicy.IsBroken(i))
+                     .Select(i => (Item: i, Slot: _gear.SlotOf(i), Worth: _gear.Score(i, player.Class)))
+                     .Where(i => i.Slot is GearSlot.Weapon or GearSlot.Shield && i.Worth > 0).GroupBy(i => i.Slot).ToList())
+        {
+            var (item, slot, worth) = ofSlot.MaxBy(i => i.Worth);
+            if (Of(player).Exists(k => k.Slot == slot) || worth < WorthKeeping * (worn.FirstOrDefault(w => _gear.SlotOf(w) == slot) is { } now ? _gear.Score(now, player.Class) ?? 0 : 0))
+                continue;
+            Of(player).Add(new Kept(slot, player.Level, worth!.Value, false, RunewordPlanner.Fingerprint(item)));
+            Log(_logger, $"The {item.Info?.Name ?? item.Class.ToString()} in the stash is taken for one the character wore before: kept until they have gained {LevelsOfProof} levels.");
         }
     }
 

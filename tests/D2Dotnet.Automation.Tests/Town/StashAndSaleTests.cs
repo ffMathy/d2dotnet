@@ -176,6 +176,17 @@ public sealed class StashAndSaleTests
         Assert.All(going, id => Assert.Equal(ItemLocation.Inventory, bank.Where(id)));
     }
 
+    /// <summary>Kessra's wand of three levels of traps, bought for 19,750 gold and sold as left behind after a start (30 December 2026, run4495).</summary>
+    [GoldenFact]
+    public async Task After_a_start_the_best_weapon_in_the_stash_is_kept_as_worn_before_and_a_worse_one_sold()
+    {
+        Item Wand(uint id, int skills, int x) => Of("wnd", id, new Stat(StatId.AllSkills, skills)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Stash, Position = new Point(x, 0) };
+        var bank = new Bank(Dagger(skills: 3), Wand(30, 1, 0), Wand(31, 2, 2));
+        await bank.Get<StashService>().StoreTreasuresAsync();
+        Assert.Equal([new UnitId(30)], bank.Get<StashService>().ToSell);
+        Assert.Equal(ItemLocation.Stash, bank.Where(new UnitId(31)));
+    }
+
     [GoldenFact]
     public void Only_one_former_weapon_is_kept_the_better()
     {

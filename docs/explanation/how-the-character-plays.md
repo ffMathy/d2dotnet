@@ -695,6 +695,8 @@ when the monsters are no danger to the character.
   what the character carries (charms too) is parked in the stash for the swap, or for a find worth a trip to town, and carried again once what came off is stored,
   the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game or after the bot was started again.
   Loot left in it that nobody wants is taken out and sold, and what is not identified yet is identified first.
+- **What they wore before is kept**: a weapon or a shield that a better one replaces waits in the stash until the character has gained two
+  levels without it, in case the better one proves worse. After a start the best of each lying there is taken for it.
 - **Gear is fetched by what the act does**: which resistance counts for how much is worked out from the act's own monsters: as much of the character's life
   as it spares them, so among demons that breathe fire a belt with fire resistance beats one with more life. It takes some seconds
   after a start or on coming to another act; until it is known nothing is taken out of the stash to be worn.

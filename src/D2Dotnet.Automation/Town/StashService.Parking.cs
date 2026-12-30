@@ -141,6 +141,7 @@ public sealed partial class StashService
         var going = new List<Item>();
         var inventory = _reader.ReadInventory();
         var parked = ParkedOf(player, inventory.Items);
+        Former?.FoundInStash(inventory.Items.Where(i => i.Location == ItemLocation.Stash && !parked.Contains(i)), [.. inventory.Items.Where(i => i.Location == ItemLocation.Equipped)]);
         foreach (var item in parked.Where(i => TownSeller.IsSold(i, wishes)).Concat(LeftBehind(inventory).Where(i => wishes.For(i) is null && !parked.Contains(i)))
                      .Where(i => !_items.IsCharm(i) && !KeepPolicy.IsSupply(i)).OrderByDescending(Cells))
         {
