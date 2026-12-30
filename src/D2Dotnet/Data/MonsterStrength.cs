@@ -77,6 +77,11 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     /// <summary>Whether its ordinary attack is a shot or a spell from afar (monstats.txt's <c>rangedtype</c>): it stops to shoot and does not come up.</summary>
     public bool StandsOff { get; init; }
 
+    /// <summary>Whether nothing throws it back: it has no such movement (monstats2.txt's <c>mKB</c>), as the act bosses and the Ancients have none.</summary>
+    // (Psychic Hammer at Korlic, Talic and Madawc eleven times in 36 s: from 6 to 3 off, 4 to 4, 1 to 1, 1 to 1; run4531 18:08:49-18:09:25, 30 December 2026. Of 21 kinds thrown back
+    // in some 300 looks at them that day each has it.)
+    public bool StandsFirm { get; init; }
+
     /// <summary>What its Amplify Damage or Decrepify takes off their physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
 
@@ -217,6 +222,7 @@ public sealed class MonsterStrength
         private readonly Dictionary<string, MonsterId> _codes;
         private readonly ExcelTable _monsters, _levels, _skills, _missiles;
         private readonly Dictionary<string, int> _longArms = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _firm = new(StringComparer.OrdinalIgnoreCase);
         private readonly int[] _constants;
         private readonly (int Unique, int Champion, int SkillLevels)[] _bonuses;
         private readonly Dictionary<MonsterId, int> _rows = [];
@@ -249,6 +255,8 @@ public sealed class MonsterStrength
                 {
                     if (bodies.GetInt32(row, "MeleeRng") is > 0 and < NoSwing and var longer)
                         _longArms[bodies.GetString(row, "Id")] = longer;
+                    if (bodies.GetInt32(row, "mKB") == 0)
+                        _firm.Add(bodies.GetString(row, "Id"));
                 }
             }
 
@@ -365,6 +373,7 @@ public sealed class MonsterStrength
             {
                 Walks = _monsters.GetInt32(row, "Velocity"),
                 StandsOff = standsOff,
+                StandsFirm = _firm.Contains(Text("MonStatsEx")),
                 Hurries = HurryOf(Text("AI")),
                 LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),
                 Ai = Text("AI"),

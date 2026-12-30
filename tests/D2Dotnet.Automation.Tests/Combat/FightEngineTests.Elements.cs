@@ -216,6 +216,17 @@ public sealed partial class FightEngineTests
         Assert.Equal(cursed, On(f.Lines.Lines[^1]));
     }
 
+    [Theory]
+    [InlineData(AreaId.AncientsWay, SkillId.CloakOfShadows, true)]
+    [InlineData(AreaId.ArreatSummit, SkillId.CloakOfShadows, false)]
+    [InlineData(AreaId.ArreatSummit, SkillId.MindBlast, true)]
+    public void Cloak_of_Shadows_is_never_cast_on_Arreat_Summit_where_it_crashes_the_game(AreaId area, SkillId skill, bool can)
+    {
+        var f = new Fixture();
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock);
+        Assert.Equal(can, cast.CanSelect(f.Roles.Character with { Area = area }, skill));
+    }
+
     [Fact]
     public async Task A_boss_is_cursed_whenever_the_builds_curse_does_not_lie_on_it()
     {
@@ -622,6 +633,7 @@ public sealed partial class FightEngineTests
     [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, true, true)] // (beside them before the next cast is over: run4511 10:20:05, the same day)
     [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 300, 2, false, false)] // (walked away from)
     [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, true, false, MonsterId.DarkArcher2)] // (it shoots, and does not come up: run4529 17:46:07, the same day)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.SuperUnique, 35, 2, false, false, MonsterId.AncientBarbarian3)] // (no blow moves it: run4531 18:08:50, the same day)
     public async Task The_strong_that_cannot_be_walked_away_from_is_thrown_back(CharacterClass characterClass, SkillId skill, MonsterType type, int pace, int off, bool comes, bool thrown, MonsterId kind = MonsterId.Urdar)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
@@ -631,7 +643,7 @@ public sealed partial class FightEngineTests
         f.World.Monsters.Add(Foe(1, new Point(at.X + off, at.Y), kind, type) with { Mode = comes ? 2u : 1u });
         f.Monsters.HitHard(f.World.Monsters[0].Class);
         var profiles = new CharacterProfileProvider([Profiles.Generic(characterClass) with { PushAside = skill }]);
-        var push = new PushAside(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), profiles, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));
+        var push = new PushAside(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), profiles, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter)) { StandsFirm = f.Monsters.StandsFirm };
         var trapsWork = false;
         var tactic = new ThrowTheStrongBack(f.Monsters, push, f.Clock, f.Lines) { TrapsWork = (_, _) => trapsWork };
         var context = f.Context(f.World.Monsters[0]);

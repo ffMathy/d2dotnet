@@ -34,7 +34,10 @@ public sealed class PushAside
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>Throws <paramref name="who"/> back; false when the character has no such skill, or not the mana for it.</summary>
+    /// <summary>Whether nothing throws a monster back, whatever is cast at it (null: every one is).</summary>
+    public Func<Monster, bool>? StandsFirm { get; init; }
+
+    /// <summary>Throws <paramref name="who"/> back; false when nothing does, when the character has no such skill, or not the mana for it.</summary>
     /// <param name="player">The character, as just read.</param>
     /// <param name="who">Who stands in the way.</param>
     /// <param name="cancellationToken">Cancels it.</param>
@@ -42,7 +45,7 @@ public sealed class PushAside
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(who);
-        if (_profiles.For(player).PushAside is not { } push || !player.Skills.ContainsKey(push) || !_mana.CanCast(player, push) || !_cast.CanSelect(player, push))
+        if (StandsFirm?.Invoke(who) == true || _profiles.For(player).PushAside is not { } push || !player.Skills.ContainsKey(push) || !_mana.CanCast(player, push) || !_cast.CanSelect(player, push))
             return false;
         var name = SkillWords.Of(push);
         await _steps.MarkAsync($"throwing the {who.Class} out of the way with {name}", cancellationToken).ConfigureAwait(false);

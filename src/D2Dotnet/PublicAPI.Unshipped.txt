@@ -55,3 +55,5 @@ D2Dotnet.Data.SkillTrait.LandsOnGround.get -> bool
 D2Dotnet.Data.SkillTrait.LandsOnGround.init -> void
 D2Dotnet.Data.MonsterMight.StandsOff.get -> bool
 D2Dotnet.Data.MonsterMight.StandsOff.init -> void
+D2Dotnet.Data.MonsterMight.StandsFirm.get -> bool
+D2Dotnet.Data.MonsterMight.StandsFirm.init -> void

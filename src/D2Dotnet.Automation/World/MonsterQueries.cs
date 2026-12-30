@@ -106,13 +106,24 @@ public sealed class MonsterQueries
     internal IEnumerable<Monster> AtArmsLengthWithin(Point at, double seconds) => Enemies(at, StrikesFromAhead)
         .Where(m => m.Position.DistanceTo(at) - (OnTheMove(m) && !StandsOff(m) ? Comes(m, seconds) : 0) <= StrikesFrom(m));
 
-    private bool StandsOff(Monster monster)
+    private bool StandsOff(Monster monster) => IsOfAKind(monster, might => might.StandsOff);
+
+    /// <summary>Whether nothing throws <paramref name="monster"/> back (<see cref="MonsterMight.StandsFirm"/>).</summary>
+    /// <param name="monster">The monster.</param>
+    public bool StandsFirm(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return IsOfAKind(monster, might => might.StandsFirm);
+    }
+
+    // What the tables say of its kind; false without them.
+    private bool IsOfAKind(Monster monster, Func<MonsterMight, bool> says)
     {
         if (_noTables)
             return false;
         try
         {
-            return _strength.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.StandsOff == true;
+            return _strength.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal) is { } might && says(might);
         }
         catch (FileNotFoundException)
         {

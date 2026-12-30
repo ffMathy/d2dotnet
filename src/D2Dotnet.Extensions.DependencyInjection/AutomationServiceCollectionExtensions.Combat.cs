@@ -292,7 +292,10 @@ public static partial class AutomationServiceCollectionExtensions
         // The one stun of a crowd, the fight's tactic and the first thing done before a portal home among one.
         services.TryAddSingleton(sp => new StunTheCrowd(sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
             sp.Get<IGameClock>(), sp.Get<StepScope>(), sp.Log<StunTheCrowd>()));
-        services.TryAddSingleton(sp => new PushAside(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<PushAside>()));
+        services.TryAddSingleton(sp => new PushAside(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<PushAside>())
+        {
+            StandsFirm = m => sp.Get<MonsterQueries>().StandsFirm(m),
+        });
         return services;
     }
 

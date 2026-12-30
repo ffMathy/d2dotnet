@@ -54,11 +54,16 @@ public sealed class SkillCast
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
     public static readonly TimeSpan ClickSettle = TimeSpan.FromMilliseconds(90);
 
-    /// <summary>True when <paramref name="skill"/> is on a key, already the right skill, or lent a key by another (it can be cast).</summary>
+    // Cast during the Ancients' fight, Cloak of Shadows ends the game's process: https://almarsguides.com/computer/games/diablo2/quests/act5/5riteofpassage/ ("will crash the game").
+    internal static bool CrashesTheGame(AreaId area, SkillId skill) => skill is SkillId.CloakOfShadows && area is AreaId.ArreatSummit;
+
+    /// <summary>
+    /// True when <paramref name="skill"/> is on a key, already the right skill, or lent a key by another (it can be cast). Never Cloak of Shadows on Arreat Summit, where it crashes the game.
+    /// </summary>
     public bool CanSelect(MainPlayer player, SkillId skill)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return player.RightSkill == skill || _caster.KeyFor(skill) is not null || _keys.LenderFor(player, skill) is not null;
+        return !CrashesTheGame(player.Area, skill) && (player.RightSkill == skill || _caster.KeyFor(skill) is not null || _keys.LenderFor(player, skill) is not null);
     }
 
     /// <summary>Casts <paramref name="skill"/> on themselves (a buff: aimed at their feet); false when it could not be selected.</summary>
