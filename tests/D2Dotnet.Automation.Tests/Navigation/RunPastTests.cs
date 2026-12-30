@@ -248,11 +248,20 @@ public sealed class RunPastTests
 
     // (A barricade's gate, fought from afar and there still, with room round it; run4518 14:59:32-14:59:34, 30 December 2026.)
     [Fact]
-    public async Task One_fought_from_afar_and_there_still_does_not_end_the_run_while_the_character_gets_on()
+    public Task One_fought_from_afar_and_there_still_does_not_end_the_run_while_the_character_gets_on() => ClosedAhead(0, "walk fight walk");
+
+    // (A Bone Mage at a narrow spot ahead, eight Ghosts behind: run4521 15:42:41-15:42:43, 30 December 2026.)
+    [Theory]
+    [InlineData(2, "walk fight walk")]
+    [InlineData(3, "walk walk")]
+    public Task One_who_closes_the_way_far_ahead_is_not_stopped_for_with_a_crowd_behind(int behind, string does) => ClosedAhead(behind, does);
+
+    private static async Task ClosedAhead(int behind, string does)
     {
         var target = new Point(90, 100);
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        world.More.AddRange(Enumerable.Range(0, behind).Select(i => new Monster { Id = new UnitId(30 + (uint)i), Class = MonsterId.SandMaggot, Position = new Point(50 - 2 * i, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) }));
         var done = new List<string>();
         var bus = RecordingBus.Of(command =>
         {
@@ -266,7 +275,7 @@ public sealed class RunPastTests
         };
 
         Assert.True(await run.RunAsync(WalkerTests.Corridor(99, 101), target, 3, "the way down"));
-        Assert.Equal("walk fight walk", string.Join(' ', done));
+        Assert.Equal(does, string.Join(' ', done));
     }
 
     // (Pressed against a Strangler for 0.7 s, and the run was a fight with an Urdar behind it; run4507 09:09:09-09:09:38, 30 December 2026.)

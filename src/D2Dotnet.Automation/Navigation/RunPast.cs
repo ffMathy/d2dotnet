@@ -425,6 +425,15 @@ public sealed class RunPast
                     break; // (the rest of the way is fought for)
                 }
 
+                // (One or two ahead are no reason to stand among more than they are: a Bone Mage at a narrow spot 25 steps on, "fought from here", and the eight Ghosts behind were round the
+                // character within 2 s, out of the game at 66 % life; run4521 15:42:41-15:42:43, 30 December 2026. Pressed against them, they are fought or thrown back all the same.)
+                if (!pressed && ids.Count < Pack && Monsters!.Enemies(_player.Player().Position, Ahead)
+                        .Count(m => !ids.Contains(m.Id) && BlowsUp?.Invoke(m) != true && SeesNothing?.Invoke(_player.Player(), m) != true) >= Pack)
+                {
+                    fought.UnionWith(ids);
+                    continue;
+                }
+
                 fought.UnionWith(ids); // (once from afar: whoever is left after it is run past, and fought once more when the character stands pressed against them)
                 if (pressed)
                     foughtAtHand.UnionWith(ids);
