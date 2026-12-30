@@ -1891,3 +1891,4 @@ D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Reach.init -> void
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Priority.get -> int
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.TrapsAheadInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Town.PortalTracker.Entered(D2Dotnet.AreaId area) -> void

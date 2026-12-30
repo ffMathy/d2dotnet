@@ -24,7 +24,15 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>Remembers the portal the character just came home by, from <paramref name="area"/>.</summary>
     /// <param name="area">The level it leads back to.</param>
     /// <param name="cameOutAt">Where in town the character came out of it, when known.</param>
-    public void Remember(AreaId area, Point? cameOutAt = null) => (Area, CameOutAt, QuestWaits, _overTheGround) = (area, cameOutAt, false, null);
+    public void Remember(AreaId area, Point? cameOutAt = null)
+    {
+        Entered(area);
+        (Area, CameOutAt, QuestWaits, _overTheGround) = (area, cameOutAt, false, null);
+    }
+
+    /// <summary>Notes that the character is in <paramref name="area"/>, whichever way they came: a quest left there waits no more (<see cref="QuestLeftIn"/>).</summary>
+    /// <param name="area">The level.</param>
+    public void Entered(AreaId area) => QuestLeftIn = QuestLeftIn == area ? null : QuestLeftIn;
 
     /// <summary>
     /// True while the portal, or the way over the ground where a pack stands round it, leads back to a quest broken off for town (potions, healing, room): what was
@@ -41,8 +49,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     }
 
     /// <summary>
-    /// The level a quest was broken off in for town in this game, also once another portal was taken since (home from a hunt for gold): null once the character has opened a
-    /// portal there again. What was killed there is dead in this game alone.
+    /// The level a quest was broken off in for town in this game, also once another portal was taken since (home from a hunt for gold): null once the character is there again. What was killed there is dead in this game alone.
     /// </summary>
     // (Half of the Chaos Sanctuary cleared in 16 minutes, home for mana without the gold for it, 101,585 gold from the Jail in the same game, and by its portal home the quest was
     // forgotten: off to the Countess, a new game after it; run4494 05:06:16-05:12:09, 30 December 2026.)
@@ -75,8 +82,6 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         if (BesideBoss is not null && Opened is { } last && (last.Area != area || last.At.DistanceTo(at) > SamePlace))
             BesideBoss = null;
-        if (QuestLeftIn == area)
-            QuestLeftIn = null;
         Opened = (area, at);
     }
 

@@ -282,7 +282,7 @@ public sealed class BossLootTests
         portal.Open(AreaId.JailLevel1, new Point(1, 1));
         portal.Remember(AreaId.JailLevel1);
         Assert.Equal((false, true, true), (worth.QuestWaits, worth.QuestLeft, worth.Now));
-        portal.Open(AreaId.FlayerJungle, new Point(1, 1));
+        portal.Entered(AreaId.FlayerJungle);
         Assert.False(worth.QuestLeft);
     }
 
