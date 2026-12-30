@@ -83,6 +83,9 @@ public sealed class RunPast
     // life in 4 s, and the game left at 29 %; run4516 14:38:30-14:38:34 and 14:38:54-14:38:57, 30 December 2026.)
     public Func<CancellationToken, Task>? ReadyToFight { get; init; }
 
+    // Within this of the character a pack strikes before a buff is on.
+    private const int AtHand = 8;
+
     /// <summary>Whether enough of those about see the character for blinding them (<see cref="Combat.BlindTheCrowd.IsWanted"/>); null: they never do.</summary>
     // (Across the Spider Forest at a run with Fetishes, Jungle Hunters and Cloud Stalkers behind, none of whom lightning hurts: 21 round them after a minute, 100 % of their life to 52 % in
     // 2 s and out of the game, with Cloak of Shadows, under which most stand still, never cast; run4441 16:14:59-16:15:44, 29 December 2026.)
@@ -456,7 +459,9 @@ public sealed class RunPast
                 // to 54 steps behind or out of sight, where those with one at the stop went home by it and kept what was killed; run4524 16:32:04-16:32:06 the last of them.)
                 if (PortalAmongThem is { } wayOut)
                     await wayOut(cancellationToken).ConfigureAwait(false);
-                if (ReadyToFight is { } ready)
+                // (Not with a pack at the character already: they are stunned and blinded first, and it is put on in the fight. Fade cast among fourteen Infidels and Bone Mages, 76 % to
+                // 44 % of Kessra's life before the first stun and 16 % as the game was left; run4528 17:40:14, 30 December 2026.)
+                if (ReadyToFight is { } ready && !(Monsters?.Enemies(_player.Player().Position, AtHand).Count() >= Pack))
                     await ready(cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Combat.ClearAround(Ahead, m => ids.Contains(m.Id)), cancellationToken).ConfigureAwait(false);
                 if (_player.Player().Area != from.Area)

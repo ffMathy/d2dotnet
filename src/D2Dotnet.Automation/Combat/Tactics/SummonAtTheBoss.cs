@@ -113,7 +113,7 @@ public sealed class SummonAtTheBoss : IFightTactic
             return TacticResult.Pass;
         var held = pressing[0];
         return context.Player.Position.DistanceTo(held.Position) <= context.Reach
-               && await HoldAsync(context.Player, held, context.Grid, held.Id == context.Target.Id ? context.Session.Said : NameWords.Of(held.Class.ToString()), cancellationToken).ConfigureAwait(false)
+               && await HoldAsync(context.Player, held, context.Grid, held.Id == context.Target.Id ? context.Session.Said : $"the {held.Class}", cancellationToken).ConfigureAwait(false)
             ? TacticResult.Handled : TacticResult.Pass;
     }
 
@@ -178,7 +178,7 @@ public sealed class SummonAtTheBoss : IFightTactic
         var me = context.Player.Position;
         var near = _reader.ReadMonsters().Where(m => m.IsEnemy && m.Position.DistanceTo(me) <= Near).OrderBy(m => m.Position.DistanceTo(me)).ToList();
         return near.Count >= Pack
-            && await CastBesideAsync(context.Player, near[0], context.Grid, NameWords.Of(near[0].Class.ToString()), me, Near, cancellationToken).ConfigureAwait(false);
+            && await CastBesideAsync(context.Player, near[0], context.Grid, $"the {near[0].Class}", me, Near, cancellationToken).ConfigureAwait(false);
     }
 
     // Beside the foe, unless a summon stands within (range) of (held).

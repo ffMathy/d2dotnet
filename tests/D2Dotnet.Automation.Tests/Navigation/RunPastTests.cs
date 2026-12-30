@@ -61,12 +61,13 @@ public sealed class RunPastTests
     [InlineData(8, 0, ThreatGrade.Danger, true, "walk")] // they blow up as they die: never stopped for
     [InlineData(8, 0, ThreatGrade.Danger, false, "walk", 8)] // blinded: past them while they stand, run4493 04:26:36-04:26:41
     [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk", 4)] // half of them see still
-    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, bool blowUp, string does, int blinded = 0)
+    [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk", 0, true)] // upon the character already
+    public async Task A_dangerous_pack_that_fills_the_way_is_fought_from_afar_beside_a_portal_and_the_run_goes_on(int pack, int aside, ThreatGrade grade, bool blowUp, string does, int blinded = 0, bool atHand = false)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.AddRange(Enumerable.Range(0, pack).Select(i => new Monster
         {
-            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Mauler, Position = new Point(80 + i % 3, 100 + aside + i / 3),
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Mauler, Position = new Point((atHand ? 64 : 80) + i % 3, 100 + aside + i / 3),
             Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
         }));
         var done = new List<string>();
@@ -117,7 +118,10 @@ public sealed class RunPastTests
         Assert.Equal("portal", done[done.IndexOf("protect") + 1]);
         done.RemoveAll(d => d == "protect");
         // (The buffs of a fight are put back on right before each of its fights, and for nothing else: run4516 14:38:30, 30 December 2026.)
-        Assert.Equal(done.Count(d => d == "fight"), done.Count(d => d == "ready"));
+        // (Not with the pack at the character: run4528 17:40:14, the same day.)
+        Assert.Equal(atHand ? 0 : done.Count(d => d == "fight"), done.Count(d => d == "ready"));
+        if (atHand)
+            return;
         Assert.All(Enumerable.Range(0, done.Count).Where(i => done[i] == "fight"), i => Assert.Equal("ready", done[i - 1]));
         done.RemoveAll(d => d == "ready");
         // (And the way out is there before it, the pack running up or not: run4524 16:32:04, the same day.)

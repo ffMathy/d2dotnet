@@ -88,7 +88,7 @@ public sealed class WallThePack : IFightTactic
             || !_mana.CanCast(player, wall) || !_cast.CanSelect(player, wall))
             return TacticResult.Pass;
         var name = SkillWords.Of(wall);
-        await _steps.MarkAsync($"walling in the {NameWords.Of(next.Class.ToString())} with {name}", cancellationToken).ConfigureAwait(false);
+        await _steps.MarkAsync($"walling in the {next.Class} with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, next, wall, "WallThePack", cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();

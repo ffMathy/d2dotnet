@@ -81,12 +81,12 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         if (!drained && !held && !stands && among == 0 || BossWaits?.Invoke() == true)
             return null;
         if (!drained && !held && !stands)
-            return $"{among} monsters in {NameWords.Of(me.Area.ToString())}, {NameWords.Of(near.FirstOrDefault()?.Class.ToString() ?? "")} among them, stand round their portal and the waypoint both: a new game draws other monsters.";
+            return $"{among} monsters in {NameWords.Of(me.Area.ToString())}, {near.FirstOrDefault()?.Class} among them, stand round their portal and the waypoint both: a new game draws other monsters.";
         if (!drained && !held)
-            return $"{_stood.Count} monsters in {NameWords.Of(me.Area.ToString())}, {NameWords.Of(near.First(m => _stood.ContainsKey(m.Id)).Class.ToString())} among them, drove them home {_flightsFromStanding} times and stand as they did: a new game draws other monsters.";
+            return $"{_stood.Count} monsters in {NameWords.Of(me.Area.ToString())}, {near.First(m => _stood.ContainsKey(m.Id)).Class} among them, drove them home {_flightsFromStanding} times and stand as they did: a new game draws other monsters.";
         return drained
-            ? $"{NameWords.Of(drainers[0].Class.ToString())} in {NameWords.Of(me.Area.ToString())} burn the character's mana and hardly take harm from them, and drove them home {_flights[me.Area]} times: a new game draws other monsters."
-            : $"{unhurt.Count} monsters in {NameWords.Of(me.Area.ToString())} that their skills hurt too little or not at all, {NameWords.Of(unhurt[0].Class.ToString())} among them, drove them home {_fromPack.Flights} times, the same ones: a new game draws other monsters.";
+            ? $"{drainers[0].Class} in {NameWords.Of(me.Area.ToString())} burn the character's mana and hardly take harm from them, and drove them home {_flights[me.Area]} times: a new game draws other monsters."
+            : $"{unhurt.Count} monsters in {NameWords.Of(me.Area.ToString())} that their skills hurt too little or not at all, {unhurt[0].Class} among them, drove them home {_fromPack.Flights} times, the same ones: a new game draws other monsters.";
     }
 
     /// <summary>Whether one still has nearly all of its life: what the character has truly taken off one goes before what they are reckoned to.</summary>

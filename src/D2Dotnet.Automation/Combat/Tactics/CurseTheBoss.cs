@@ -72,7 +72,7 @@ public sealed class CurseTheBoss : IFightTactic
             || !_mana.CanCast(player, curse.Skill) || !_cast.CanSelect(player, curse.Skill))
             return TacticResult.Pass;
         var name = SkillWords.Of(curse.Skill);
-        await _steps.MarkAsync($"cursing {(boss.Id == context.Target.Id ? context.Session.Said : NameWords.Of(boss.Class.ToString()))} with {name}", cancellationToken).ConfigureAwait(false);
+        await _steps.MarkAsync($"cursing {(boss.Id == context.Target.Id ? context.Session.Said : $"the {boss.Class}")} with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, boss, curse.Skill, "CurseTheBoss", cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
         _last.Add((boss.Id, _time.GetUtcNow()));
