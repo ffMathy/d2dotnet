@@ -136,6 +136,12 @@ public sealed class RunPast
     // run4493 04:26:36-04:26:41, 30 December 2026.)
     public Func<MainPlayer, Monster, bool>? SeesNothing { get; init; }
 
+    /// <summary>Whether a fight with a monster was given up of late: one or two who take no harm are run past then, with no more others about; null: none was.</summary>
+    public Func<Monster, bool>? GivenUp { get; init; }
+
+    /// <summary>Leaves the fight under way on such a way once running is better (<see cref="IsFightNoUse"/>), not only between two fights; null: each is fought to its end.</summary>
+    public Combat.FightLeave? Leave { get; init; }
+
     // At this much of its life (percent) or less a monster is being hurt, whatever its resistances say.
     // (Four champion Urdars, 95 % resistant to lightning by their stats, down to 50 to 75 % after ten seconds of traps, and run up to as "takes no harm"; run4499 07:17:52-07:18:04,
     // 30 December 2026.)
@@ -173,7 +179,7 @@ public sealed class RunPast
     private const int About = 40, Few = 3;
 
     /// <summary>
-    /// Whether the way on is better run than fought for: of those about, three at the least and half of them or more take no harm from the character. A fight with the others
+    /// Whether the way on is better run than fought for: of those about, three at the least and half of them or more take no harm from the character, or one or two of them and no more others, once a fight with one was given up. A fight with the others
     /// among them leaves these at the character and their mercenary all the while. Not once the character is hurt, nor for one who hops.
     /// </summary>
     // (One Sand Maggot fought for 21 s in the Far Oasis among nine Sand Warriors immune to lightning: the mercenary dead of them and the game left, with nothing gained, where three runs
@@ -185,12 +191,22 @@ public sealed class RunPast
 
     private bool MostUnhurt()
     {
+        var (unhurt, others) = Those();
+        return unhurt.Count >= others && (unhurt.Count >= Few
+            // (One or two, once a fight has shown it: two Abyss Knights immune to lightning, given up on and fought again for want of anybody else, a Fire Blast
+            // taking a hundredth of their life; driven home five times in three minutes, both all but whole; run4501 07:50:10-07:52:26, 30 December 2026.)
+            || unhurt.Exists(m => GivenUp?.Invoke(m) == true));
+    }
+
+    // Those about who take no harm from the character, and how many others there are.
+    private (List<Monster> Unhurt, int Others) Those()
+    {
         if (Monsters is null)
-            return false;
+            return ([], 0);
         var me = _player.Player();
         var about = Monsters.Enemies(me.Position, About).ToList();
-        var unhurt = about.Count(m => Unhurt(me, m));
-        return unhurt >= Few && 2 * unhurt >= about.Count;
+        var unhurt = about.Where(m => Unhurt(me, m)).ToList();
+        return (unhurt, about.Count - unhurt.Count);
     }
 
     // The most runs begun anew on one way.
@@ -214,8 +230,10 @@ public sealed class RunPast
         {
             var ran = await RunAsync(grid, target, arriveWithin, what, until, cancellationToken).ConfigureAwait(false);
             var again = false;
+            var mayRun = !ran && runs < MostRuns;
             using (words?.Invoke())
-                await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: !ran, Until: () => until() || (again = !ran && runs < MostRuns && IsFightNoUse())), cancellationToken).ConfigureAwait(false);
+            using (mayRun ? Leave?.When(IsFightNoUse) : null)
+                await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: !ran, Until: () => until() || (again = mayRun && IsFightNoUse())), cancellationToken).ConfigureAwait(false);
             if (!again || until())
                 return ran;
         }
@@ -298,7 +316,9 @@ public sealed class RunPast
         // (A run begun for those who take no harm is over once others are the most of those about. Begun for five Stranglers immune to lightning, it went on past them into Maw Fiends,
         // Grotesque Wyrms and more, 17 of them all about the character, the portal out of sight, and the game given up at 52 % life ten kills into it; run4499 07:21:37-07:21:48,
         // 30 December 2026.)
-        bool OthersNow() => noUse && !MostUnhurt() && Monsters?.Enemies(_player.Player().Position, About).Skip(Pack - 1).Any() == true;
+        // (The others, counted: asked as "no longer three who take no harm", a run past three Abyss Knights was over after a second as one of them was out of sight, and the two left
+        // drove the character home, four times in a row; run4501 07:53:15-07:54:25, the same day.)
+        bool OthersNow() => noUse && Those() is var (unhurt, others) && others >= Pack && others > unhurt.Count;
         Begun?.Invoke(from.Area);
         var fought = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)

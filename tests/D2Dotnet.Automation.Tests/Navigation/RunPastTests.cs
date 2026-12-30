@@ -212,7 +212,9 @@ public sealed class RunPastTests
     [InlineData(5, true, 100, "fight")] // the character hurts them
     [InlineData(2, false, 100, "fight")] // two are fought past
     [InlineData(5, false, 40, "fight")] // hurt already
-    public async Task Where_most_about_take_no_harm_the_way_is_run_without_being_driven_out_first(int about, bool hurts, int life, string does, bool little = false)
+    [InlineData(2, true, 100, "run", true, true)] // two alone, and a fight with them given up: run4501 07:50:10-07:52:26, 30 December 2026
+    [InlineData(2, true, 100, "fight", false, true)] // given up, but the character hurts them
+    public async Task Where_most_about_take_no_harm_the_way_is_run_without_being_driven_out_first(int about, bool hurts, int life, string does, bool little = false, bool givenUp = false)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false, Life = life };
         world.More.AddRange(Enumerable.Range(0, about).Select(i => new Monster
@@ -228,10 +230,41 @@ public sealed class RunPastTests
             if (walk.Until?.Invoke() != true)
                 world.At = new Point(90, 100);
         });
-        var run = new RunPast(world.Heart, bus, _ => false, _ => Task.CompletedTask) { Monsters = world.Queries(hurts), LittleHurt = (_, _) => little };
+        var run = new RunPast(world.Heart, bus, _ => false, _ => Task.CompletedTask) { Monsters = world.Queries(hurts), LittleHurt = (_, _) => little, GivenUp = m => givenUp && m.Id.Value == 20 };
 
         Assert.Equal(does == "run", await run.OrFightAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down", () => false));
         Assert.Equal(does, done[0]);
+    }
+
+    // (Fought for 27 s to the engine's own end with nothing taken from it; run4501 07:50:10-07:50:37, 30 December 2026.)
+    [Fact]
+    public async Task The_fight_under_way_is_left_once_running_is_better()
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandWarrior, Position = new Point(75, 80), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var (givenUp, leave, done) = (false, new FightLeave(), new List<string>());
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            done.Add(walk.Fight ? "fight" : "run");
+            if (walk.Fight)
+            {
+                Assert.False(leave.Now);
+                givenUp = true;
+                Assert.True(leave.Now);
+                Assert.True(walk.Until!());
+                return;
+            }
+
+            Assert.False(leave.Now);
+            world.At = new Point(90, 100);
+        });
+        var run = new RunPast(world.Heart, bus, _ => false, _ => Task.CompletedTask) { Monsters = world.Queries(true), LittleHurt = (_, _) => true, GivenUp = _ => givenUp, Leave = leave };
+
+        Assert.True(await run.OrFightAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down", () => false));
+        Assert.Equal("fight run run", string.Join(' ', done));
+        Assert.False(leave.Now);
     }
 
     // (Begun for five Stranglers immune to lightning, on into twelve others the traps hurt, 17 about the character; run4499 07:21:37-07:21:48, 30 December 2026.)
@@ -252,6 +285,10 @@ public sealed class RunPastTests
             done.Add(walk.Fight ? "fight" : "run");
             if (!walk.Fight)
             {
+                Assert.False(walk.Until!());
+                // (Two of the five behind and two others come: on, as those are no more than who is left.)
+                world.More.RemoveRange(0, 3);
+                Add(50, 2, 85);
                 Assert.False(walk.Until!());
                 Add(40, 8, 85);
                 Assert.True(walk.Until!());

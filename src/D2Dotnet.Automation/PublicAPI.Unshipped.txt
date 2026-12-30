@@ -1898,3 +1898,7 @@ D2Dotnet.Automation.Navigation.TrapsAheadInterjection.RunAsync(D2Dotnet.Automati
 D2Dotnet.Automation.Town.PortalTracker.Entered(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Items.BaseHunter.PortalStands.get -> System.Func<bool>?
 D2Dotnet.Automation.Items.BaseHunter.PortalStands.init -> void
+D2Dotnet.Automation.Navigation.RunPast.GivenUp.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Navigation.RunPast.GivenUp.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Leave.get -> D2Dotnet.Automation.Combat.FightLeave?
+D2Dotnet.Automation.Navigation.RunPast.Leave.init -> void
