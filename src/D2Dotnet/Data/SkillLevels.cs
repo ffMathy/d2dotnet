@@ -36,11 +36,19 @@ public static class SkillLevels
         {
             added += Given(StatId.AddClassSkills, (int)player.Class) + Given(StatId.SingleSkill, (int)skill);
             if (data.SkillDescriptions.Find(info.Description) is { Page: > 0 and var page })
-                added += Given(StatId.AddSkillTab, (int)player.Class * 8 + page - 1);
+                added += Given(StatId.AddSkillTab, TabLayer(player.Class, page));
         }
 
         return has + added;
     }
+
+    /// <summary>
+    /// The layer <see cref="StatId.AddSkillTab"/> has ("+1 to Traps") for a page of a class's skill tree: eight numbers a class, though it has
+    /// three pages. (Immortal King's Will, a Barbarian's Warcries: 34.)
+    /// </summary>
+    /// <param name="characterClass">The class.</param>
+    /// <param name="page">The page, from 1 (skilldesc.txt's SkillPage).</param>
+    public static int TabLayer(CharacterClass characterClass, int page) => (int)characterClass * 8 + page - 1;
 
     // The number the stat of "+3 to Fire Skills" has for an element (its layer), in the game's order of elements.
     private static int ElementOf(string code) => code switch { "fire" => 1, "ltng" => 2, "mag" => 3, "cold" => 4, "pois" => 5, _ => 0 };

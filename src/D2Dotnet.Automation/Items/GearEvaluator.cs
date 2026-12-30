@@ -307,7 +307,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // attack not learned yet): by its rank beside a main attack's.
         var skills = ranks.ToDictionary(r => r.Key, r => worth.Of(r.Key) ?? (r.Value <= 1 || !worth.Known ? r.Value : worth.OfAttack * r.Value / MainAttack));
 
-        // The skill pages of the build's maxed skills (skilldesc.txt SkillPage), as the game numbers them: class × 3 + page − 1.
+        // The skill pages of the build's maxed skills (skilldesc.txt SkillPage), as the game numbers them.
+        // (By threes, not eights, once: an Assassin's "+N to Traps" was worth nothing, and a Necromancer's wand with +3 to a page of its own was bought for 19,750 gold as
+        // an Assassin's, 114 mana the less; run4494 04:44:22, 30 December 2026.)
         var tabs = new Dictionary<int, double>();
         foreach (var (skill, weight) in skills.Where(s => ranks[s.Key] >= Maxed || worth.Of(s.Key) is not null))
         {
@@ -365,7 +367,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
 
     private int? TabOf(CharacterClass characterClass, SkillId skill) =>
         _data.Skills.Find(skill) is { } info && _data.SkillDescriptions.Find(info.Description) is { Page: > 0 } description
-            ? (int)characterClass * 3 + description.Page - 1
+            ? SkillLevels.TabLayer(characterClass, description.Page)
             : null;
 
     // The skills of the build maxed only for their synergy to its main attacks: the game counts the points spent in them

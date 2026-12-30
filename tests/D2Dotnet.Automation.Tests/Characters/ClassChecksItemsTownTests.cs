@@ -52,7 +52,20 @@ public sealed class ClassChecksItemsTownTests
         Assert.Equal(OldManaPerEnergy(characterClass), needs.ManaPerEnergy);
         // Old: Fire for a Sorceress, their first page's weight for "+N to Fire Skills"; nothing for the others.
         Assert.Equal(characterClass == CharacterClass.Sorceress ? Element.Fire : null, needs.SpellElement);
-        Assert.Equal(characterClass == CharacterClass.Sorceress ? needs.SkillTabs.GetValueOrDefault((int)characterClass * 3) : 0, needs.ElementSkills);
+        Assert.Equal(characterClass == CharacterClass.Sorceress ? needs.SkillTabs.GetValueOrDefault(SkillLevels.TabLayer(characterClass, 1)) : 0, needs.ElementSkills);
+    }
+
+    // (Numbered by threes, a Necromancer's page was a trapper's: run4494 04:44:22, 30 December 2026.)
+    [GoldenTheory]
+    [MemberData(nameof(Classes))]
+    public void A_bonus_to_a_page_of_skills_is_worth_something_to_its_own_class_only(CharacterClass characterClass)
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var needs = gear.NeedsOf(characterClass);
+        double Worth(CharacterClass of, int page) => GearValue.Alone(new Item { Id = new UnitId(1), Class = ItemId.GrandCharm,
+            Stats = new StatList([new Stat(StatId.AddSkillTab, 1, (ushort)SkillLevels.TabLayer(of, page))]) }, needs);
+        Assert.Contains([1, 2, 3], page => Worth(characterClass, page) > 0);
+        Assert.All(Enum.GetValues<CharacterClass>().Where(c => c != characterClass), other => Assert.All([1, 2, 3], page => Assert.Equal(0, Worth(other, page))));
     }
 
     [GoldenFact]
@@ -78,7 +91,7 @@ public sealed class ClassChecksItemsTownTests
         };
         var needs = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([blizzard])).NeedsOf(CharacterClass.Sorceress);
         Assert.Equal(Element.Cold, needs.SpellElement);
-        var coldTab = (int)CharacterClass.Sorceress * 3 + Data.SkillDescriptions.Find(Data.Skills.Find(SkillId.Blizzard)!.Description)!.Page - 1;
+        var coldTab = SkillLevels.TabLayer(CharacterClass.Sorceress, Data.SkillDescriptions.Find(Data.Skills.Find(SkillId.Blizzard)!.Description)!.Page);
         Assert.Equal(needs.SkillTabs[coldTab], needs.ElementSkills);
     }
 

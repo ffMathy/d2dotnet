@@ -8,14 +8,14 @@ public class GearValueTests
 
     private static Item Gear(params Stat[] stats) => new() { Id = new UnitId(++_ids), IsIdentified = true, Stats = new StatList(stats) };
 
-    // A fire Sorceress: Meteor and Fire Ball maxed, Teleport one point; their fire spells are skill tab 3.
+    // A fire Sorceress: Meteor and Fire Ball maxed, Teleport one point; their fire spells are skill tab 8.
     private static readonly GearNeeds FireSorceress = new()
     {
         Class = CharacterClass.Sorceress,
         Caster = true,
         SpellElement = Element.Fire,
         Skills = new Dictionary<SkillId, double> { [SkillId.Meteor] = 12, [SkillId.FireBall] = 12, [SkillId.Teleport] = 1 },
-        SkillTabs = new Dictionary<int, double> { [3] = 25 },
+        SkillTabs = new Dictionary<int, double> { [8] = 25 },
         ElementSkills = 25,
     };
 
@@ -57,8 +57,8 @@ public class GearValueTests
     [Fact]
     public void SkillTab_CountsOnlyForOwnPage()
     {
-        var fire = Gear(new Stat(StatId.AddSkillTab, 2, 3));
-        var cold = Gear(new Stat(StatId.AddSkillTab, 2, 5));
+        var fire = Gear(new Stat(StatId.AddSkillTab, 2, 8));
+        var cold = Gear(new Stat(StatId.AddSkillTab, 2, 10));
 
         Assert.Equal(50, GearValue.Alone(fire, FireSorceress));
         Assert.Equal(0, GearValue.Alone(cold, FireSorceress));
