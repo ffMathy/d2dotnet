@@ -58,3 +58,7 @@ D2Dotnet.Data.MonsterMight.StandsOff.init -> void
 D2Dotnet.Data.MonsterMight.StandsFirm.get -> bool
 D2Dotnet.Data.MonsterMight.StandsFirm.init -> void
 static D2Dotnet.Data.TownNpcs.TradesAfter(D2Dotnet.MonsterId vendor) -> D2Dotnet.QuestId?
+D2Dotnet.Game.SkillPoints.Item.get -> D2Dotnet.UnitId?
+D2Dotnet.Game.SkillPoints.Item.init -> void
+D2Dotnet.Game.SkillBinding.Item.get -> D2Dotnet.UnitId?
+D2Dotnet.Game.SkillBinding.Item.init -> void

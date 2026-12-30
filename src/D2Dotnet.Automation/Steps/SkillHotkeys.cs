@@ -95,7 +95,11 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         var player = _player();
         var keys = _reader.ReadKeyBindings();
         var had = skills.Where(s => player.Skills.ContainsKey(s)).Distinct().ToList();
-        if (had.All(s => keys.Skills.Any(b => b.Skill == s && b.Left == OnLeft(s))))
+        // (A key for an item's charges names the item: without it the key selects a skill the character does not have, and does nothing. The wand of Lower Resistance was taken in
+        // hand twice against Talic and no curse cast: "LowerResist's key did not select it", run4542 20:33:23 and 20:33:33, 30 December 2026.)
+        UnitId? ItemOf(SkillId s) => player.Skills[s] is { Charges: > 0 } charges ? charges.Item : null;
+        bool Right(SkillBinding b, SkillId s) => b.Skill == s && b.Left == OnLeft(s) && b.Item == ItemOf(s);
+        if (had.All(s => keys.Skills.Any(b => Right(b, s))))
             return 0;
 
         // Binding a skill to a key takes it off its old key, so probing the icons undoes earlier bindings: each skill
@@ -138,11 +142,12 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         if (_memory is not { } memory)
             return 0;
         var bound = 0;
-        foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key || keys.Skills[p.Value].Left != OnLeft(p.Key)))
+        foreach (var (skill, slot) in slotOf.Where(p => !Right(keys.Skills[p.Value], p.Key)))
         {
             var address = _reader.SkillKeyBindingAddress(slot);
             var entry = _reader.Process.ReadBytes(address, 0x1c);
             BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
+            BitConverter.TryWriteBytes(entry.AsSpan(4), ItemOf(skill)?.Value ?? uint.MaxValue);
             BitConverter.TryWriteBytes(entry.AsSpan(8), OnLeft(skill) ? 1 : 0);
             memory.Write(address, entry);
             // (Until the table reads it back; 50 ms, the fixed wait it was, caps a write the game undid.)

@@ -37,6 +37,9 @@ public enum CharacterClass : uint
 /// <param name="Charges">The charges left (for skills given by an item with charges).</param>
 public readonly record struct SkillPoints(ushort Level, ushort Quantity, ushort Charges)
 {
+    /// <summary>The item whose charges these are, as a key for them must name it too (<see cref="SkillBinding.Item"/>); null for a skill of the unit's own.</summary>
+    public UnitId? Item { get; init; }
+
     /// <summary>The level the character has learned it at: 0 for one an item only gives charges of, whose level is the charges'.</summary>
     // (A Cloak of Shadows at level 13 in an item's charges counted as 13 points of a level 18 Sorceress, run3990 10:06, 24 December 2026.)
     public int Learned => Charges > 0 ? 0 : Level;

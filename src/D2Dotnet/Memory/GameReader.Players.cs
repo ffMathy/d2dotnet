@@ -135,6 +135,9 @@ public sealed partial class GameReader
                     Level: Process.ReadUInt16(skill + 0x38),
                     Quantity: Process.ReadUInt16(skill + 0x40),
                     Charges: Process.ReadUInt16(skill + 0x48));
+                // (+0x44: the unit id of the item that gives the charges, all ones for a skill of the character's own; a ring's Dim Vision named the ring, 30 December 2026.)
+                if (read.Charges > 0 && Process.ReadUInt32(skill + 0x44) is var item and not uint.MaxValue)
+                    read = read with { Item = new UnitId(item) };
                 skills[id] = skills.TryGetValue(id, out var before) ? Merged(before, read) : read;
                 skill = Process.ReadPointer(skill + 0x08);
             }

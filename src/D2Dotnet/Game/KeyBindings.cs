@@ -23,6 +23,9 @@ public readonly record struct KeyBinding(Key Primary, Key Secondary)
 /// <param name="Keys">The keys.</param>
 public readonly record struct SkillBinding(SkillId Skill, KeyBinding Keys)
 {
+    /// <summary>The item whose charges of the skill the keys select; null for a skill of the character's own.</summary>
+    public UnitId? Item { get; init; }
+
     /// <summary>True when the keys put the skill on the left mouse button, false for the right one.</summary>
     public bool Left { get; init; }
 }

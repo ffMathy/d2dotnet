@@ -37,6 +37,14 @@ public sealed class WeaponSwapHandsTests
         Assert.InRange(presses, 1, 5);
     }
 
+    [Fact]
+    public void The_curse_borrows_the_last_key_and_never_the_way_home()
+    {
+        SkillId[] bound = [SkillId.LightningSentry, SkillId.PsychicHammer, SkillId.TomeOfTownPortal];
+        Assert.Equal([SkillId.LightningSentry, SkillId.TomeOfTownPortal, SkillId.LowerResist], WeaponSwapCast.WithKeyFor(SkillId.LowerResist, bound));
+        Assert.Equal(bound, WeaponSwapCast.WithKeyFor(SkillId.PsychicHammer, bound));
+    }
+
     [Theory]
     [InlineData(4, 11, true)] // the wand in hand, the sword on the swap
     [InlineData(11, 4, false)]

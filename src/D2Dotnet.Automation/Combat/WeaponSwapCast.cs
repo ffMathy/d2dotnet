@@ -31,7 +31,6 @@ public sealed partial class WeaponSwapCast
     private readonly HeartbeatPlayer _player;
     private readonly IGameInput _input;
     private readonly ISkillHotkeys _hotkeys;
-    private readonly ISkillCaster _caster;
     private readonly SkillCast _cast;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
@@ -55,7 +54,7 @@ public sealed partial class WeaponSwapCast
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(clock);
-        (_reader, _player, _input, _hotkeys, _caster, _cast, _clock) = (reader, player, input, hotkeys, caster, cast, clock);
+        (_reader, _player, _input, _hotkeys, _cast, _clock) = (reader, player, input, hotkeys, cast, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -93,9 +92,17 @@ public sealed partial class WeaponSwapCast
             }
 
             var swapped = _player.Player();
-            if (_caster.KeyFor(skill) is null)
-                await _hotkeys.EnsureBoundAsync([skill], cancellationToken).ConfigureAwait(false);
-            return await _cast.AtUnitAsync(_player.Player(), target, skill, why, cancellationToken).ConfigureAwait(false) ? Level(swapped, skill) : null;
+            var bound = Bound(_reader.ReadKeyBindings());
+            await _hotkeys.EnsureBoundAsync(WithKeyFor(skill, bound), cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await _cast.AtUnitAsync(_player.Player(), target, skill, why, cancellationToken).ConfigureAwait(false) ? Level(swapped, skill) : null;
+            }
+            finally
+            {
+                // (The key goes back at once to the skill that lent it.)
+                await _hotkeys.EnsureBoundAsync(bound, cancellationToken).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -114,6 +121,20 @@ public sealed partial class WeaponSwapCast
             return false;
         LogWrongHands(_logger, SkillWords.Of(skill));
         return await HandsAsync(() => !InHands(_reader.ReadInventory().Items, skill), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The skills on a key, in the keys' order.
+    internal static IReadOnlyList<SkillId> Bound(KeyBindings keys) =>
+        keys.Skills.Where(b => b.Skill != SkillId.None && b.Keys.VirtualKey() is not null).Select(b => b.Skill).Distinct().ToList();
+
+    // Those with a key for the charges among them: the last one lends its own, never the way home. (The first key was taken before, the Tome of Town Portal's as it comes, in the midst of
+    // a fight with a boss; 30 December 2026.)
+    internal static IReadOnlyList<SkillId> WithKeyFor(SkillId skill, IReadOnlyList<SkillId> bound)
+    {
+        if (bound.Contains(skill))
+            return bound;
+        var lender = bound.LastOrDefault(s => s != SkillId.TomeOfTownPortal);
+        return [.. bound.Where(s => s != lender), skill];
     }
 
     // The weapon with the charges is in the hands the character fights with.
