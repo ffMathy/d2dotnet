@@ -287,7 +287,7 @@ when the monsters are no danger to the character.
   make it over seven times as strong. From eight points on they throw it at monsters immune to lightning, and lay no traps for those. When others stand about that lightning does hurt, the traps go down for them first.
   Fire Blast stops at a wall, so for such a monster they walk round to a clear line.
 - **Clear of them, and onward**: a character on their way somewhere who steps clear of monsters none of their skills hurts picks a spot farther along their way where there is one.
-- **One in the only way on**: a monster that stands in a passage is fought from there, or left to the mercenary, and never taken for a wall to walk round. When the way stays shut and
+- **One in the only way on**: a monster that stands in a passage is fought from there, or left to the mercenary, and never taken for a wall to walk round. A gap beside a monster counts as a way past it only when it has room for the character and the monster both. When the way stays shut and
   the waypoint would only lead to the same passage, or the mercenary fell to monsters there that nothing else of theirs hurts and there is gold to bring them back, the character goes to town, is healed there, has the mercenary brought back and comes back by their own portal, so what they killed stays dead.
 - **Two ways on**: which of them is freer is told by every monster met on the walk, also those out of sight again, so the character does not turn from one to the other.
 - **A way held for good**: when only monsters none of the character's skills hurts stand in a narrow passage, with no living mercenary, and three
@@ -589,6 +589,7 @@ when the monsters are no danger to the character.
   Before such a hop a blast is cast at the landing when those that chase the character will be there as it falls, but not while
   the character stands in fire or under a meteor, nor with two of them about to be upon the character: then the hop goes first, and the blast follows it.
   Beside their own town portal on the way home, the character goes in rather than walk off out of a fire: it lets them in within a second.
+  On foot, every step out of fire or lightning, or off a monster that throws lightning when hit, ends near their portal where it can, so that the portal stays a way out.
 - **A boss's guards first**: three or more of them within reach are fought before the boss. Those who breed more are fought on as long as most of those met have fallen, else the
   boss is the only end to them. The town portal for the fight is opened where the boss is first seen, and anew where the character stands after the guards when that one is a run away.
 - **Up to a boss, but not into its pack**: with Teleport, one who fights from afar goes from out of range to a spot with a clear shot at the boss,
@@ -690,7 +691,7 @@ when the monsters are no danger to the character.
   weapon only a stand-in mercenary can use (a Rogue's bow while the build waits for its Act 2 guard), and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. A runeword of runes the
   Countess of their difficulty drops often (Insight in Hell) waits for no better base: its runes come again, and the mercenary's is made once more when a much better weapon for it turns up. No trip is made
-  to another town for a base that costs more than its runeword is worth or the character can pay, and before the way the bag is given room for the biggest one asked for; the visit goes on in the last town looked in, unless the character's portal stands in the first; the runes a runeword worth making lacks made of the others in the Horadric Cube (three Ort into a Thul), so the Countess is visited only for those it cannot make; crafts and rejuvenations made in it, the rejuvenations put in the belt at once, a few healing spares given up when the bag has no room for their potions, and mana spares too between two rounds of the same fight;
+  to another town whose shops sell only magic gear, as all of Hell's do, nor for a base that costs more than its runeword is worth or the character can pay, and before the way the bag is given room for the biggest one asked for; the visit goes on in the last town looked in, unless the character's portal stands in the first; the runes a runeword worth making lacks made of the others in the Horadric Cube (three Ort into a Thul), so the Countess is visited only for those it cannot make; crafts and rejuvenations made in it, the rejuvenations put in the belt at once, a few healing spares given up when the bag has no room for their potions, and mana spares too between two rounds of the same fight;
   rings, amulets and circlets gambled once gold dwarfs their needs.
 - Gear that may change its wearer's shape when they are struck (the runeword Delirium) is neither made nor worn for a character who fights with
   skills: in that shape every one of them is refused, for up to a minute.

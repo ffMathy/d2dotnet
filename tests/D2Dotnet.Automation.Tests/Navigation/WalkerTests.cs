@@ -812,6 +812,26 @@ public sealed class WalkerTests
         Assert.Null(walled.Value.Around);
     }
 
+    // (Walked against for 16 s, two steps beside a Strangler with the lava on the other side: run4502 08:11:35-08:11:53, 30 December 2026.)
+    [Fact]
+    public void A_gap_beside_a_monster_too_narrow_for_the_character_is_no_way_past_it()
+    {
+        var me = new Point(100, 101);
+        var strangler = new Point(103, 100);
+        // Of a lane six wide the monster leaves the character two subtiles on one side, one more than a single step needs: not enough for the character.
+        var lane = Corridor(98, 102);
+        var path = lane.FindPath(me, new Point(150, 102))!;
+        Assert.True(Walker.MonstersOnWay(lane, me, [strangler], path, path[^1]) is { Around: null });
+        Assert.True(SidestepStuckHandler.OnlyWayBy(lane, me, new Point(150, 102), new Point(102, 102), [strangler]));
+        // With one subtile more there is room, and a run past it takes that way.
+        var wider = Corridor(98, 103);
+        Assert.NotNull(Walker.MonstersOnWay(wider, me, [strangler], wider.FindPath(me, new Point(150, 102))!, new Point(150, 102))!.Value.Around);
+        var run = wider.FindPath(me, new Point(150, 102), p => Walker.Danger(p, [strangler]) + Walker.Body(p, [strangler], me))!;
+        Assert.DoesNotContain(run, p => Walker.Stops(p, strangler, me));
+        // One they stand against already lets them go away from it.
+        Assert.False(Walker.Stops(new Point(98, 101), new Point(101, 101), me));
+    }
+
     // (A Zealot come up to them "filled the way" across open ground: run4461 21:16:03, 29 December 2026.)
     [Theory]
     [InlineData(99, false)] // behind them

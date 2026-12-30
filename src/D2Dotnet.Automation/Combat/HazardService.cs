@@ -88,6 +88,9 @@ public sealed partial class HazardService
     // young Sorceress's mana: from full to 24 % in the first two seconds back in the Chaos Sanctuary, run3997 12:02:29, 24 December 2026.)
     public Func<MainPlayer, bool>? HopIsDear { get; init; }
 
+    /// <summary>Where their own town portal stands here, for one on foot (null: none known): a step out of fire or lightning stays by it where it can.</summary>
+    public Func<MainPlayer, Point?>? Portal { get; init; }
+
     /// <summary>Where a cast of Teleport reaches in the window; null: anywhere.</summary>
     public TeleportPlanner? Casts { get; init; }
 
@@ -254,7 +257,8 @@ public sealed partial class HazardService
             return false;
         }
 
-        if ((outOfSight ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
+        var byPortal = ByOwnPortal.Spots(Portal?.Invoke(player), player.Position);
+        if ((outOfSight ?? (byPortal is null ? null : WayOutTo(grid, player.Position, fire, enemies, byPortal)) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
         if (_wayHome is { } home && player.Position.DistanceTo(home) <= AtTheWayHome
             && (to.DistanceTo(home) > BesideTheWayHome || !OpenWay.Past(grid.FindPath(player.Position, to) ?? [], [.. Monsters?.Enemies(player.Position, 45) ?? []])))
@@ -384,8 +388,14 @@ public sealed partial class HazardService
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(fire);
         ArgumentNullException.ThrowIfNull(enemies);
+        return WayOutTo(grid, at, fire, enemies, there: null) ?? (grid.FindPathTo(at, p => fire.All(f => p.DistanceTo(f) >= 5), maxLength: 24) is { Count: > 1 } way ? way[^1] : null);
+    }
+
+    // The way out to a spot no monster is at, of those given (null: any).
+    private static Point? WayOutTo(MapGrid grid, Point at, IReadOnlyList<Point> fire, IReadOnlyList<Point> enemies, Func<Point, bool>? there)
+    {
         Point? target = enemies.Count == 0 ? null : enemies.MinBy(e => e.DistanceTo(at));
-        bool Free(Point p) => fire.All(f => p.DistanceTo(f) >= 5);
+        bool Free(Point p) => fire.All(f => p.DistanceTo(f) >= 5) && there?.Invoke(p) != false;
         Point? To(Func<Point, bool> good) => grid.FindPathTo(at, good, maxLength: 24) is { Count: > 1 } way ? way[^1] : null;
         // 7 from every monster first; only when no such spot is within reach, no nearer a monster than the character is now. (The
         // nearer distance alone, with a Zealot 2 off, let a step out of a hydra lead in among the Zealots: 98% to 57% in two
@@ -398,7 +408,7 @@ public sealed partial class HazardService
                 return apart;
         }
 
-        return To(Free);
+        return null;
     }
 
     // Out of a hydra's or a trap's patch: first beyond the reach of the bolts of every one about (Hazard.Sight), within a hop,
@@ -522,10 +532,12 @@ public sealed partial class HazardService
             ? OutOfThePack.LandingAhead(grid, player, [.. monsters.Enemies(player.Position, OutOfThePack.Reach + 45)], monsters,
                 p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6), reach: RangedPositioning.CastRange)
             : null;
-        var way = clear is { } landing ? [player.Position, landing] : Way(0) ?? Way(OutOfThePack.PackByBoss - 1);
-        IReadOnlyList<Point>? Way(int beside) => grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
+        var way = clear is { } landing ? [player.Position, landing]
+            : (ByOwnPortal.Spots(Portal?.Invoke(player), player.Position) is { } byPortal ? Way(0, byPortal) ?? Way(OutOfThePack.PackByBoss - 1, byPortal) : null)
+              ?? Way(0) ?? Way(OutOfThePack.PackByBoss - 1);
+        IReadOnlyList<Point>? Way(int beside, Func<Point, bool>? there = null) => grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
                 && (others.Count == 0 || others.Count(o => p.DistanceTo(o) <= OutOfThePack.Close) <= beside)
-                && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),
+                && !InFire(p, fire) && there?.Invoke(p) != false && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),
             maxLength: 30);
         if (way is not { Count: > 1 })
             return false;

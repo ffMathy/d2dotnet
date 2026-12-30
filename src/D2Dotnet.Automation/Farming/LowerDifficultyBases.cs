@@ -180,7 +180,7 @@ public sealed partial class LowerDifficultyBases : IActivity
             .Where(p => p.Runeword == best.Runeword && p.ForMercenary == best.ForMercenary && p.Gain >= WorthTheTrip).ToDictionary(p => p.Base.Class, p => p.Gain);
         var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordPlanner.IsPlain(i));
         if (kinds.Count == 0 || _runewords.BestFor(carried).Exists(p => p.Runeword == best.Runeword)
-            || vendors.Any(v => _hunter.Goods.SellsPlain(v.Vendor, Here)
+            || vendors.Any(v => ShopGoods.AnyPlain(Here, v.Act, level) && _hunter.Goods.SellsPlain(v.Vendor, Here)
                 && _data.ShopSupply.SoldBy(v.Vendor, Here).Any(k => _hunter.Goods.MayHave(v.Vendor, Here, k.Id, sockets) && kinds.ContainsKey(k.Id))))
             return null;
         return Now >= next || !hadGem && HasGem(kinds.Keys) ? new BaseTripTarget(best.Runeword, kinds) { Where = lower, ForMercenary = best.ForMercenary } : null;
@@ -206,10 +206,7 @@ public sealed partial class LowerDifficultyBases : IActivity
     /// <summary>
     /// The item level of a shop's goods: their level and five more, in Normal at most 12, 20, 28, 36 and 45 by act.
     /// </summary>
-    // (https://classic.battle.net/diablo2exp/basics/vendors.shtml and the item generation guides agree; the game's memory does not
-    // show an item's level.)
-    public static int ShopItemLevel(Difficulty difficulty, ActId act, int level) =>
-        difficulty == Difficulty.Normal ? Math.Min(level + 5, act switch { ActId.Act1 => 12, ActId.Act2 => 20, ActId.Act3 => 28, ActId.Act4 => 36, _ => 45 }) : level + 5;
+    public static int ShopItemLevel(Difficulty difficulty, ActId act, int level) => ShopGoods.ItemLevel(difficulty, act, level);
 
     /// <summary>
     /// Whether a shop's goods of <paramref name="kind"/> can be plain and have <paramref name="sockets"/> at all, by the item level of that act's
@@ -220,10 +217,10 @@ public sealed partial class LowerDifficultyBases : IActivity
     // (And from item level 25 on every one is magic: Asheara, Halbu and Larzuk in Normal were asked for a Broad Sword or a Full Plate Mail none of
     // them can have, 75 s a trip, twelve times and more; run4130 01:24:35, 26 December 2026.)
     internal static bool MayHaveSockets(GameDatabase data, ItemInfo kind, Difficulty difficulty, ActId act, int level, int sockets) =>
-        ShopItemLevel(difficulty, act, level) is < AllMagicFrom and var itemLevel && data.SocketRules.Cap(kind, itemLevel) >= sockets;
+        ShopGoods.CanHave(data, difficulty, act, level, kind, sockets);
 
     /// <summary>Whether any act's shops sell plain weapons and armour in <paramref name="difficulty"/> to a character of <paramref name="level"/>.</summary>
-    internal static bool AnyPlain(Difficulty difficulty, int level) => TownNpcs.All.Any(t => ShopItemLevel(difficulty, t.Act, level) < AllMagicFrom);
+    internal static bool AnyPlain(Difficulty difficulty, int level) => TownNpcs.All.Any(t => ShopGoods.AnyPlain(difficulty, t.Act, level));
 
     /// <summary>The nearest difficulty easier than <paramref name="here"/> whose shops sell plain gear to a character of <paramref name="level"/>; null: none.</summary>
     internal static Difficulty? EasierWithPlain(Difficulty here, int level)
@@ -233,11 +230,6 @@ public sealed partial class LowerDifficultyBases : IActivity
                 return easier;
         return null;
     }
-
-    /// <summary>The item level from which every weapon and piece of armour in a shop is magic.</summary>
-    // (diablo2.diablowiki.net, Socket: "all ilvl>=25 items will spawn with magic quality"; and of the goods counted in shop-sockets.txt, none of some 58,000
-    // in Nightmare's and Hell's shops was plain, nor of 13,900 in those of Normal's Acts 4 and 5.)
-    internal const int AllMagicFrom = 25;
 
     /// <summary>
     /// What to buy of a shop's goods for <paramref name="target"/>: the best one that has its sockets already; else plain ones,

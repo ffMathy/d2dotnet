@@ -300,39 +300,33 @@ public sealed class SocketRoutesTests
         Assert.Equal([MonsterId.Hratli, MonsterId.Halbu], Sellers("pax", Difficulty.Nightmare));
     }
 
-    [GoldenFact]
-    public async Task No_shop_is_asked_for_what_it_cannot_have_and_Larzuk_s_reward_sends_them_for_a_Broad_Sword()
+    // (Two towns' shops asked for a Broad Sword for Spirit in Hell, where nothing is plain, at every start of the bot: run4497 06:33:44, run4502 08:05:47, 30 December 2026.
+    // In Normal they have plain ones, of item level 20 at most in Act 2 and 12 in Act 1: with room for three sockets, for Larzuk as well.)
+    [GoldenTheory]
+    [InlineData(Difficulty.Normal, false)]
+    [InlineData(Difficulty.Normal, true)]
+    [InlineData(Difficulty.Nightmare, false)]
+    [InlineData(Difficulty.Hell, true)]
+    public async Task No_shop_is_asked_for_a_sword_with_four_sockets_as_none_can_have_one(Difficulty difficulty, bool larzukWaits)
     {
         var game = new FakeGame { Player = Character(), Inventory = new Inventory { Items = Owned(Spirit) } };
+        if (larzukWaits)
+            game.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
         await using var provider = Host(game, _ => { });
-        provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
-        var hunter = provider.GetRequiredService<BaseHunter>();
-        MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
-
-        // A four-socket sword in a shop is a chance: with the gold for its price, and only where swords of the kind are sold.
-        Assert.Empty(hunter.Round(vendors, gold: 6_000).Asked);
-        Assert.Contains(hunter.Round(vendors, gold: 12_000).Asked.Values.SelectMany(k => k), k => k == "Broad Sword for Spirit");
-        var chance = hunter.Round(vendors, gold: 100_000);
-        Assert.Contains(chance.All, p => p.Runeword.Name == "Spirit");
-        Assert.All(chance.Asked.Keys, v => Assert.Contains(Data.ShopSupply.SoldBy(v, Difficulty.Nightmare), k => k.MaxSockets >= 4));
-
-        // (None is asked for a kind that even plain costs more than its runeword is worth: Fara was gone to for a Splint Mail of
-        // 15,489 gold with 1,197 to spend on it, run3867 18:50, 22 December 2026.)
-        Assert.All(chance.Asked.Values.SelectMany(k => k), k =>
-        {
-            var (kind, runeword) = (k[..k.IndexOf(" for ", StringComparison.Ordinal)], k[(k.IndexOf(" for ", StringComparison.Ordinal) + 5)..]);
-            var gain = chance.All.Where(p => p.Runeword.Name == runeword).Max(p => p.Gain);
-            Assert.Contains(vendors.SelectMany(v => Data.ShopSupply.SoldBy(v, Difficulty.Nightmare)), b => b.Name == kind && BasePrices.AtLeast(b) <= BasePrices.Worth(gain));
-        });
-
-        var waiting = new FakeGame { Player = Character(), Inventory = game.Inventory };
-        waiting.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
-        await using var after = Host(waiting, _ => { });
-        after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
-        var asked = after.GetRequiredService<BaseHunter>().Round(vendors, gold: 12_000).Asked;
-        Assert.Contains(MonsterId.Fara, asked.Keys);
-        Assert.Contains(asked[MonsterId.Fara], k => k == "plain Broad Sword for Spirit");
+        provider.GetRequiredService<GearEvaluator>().Difficulty = difficulty;
+        var (all, asked) = provider.GetRequiredService<BaseHunter>().Round([MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu], gold: 100_000);
+        Assert.Contains(all, p => p.Runeword.Name == "Spirit");
+        Assert.DoesNotContain(asked.Values.SelectMany(k => k), k => k.EndsWith("Sword for Spirit", StringComparison.Ordinal));
     }
+
+    [GoldenTheory]
+    [InlineData(Difficulty.Normal, ActId.Act2, 3, true)]
+    [InlineData(Difficulty.Normal, ActId.Act2, 4, false)] // (item level 20: three at most)
+    [InlineData(Difficulty.Normal, ActId.Act3, 3, false)] // (item level 28: all magic)
+    [InlineData(Difficulty.Nightmare, ActId.Act2, 3, false)]
+    [InlineData(Difficulty.Hell, ActId.Act2, 3, false)]
+    public void A_shop_has_plain_Broad_Swords_only_early_in_Normal_and_with_three_sockets_at_most(Difficulty difficulty, ActId act, int sockets, bool can) =>
+        Assert.Equal(can, ShopGoods.CanHave(Data, difficulty, act, 65, Data.FindItem("bsd")!, sockets));
 
     // (9,000 gold at 15:24, 66,000 at 15:41, the shops not looked over again: run4010, 24 December 2026.)
     [Theory]

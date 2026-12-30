@@ -126,6 +126,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal((800, 23_900), (BasePrices.Worth(8), BasePrices.Worth(239)));
 
         await using var host = Host(out _, out _);
+        host.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Normal; // (where shops sell plain gear)
         var hunter = host.GetRequiredService<BaseHunter>();
         MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Akara, MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
         Assert.Contains(hunter.Round(vendors, gold: 27_000).Asked.Values.SelectMany(k => k), k => k.EndsWith("for Spirit", StringComparison.Ordinal) || k.EndsWith("for Leaf", StringComparison.Ordinal));
@@ -137,6 +138,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     public async Task Room_is_made_for_the_biggest_base_a_round_asks_for()
     {
         await using var host = Host(out _, out _);
+        host.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Normal; // (where shops sell plain gear)
         var (_, asked, biggest) = host.GetRequiredService<BaseHunter>().RoundFor([MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Asheara], 27_000, savingUp: false);
         static int Cells(ItemInfo kind) => kind.InventoryWidth * kind.InventoryHeight;
         var names = asked.Values.SelectMany(k => k).Select(k => k[..k.IndexOf(" for ", StringComparison.Ordinal)]).ToHashSet();
@@ -148,6 +150,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     public async Task Gold_is_farmed_for_a_base_the_character_cannot_pay()
     {
         await using var host = Host(out var game, out _, s => s.AddSingleton<IActMap>(new LutGholein()).AddSingleton<IWaypointRegistry>(new Acts()));
+        host.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Normal; // (where shops sell plain gear)
         game.Inventory = game.Inventory with { Gold = 1_500 };
         var (hunter, funds) = (host.GetRequiredService<BaseHunter>(), host.GetRequiredService<IFundsRequests>());
         var kept = hunter.GoldKept();

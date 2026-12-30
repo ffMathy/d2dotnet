@@ -298,6 +298,19 @@ public sealed partial class CombatTests
         Assert.False(await f.Hazards.DodgeLightningAsync(f.Player));
     }
 
+    // (Seven steps aside in nine seconds from a portal just opened, and it stood 31 off at 50 % life: run4502 08:10:22-08:10:32, 30 December 2026.)
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(40, false)] // too far to be a way out: the nearest spot, wherever
+    public async Task Steps_out_of_lightning_and_off_who_throws_it_stay_by_their_own_portal(int off, bool stays)
+    {
+        var home = new Point(100, 100 + off);
+        var f = new Fixture { Home = home };
+        f.World.Missiles.Add(Bolt(1, new Point(102, 104)));
+        Assert.True(await f.Hazards.DodgeLightningAsync(f.Player));
+        Assert.Equal(stays, Assert.Single(f.Movement.Escapes).DistanceTo(home) <= ByOwnPortal.Near);
+    }
+
     // (Seven steps out of a bolt with six of Pitspawn Fouldog's guard 6 to 18 off, all throwing lightning, and dead a second later: run4227 06:17:26, 27 December 2026.)
     [Theory]
     [InlineData(1, false)] // one alone: a few steps out of the bolt
@@ -1088,7 +1101,7 @@ public sealed partial class CombatTests
             Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
             Threats = new ThreatTracker(Monsters, Blacklist, Roles.Heart, Roles, Roles, Clock, RangedPositioning.MissileHalfWidth);
-            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters, HopIsDear = _ => DearHop };
+            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters, HopIsDear = _ => DearHop, Portal = _ => Home };
             Positioning = new RangedPositioning(Hazards, Roles.Heart, Roles);
             Roles.OnFight = (id, _) => World.Monsters.RemoveAll(m => m.Id == id);
         }
@@ -1106,6 +1119,9 @@ public sealed partial class CombatTests
         public ThreatTracker Threats { get; }
 
         public bool DearHop { get; init; }
+
+        /// <summary>Where their own portal stands; null: none.</summary>
+        public Point? Home { get; init; }
 
         public HazardService Hazards { get; }
 

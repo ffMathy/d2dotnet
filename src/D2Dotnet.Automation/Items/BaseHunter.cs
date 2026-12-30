@@ -476,7 +476,10 @@ public sealed partial class BaseHunter
         var (owned, difficulty) = (OwnedPlan(), _rules.Difficulty);
         bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > owned + 1;
         var all = _runewords.Wanted().Where(Worth).ToList();
-        var asked = vendors.Distinct().Where(v => _seen.SellsPlain(v, difficulty)).ToList();
+        // (By the game's rule at once, not learned anew at each start from what the shops were seen with: two towns' shops asked for a Broad Sword in Hell, where nothing is plain,
+        // at every start of the bot, 1 to 1.5 minutes; run4497 06:33:44, run4502 08:05:47, 30 December 2026.)
+        var level = _roles.Player.Player().Level;
+        var asked = vendors.Distinct().Where(v => ShopGoods.AnyPlain(difficulty, v, level) && _seen.SellsPlain(v, difficulty)).ToList();
         var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
         all.AddRange(plans.Where(p => p.Route != SocketRoute.Socketed && all.TrueForAll(a => a.Runeword != p.Runeword)));
         // (Never for one that even plain costs more than its runeword is worth to them or their gold reaches: nothing would be bought.

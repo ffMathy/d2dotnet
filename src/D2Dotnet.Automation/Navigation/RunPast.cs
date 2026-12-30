@@ -272,9 +272,9 @@ public sealed class RunPast
         // the way in the open "filled" it: a Flesh Beast, a Pit Lord alone, fought from there with the rest coming up behind, nine times on the way to the City of the Damned and
         // driven home from the fights; run4466 22:36:02-22:36:35, run4467 22:37:51-22:40:38, 29 December 2026.)
         var positions = near.Select(m => m.Position).ToList();
-        var behind = way.Skip(at + Ahead).Take(Beside).Where(p => positions.TrueForAll(m => p.DistanceTo(m) >= 2)).Select(p => (Point?)p).FirstOrDefault() ?? target;
+        var behind = way.Skip(at + Ahead).Take(Beside).Where(p => !Walker.InTheirWay(p, positions, me.Position)).Select(p => (Point?)p).FirstOrDefault() ?? target;
         return near.Count > 0 && Walker.MonstersOnWay(grid, me.Position, positions, ahead, behind) is { Around: null }
-            ? [.. near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) < 2))] : [];
+            ? [.. near.Where(m => ahead.Any(p => Walker.Stops(p, m.Position, me.Position)))] : [];
     }
 
     /// <summary>Whether what is reached and kept for good (a waypoint) is run for whatever stands about, as the run has to succeed only once; null: as any other way.</summary>

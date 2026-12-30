@@ -1420,7 +1420,7 @@ public sealed partial class FightEngineTests
         var home = new Point(100, 100 + off);
         var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock) { Portal = _ => home };
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
-        Assert.Equal(stays, f.Movement.Moves[^1].To.DistanceTo(home) <= Kite.NearPortal);
+        Assert.Equal(stays, f.Movement.Moves[^1].To.DistanceTo(home) <= ByOwnPortal.Near);
     }
 
     // (Three steps back of 8 to 13 from Diablo, no attack in 10 s: run4087 12:03:05, 25 December 2026.)

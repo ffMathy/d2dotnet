@@ -452,7 +452,7 @@ public sealed partial class Walker : IWalker
                 if (found is null)
                 {
                     using (Timed($"finding the path to {target}"))
-                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + UnderFire(p, shooters) + Shut(p, gates))
+                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + Body(p, dangers, at) + UnderFire(p, shooters) + Shut(p, gates))
                             : stunners.Count + gates.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");

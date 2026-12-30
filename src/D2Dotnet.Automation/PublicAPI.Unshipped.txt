@@ -1902,3 +1902,7 @@ D2Dotnet.Automation.Navigation.RunPast.GivenUp.get -> System.Func<D2Dotnet.Game.
 D2Dotnet.Automation.Navigation.RunPast.GivenUp.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Leave.get -> D2Dotnet.Automation.Combat.FightLeave?
 D2Dotnet.Automation.Navigation.RunPast.Leave.init -> void
+D2Dotnet.Automation.Combat.AvoidRetaliation.Portal.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Point?>?
+D2Dotnet.Automation.Combat.AvoidRetaliation.Portal.init -> void
+D2Dotnet.Automation.Combat.HazardService.Portal.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Point?>?
+D2Dotnet.Automation.Combat.HazardService.Portal.init -> void

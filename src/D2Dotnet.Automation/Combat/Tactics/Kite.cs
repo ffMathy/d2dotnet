@@ -306,12 +306,7 @@ public sealed class Kite : IFightTactic
     }
 
     // The spots by their own portal, for one who stands within a run of it; null: none near.
-    private Func<Point, bool>? ByPortal(MainPlayer player) => Portal?.Invoke(player.Area) is { } home && player.Position.DistanceTo(home) <= ARunOff
-        ? p => p.DistanceTo(home) <= NearPortal : null;
-
-    // From so far off their portal is a way out for one on foot, and so near it a step back stays: a step's length and a little.
-    private const int ARunOff = 25;
-    internal const int NearPortal = 15;
+    private Func<Point, bool>? ByPortal(MainPlayer player) => ByOwnPortal.Spots(Portal?.Invoke(player.Area), player.Position);
 
     // Why the character stands with one that strikes hard close by: told once a second. (Two Blood Lords 6 and 8 off, a Blizzard cast at one of them 3 off, and no step back in 3 s: 692 of
     // 1,036 life gone in the last of them, and nothing in the log to say why; run4302 03:23:34-03:23:38, 28 December 2026.)

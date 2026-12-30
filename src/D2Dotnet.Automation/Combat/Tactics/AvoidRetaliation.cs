@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -46,6 +47,9 @@ public sealed class AvoidRetaliation : IFightTactic
     /// <inheritdoc/>
     public int Order => 800;
 
+    /// <summary>Where their own town portal stands here, for one on foot (null: none known): the step off stays by it where it can.</summary>
+    public Func<MainPlayer, Point?>? Portal { get; init; }
+
     // How far off it the character steps.
     private const int OffBy = 10;
 
@@ -85,9 +89,7 @@ public sealed class AvoidRetaliation : IFightTactic
         }
 
         if (MonsterQueries.ShocksWhenHit(monster) && player.Position.DistanceTo(monster.Position) < 8 && session.ShockSteps < 3
-            && context.Grid is var grid
-            && grid.FindPathTo(player.Position, p => p.DistanceTo(monster.Position) >= OffBy && p.DistanceTo(player.Position) <= 15
-                && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 30) is { Count: > 1 } off)
+            && ((ByOwnPortal.Spots(Portal?.Invoke(player), player.Position) is { } byPortal ? Off(byPortal) : null) ?? Off(_ => true)) is { Count: > 1 } off)
         {
             session.ShockSteps++;
             session.ShockFrom = player.Position;
@@ -98,5 +100,8 @@ public sealed class AvoidRetaliation : IFightTactic
         }
 
         return TacticResult.Pass;
+
+        IReadOnlyList<Point>? Off(Func<Point, bool> there) => context.Grid.FindPathTo(player.Position, p => p.DistanceTo(monster.Position) >= OffBy && p.DistanceTo(player.Position) <= 15
+            && there(p) && context.Grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 30) is { Count: > 1 } way ? way : null;
     }
 }

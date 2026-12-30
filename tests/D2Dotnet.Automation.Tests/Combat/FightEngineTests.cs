@@ -975,6 +975,19 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
+    public async Task The_step_off_a_lightning_thrower_stays_by_their_own_portal()
+    {
+        var f = new Fixture();
+        var beetle = Foe(1, new Point(103, 103), kind: MonsterId.DungSoldier);
+        f.World.Monsters.Add(beetle);
+        var home = new Point(100, 112);
+        var tactic = new AvoidRetaliation(f.Monsters, f.Fight, f.Reporter, f.Lines) { Portal = _ => home };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(beetle)));
+        var to = Assert.Single(f.Fight.Walks);
+        Assert.True(to.DistanceTo(home) <= ByOwnPortal.Near && to.DistanceTo(beetle.Position) >= 10);
+    }
+
+    [Fact]
     public async Task One_of_a_pack_of_lightning_throwers_is_not_stepped_off()
     {
         var f = new Fixture();

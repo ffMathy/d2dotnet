@@ -124,6 +124,7 @@ public static partial class AutomationServiceCollectionExtensions
             HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport),
             Casts = sp.Get<TeleportPlanner>(),
             ComesClose = p => sp.Get<CastReach>().ComesClose(p),
+            Portal = p => PortalOnFoot(sp, p),
         });
         // How far the character casts: the reach of the skill the character would use, from the game's tables (the attack asked late: it is made after the fight's parts).
         services.TryAddSingleton(sp =>
@@ -355,7 +356,7 @@ public static partial class AutomationServiceCollectionExtensions
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>())
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
-            new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>(), Portal = p => PortalOnFoot(sp, p) }, profiles, ForCombatKinds.RangedKinds),
             new PressingAttacker(monsters, attack, clock)
             {
                 Profiles = profiles, TrapsWork = traps.On,
@@ -391,4 +392,8 @@ public static partial class AutomationServiceCollectionExtensions
             new AttackTarget(attack, reporter, clock) { Steps = sp.Get<StepScope>() },
         ];
     }
+
+    // Where their own town portal stands in the level, for one who walks; null: none, or a hop is at hand.
+    private static Point? PortalOnFoot(IServiceProvider sp, MainPlayer player) =>
+        sp.Get<PortalTracker>().Opened is { } open && open.Area == player.Area && !sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) ? open.At : null;
 }

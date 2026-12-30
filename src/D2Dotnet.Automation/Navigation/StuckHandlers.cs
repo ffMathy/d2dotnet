@@ -491,12 +491,12 @@ public sealed class SidestepStuckHandler : IStuckHandler
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
 
-    // Whether every way to the target goes by one of the spots: with them blocked, there would be none. (Two Sand Warriors side by side fill a lane of the Maggot Lair, either alone does not.)
-    internal static bool OnlyWayBy(MapGrid grid, Point here, Point target, IReadOnlyList<Point> spots)
+    // Whether every way to the target goes by the spot ahead or one of the monsters: with them blocked, there would be none. (Two Sand Warriors side by side fill a lane of the Maggot Lair, either alone does not.)
+    internal static bool OnlyWayBy(MapGrid grid, Point here, Point target, Point ahead, IReadOnlyList<Point> monsters)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(spots);
-        bool At(Point p) => spots.Any(spot => Math.Max(Math.Abs(p.X - spot.X), Math.Abs(p.Y - spot.Y)) <= 1);
+        ArgumentNullException.ThrowIfNull(monsters);
+        bool At(Point p) => Math.Max(Math.Abs(p.X - ahead.X), Math.Abs(p.Y - ahead.Y)) <= 1 || Walker.InTheirWay(p, monsters, here);
         return grid.FindPath(here, target, p => At(p) ? 1000f : 0f) is { } way && way.Any(At);
     }
 
@@ -521,7 +521,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
         // was given up for the way by the waypoint, to the same lane; run4428 12:50:54-12:51:29, 29 December 2026. A walk's tenth failed step still ends it.)
         // (At the first failed step, each a second pressed against them: looked for at every third only, 3 to 6 s each time, eight times in four minutes; run4430 13:30:00-13:33:56.)
         if (Monsters is { } monsters && Bus is { } bus && monsters.Enemies(here, FoughtWithin).Where(m => m.Position.DistanceTo(ahead) <= InTheWay).ToList() is { Count: > 0 and var standing } there
-            && OnlyWayBy(grid, here, context.Target, [ahead, .. there.Select(m => m.Position)]))
+            && OnlyWayBy(grid, here, context.Target, ahead, [.. there.Select(m => m.Position)]))
         {
             // (Those nothing of the character's hurts are thrown back; where that cannot be, and no mercenary is there to kill them, they are gone round as anything else is, and the walk's
             // tenth failed step ends it: "cleared from here" 40 times in 53 s between two Jungle Hunters; run4443 16:47:25-16:48:18, 29 December 2026.)

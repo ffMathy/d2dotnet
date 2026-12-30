@@ -37,30 +37,48 @@ public sealed partial class Walker
         ArgumentNullException.ThrowIfNull(path);
         if (monsters.Count == 0)
             return null;
-        static bool On(Point p, IReadOnlyList<Point> at)
-        {
-            foreach (var m in at)
-            {
-                if (p.DistanceTo(m) < 2)
-                    return true;
-            }
-
-            return false;
-        }
-
-        // (From a step off them on: whoever stands beside the character, or behind, is on the very spot every way begins at, and none led round them. A Zealot that had come up to Kessra
-        // "filled" the open ground before the Council's temple, 60 wide, and the run past them all became a fight with them all; run4461 21:16:03, 29 December 2026.)
-        bool Ahead(Point p) => p.DistanceTo(me) >= 2;
-        var ahead = path.Take(25).Where(Ahead).ToList();
-        var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
+        var ahead = path.Take(25).ToList();
+        var blocking = monsters.Where(m => ahead.Exists(p => Stops(p, m, me))).ToList();
         if (blocking.Count == 0)
             return null;
         // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
         // them, the whole Chaos Sanctuary was searched, 0.9 s.)
-        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
-        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => Ahead(p) && On(p, monsters));
+        var around = grid.FindPath(me, target, p => InTheirWay(p, monsters, me) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
+        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => InTheirWay(p, monsters, me));
         return (blocking.Count, clear ? around : null);
     }
+
+    /// <summary>
+    /// Whether the character cannot step on <paramref name="p"/> from <paramref name="me"/> for the monster at <paramref name="monster"/>: a monster takes up three subtiles each way
+    /// and the character one on each side of their own, so their middles come no nearer than this. A step that leads away from one they already stand against is free.
+    /// </summary>
+    // (Reckoned as one subtile each: a way two steps beside a Strangler at the edge of the lava was walked against for 16 s, 100 % to 59 % of their life, and out of the game;
+    // run4502 08:11:35-08:11:53, 30 December 2026. The game's own flags there: three by three for the Strangler, a cross of five for the character.)
+    // (A step away is free: whoever stands beside the character, or behind, is on the very spot every way begins at, and none led round them. A Zealot that had come up to Kessra
+    // "filled" the open ground before the Council's temple, 60 wide, and the run past them all became a fight with them all; run4461 21:16:03, 29 December 2026.)
+    internal static bool Stops(Point p, Point monster, Point me)
+    {
+        static int Squared(Point a, Point b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y);
+        return p != me && Squared(p, monster) is <= NoRoom and var there && there <= Squared(me, monster);
+    }
+
+    // Two steps one way and one the other, squared: from there nearer the two of them overlap.
+    private const int NoRoom = 5;
+
+    /// <summary>Whether one of <paramref name="monsters"/> stops the character there (<see cref="Stops"/>).</summary>
+    internal static bool InTheirWay(Point p, IReadOnlyList<Point> monsters, Point me)
+    {
+        foreach (var m in monsters)
+        {
+            if (Stops(p, m, me))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>How much a subtile that one of <paramref name="monsters"/> stops the character on costs a run past them: some thirty steps' worth, so any gap that has room is taken first.</summary>
+    internal static float Body(Point p, IReadOnlyList<Point> monsters, Point me) => InTheirWay(p, monsters, me) ? 30 : 0;
 
     /// <summary>
     /// How much a subtile of a barricade's gate standing at one of <paramref name="gates"/> costs a walk: across it some 30 steps' worth, the time it takes to break it down.

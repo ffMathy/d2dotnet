@@ -106,7 +106,7 @@ public sealed partial class LowerDifficultyWeapons : IActivity
         for (var where = here - 1; where >= Difficulty.Normal; where--)
         {
             // (From that item level on every one is magic, and which ones there are is up to chance.)
-            foreach (var town in TownNpcs.All.Where(t => LowerDifficultyBases.ShopItemLevel(where, t.Act, player.Level) < LowerDifficultyBases.AllMagicFrom))
+            foreach (var town in TownNpcs.All.Where(t => ShopGoods.AnyPlain(where, t.Act, player.Level)))
             {
                 if (data.ShopSupply.SoldBy(town.Smith, where).Any(k => data.ShopSupply.AlwaysSells(town.Smith, where, k.Id)
                     && wanted.Any(t => data.IsItemType(k.Type, t))

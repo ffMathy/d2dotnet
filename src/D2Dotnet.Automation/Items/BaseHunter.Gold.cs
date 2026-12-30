@@ -55,8 +55,11 @@ public sealed partial class BaseHunter
     private int NeededFor(RunewordPlan plan) => Math.Max(Kept * 2, PriceAtMost(plan) + Kept);
 
     // Whether the vendor can have the base as the runeword needs it.
+    // (With room for the sockets it needs, also where Larzuk or the cube is to make them: a Broad Sword of Normal's shops has room for three, so none is for a Spirit.)
     private bool CanHave(MonsterId vendor, RunewordPlan plan) =>
-        _data.ShopSupply.SoldBy(vendor, _rules.Difficulty).Any(k => k.Id == plan.Base.Class)
+        (plan.Base.Info is not { } kind || ShopGoods.ActOf(vendor) is not { } act
+            || ShopGoods.CanHave(_data, _rules.Difficulty, act, _roles.Player.Player().Level, kind, plan.Runeword.Runes.Count))
+        && _data.ShopSupply.SoldBy(vendor, _rules.Difficulty).Any(k => k.Id == plan.Base.Class)
         && (plan.Route != SocketRoute.Socketed
             ? _data.ShopSupply.AlwaysSells(vendor, _rules.Difficulty, plan.Base.Class)
             : _seen.MayHave(vendor, _rules.Difficulty, plan.Base.Class, plan.Runeword.Runes.Count));
