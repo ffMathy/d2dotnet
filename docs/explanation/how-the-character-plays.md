@@ -347,7 +347,7 @@ when the monsters are no danger to the character.
   once and those that do come from the front.
 - **Over a ledge, lava or water** the character casts what flies (a Fire Ball) or comes down on the target (a Fissure); fire that runs
   along the ground (a Firestorm, a Molten Boulder, a Flame Wave) ends there, and is not cast at what hovers beyond it.
-  What goes off on the ground where it lands (a Fire Blast's bomb, a Shock Web) comes to nothing on ground that cannot be walked on, and hurts nothing beside it: a
+  What goes off on the ground where it lands (a Fire Blast's bomb, a Shock Web) comes to nothing on ground that cannot be walked on, and seldom hurts what is beside it: a
   monster hovering on a ledge or over lava counts as unhurt by it until it is back over the floor.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
   is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of

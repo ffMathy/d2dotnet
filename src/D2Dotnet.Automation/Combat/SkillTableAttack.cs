@@ -770,8 +770,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// </summary>
     // (A Storm Caster on the ledge beside the Chaos Sanctuary's hall: sixteen Fire Blasts in 12 s, all of them flown to it and eleven come to nothing, 47 % to 58 % of its life as it
     // healed, and given up; run4496 06:20:05-06:20:16, 30 December 2026. Of twelve no Fire Blast hurt that night, ten hovered off the floor, and of 82 hurt, 78 were on it.)
-    // (Thrown at the open ground nearest to it, 1 to 5 off, 260 times that day: one in a hundred took life off it, and one in seven of those thrown at one on the floor; the last, 21 in
-    // 12 s, 100 % to 100 % and 216 mana gone; run4515 13:08:08-13:08:19.)
+    // (Thrown at the open ground nearest to it instead, 1 to 5 off: over 33 fights with Storm Casters 1 % of its life an attack, blasts and traps counted in, and 206 of the 244 attacks took
+    // nothing; 3 % an attack at those on the floor, in 383 fights. The last, 21 in 12 s, 100 % to 100 % and 216 mana gone; run4515 13:08:08-13:08:19.)
     // (Never of one that stands nowhere, weighed before it is met: MonsterQueries.IsImmuneAnywhere.)
     internal static bool ComesToNothing(MapGrid grid, Data.SkillTrait? thrown, Point target) => thrown is { LandsOnGround: true } && target != default && !grid.IsWalkable(target);
 
