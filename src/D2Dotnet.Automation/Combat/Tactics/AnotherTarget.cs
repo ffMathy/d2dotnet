@@ -74,6 +74,16 @@ internal static class AnotherTarget
     public static bool CrowdInReach(MonsterQueries monsters, MainPlayer player, Monster target, int reach) =>
         CastReach.FromCloseBy(reach) && monsters.Enemies(player.Position, reach).Where(m => m.Id != target.Id && !monsters.IsImmune(player, m)).Take(BackToTheWall.Crowd).Count() == BackToTheWall.Crowd;
 
+    /// <summary>
+    /// Whether <paramref name="target"/>, which can be shot from here, has no more than half the life left of <paramref name="beside"/>, at arm's length: it is finished first, as
+    /// one dead strikes no more and two hurt strike as before.
+    /// </summary>
+    // (The Grand Vizier's Storm Casters: one left at 22 % for a fresh one that had come up, that one at 96 % for the next, then 76 %, 93 %, 89 %, 85 % and 82 %: two trips' mana, some
+    // eighty Fire Blasts and one of them dead; run4515 13:58:07-13:59:49, 30 December 2026.)
+    public static bool FinishedFirst(MainPlayer player, Monster target, Monster beside, MapGrid grid, int reach) =>
+        2 * (target.LifePercent ?? 100) <= (beside.LifePercent ?? 100) && player.Position.DistanceTo(target.Position) <= reach
+        && grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth);
+
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
         Func<Monster, bool>? also = null) => Among(monsters, blacklist, player, target, grid, range, also).FirstOrDefault();
 

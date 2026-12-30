@@ -275,8 +275,9 @@ when the monsters are no danger to the character.
   25 steps, shoot from there. A trapper does not walk round a monster in between for a clear shot: the traps have their own.
   Behind a wall or a fence, they throw the traps beside its end, where those see past it, also when they land a step off.
   When the traps take nothing from it there for four seconds, they lay them anew from another side of it, or walk round to a clear line if a wall stands between, and at once when the traps came to stand where they do not see it: no more are laid there.
-- **Traps by the one at arm's length**: when a monster steps up to a trapper while the one fought stands farther off, the fight turns to it, and the traps go down beside it. A round of traps is
+- **Traps by the one at arm's length**: when a monster steps up to a trapper while the one fought stands farther off, the fight turns to it, and the traps go down beside it, if they hurt it. A round of traps is
   broken off when monsters hem the character in or fire comes on them, and goes on once they are out of it.
+- **The wounded one finished first**: a monster in reach with no more than half the life left of the one that has stepped up to the character is killed before the character turns to that one.
 - **Traps for the others first**: when the traps do nothing to the monster fought, they are laid at once for those about it that they do hurt, before the character steps aside or attacks, and whoever falls is blown up beside it.
 - **A trap beside the one fought**: traps shoot at whoever is nearest to them. Beside a monster the traps do nothing to, they are laid where the one fought stands nearer, and laid anew there when it loses no life. When the monster the character fights loses no life for a second though all the traps
   stand, and none stands beside it, one more goes there, in the oldest's place.

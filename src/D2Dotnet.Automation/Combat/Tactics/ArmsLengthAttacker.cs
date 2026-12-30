@@ -40,7 +40,8 @@ public sealed class ArmsLengthAttacker : IFightTactic
         // four Soul Killers was read first, the target given up at 57 %, the next at 38 % and the next at 36 %; run4453 19:27:24-19:28:16, 29 December 2026.)
         if (_monsters.Enemies(player.Position, 3).Where(m => m.Id != monster.Id && !_monsters.IsImmune(player, m) && !_monsters.ExplodesOnDeath(m))
                 .MinBy(m => m.LifePercent ?? 100) is { } close
-            && !(player.Position.DistanceTo(monster.Position) <= 3 && !_monsters.IsImmune(player, monster) && (monster.LifePercent ?? 100) <= (close.LifePercent ?? 100)))
+            && !(player.Position.DistanceTo(monster.Position) <= 3 && !_monsters.IsImmune(player, monster) && (monster.LifePercent ?? 100) <= (close.LifePercent ?? 100))
+            && !(!_monsters.IsImmune(player, monster) && AnotherTarget.FinishedFirst(player, monster, close, context.Grid, context.Reach)))
         {
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, close, cancellationToken: cancellationToken).ConfigureAwait(false);

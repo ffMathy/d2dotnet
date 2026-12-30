@@ -1927,3 +1927,6 @@ D2Dotnet.Automation.Combat.PortalFirstBossTactic.ByTheDead.get -> D2Dotnet.Autom
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.ByTheDead.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.ByTheDead.get -> D2Dotnet.Automation.Combat.BlastBossFight?
 D2Dotnet.Automation.Quests.ActQuestRoles.ByTheDead.init -> void
+D2Dotnet.Automation.Combat.LayTraps.Hurts(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.PressingAttacker.TrapsHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Combat.PressingAttacker.TrapsHurt.init -> void

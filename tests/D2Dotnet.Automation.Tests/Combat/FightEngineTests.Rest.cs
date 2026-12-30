@@ -62,7 +62,7 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         var attack = new KeptAttack();
         var tactic = new PressingAttacker(f.Monsters, attack, f.Clock);
-        var target = Foe(1, new Point(110, 100));
+        var target = Foe(1, new Point(110, 100), life: Monster.FullLife);
         f.World.Monsters.AddRange([target, Foe(2, new Point(102, 100), life: Monster.FullLife)]);
         var context = f.Context(target);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(300));
@@ -88,6 +88,9 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.End("another in range"), await layer.TryAsync(handing));
         Assert.NotNull(handing.Session.Another);
         Assert.Equal(TacticResult.Handled, await layer.TryAsync(handing));
+        // (Not to one the traps do nothing to: eight Storm Casters hurt in turn and one of them dead, run4515 13:58:07, 30 December 2026.)
+        var inVain = new PressingAttacker(f.Monsters, new KeptAttack(), f.Clock) { TrapsWork = (_, _) => false, TrapsHurt = (_, _) => false, Profiles = layer.Profiles };
+        Assert.Equal(TacticResult.Handled, await inVain.TryAsync(f.Context(target)));
         Assert.Equal(["attack 3"], several.Attacks);
         f.World.Monsters.RemoveAll(m => m.Id == new UnitId(3));
         attack.Attacks.Remove("attack 2");
@@ -98,6 +101,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
         f.Roles.Unhurt.Clear();
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
+    }
+
+    // (A Storm Caster left at 22 % for a fresh one that had come up; run4515 13:58:28, 30 December 2026.)
+    [Theory]
+    [InlineData(22, 96, 20, false)] // finished first
+    [InlineData(60, 96, 20, true)] // hardly more hurt
+    [InlineData(22, 96, 5, true)] // out of reach
+    public async Task One_much_nearer_its_end_is_finished_before_a_fresh_one_at_arm_s_length(int target, int beside, int reach, bool turned)
+    {
+        var f = new Fixture();
+        var attack = new KeptAttack();
+        f.World.Monsters.AddRange([Foe(1, new Point(110, 100), life: Monster.FullLife * target / 100), Foe(2, new Point(102, 100), life: Monster.FullLife * beside / 100)]);
+        var context = f.Context(f.World.Monsters[0], reach: reach);
+        Assert.Equal(turned ? TacticResult.Handled : TacticResult.Pass, await new PressingAttacker(f.Monsters, attack, f.Clock).TryAsync(context));
+        Assert.Equal(turned ? TacticResult.Handled : TacticResult.Pass, await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(context));
+        Assert.Equal(turned ? ["attack 2", "attack 2"] : [], attack.Attacks);
     }
 
     // (Four Soul Killers round the character, each given up in turn at a third of its life: run4453 19:27:24, 29 December 2026.)

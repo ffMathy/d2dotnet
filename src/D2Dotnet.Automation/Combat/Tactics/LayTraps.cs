@@ -220,6 +220,16 @@ public sealed class LayTraps : IFightTactic
     private bool LeftToTheReserve(MainPlayer player, Monster target, CharacterProfile profile, SkillId trap) => Monsters is { } them && TrapPlacement.DoesNothingTo(them, player, target, trap)
         && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s));
 
+    /// <summary>Whether the trap <paramref name="player"/> lays takes life off <paramref name="monster"/>; false for one who lays none.</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="monster">The monster the traps are to hit.</param>
+    public bool Hurts(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        return _profiles.For(player) is { Style.Kind: CombatKind.Trapper } profile && TrapOf(player, profile) is { } trap && HurtBy(player, monster, trap);
+    }
+
     /// <summary>With a target the traps do nothing to: laid for those about it that they hurt (<see cref="TrapThoseAbout"/>); passes for any other target.</summary>
     internal ValueTask<TacticResult> ForOthersAsync(FightContext context, CancellationToken cancellationToken)
     {

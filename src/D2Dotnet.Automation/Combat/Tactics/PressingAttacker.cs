@@ -53,6 +53,9 @@ public sealed class PressingAttacker : IFightTactic
     // 25 December 2026.)
     public Func<MainPlayer, Monster, bool>? TrapsWork { get; init; }
 
+    /// <summary>Whether the character's traps take life off a monster (<see cref="LayTraps.Hurts"/>): the fight turns to one they do nothing to for no trap's sake (null: they do).</summary>
+    public Func<MainPlayer, Monster, bool>? TrapsHurt { get; init; }
+
     /// <summary>
     /// Whether all the character has for a monster comes too late for one at arm's length (it cools down, or falls seconds after the cast): the step
     /// back from it is <see cref="Kite"/>'s then (null: always cast).
@@ -120,13 +123,16 @@ public sealed class PressingAttacker : IFightTactic
         {
             if (ComesTooLate?.Invoke(player, pressing) == true)
                 return TacticResult.Pass;
+            if (!hammers && AnotherTarget.FinishedFirst(player, monster, pressing, context.Grid, context.Reach))
+                return TacticResult.Pass;
             if (player.Position.DistanceTo(monster.Position) <= context.Reach && TrapsWork?.Invoke(player, monster) == true)
                 return TacticResult.Pass;
 
             // For a trapper the one beside them becomes the target, once each: the traps are laid by it, not only the weaker shots thrown at it.
             // (Nine seconds of Fire Blast at a Zealot at arm's length, 88 % to 95 % of its life as it healed, the target 19 off and not a trap laid; run4455 20:13:32-20:13:41,
             // 29 December 2026.)
-            if (Profiles?.For(player).Style.Kind == CombatKind.Trapper && TrapsWork?.Invoke(player, pressing) == false && session.HandedOverTo.Add(pressing.Id))
+            if (Profiles?.For(player).Style.Kind == CombatKind.Trapper && TrapsWork?.Invoke(player, pressing) == false
+                && TrapsHurt?.Invoke(player, pressing) != false && session.HandedOverTo.Add(pressing.Id))
             {
                 session.Another = pressing;
                 return TacticResult.End("another in range");
