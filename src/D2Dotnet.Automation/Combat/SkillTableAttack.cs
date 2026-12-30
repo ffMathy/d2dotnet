@@ -482,7 +482,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             using var told = new Released(() =>
             {
                 var after = _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
-                Shots?.WentBy(player.Position, target, after, looked.Nearest);
+                Shots?.WentBy(player.Position, target, after, Casts.TraitOf(chosen) is { Wanders: true } ? looked.Nearest : null);
                 if (target.Type is MonsterType.Unique || after is not null && after.LifePercent >= target.LifePercent)
                     Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away, gone {after?.Position.DistanceTo(aim.Position) ?? 0:F0} from there since, its life "
                         + $"{target.LifePercent}% -> {after?.LifePercent ?? 0}%; {looked}.");
@@ -572,8 +572,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (Shots?.Enough(me, now) == true)
                     return;
                 aim = now;
-                if (Casts.TraitOf(chosen) is { Wanders: true } wandering)
-                    looked.Near(me.Position, now, _reader.ReadMissiles().Where(m => m.Name is { } made && wandering.Missiles.Contains(made, StringComparer.OrdinalIgnoreCase)));
+                // (And one that bursts where it lands: ten Fire Blasts in a row took nothing off a Storm Caster standing 11 off by the parapet of the Chaos Sanctuary's bridge,
+                // 85 % to 60 % and up again, and seventeen of nineteen hurt the one beside it; run4495 05:45:20-05:45:51, 30 December 2026.)
+                if (Casts.TraitOf(chosen) is { } thrown && (thrown.Wanders || thrown.Area))
+                    looked.Near(me.Position, now, _reader.ReadMissiles().Where(m => m.Name is { } made && thrown.Missiles.Contains(made, StringComparer.OrdinalIgnoreCase)));
                 Observe([now]);
                 Motion.Read([now]); // (one that stopped meanwhile is not led any more)
                 lead = Lead?.For(me, now, chosen);
