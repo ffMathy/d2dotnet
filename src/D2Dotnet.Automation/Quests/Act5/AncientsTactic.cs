@@ -260,6 +260,12 @@ public sealed class AncientsTactic : IBossTactic
     // after 47 s, and dead there; run4257 13:54:54-13:55:41, 27 December 2026.)
     private const double SlowerAtMost = 1.5;
 
+    // As long as one of the three, and no more than one, may take: half a minute more of the fight, for more than twice as many rolls fought.
+    // (Of the twelve modifiers they may roll in Hell a character whose attacks are lightning and fire can fight all but six, or five where one of the three may have the 20 points on every
+    // resistance: one roll in 170 passes the one way, one in 80 the other. 160 rolls in half an hour, 1.7 times as long the reason of 19, and none fought but the first;
+    // run4531-run4534, 30 December 2026.)
+    private const double OneSlowerAtMost = 2;
+
     // Why the three as they woke are not fought: one the character cannot hurt though other modifiers would let them, or, in Hell, where each has two
     // modifiers, one that burns their mana, or more than one among Extra Strong, Extra Fast and Cursed over the three. Null: they are.
     // (PureDiablo's Rite of Passage page, https://www.purediablo.com/diablo-2/rite-of-passage: "if one or more of them have very difficult or impossible mods, respawn
@@ -289,7 +295,8 @@ public sealed class AncientsTactic : IBossTactic
     {
         if (rolls <= RollsForImmune && awake.FirstOrDefault(immuneByRoll) is { } immune)
             return (immune, "resists every skill the character has");
-        if (rolls <= RollsForImmune && awake.Select(m => (Ancient: m, Times: slower(m))).FirstOrDefault(m => m.Times >= SlowerAtMost) is { Ancient: { } tough } found)
+        var longer = rolls <= RollsForImmune ? awake.Select(m => (Ancient: m, Times: slower(m))).Where(m => m.Times >= SlowerAtMost).OrderByDescending(m => m.Times).ToList() : [];
+        if (longer is [{ Ancient: var tough } found, ..] && (longer.Count > 1 || found.Times >= OneSlowerAtMost))
             return (tough, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"would take {found.Times:0.0} times as long to kill as without what it rolled"));
         if (rolls > RollsForHard || difficulty != Difficulty.Hell)
             return null;

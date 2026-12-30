@@ -723,14 +723,17 @@ public sealed class Act5QuestsTests
     }
 
     [Theory]
-    [InlineData(1.4, 1, false)]
-    [InlineData(1.5, 1, true)]
-    [InlineData(double.PositiveInfinity, 30, true)]
-    [InlineData(double.PositiveInfinity, AncientsTactic.RollsForImmune + 1, false)]
-    public void An_Ancient_whose_roll_makes_the_kill_much_longer_is_refused(double times, int rolls, bool refused)
+    [InlineData(1.4, 1, 1, false)]
+    [InlineData(1.7, 1, 1, false)] // one of them a little longer: fought
+    [InlineData(1.7, 1.7, 1, true)] // two: not
+    [InlineData(1.7, 1.4, 1, false)]
+    [InlineData(2, 1, 1, true)]
+    [InlineData(double.PositiveInfinity, 1, 30, true)]
+    [InlineData(double.PositiveInfinity, 1, AncientsTactic.RollsForImmune + 1, false)]
+    public void An_Ancient_whose_roll_makes_the_kill_much_longer_is_refused(double times, double another, int rolls, bool refused)
     {
         var awake = Ancients().ToList();
-        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, m => m.Id == awake[^1].Id ? times : 1, Difficulty.Nightmare, rolls) is not null);
+        Assert.Equal(refused, AncientsTactic.Refused(awake, _ => false, m => m.Id == awake[^1].Id ? times : m.Id == awake[0].Id ? another : 1, Difficulty.Nightmare, rolls) is not null);
     }
 
     [Fact]
