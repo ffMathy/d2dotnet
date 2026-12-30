@@ -145,6 +145,19 @@ public static class TrapPlacement
     // How many of the traps shoot at one their fire does nothing to, nearer them than the target.
     internal static int Wasted(IEnumerable<Monster> traps, Point target, IReadOnlyList<Point> unhurt) => traps.Count(t => !ShootsAtIt(t.Position, target, unhurt, 0));
 
+    // So much nearer a trap than the target stands one its fire does nothing to, for it to count as shooting at that one: less changes with a step of either.
+    private const int Nearer = 3;
+
+    // Those of the traps that shoot at the target or at another they hurt, not at one nearer them that their fire does nothing to.
+    // (Five Lightning Sentries 18 off Korlic counted as at work on Korlic, within their reach of 25, while Madawc, whom no lightning hurts, stood 13 off them: 4 s and not a point of Korlic's
+    // life, twice in a fight of 36 s; run4531 18:09:01-18:09:22, 30 December 2026.)
+    internal static IReadOnlyList<Monster> ShootingAt(IReadOnlyList<Monster> traps, Monster target, World.MonsterQueries? monsters, MainPlayer player, SkillId trap, int reach) =>
+        monsters is null ? traps : [.. traps.Where(t => monsters.Enemies(t.Position, reach).MinBy(m => m.Position.DistanceTo(t.Position)) is not { } nearest || nearest.Id == target.Id
+            || nearest.Position.DistanceTo(t.Position) + Nearer > target.Position.DistanceTo(t.Position) || Hurts(monsters, player, nearest, trap))];
+
+    internal static bool Hurts(World.MonsterQueries monsters, MainPlayer player, Monster monster, SkillId trap) =>
+        !monsters.IsImmune(player, monster) && !DoesNothingTo(monsters, player, monster, trap);
+
     // The looks (LayTraps.Wait) at a target that loses no life before a trap goes beside it: over a second, longer than any trap takes between two shots.
     internal const int Unhurt = 8;
 

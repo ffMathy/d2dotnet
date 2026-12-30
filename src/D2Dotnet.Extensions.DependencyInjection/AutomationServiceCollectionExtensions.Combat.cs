@@ -307,7 +307,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<ICharacterProfileProvider>());
         var (walking, acts, attack, positioning, mana, cast) = (sp.Get<IStraightWalk>(), sp.Get<IActMap>(), sp.Get<IAttackStrategy>(), sp.Get<RangedPositioning>(),
             sp.Get<SkillMana>(), sp.Get<SkillCast>());
-        var traps = new TrapsAtWork(sp.Get<GameReader>(), mana, profiles) { Grid = sp.Get<IPlayerGrid>() };
+        var traps = new TrapsAtWork(sp.Get<GameReader>(), mana, profiles) { Grid = sp.Get<IPlayerGrid>(), Monsters = monsters };
         var raisers = sp.Get<RaiserReach>();
         var shooters = sp.Get<Shooters>();
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);

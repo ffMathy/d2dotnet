@@ -30,6 +30,9 @@ public sealed class TrapsAtWork
     /// <summary>The ground, for the traps a wall keeps from the monster (null: every trap in reach counts).</summary>
     public IPlayerGrid? Grid { get; init; }
 
+    /// <summary>Who stands about, for the traps that shoot at one nearer them whom they do nothing to (null: every trap in reach counts).</summary>
+    public MonsterQueries? Monsters { get; init; }
+
     /// <summary>True when the traps within reach of <paramref name="monster"/> are all the character lays, or all their mana pays for.</summary>
     /// <param name="player">The character.</param>
     /// <param name="monster">The monster they are to hit.</param>
@@ -40,7 +43,9 @@ public sealed class TrapsAtWork
         var profile = _profiles.For(player);
         if (TrapOf(player, profile) is not { } trap)
             return false;
-        var missing = TrapPlacement.Missing(trap, monster.Position, TrapPlacement.Seeing(_reader.ReadTraps(), monster.Position, Grid?.GridHere()), profile.Style.Traps, TrapPlacement.Reach(_reader.Database, trap));
+        var reach = TrapPlacement.Reach(_reader.Database, trap);
+        var shooting = TrapPlacement.ShootingAt(TrapPlacement.Seeing(_reader.ReadTraps(), monster.Position, Grid?.GridHere()), monster, Monsters, player, trap, reach);
+        var missing = TrapPlacement.Missing(trap, monster.Position, shooting, profile.Style.Traps, reach);
         return missing == 0 || missing < profile.Style.Traps && !_mana.CanCast(player, trap, false);
     }
 

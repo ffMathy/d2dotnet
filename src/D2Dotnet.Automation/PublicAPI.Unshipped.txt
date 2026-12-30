@@ -1953,3 +1953,5 @@ D2Dotnet.Automation.Survival.PotionDrinker.RejuvenatedOfLate(System.DateTime now
 D2Dotnet.Automation.Combat.PushAside.StandsFirm.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.PushAside.StandsFirm.init -> void
 D2Dotnet.Automation.World.MonsterQueries.StandsFirm(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.TrapsAtWork.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
+D2Dotnet.Automation.Combat.TrapsAtWork.Monsters.init -> void

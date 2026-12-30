@@ -139,7 +139,9 @@ public sealed class LayTraps : IFightTactic
         // 2026: "2 laid by it; 0 of theirs standing before", twice at one Doom Knight).
         _thrown.RemoveAll(t => now - t.At > Landing);
         var reach = TrapPlacement.Reach(_reader.Database, trap);
-        var seeing = TrapPlacement.Seeing(traps, target.Position, context.Grid);
+        // (Those that shoot at one nearer them, whom they do nothing to, are not the target's: others are laid by it, in their place.)
+        var inSight = TrapPlacement.Seeing(traps, target.Position, context.Grid);
+        var seeing = TrapPlacement.ShootingAt(inSight, target, Monsters, player, trap, reach);
         var standing = seeing.Count(t => t.Position.DistanceTo(target.Position) <= Math.Max(TrapPlacement.SpotRadius, reach - TrapPlacement.FromTarget));
         // (Still in the air: those a throw by this spot expected standing, less those that stand now. Counted against those
         // standing before the throw, not against all: "1 laid; 3 of theirs standing before" twice in a second at one Arach,
@@ -156,7 +158,7 @@ public sealed class LayTraps : IFightTactic
         session.TrapsInVain = TrapPlacement.InVain(vain, life, standing > 0, now);
         if (session.TrapsInVain is { TooLong: true } && vain is not { TooLong: true })
             CombatLog.Line(_logger, $"The traps take nothing from {session.Name} {session.Id.Value} in {TrapPlacement.InVainAfter.TotalSeconds:F0} s: round to a clear line, if there is a wall between.");
-        if (inFlight <= 0 && TrapPlacement.Blind(missing, standing, profile.Style.Traps, spot, traps, seeing))
+        if (inFlight <= 0 && TrapPlacement.Blind(missing, standing, profile.Style.Traps, spot, traps, inSight))
         {
             // (Round to a clear line, or another that is in one: LineOfSight's, at the next look. In a clear line themselves, there is nothing more to try.)
             if (vain is { TooLong: true })
@@ -235,7 +237,7 @@ public sealed class LayTraps : IFightTactic
     private SkillId? TrapOf(MainPlayer player, CharacterProfile profile) => TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0
         && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s));
 
-    private bool HurtBy(MainPlayer player, Monster m, SkillId trap) => Monsters is not { } known || !known.IsImmune(player, m) && !TrapPlacement.DoesNothingTo(known, player, m, trap);
+    private bool HurtBy(MainPlayer player, Monster m, SkillId trap) => Monsters is not { } known || TrapPlacement.Hurts(known, player, m, trap);
 
     private bool LeftToTheReserve(MainPlayer player, Monster target, CharacterProfile profile, SkillId trap) => Monsters is { } them && TrapPlacement.DoesNothingTo(them, player, target, trap)
         && profile.Skills.InReserve(s => player.Skills.TryGetValue(s, out var p) ? p.Learned : 0).Any(s => _mana.CanCast(player, s, false) && _cast.CanSelect(player, s));

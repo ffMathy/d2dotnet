@@ -412,6 +412,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // (Traps 18 off Korlic with Madawc, whom no lightning hurts, 13 off them: run4531 18:09:01-18:09:22, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.AncientBarbarian2, 6, true)] // (Madawc nearer the traps)
+    [InlineData(MonsterId.AncientBarbarian2, -20, false)] // (farther from them than the one fought)
+    [InlineData(MonsterId.AncientBarbarian, 6, false)] // (Talic nearer: hurt too)
+    public async Task Traps_that_shoot_at_one_nearer_they_do_nothing_to_are_laid_anew_by_the_one_fought(MonsterId other, int off, bool anew)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = Difficulty.Hell };
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 20), (SkillId.FireBlast, 8)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        var target = Foe(90, new Point(at.X + 4, at.Y), MonsterId.AncientBarbarian3, MonsterType.SuperUnique);
+        var traps = new Point(at.X - 11, at.Y);
+        f.World.Monsters.AddRange([target, Foe(91, new Point(traps.X + off, traps.Y), other, MonsterType.SuperUnique)]);
+        var standing = Enumerable.Range(0, 5).Select(i => Foe((uint)(10 + i), traps) with { Class = MonsterId.LightningSentry }).ToList();
+        var input = new Clicks();
+        var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
+            f.Lines, new CharacterProfileProvider([Profiles.Trapsin])) { Monsters = f.Monsters, Standing = () => standing };
+        await tactic.TryAsync(f.Context(target));
+        Assert.Equal(anew, input.RightClicks > 0);
+    }
+
     // (62 rounds in 60 s in the Tower Cellar; run4461 21:37:27-21:38:28, 29 December 2026.)
     [GoldenTheory]
     [InlineData(false, 2)]
