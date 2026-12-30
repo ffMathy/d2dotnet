@@ -349,6 +349,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
             WeaponDamageLife = !profile.UsesMana && worth.Known ? life : 0,
             Difficulty = Hardest,
             Defense = Defenses.For(characterClass, Hardest),
+            // (What a caster's wand would crush, the caster never hits with.)
+            CrushedLife = profile.UsesMana ? 0 : Defenses.CrushedLife(Hardest, profile.Style.FightsFromAfar),
             // (Stage 42: their profile's; were the class tables, which Profiles.Generic keeps.)
             LifePerVitality = profile.LifePerVitality,
             ManaPerEnergy = profile.ManaPerEnergy,

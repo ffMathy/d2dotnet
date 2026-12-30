@@ -49,6 +49,12 @@ public sealed record GearNeeds
     public double AttackDamage { get; init; }
 
     /// <summary>
+    /// The life one Crushing Blow of theirs takes from a monster they meet: a quarter of what it has left, an eighth from afar, half of its whole left on the average
+    /// (a boss loses an eighth of far more). Counted with the weapon's damage by the chance of it. Zero: nothing is known of the monsters.
+    /// </summary>
+    public double CrushedLife { get; init; }
+
+    /// <summary>
     /// Whether their attack can be made with a weapon (arrows only from a bow): the damage of one it cannot is no living of theirs. Null: with any.
     /// </summary>
     public Func<Item, bool>? AttacksWith { get; init; }
@@ -315,6 +321,10 @@ public static class GearValue
         var damage = oneHand ? (Of(StatId.MinDamage, info.MinDamage) + Of(StatId.MaxDamage, info.MaxDamage)) / 2
             : (Of(StatId.TwoHandedMinDamage, info.TwoHandedMinDamage) + Of(StatId.TwoHandedMaxDamage, info.TwoHandedMaxDamage)) / 2;
         damage *= 1 + (item.GetStat(StatId.EnhancedDamage) ?? 0) / 100.0;
+        // (Each blow lands it by its chance. An Obedience's 40 % counted for nothing, and the guard who had one was to give it up for an Honor in a War Pike,
+        // of plain damage: run4546 21:07:07, 30 December 2026. https://maxroll.gg/d2/resources/attack-modifiers.)
+        if (damage > 0 || needs.WeaponDamageLife <= 0)
+            damage += (item.GetStat(StatId.CrushingBlow) ?? 0) / 100.0 * needs.CrushedLife;
         // (Two points a point of damage made 50 points of resistances worth more than a Barbarian's Flail, and they swung a
         // dagger, The Diggler, at 4 to 13 damage; monsters of the Arcane Sanctuary and the Tombs lost nothing in 12 swings,
         // run3683 and run3684, 20 December 2026.)

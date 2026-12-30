@@ -41,6 +41,7 @@ internal sealed class DefenseNeeds
     private readonly Lock _lock = new();
     private readonly Dictionary<(Struck, ActId?, Difficulty), DefenseWorth> _known = [];
     private readonly Dictionary<(ActId?, Difficulty), IReadOnlyList<Blow>> _blows = [];
+    private readonly Dictionary<Difficulty, double> _life = [];
 
     public DefenseNeeds(GameDatabase data, ICharacterProfileProvider profiles) =>
         (_data, _strength, _hirelings, _profiles) = (data, new MonsterStrength(data), new Hirelings(data), profiles);
@@ -85,6 +86,29 @@ internal sealed class DefenseNeeds
         return without <= 0 ? DefenseWorth.None
             : new DefenseWorth(Step, Enumerable.Range(0, Steps + 1).Select(n => who.Life * (1 - Taken(n * Step) / without)));
     }
+
+    /// <summary>What one Crushing Blow takes on the average from a monster of the difficulty: a quarter of the half it has left, an eighth <paramref name="fromAfar"/>.</summary>
+    // (maxroll.gg/d2/resources/attack-modifiers: a quarter of the life left in melee, an eighth by an arrow; half of either on a boss, whose life is many times theirs.)
+    public double CrushedLife(Difficulty difficulty, bool fromAfar)
+    {
+        lock (_lock)
+        {
+            if (!_life.TryGetValue(difficulty, out var life))
+            {
+                // (Each area alike, each of its kinds alike.)
+                _life[difficulty] = life = _data.Levels.Where(l => l.MonsterLevelIn(difficulty) > 0)
+                    .Select(l => _strength.MonstersOf(l.Id, difficulty).Select(m => _strength.Of(m, difficulty, l.MonsterLevelIn(difficulty), MonsterType.Normal)?.Life ?? 0)
+                        .Where(each => each > 0).DefaultIfEmpty(0).Average())
+                    .Where(each => each > 0).DefaultIfEmpty(0).Average();
+            }
+
+            return life / 2 / (fromAfar ? 8 : 4);
+        }
+    }
+
+    /// <summary>What one Crushing Blow of the mercenary's takes (<see cref="CrushedLife(Difficulty, bool)"/>).</summary>
+    public double CrushedLife(MonsterId mercenary, int level, Difficulty difficulty) =>
+        CrushedLife(difficulty, _hirelings.Find(mercenary, level > 0 ? level : UsualLevel(difficulty), difficulty)?.Shoots == true);
 
     private int UsualLevel(Difficulty difficulty) =>
         (int)Math.Round(_data.Levels.Select(l => l.MonsterLevelIn(difficulty)).Where(l => l > 0).DefaultIfEmpty(1).Average());

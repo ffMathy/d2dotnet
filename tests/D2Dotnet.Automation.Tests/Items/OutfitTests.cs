@@ -78,6 +78,27 @@ public sealed class OutfitTests
         Assert.False(gear.IsGuidePick(armour, gear.MercenaryNeeds()));
     }
 
+    [GoldenTheory]
+    [InlineData(Difficulty.Hell, true)]
+    [InlineData(Difficulty.Normal, false)] // (a monster there has less life than the pike's blow takes)
+    public void Crushing_Blow_counts_for_a_guard_by_the_life_of_the_monsters_they_meet(Difficulty difficulty, bool strength)
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        gear.Difficulty = difficulty;
+        double Score(string runeword) => gear.MercenaryScore(Made(runeword, "pik", 1, Data.Runewords.First(r => r.Name == runeword).Runes.Count, GemSlot.Weapon)) ?? 0;
+        Assert.True(strength == Score("Strength") > Score("Honor"), $"Strength {Score("Strength"):F0}, Honor {Score("Honor"):F0}, a Crushing Blow {gear.MercenaryNeeds().CrushedLife:F0}");
+    }
+
+    // (The guard's Obedience, 40 % Crushing Blow, was to go for an Honor in a War Pike: run4546 21:07:07, 30 December 2026.)
+    [GoldenFact]
+    public void A_guard_in_Hell_keeps_their_Obedience_before_an_Honor_in_a_better_pike()
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        gear.Difficulty = Difficulty.Hell;
+        double Score(string runeword, string pike) => gear.MercenaryScore(Made(runeword, pike, 1, Data.Runewords.First(r => r.Name == runeword).Runes.Count, GemSlot.Weapon)) ?? 0;
+        Assert.True(Score("Obedience", "pik") > Score("Honor", "7p7"), $"Obedience {Score("Obedience", "pik"):F0}, Honor {Score("Honor", "7p7"):F0}");
+    }
+
     [GoldenFact]
     public void A_Sorceress_wears_the_guides_Stealth_not_Peace()
     {

@@ -62,6 +62,7 @@ public sealed partial class GearEvaluator
             Defense = defense,
             Resist = resist,
             LifeStealWorth = MercenaryLifeStealWorth,
+            CrushedLife = Defenses.CrushedLife(_mercenary.Kind, _mercenary.Level, Hardest),
         };
     }
 

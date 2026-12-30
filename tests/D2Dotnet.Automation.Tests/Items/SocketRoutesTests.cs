@@ -232,8 +232,8 @@ public sealed class SocketRoutesTests
     [GoldenFact]
     public void The_cube_takes_no_rune_the_better_runeword_needs()
     {
-        // Their Insight, worth more than their Spirit, needs the only Ral.
-        ItemId[] runes = [.. Insight, ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune, ItemId.AmnRune];
+        // Their Insight, worth more than their Spirit, needs the only Ral. (Three Amn: the recipe's, the Spirit's, and one for the guard's Strength, worth more than the Spirit too.)
+        ItemId[] runes = [.. Insight, ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune, ItemId.AmnRune, ItemId.AmnRune];
         Assert.Null(WithGuard(Planner(runes, ItemId.PerfectAmethyst, ItemId.HoradricCube)).BestFor(Plain("bsd", 42)));
         Assert.Equal(SocketRoute.Cube, WithGuard(Planner([.. runes, ItemId.RalRune], ItemId.PerfectAmethyst, ItemId.HoradricCube)).BestFor(Plain("bsd", 42))?.Route);
 
