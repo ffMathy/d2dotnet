@@ -43,6 +43,9 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     private AreaId? _in;
 
+    /// <summary>The level the character is in, as last entered in this game; null before the first.</summary>
+    internal AreaId? In => _in;
+
     // How the character got through a level the last time, at a run or fighting, and whether they were driven out the same way since: done again until it fails twice in a row.
     // (Of the levels gone through in 130 games in Hell: fought through the last time, a fight got through again 221 of 262 times and a run 22 of 31; run through the last time, a run 46 of
     // 69 and a fight 21 of 43. The Ancients' Way was fought through twice, and then run at five times by turns, out of the game each time; run4531 18:07:21-18:20:23, 30 December 2026.)

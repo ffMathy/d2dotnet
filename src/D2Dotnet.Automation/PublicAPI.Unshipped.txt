@@ -1988,3 +1988,4 @@ D2Dotnet.Automation.Town.StashService.EmptyCube.get -> System.Func<System.Thread
 D2Dotnet.Automation.Town.StashService.EmptyCube.init -> void
 D2Dotnet.Automation.Town.HoradricCube.LayOutBag.get -> System.Func<int, int, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Town.HoradricCube.LayOutBag.init -> void
+D2Dotnet.Automation.Goals.GameWorthKeeping.StandsAtTheFight.get -> bool

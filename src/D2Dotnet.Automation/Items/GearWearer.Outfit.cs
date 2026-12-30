@@ -25,6 +25,12 @@ public sealed partial class GearWearer
             return;
         foreach (var piece in left)
         {
+            // (Its place made before it is lifted: room enough by the count and none in one piece, the shield with 48 to all resistances was laid on the ground in Harrogath;
+            // run4543 20:42:28, 30 December 2026.)
+            var (width, height) = ItemGrid.SizeOf(piece);
+            if (InventoryPanel.FreePlace(Carried(), width, height) is null
+                && (Mover is not { } mover || await mover.RoomInBagAsync(ui, width, height, cancellationToken).ConfigureAwait(false) is null))
+                continue;
             var rect = QuestWeapons.SlotRects[piece.Position.X == WeaponSkills.SwapWeaponHand ? GearSlot.Weapon : GearSlot.Shield];
             ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
             if (!await WaitAsync(() => OnCursor()?.Id == piece.Id, 2, cancellationToken).ConfigureAwait(false))

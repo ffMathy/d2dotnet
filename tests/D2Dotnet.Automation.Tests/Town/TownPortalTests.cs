@@ -439,6 +439,17 @@ public sealed class TownPortalTests
     }
 
     [Theory]
+    [InlineData(AreaId.ArreatSummit, true)] // the way up is behind the character in this game alone
+    [InlineData(AreaId.AncientsWay, false)]
+    [InlineData(AreaId.Harrogath, false)]
+    public void The_game_is_kept_while_the_character_stands_at_the_Ancients_altar(AreaId area, bool kept)
+    {
+        var tracker = new PortalTracker();
+        tracker.Entered(area);
+        Assert.Equal(kept, new Automation.Goals.GameWorthKeeping(tracker, new Automation.Survival.RetreatOptions(), new Automation.Quests.Act4.ChaosSanctuaryProgress()).Now);
+    }
+
+    [Theory]
     [InlineData(ThreatGrade.Nuisance, 0.1, true)]
     [InlineData(ThreatGrade.Nuisance, 0.3, false)] // no danger one after the other, but all of them at once
     [InlineData(ThreatGrade.Danger, 0.1, false)]

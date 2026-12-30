@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Goals;
 
@@ -54,6 +55,10 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     // run4181 16:51:35, run4182 17:10:04-17:14:27, 26 December 2026.)
     public bool HellGateWaits => MephistoDead?.Invoke() == true && PandemoniumFortressReached?.Invoke() == false;
 
+    /// <summary>True while the character stands where a fight begins, whichever way it went before: the way there is behind them in this game alone.</summary>
+    // (An altar that took no touch on Arreat Summit, and off to Normal's shops for a shield base, the Ancients' Way to cross again: run4541 20:24:39 and run4542 20:39:19, 30 December 2026.)
+    public bool StandsAtTheFight => portal.In is { } here && here.BeginsAnew();
+
     /// <summary>True while the game is not to be left.</summary>
-    public bool Now => BossWaits || QuestWaits || QuestLeft || chaos.KeepsGame || HellGateWaits;
+    public bool Now => StandsAtTheFight || BossWaits || QuestWaits || QuestLeft || chaos.KeepsGame || HellGateWaits;
 }
