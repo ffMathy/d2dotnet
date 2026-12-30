@@ -716,6 +716,8 @@ public sealed class DiabloSealsTactic : IBossTactic
                 return;
             }
 
+            // (Lord De Seis dead of the traps thrown ahead, and nothing in the log or the pictures told of it: run4512 11:16:25, 30 December 2026.)
+            bot.Proof($"{Titled(name)} killed");
             if (boss.SuperUniqueId is { } dead)
             {
                 Progress.Alive.Remove(dead);

@@ -252,9 +252,9 @@ public sealed partial class Act4QuestsTests
         Assert.Equal(
         [
             "TravelTo ChaosSanctuary", "OpenPortalHere",
-            "WalkTo (1200, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
-            "WalkTo (1100, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
-            "WalkTo (1300, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
+            "WalkTo (1200, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "Proof Lord De Seis killed", "FightNearby 30", "PickUpNearby 30",
+            "WalkTo (1100, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "Proof The Infector of Souls killed", "FightNearby 30", "PickUpNearby 30",
+            "WalkTo (1300, 1000) within 6", "FightNearby 30", "TopUpMana 70", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "Proof The Grand Vizier of Chaos killed", "FightNearby 30", "PickUpNearby 30",
             "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30", "TravelTo PandemoniumFortress", "TalkTo Tyrael2 6",
         ], bot.Calls);
         Assert.Equal(
