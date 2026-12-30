@@ -39,6 +39,9 @@ public sealed class ChaosSanctuaryProgress
     // Those met in this game whose modifiers make them immune to all the character casts.
     internal HashSet<int> Immune { get; } = [];
 
+    // Those of them the blasts of the dead hurt: no mercenary is fetched for one.
+    internal HashSet<int> HurtByTheDead { get; } = [];
+
     /// <summary>Whether Diablo was killed in this game.</summary>
     public bool DiabloDead { get; set; }
 
@@ -75,6 +78,7 @@ public sealed class ChaosSanctuaryProgress
         HurtSeenAt = null;
         LifeCounted.Clear();
         Immune.Clear();
+        HurtByTheDead.Clear();
         Returns.Clear();
         DiabloDead = false;
         MercenaryTrips = 0;

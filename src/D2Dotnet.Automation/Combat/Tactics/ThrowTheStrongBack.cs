@@ -56,7 +56,9 @@ public sealed class ThrowTheStrongBack : IFightTactic
     public int Order => 556;
 
     // The nearest at arm's length that strikes hard, is no stun's and is not walked away from (one a summon or the mercenary holds strikes at them).
-    internal static Monster? Strong(MonsterQueries monsters, MainPlayer player) => monsters.AtArmsLength(player.Position)
+    // (One that will be there before the character's next cast is over counts too. A unique Maw Fiend, thrown to 9 off, was back at 3 as a round's third trap went down: 98 % to 31 % of Kessra's
+    // life in one blow, and the game was left; run4511 10:20:03-10:20:05, 30 December 2026.)
+    internal static Monster? Strong(MonsterQueries monsters, MainPlayer player) => monsters.AtArmsLengthWithin(player.Position, player.CastingFrames / 25.0)
         .Where(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique && !DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && monsters.StrikesHard(player, m)
             && (monsters.KeepsUp(m, player) || monsters.CatchesSlowed(m, player)) && !monsters.AllHeld([m], player.Position))
         .MinBy(m => m.Position.DistanceTo(player.Position));

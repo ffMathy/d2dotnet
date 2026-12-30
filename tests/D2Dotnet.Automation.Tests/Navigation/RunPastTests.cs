@@ -81,9 +81,9 @@ public sealed class RunPastTests
         };
 
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
-        // (What protects them is put back on before the run and each of its stretches, before the portal's half a second.)
-        Assert.Equal("protect", done[0]);
-        Assert.Equal("portal", done[1]);
+        // (What protects them is put back on before each stretch of the run, before the portal's half a second, but not for one that stops at once for the pack: run4511 10:27:09, 30 December 2026.)
+        Assert.Equal(1, done.Count(d => d == "protect"));
+        Assert.Equal("portal", done[done.IndexOf("protect") + 1]);
         done.RemoveAll(d => d == "protect");
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));

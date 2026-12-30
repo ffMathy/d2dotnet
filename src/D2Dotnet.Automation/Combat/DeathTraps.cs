@@ -41,6 +41,9 @@ public sealed class DeathTraps
     // The most that stand round the character at once: each takes one of the game's five traps from those that shoot on their own.
     private const int Most = 2;
 
+    // How many of the dead one blows up before it is spent (skills.txt: Death Sentry shoots five times).
+    private const int Shots = 5;
+
     /// <summary>Lays them through <paramref name="cast"/>.</summary>
     /// <param name="reader">The dead, and the traps standing.</param>
     /// <param name="monsters">The living round a corpse.</param>
@@ -104,21 +107,39 @@ public sealed class DeathTraps
     /// <summary>Lays one by the dead with the most of the living round them; false when there are none, one stands by them already, or the character has no such trap or not its mana.</summary>
     /// <param name="player">The character.</param>
     /// <param name="cancellationToken">Ends the cast early.</param>
-    public async ValueTask<bool> LayAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    public ValueTask<bool> LayAsync(MainPlayer player, CancellationToken cancellationToken = default) => LayAsync(player, null, cancellationToken);
+
+    // One by the dead that lie beside this one, whoever else stands about others.
+    internal ValueTask<bool> LayBesideAsync(MainPlayer player, UnitId beside, CancellationToken cancellationToken) => LayAsync(player, beside, cancellationToken);
+
+    // Where the dead lie that no trap was laid by yet.
+    internal IReadOnlyList<Point> Unused(MainPlayer player)
+    {
+        InThisLevel(player);
+        return [.. Dead().Select(c => c.Position)];
+    }
+
+    // (One still falling too: the trap flies, stands for five blasts and takes them as they lie. The spell that blows up a corpse needs it lying first.)
+    private IEnumerable<Monster> Dead() =>
+        _reader.ReadCorpses().Where(c => c.Mode is Falling or CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && !_used.Contains(c.Id));
+
+    private void InThisLevel(MainPlayer player)
+    {
+        if (player.Area == _usedIn)
+            return;
+        ForgetGame();
+        _usedIn = player.Area;
+    }
+
+    private async ValueTask<bool> LayAsync(MainPlayer player, UnitId? beside, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
         if (profile.Immunity.AtCorpse is not { } trap || !TrapPlacement.IsTrap(trap) || !player.Skills.TryGetValue(trap, out var points) || points.Learned <= 0)
             return false;
-        if (player.Area != _usedIn)
-        {
-            ForgetGame();
-            _usedIn = player.Area;
-        }
-
+        InThisLevel(player);
         TellTheBlast(player);
-        // (One still falling too: the trap flies, stands for five blasts and takes them as they lie. The spell that blows up a corpse needs it lying first.)
-        var dead = _reader.ReadCorpses().Where(c => c.Mode is Falling or CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && !_used.Contains(c.Id)).ToList();
+        var dead = Dead().ToList();
         if (dead.Count == 0 || !_mana.CanCast(player, trap, false) || !_cast.CanSelect(player, trap))
             return false;
         var now = _time.GetUtcNow();
@@ -128,7 +149,7 @@ public sealed class DeathTraps
             standing.Add(thrown.Spot);
         if (standing.Count(t => t.DistanceTo(player.Position) <= range + reach) >= Most)
             return false;
-        var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).ToList();
+        var living = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(reach + radius)).Where(m => beside is not { } one || m.Id == one).ToList();
         if (Spot(player.Position, [.. dead.Select(c => c.Position)], [.. living.Select(m => m.Position)], standing, _grid.GridHere(), range, reach, radius) is not { } pick)
         {
             if (now - _toldNone >= BlastsOver && !standing.Any(t => t.DistanceTo(player.Position) <= range + reach) && dead.Any(c => living.Any(m => m.Position.DistanceTo(c.Position) <= radius)))
@@ -147,7 +168,9 @@ public sealed class DeathTraps
         _thrown = (now, pick.At);
         _blast ??= (now, living.Where(m => dead.Any(c => c.Position.DistanceTo(pick.At) <= reach && c.Position.DistanceTo(m.Position) <= radius)).Take(12)
             .ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
-        _used.UnionWith(dead.Where(c => c.Position.DistanceTo(pick.At) <= reach).Select(c => c.Id));
+        // (Five of them, those beside the living first: the rest lie there for the next.)
+        _used.UnionWith(dead.Where(c => c.Position.DistanceTo(pick.At) <= reach).OrderBy(c => living.Any(m => m.Position.DistanceTo(c.Position) <= radius) ? 0 : 1)
+            .ThenBy(c => c.Position.DistanceTo(pick.At)).Take(Shots).Select(c => c.Id));
         CombatLog.Line(_logger, $"A {SkillWords.Of(trap)} laid by the dead: {pick.Caught} monsters within {radius:F0} of the one blown up first, {dead.Count} dead about.");
         return true;
     }

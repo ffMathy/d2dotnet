@@ -1914,3 +1914,16 @@ D2Dotnet.Automation.Combat.ThrowTheStrongBack.TrapsWork.get -> System.Func<D2Dot
 D2Dotnet.Automation.Combat.ThrowTheStrongBack.TrapsWork.init -> void
 D2Dotnet.Automation.Navigation.RunPast.ThrowBack.get -> System.Func<D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Navigation.RunPast.ThrowBack.init -> void
+D2Dotnet.Automation.Combat.BlastBossFight
+D2Dotnet.Automation.Combat.BlastBossFight.BlastBossFight(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Combat.DeathTraps! traps, D2Dotnet.Automation.Combat.CorpseExplosionFollowUp! spell, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Steps.Routines.StepScope! steps, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.BlastBossFight.Blacklist.get -> D2Dotnet.Automation.World.TargetBlacklist?
+D2Dotnet.Automation.Combat.BlastBossFight.Blacklist.init -> void
+D2Dotnet.Automation.Combat.BlastBossFight.CanFight(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! boss) -> bool
+D2Dotnet.Automation.Combat.BlastBossFight.FightAsync(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Combat.BlastBossFight.Share(int fire, int force) -> int
+D2Dotnet.Automation.Combat.PlainBossTactic.ByTheDead.get -> D2Dotnet.Automation.Combat.BlastBossFight?
+D2Dotnet.Automation.Combat.PlainBossTactic.ByTheDead.init -> void
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.ByTheDead.get -> D2Dotnet.Automation.Combat.BlastBossFight?
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.ByTheDead.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.ByTheDead.get -> D2Dotnet.Automation.Combat.BlastBossFight?
+D2Dotnet.Automation.Quests.ActQuestRoles.ByTheDead.init -> void

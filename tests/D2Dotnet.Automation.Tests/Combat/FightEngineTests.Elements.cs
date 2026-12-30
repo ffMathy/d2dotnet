@@ -447,6 +447,56 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // Lord De Seis resistant to magic: nothing but the blasts of the dead hurts them, and the dead lie 30 off, by the character. (Six games were left for it; run4510 10:17:16, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, 1, true)]
+    [InlineData(1, 0, false)] // no dead to blow up
+    [InlineData(0, 1, false)] // nor the trap
+    public async Task A_boss_nothing_else_hurts_is_led_to_the_dead_and_killed_with_their_blasts(int points, int dead, bool killed)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.DeathSentry, points)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(at.X + 30, at.Y), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        if (dead > 0)
+            f.World.Corpses.Add(Foe(2, new Point(at.X + 2, at.Y)) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var input = new Clicks();
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock);
+        // The boss comes a step at each wait, and falls to the trap.
+        f.Clock.OnWait = () =>
+        {
+            if (f.World.Monsters.Count > 0)
+                f.World.Monsters[0] = f.World.Monsters[0] with { Position = new Point(Math.Max(at.X + 2, f.World.Monsters[0].Position.X - 2), at.Y) };
+            if (input.RightClicks > 0)
+                f.World.Monsters.Clear();
+        };
+        var steps = new StepScope(f.Reporter);
+        var fight = new BlastBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new AtOnceThere(f.Roles)), CharacterProfileProvider.Default,
+            new DeathTraps(f.Reader, f.Monsters, f.Roles, f.Mana, cast, f.Clock.Time, CharacterProfileProvider.Default, steps, f.Lines), new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, cast),
+            f.Mana, cast, steps, f.Clock, f.Lines);
+        Assert.Equal(points > 0, fight.CanFight(f.Roles.Character, f.World.Monsters[0]));
+        Assert.Equal(killed, await fight.FightAsync(m => m.Id.Value == 1, "Lord De Seis"));
+        Assert.Equal(killed ? 1 : 0, input.RightClicks);
+    }
+
+    // Half of a blast is fire, half plain force: a Doom Knight's lord resistant to magic takes a third of it, one with stone skin besides nothing.
+    [Theory]
+    [InlineData(100, 33, 33)]
+    [InlineData(0, 50, 75)]
+    [InlineData(130, 110, 0)]
+    public void A_blast_is_half_fire_and_half_plain_force(int fire, int force, int share) => Assert.Equal(share, BlastBossFight.Share(fire, force));
+
+    // The character stands past the dead, seen from the boss.
+    [Fact]
+    public void The_boss_is_led_over_the_dead()
+    {
+        var f = new Fixture();
+        var way = BlastBossFight.PastTheNearest(f.Roles.GridHere(), new Point(100, 100), new Point(130, 100), [new Point(110, 100)], 8);
+        Assert.Equal((new Point(110, 100), new Point(102, 100)), way);
+        Assert.Null(BlastBossFight.PastTheNearest(f.Roles.GridHere(), new Point(100, 100), new Point(130, 100), [new Point(126, 100)], 8)); // beside it already
+    }
+
     // (Five traps 16 to 19 off a Fallen that lost nothing, 5 s of standing by: run4416 09:58:51, 29 December 2026.)
     [Theory]
     [InlineData(8, 13, 18, true)]
@@ -519,19 +569,21 @@ public sealed partial class FightEngineTests
 
     // (Beside a unique Urdar, chilled to 35 % of their pace, 88 % to 50 % of Kessra's life in one blow; run4505 08:53:30, 30 December 2026.)
     [GoldenTheory] // (how fast an Urdar comes is in the game's tables)
-    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 2, true)]
-    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Champion, 35, 2, true)]
-    [InlineData(CharacterClass.Barbarian, SkillId.WarCry, MonsterType.Unique, 35, 2, true)] // (any build with such a skill)
-    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Normal, 35, 2, false)] // (the stun's)
-    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 9, false)] // (not beside them)
-    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 300, 2, false)] // (walked away from)
-    public async Task The_strong_that_cannot_be_walked_away_from_is_thrown_back(CharacterClass characterClass, SkillId skill, MonsterType type, int pace, int off, bool thrown)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 2, false, true)]
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Champion, 35, 2, false, true)]
+    [InlineData(CharacterClass.Barbarian, SkillId.WarCry, MonsterType.Unique, 35, 2, false, true)] // (any build with such a skill)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Normal, 35, 2, false, false)] // (the stun's)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 9, false, false)] // (not beside them)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, false, false)]
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 35, 7, true, true)] // (beside them before the next cast is over: run4511 10:20:05, the same day)
+    [InlineData(CharacterClass.Assassin, SkillId.PsychicHammer, MonsterType.Unique, 300, 2, false, false)] // (walked away from)
+    public async Task The_strong_that_cannot_be_walked_away_from_is_thrown_back(CharacterClass characterClass, SkillId skill, MonsterType type, int pace, int off, bool comes, bool thrown)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = With(f, (skill, 1)) with { Class = characterClass };
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.VelocityPercent), new Stat(StatId.VelocityPercent, pace)]) };
         var at = f.Roles.Character.Position;
-        f.World.Monsters.Add(Foe(1, new Point(at.X + off, at.Y), MonsterId.Urdar, type));
+        f.World.Monsters.Add(Foe(1, new Point(at.X + off, at.Y), MonsterId.Urdar, type) with { Mode = comes ? 2u : 1u });
         f.Monsters.HitHard(f.World.Monsters[0].Class);
         var profiles = new CharacterProfileProvider([Profiles.Generic(characterClass) with { PushAside = skill }]);
         var push = new PushAside(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), profiles, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));

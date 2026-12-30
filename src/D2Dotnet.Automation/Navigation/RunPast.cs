@@ -351,7 +351,9 @@ public sealed class RunPast
         var owed = false; // (a portal among them that waits for room)
         while (Well() && until?.Invoke() != true)
         {
-            if (Protect is { } protect)
+            // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
+            // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
+            if (Protect is { } protect && InTheWay(fought).Count == 0 && Closing(grid, target).Count == 0)
                 await protect(cancellationToken).ConfigureAwait(false);
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);

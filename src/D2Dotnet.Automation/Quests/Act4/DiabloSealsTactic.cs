@@ -415,7 +415,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     private async Task MercenaryForAsync(Side side, CancellationToken cancellationToken)
     {
         var bot = _services;
-        if (!bot.Profile.Immunity.Mercenary || !ImmuneToCharacter(side.Boss))
+        if (!bot.Profile.Immunity.Mercenary || !ImmuneToCharacter(side.Boss) || Progress.HurtByTheDead.Contains(side.Boss))
             return;
         bool Beside() => bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
         // (They come after the character a moment later than the hop; one known to be dead does not.)
@@ -670,7 +670,8 @@ public sealed class DiabloSealsTactic : IBossTactic
             var monsters = _services.Acts.Monsters;
             // (Not when it is so in every game: a new game would bring it back the same, and their mercenary is all there is.)
             var me = bot.Player();
-            if (monsters.IsImmuneAnywhere(me, boss) && NotToFight(true, monsters.Resistance(me, boss, StatId.LightningResist),
+            var byTheDead = _services.Acts.ByTheDead?.CanFight(me, boss) == true;
+            if (monsters.IsImmuneAnywhere(me, boss) && !byTheDead && NotToFight(true, monsters.Resistance(me, boss, StatId.LightningResist),
                     monsters.Enemies(boss.Position, 25).Count(m => m.Id != boss.Id && monsters.IsImmune(me, m)))
                 // (Nor with another seal boss dead in this game: a new one brings those back too. The Infector of Souls, resistant to magic, was met with the
                 // two others dead; run4059 04:23:37, 25 December 2026.)
@@ -684,6 +685,8 @@ public sealed class DiabloSealsTactic : IBossTactic
                 Noted(boss);
                 // (Its modifiers of this game leave it to the mercenary: fetched first when they are dead. Fought alone, 82 % to 36 % life in 2 s and out of the game,
                 // the two others' deaths gone with it; run4059 04:23:37-04:23:40.)
+                if (byTheDead)
+                    Progress.HurtByTheDead.Add(id);
                 if (monsters.IsImmuneAnywhere(bot.Player(), boss) && Progress.Immune.Add(id) && Sides.FirstOrDefault(s => s.Boss == id) is { } immune)
                     await MercenaryForAsync(immune, cancellationToken).ConfigureAwait(false);
             }

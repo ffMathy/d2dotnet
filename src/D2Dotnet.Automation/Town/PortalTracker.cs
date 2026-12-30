@@ -106,6 +106,9 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // Those of them run through the next time: not one where it was a run they were driven out of.
     private readonly HashSet<AreaId> _runThrough = [];
 
+    // Those a run was driven out of once since the last fight through them.
+    private readonly HashSet<AreaId> _ranOnce = [];
+
     /// <summary>
     /// Whether the character had to leave the game for their life in <paramref name="area"/> since the bot started: fought hit and run from then on, their portal brought
     /// along (<see cref="TownPortalService.BringPortalAlongAsync"/>), so that the next flight is a walk through it and what was killed stays dead. So too in one behind
@@ -116,8 +119,8 @@ public sealed class PortalTracker : IGameLifecycleHandler
 
     /// <summary>
     /// Whether one who only passes through <paramref name="area"/>, to a way out of it or its waypoint, runs past what stands in it: a level behind a boss whom a new game brings
-    /// back (<see cref="BehindABoss"/>), any that they come to after running past what stood in another this game, and any the character had to leave the game in for their life while they fought through it. Driven out of a run as well, they fight
-    /// through it the next time, and so on by turns.
+    /// back (<see cref="BehindABoss"/>), any that they come to after running past what stood in another this game, and any the character had to leave the game in for their life while they fought through it. Driven out of two runs as well, they fight
+    /// through it the next time, and then run again.
     /// </summary>
     /// <param name="area">The level.</param>
     // (With the waypoint of the Durance's second level theirs, no boss lay before it any more, and the character fought on through it: out of the game four times in four minutes,
@@ -125,6 +128,8 @@ public sealed class PortalTracker : IGameLifecycleHandler
     // 28 December 2026.)
     // (By turns: of some fifty runs in Hell five got through. The Arreat Plateau run through twice and out of the game each time, most of its packs behind the character by then,
     // where the first game had fought its way to the Crystalline Passage; run4405 05:21-05:32, 29 December 2026.)
+    // (Two runs to a fight: through the River of Flame 11 of 52 runs came to the Chaos Sanctuary and 6 of 113 fights, a try over in half a minute either way, and of 37 arrivals 35 were at a
+    // run, most of them followed by two to six minutes of fighting there; run4483 to run4511, 30 December 2026.)
     // (Not yet driven out of it, but come to by running past what stood in one before it: on at the run. Across the Outer Steppes and the Plains of Despair in a minute, then a stand at the
     // entrance of the City of the Damned, 27 s among Venom Lords and Stranglers, and home at 48 % life with its waypoint 200 steps off; run4471 23:33:15-23:33:42, 29 December 2026.)
     public bool IsRunThrough(AreaId area) => IsBehindABoss(area) || (_drivenOutOf.Contains(area) ? _runThrough.Contains(area) : _ranPast.Count > 0 && !area.IsTown());
@@ -167,8 +172,11 @@ public sealed class PortalTracker : IGameLifecycleHandler
             return;
         var ran = IsRunThrough(area);
         _drivenOutOf.Add(area);
-        if (ran)
+        if (ran && !_ranOnce.Add(area))
+        {
+            _ranOnce.Remove(area);
             _runThrough.Remove(area);
+        }
         else
             _runThrough.Add(area);
     }

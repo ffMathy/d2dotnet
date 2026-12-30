@@ -165,6 +165,9 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>Whether the boss is as good as immune by what this game rolled for it (<see cref="IThreatAssessment.IsBeyondThisGame"/>): left for another game's roll (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? BeyondThisGame { get => _rounds.BeyondThisGame; init => _rounds.BeyondThisGame = value; }
 
+    /// <summary>A boss nothing else of the character's hurts, killed with the blasts of the dead (null: left to the mercenary or another game).</summary>
+    public BlastBossFight? ByTheDead { get => _rounds.ByTheDead; init => _rounds.ByTheDead = value; }
+
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
 
@@ -248,6 +251,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <summary>Whether the boss is as good as immune by what this game rolled for it (<see cref="IThreatAssessment.IsBeyondThisGame"/>): left for another game's roll (null: never).</summary>
     public Func<MainPlayer, Monster, bool>? BeyondThisGame { get => _rounds.BeyondThisGame; init => _rounds.BeyondThisGame = value; }
+
+    /// <summary>A boss nothing else of the character's hurts, killed with the blasts of the dead (null: left to the mercenary or another game).</summary>
+    public BlastBossFight? ByTheDead { get => _rounds.ByTheDead; init => _rounds.ByTheDead = value; }
 
     /// <summary>Why the character goes to town for a mercenary lost to the boss's guards (<c>MercenaryService.BringBackBeforeBoss</c>); null: never.</summary>
     public Func<string?>? BringBack { get => _rounds.BringBack; init => _rounds.BringBack = value; }
@@ -355,6 +361,8 @@ internal sealed class BossRounds
 
     // As good as immune by what this game rolled for it (IThreatAssessment.IsBeyondThisGame): left for another game's roll, as one immune is.
     internal Func<MainPlayer, Monster, bool>? BeyondThisGame { get; set; }
+
+    internal BlastBossFight? ByTheDead { get; set; }
 
     internal Func<string?>? BringBack { get; set; }
 
@@ -600,6 +608,9 @@ internal sealed class BossRounds
                 // left for another game, whose roll of their modifiers may differ.
                 if (_monsters.IsImmuneAnywhere(_player.Player(), found) || BeyondThisGame?.Invoke(_player.Player(), found) == true)
                 {
+                    // With the dead about it, where the character has the skill: it needs nobody else and no other game.
+                    if (ByTheDead?.CanFight(_player.Player(), found) == true && await ByTheDead.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
+                        continue;
                     var mercenaryAtIt = _byMercenary?.CanFight(_player.Player()) == true;
                     if (mercenaryAtIt && await _byMercenary!.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
                         continue;

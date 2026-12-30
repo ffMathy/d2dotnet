@@ -264,14 +264,18 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Log<LeadOff>()) { Steps = sp.Get<StepScope>(), Casts = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>() });
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Kept = sp.Get<D2Dotnet.Automation.Town.MercenaryState>(), Share = sp.Get<LifeShare>(), Lead = sp.Get<LeadOff>(), Blacklist = sp.Get<TargetBlacklist>() });
+        // A boss nothing else of theirs hurts, with the blasts of the dead.
+        services.TryAddSingleton(sp => new BlastBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
+            sp.Get<ICharacterProfileProvider>(), sp.Get<DeathTraps>(), sp.Get<CorpseExplosionFollowUp>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<StepScope>(), sp.Get<IGameClock>(),
+            sp.Log<BlastBossFight>()) { Blacklist = sp.Get<TargetBlacklist>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Tracker = sp.Get<D2Dotnet.Automation.Town.PortalTracker>(), Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Tracker = sp.Get<D2Dotnet.Automation.Town.PortalTracker>(), Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, ByTheDead = sp.Get<BlastBossFight>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, ByTheDead = sp.Get<BlastBossFight>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(), Monsters = sp.Get<MonsterQueries>(),

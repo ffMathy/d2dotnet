@@ -167,6 +167,9 @@ public sealed class ActQuestRoles
     /// <summary>What the character cannot hurt left to their mercenary (null: nothing is).</summary>
     public Combat.MercenaryBossFight? ByMercenary { get; init; }
 
+    /// <summary>What nothing else of the character's hurts killed with the blasts of the dead (null: nothing is).</summary>
+    public Combat.BlastBossFight? ByTheDead { get; init; }
+
     /// <summary>What still stands about an object that calls a boss led off it before it is opened (null: opened among them).</summary>
     public Combat.LeadOff? LeadOff { get; init; }
 

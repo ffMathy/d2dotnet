@@ -2826,6 +2826,17 @@ public sealed partial class FightEngineTests
         Assert.False(sign.Went(With(498, 1)));
     }
 
+    // A walk that is where it goes at once, unless what it is walked for is there already.
+    private sealed class AtOnceThere(Roles roles) : IWalker
+    {
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default)
+        {
+            if (until?.Invoke() != true)
+                roles.Character = roles.Character with { Position = target };
+            return Task.CompletedTask;
+        }
+    }
+
     // Their walked a subtile at a time along the row, until what the walk is told to stop at.
     private sealed class StepByStep(Roles roles) : IWalker
     {

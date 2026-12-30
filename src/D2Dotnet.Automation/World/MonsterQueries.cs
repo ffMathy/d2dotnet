@@ -100,6 +100,13 @@ public sealed class MonsterQueries
     /// <summary>The enemies near enough to <paramref name="at"/> to strike whoever stands there, each by its own reach (<see cref="StrikesFrom"/>).</summary>
     internal IEnumerable<Monster> AtArmsLength(Point at, int arm = ArmsLength) => Enemies(at, arm + LongestArm).Where(m => m.Position.DistanceTo(at) <= StrikesFrom(m, arm));
 
+    // Those near enough to strike by the time these seconds are over: there already, or on the move and at the pace to be.
+    internal IEnumerable<Monster> AtArmsLengthWithin(Point at, double seconds) => Enemies(at, StrikesFromAhead)
+        .Where(m => m.Position.DistanceTo(at) - (OnTheMove(m) ? Comes(m, seconds) : 0) <= StrikesFrom(m));
+
+    // How far off a monster can be and still strike a cast later: the longest arm, and what the fastest run in that time.
+    private const int StrikesFromAhead = 25;
+
     // The longest reach beyond an arm's in the game's tables (the Siege Beasts').
     private const int LongestArm = 6;
 

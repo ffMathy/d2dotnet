@@ -134,7 +134,9 @@ public sealed class RetreatTests
         Assert.True(retreat.IsHitAndRun(AreaId.DuranceOfHateLevel1));
         Assert.True(tracker.IsRunThrough(AreaId.DuranceOfHateLevel1));
         Assert.False(tracker.IsBehindABoss(AreaId.PalaceCellarLevel2));
-        // (Driven out of the run too: fought through the next time, still hit and run, and run through again after that. Not one behind a boss: run through always.)
+        // (Driven out of two runs too: fought through the next time, still hit and run, and run through again after that. Not one behind a boss: run through always.)
+        tracker.DrivenOutOf(AreaId.PalaceCellarLevel2);
+        Assert.True(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));
         tracker.DrivenOutOf(AreaId.PalaceCellarLevel2);
         Assert.False(tracker.IsRunThrough(AreaId.PalaceCellarLevel2));
         Assert.True(retreat.IsHitAndRun(AreaId.PalaceCellarLevel2));
@@ -173,7 +175,9 @@ public sealed class RetreatTests
         tracker.RunsPast(AreaId.PlainsOfDespair);
         Assert.True(tracker.IsRunThrough(AreaId.CityOfTheDamned));
         Assert.False(tracker.IsRunThrough(AreaId.PandemoniumFortress));
-        // (Driven out of that run: fought through the next time, however they come to it.)
+        // (Driven out of that run twice: fought through the next time, however they come to it.)
+        tracker.DrivenOutOf(AreaId.CityOfTheDamned);
+        Assert.True(tracker.IsRunThrough(AreaId.CityOfTheDamned));
         tracker.DrivenOutOf(AreaId.CityOfTheDamned);
         tracker.RunsPast(AreaId.PlainsOfDespair);
         Assert.False(tracker.IsRunThrough(AreaId.CityOfTheDamned));
