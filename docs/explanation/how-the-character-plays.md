@@ -50,6 +50,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the
   Staff of Kings), and a try that gave a twentieth of a level or more, without a death, does not count. A bot started anew
   counts from none.
+- **Anya before Nihlathak**: the red portal to Nihlathak's Temple is Anya's to open, so the Betrayal of Harrogath waits until Anya is freed, unless the character
+  has the waypoint of the Halls of Pain.
 - **An act's guide refuses them**: when the guide to the next act (Warriv, Meshif) will not take them, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
   yet), and played to its end before the journey is tried again. Harrogath is reached only through the red portal Tyrael

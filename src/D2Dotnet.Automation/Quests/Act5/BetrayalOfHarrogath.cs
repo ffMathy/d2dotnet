@@ -30,6 +30,13 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Drehya];
 
+    /// <summary>Not yet while Anya is still frozen: the red portal to Nihlathak is theirs to open. The waypoint of the Halls of Pain is a way without them.</summary>
+    // (The Prison of Ice left for a higher level, Harrogath was searched for Anya for 50 s at each try, five speeches of theirs waited for; run4520 15:36:25-15:38:25, 30 December 2026.)
+    public override Activities.Readiness Readiness(Activities.ActivityContext context) =>
+        !Services.QuestState(QuestId.Act5PrisonOfIce).IsGoalMet() && !(Services.ReadPlayer() is { } me && Services.HasWaypoint(me, AreaId.HallsOfPain))
+            ? Activities.Readiness.NotYet("Anya, who opens the way to Nihlathak, is still frozen")
+            : base.Readiness(context);
+
     // Anya's speeches before the portal (three seen), the click that ends the last, and one to spare.
     private const int MostTalks = 5;
 

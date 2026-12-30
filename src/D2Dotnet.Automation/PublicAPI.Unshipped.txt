@@ -1934,3 +1934,4 @@ D2Dotnet.Automation.Navigation.RunPast.ReadyToFight.get -> System.Func<System.Th
 D2Dotnet.Automation.Navigation.RunPast.ReadyToFight.init -> void
 D2Dotnet.Automation.World.TargetBlacklist.NoteInVain(D2Dotnet.Game.UnitId id) -> void
 D2Dotnet.Automation.World.TargetBlacklist.WasInVain(D2Dotnet.Game.UnitId id) -> bool
+override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness

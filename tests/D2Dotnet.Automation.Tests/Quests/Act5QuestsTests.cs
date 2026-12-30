@@ -416,6 +416,22 @@ public sealed class Act5QuestsTests
             bot.Calls.Take(6));
     }
 
+    // (Harrogath searched for Anya, who was still in the Frozen River: run4520 15:36:25-15:38:25, 30 December 2026.)
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void The_Betrayal_waits_until_Anya_is_freed_or_the_waypoint_beyond_is_known(bool freed, bool waypoint, bool ready)
+    {
+        var (bot, services, _) = World();
+        if (freed)
+            bot.SetQuest(QuestId.Act5PrisonOfIce, QuestStatus.RewardPending);
+        if (waypoint)
+            bot.Have.Add(AreaId.HallsOfPain);
+
+        Assert.Equal(ready, new BetrayalOfHarrogath(services).Readiness(Context).IsReady);
+    }
+
     [Fact]
     public async Task The_Betrayal_stops_when_Anya_opens_no_red_portal()
     {
