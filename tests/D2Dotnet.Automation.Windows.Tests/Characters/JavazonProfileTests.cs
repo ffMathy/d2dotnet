@@ -162,6 +162,8 @@ public sealed class JavazonProfileTests
 
         // Carried: put on the swap; already on the swap: nothing to wear.
         Assert.Same(most, SwapCurses.ToWear(Data, [few, most], SkillId.LowerResist, _ => true));
+        var stashed = most with { Location = ItemLocation.SharedStash };
+        Assert.Same(stashed, SwapCurses.ToWear(Data, [stashed], SkillId.LowerResist, _ => true));
         var onSwap = most with { Location = ItemLocation.Equipped, Position = new Point(WeaponSkills.SwapWeaponHand, 0) };
         Assert.True(WeaponSkills.IsOnSwap(onSwap));
         Assert.Null(SwapCurses.ToWear(Data, [few, onSwap], SkillId.LowerResist, _ => true));

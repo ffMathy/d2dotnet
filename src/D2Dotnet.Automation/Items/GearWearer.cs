@@ -338,7 +338,7 @@ public sealed partial class GearWearer
     }
 
     /// <summary>
-    /// A carried weapon with charges of a curse their build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
+    /// A carried or stashed weapon with charges of a curse their build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
     /// put in the swap's weapon hand: the inventory opened, the hands swapped, the wand worn, the hands swapped back. True
     /// when worn.
     /// </summary>
@@ -353,6 +353,13 @@ public sealed partial class GearWearer
         {
             if (SwapCurses.ToWear(_data, _reader.ReadInventory().Items, curse, i => _rules.CanWear(player, i)) is not { } wand)
                 continue;
+            if (wand.Location != ItemLocation.Inventory
+                && (!await _bus.InvokeAsync<bool>(new ParkInStash([wand], new HashSet<UnitId>()), cancellationToken).ConfigureAwait(false)
+                    || !await _bus.InvokeAsync<bool>(new TakeFromStash([wand], "for their weapon swap"), cancellationToken).ConfigureAwait(false)
+                    || Carried().FirstOrDefault(i => i.Id == wand.Id) is null))
+                return false;
+            // (Where it lies in the bag, not in the stash.)
+            wand = Carried().FirstOrDefault(i => i.Id == wand.Id) ?? wand;
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _input.Press(_keys.Keys.SwapWeapons);
             // (Kept, both: which weapon set is in hand is in no flag the reader has, and the wand worn in the wrong set

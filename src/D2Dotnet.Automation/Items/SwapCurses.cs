@@ -65,7 +65,7 @@ public static class SwapCurses
     }
 
     /// <summary>
-    /// The carried weapon to put on the swap's weapon hand for <paramref name="curse"/>: one with charges of it the character can
+    /// The weapon to put on the swap's weapon hand for <paramref name="curse"/>, carried or stashed: one with charges of it the character can
     /// wear, when the swap holds none (the most charges first); null for none.
     /// </summary>
     public static Item? ToWear(GameDatabase data, IEnumerable<Item> items, SkillId curse, Func<Item, bool> canWear)
@@ -76,7 +76,8 @@ public static class SwapCurses
         var all = items.ToList();
         if (all.Any(i => WeaponSkills.IsOnSwap(i) && WeaponSkills.ChargesOf(i, curse) is { Charges: > 0 }))
             return null;
-        return all.Where(i => i.Location == ItemLocation.Inventory && WeaponSkills.IsWeapon(data, i) && i.Info?.IsTwoHanded != true && canWear(i)
+        // (Out of the stash too: a Bone Wand with 64 charges of Lower Resist lay in the shared stash, unused, through the Ancients' fights; run4539, 30 December 2026.)
+        return all.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash && WeaponSkills.IsWeapon(data, i) && i.Info?.IsTwoHanded != true && canWear(i)
                               && WeaponSkills.ChargesOf(i, curse) is { Charges: > 0 })
             .MaxBy(i => WeaponSkills.ChargesOf(i, curse)!.Value.Charges);
     }
