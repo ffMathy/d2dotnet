@@ -287,6 +287,8 @@ public sealed partial class FightEngineTests
     [InlineData(5, 6, 103, 0)] // the first of them at arm's length
     [InlineData(2, 6, 115, 0)] // two are no pack
     [InlineData(5, 1, 115, 0)] // dead in a few volleys
+    [InlineData(4, 60, 103, 0)] // (Dark Lancers, immune to lightning, at arm's length: run4544 20:59:25, 30 December 2026)
+    [InlineData(1, 60, 115, 0)] // (one of them alone)
     public async Task A_pack_that_takes_long_to_kill_is_cursed_from_the_wand_before_it_is_at_arms_length(int pack, int seconds, int at, int casts)
     {
         var f = new Fixture();
@@ -302,6 +304,8 @@ public sealed partial class FightEngineTests
             Near = (from, range) => f.World.Monsters.Where(m => m.Position.DistanceTo(from) <= range),
         };
         await tactic.TryAsync(f.Context(f.World.Monsters[0]));
+        // (Left for the next one of them: no second curse at once.)
+        await tactic.TryAsync(f.Context(f.World.Monsters[^1]));
         Assert.Equal(casts, cast);
     }
 

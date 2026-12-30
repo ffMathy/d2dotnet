@@ -26,13 +26,15 @@ public sealed class CurseFromTheSwap : IFightTactic
     private DateTimeOffset _looked;
     private readonly List<(UnitId Id, DateTimeOffset At)> _last = [];
 
-    /// <summary>The seconds a target is to take from which the curse is worth the two swaps and the cast, about a second and a half of the fight.</summary>
+    /// <summary>The seconds a champion, a unique or a boss is to take from which the curse is worth the two swaps and the cast, about a second and a half of the fight.</summary>
     public const double LongFight = 10;
 
     /// <summary>How far round its target the curse falls (skills.txt, "aurarangecalc" of Lower Resist: 7 at its first level, one more a level).</summary>
     public const int Round = 7;
 
-    /// <summary>The seconds of a pack, added up, from which it is worth cursing; each counts as <see cref="LongFight"/> at the most.</summary>
+    /// <summary>
+    /// The seconds of a pack, added up, from which it is worth cursing, once in <see cref="CurseTheBoss.Every"/>; each counts as <see cref="LongFight"/> at the most.
+    /// </summary>
     // (A trap's bolt goes through several: added up they say more than the fight lasts. Two packs of Blood Lords with their leaders, ten and more at once, ended four runs to the
     // Arreat Summit at the same bend; run4539 19:57:03-19:59:23, 30 December 2026.)
     public const double LongForAPack = 25;
@@ -107,7 +109,9 @@ public sealed class CurseFromTheSwap : IFightTactic
     }
 
     private bool IsLong(MainPlayer player, Monster target) =>
-        SecondsToKill(player, target) >= LongFight
-        || (!Near(player.Position, ArmsLength).Any()
+        // (One ordinary monster is no such fight, however long it takes: four Dark Lancers, immune to lightning, were cursed one after another from 3 off, each left for the next,
+        // five curses in ten seconds with no trap laid, and out of the game at 49 % life; run4544 20:59:25-20:59:42, 30 December 2026.)
+        (Engagement.IsPrize(target) && SecondsToKill(player, target) >= LongFight)
+        || (_last.Count == 0 && !Near(player.Position, ArmsLength).Any()
             && Near(target.Position, Round).Where(m => !m.States.Contains(StateId.LowerResist)).Sum(m => Math.Min(SecondsToKill(player, m), LongFight)) >= LongForAPack);
 }
