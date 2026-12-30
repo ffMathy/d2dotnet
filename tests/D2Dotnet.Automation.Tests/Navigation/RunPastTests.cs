@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Tests.Combat;
 using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -202,6 +203,43 @@ public sealed class RunPastTests
 
         // (Ended on its way, it is no way run: told as one, the rest was walked with nobody fought, 30 Flayers behind them at its end; run4450 18:19:27-18:20:04, 29 December 2026.)
         Assert.Equal(dies || !lane || !hurts, await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), target, 3, "the way down"));
+        Assert.Equal(does, string.Join(' ', done));
+    }
+
+    // (Pressed against a Strangler for 0.7 s, and the run was a fight with an Urdar behind it; run4507 09:09:09-09:09:38, 30 December 2026.)
+    [Theory]
+    [InlineData(false, 2, "walk throw 20 walk")]
+    [InlineData(true, 2, "walk throw 20 walk")]
+    [InlineData(false, 9, "walk")] // (nobody before them)
+    public async Task Whoever_the_run_is_pressed_against_is_thrown_back_and_it_goes_on(bool hurts, int off, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(60 + off, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var (target, clock, done) = (new Point(90, 100), new FakeClock(), new List<string>());
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+            {
+                done.Add("fight");
+                return;
+            }
+
+            done.Add("walk");
+            for (var i = 0; i < 6; i++)
+            {
+                if (walk.Until?.Invoke() == true)
+                    return;
+                clock.Sleep(TimeSpan.FromMilliseconds(100), "Test");
+            }
+
+            world.At = target;
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(hurts), Time = clock.Time, Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+            ThrowBack = (who, _) => { done.Add($"throw {who.Id.Value}"); return Task.FromResult(true); },
+        };
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), target, 3, "the way down"));
         Assert.Equal(does, string.Join(' ', done));
     }
 

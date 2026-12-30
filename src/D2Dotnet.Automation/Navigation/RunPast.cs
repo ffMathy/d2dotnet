@@ -250,6 +250,33 @@ public sealed class RunPast
 
     private (Point At, DateTimeOffset Since) _stood;
 
+    /// <summary>Throws back whoever the character stands pressed against on a run, each once a run, and the run goes on (<see cref="Combat.PushAside"/>); false when it cannot. Null: never.</summary>
+    // (Pressed for 0.7 s against a Strangler 2 off, immune to lightning, on the way to the Chaos Sanctuary, and an Urdar behind it "fought from here", 95 % of its life left after 12 s:
+    // home at 35 %; run4507 09:09:09-09:09:38, 30 December 2026.)
+    public Func<Monster, CancellationToken, Task<bool>>? ThrowBack { get; init; }
+
+    // Pressed against somebody this long, they are thrown back: as on a straight walk.
+    private static readonly TimeSpan ThrownAfter = TimeSpan.FromMilliseconds(400);
+
+    // How long the character has stood on one spot; time in an action the game finishes first (a blow's recovery, a cast) is none of it.
+    private TimeSpan StoodFor(MainPlayer me)
+    {
+        var now = Time.GetUtcNow();
+        if (_stood.Since == default || me.IsInAction || _stood.At.DistanceTo(me.Position) > Moved)
+            _stood = (me.Position, now);
+        return now - _stood.Since;
+    }
+
+    // Who the character stands pressed against, not thrown back on this run yet.
+    private Monster? PressedAgainst(HashSet<UnitId> thrown)
+    {
+        var me = _player.Player();
+        if (ThrowBack is null || Monsters is null || StoodFor(me) < ThrownAfter || Way?.Invoke() is not { Count: > 0 } way)
+            return null;
+        var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
+        return Movement.WalkMobility.Blocker(me.Position, way[Math.Min(way.Count - 1, at + Against)], Monsters.Enemies(me.Position, Against).Where(m => !thrown.Contains(m.Id) && BlowsUp?.Invoke(m) != true));
+    }
+
     // Those who close a passage the way leads through and take harm from the character, however few and whatever they are to them: none gets past them on foot. Told by there being no way round, or by the character standing
     // pressed against them. (A Sand Maggot fills the lanes of the Maggot Lair: run against for 11 s with Sand Warriors coming up behind, the portal then rose beyond it, and the game was left
     // at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
@@ -258,15 +285,13 @@ public sealed class RunPast
     private List<Monster> Closing(MapGrid grid, Point target)
     {
         var me = _player.Player();
-        var now = Time.GetUtcNow();
-        if (_stood.Since == default || _stood.At.DistanceTo(me.Position) > Moved)
-            _stood = (me.Position, now);
+        var stood = StoodFor(me);
         if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null)
             return [];
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
         var ahead = way.Skip(at).Take(Ahead).ToList();
         var near = Monsters.Enemies(me.Position, Ahead + Beside).Where(m => BlowsUp?.Invoke(m) != true && !Unhurt(me, m)).ToList();
-        if (now - _stood.Since >= PressedFor && near.Where(m => m.Position.DistanceTo(me.Position) <= Against && ahead.Any(p => p.DistanceTo(m.Position) <= Moved)).ToList() is { Count: > 0 } pressed)
+        if (stood >= PressedFor && near.Where(m => m.Position.DistanceTo(me.Position) <= Against && ahead.Any(p => p.DistanceTo(m.Position) <= Moved)).ToList() is { Count: > 0 } pressed)
             return pressed;
         // (Round them to where the way goes on behind them, not to its far end: that is never within 40 steps of these 25, so no way round was ever found, and whoever stood within 2 of
         // the way in the open "filled" it: a Flesh Beast, a Pit Lord alone, fought from there with the rest coming up behind, nine times on the way to the City of the Damned and
@@ -321,6 +346,7 @@ public sealed class RunPast
         bool OthersNow() => noUse && Those() is var (unhurt, others) && others >= Pack && others > unhurt.Count;
         Begun?.Invoke(from.Area);
         var fought = new HashSet<UnitId>();
+        var thrown = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)
         var owed = false; // (a portal among them that waits for room)
         while (Well() && until?.Invoke() != true)
@@ -331,15 +357,24 @@ public sealed class RunPast
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];
+            Monster? against = null;
             var seen = false;
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || _player.Player().Position.DistanceTo(began) >= Stretch || (seen = blinds && SeenByACrowd?.Invoke() == true)
-                    || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0
+                    || (against = PressedAgainst(thrown)) is not null || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0
                     || owed && PortalWaits?.Invoke() != true || OthersNow(),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())
                 break;
+            // (Whether it can be thrown or not: once.)
+            if (against is not null && Well() && until?.Invoke() != true)
+            {
+                thrown.Add(against.Id);
+                await ThrowBack!(against, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
             if (owed && PortalAmongThem is { } waited && until?.Invoke() != true && Well() && _player.Player().Area == from.Area && PortalWaits?.Invoke() != true)
             {
                 owed = false;
