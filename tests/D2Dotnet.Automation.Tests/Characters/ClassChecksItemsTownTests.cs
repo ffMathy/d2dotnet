@@ -68,6 +68,24 @@ public sealed class ClassChecksItemsTownTests
         Assert.All(Enum.GetValues<CharacterClass>().Where(c => c != characterClass), other => Assert.All([1, 2, 3], page => Assert.Equal(0, Worth(other, page))));
     }
 
+    // (A wand with 114 mana given for one with 19 to fire, Fade holding fire at the cap: run4495 05:38:44, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Assassin, 5, false)]
+    [InlineData(CharacterClass.Assassin, 0, true)] // no point in Fade
+    [InlineData(CharacterClass.Paladin, 5, true)] // no such buff in their profile
+    public void Resistance_that_a_buff_kept_up_gives_already_is_not_paid_for_in_gear(CharacterClass who, int level, bool wanted)
+    {
+        var player = new MainPlayer
+        {
+            Class = who, Stats = new StatList([new Stat(StatId.Level, 77)]),
+            Skills = level == 0 ? new Dictionary<SkillId, SkillPoints>() : new Dictionary<SkillId, SkillPoints> { [SkillId.Fade] = new SkillPoints((ushort)level, 0, 0) },
+        };
+        var needs = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default).NeedsOf(player) with { Difficulty = Difficulty.Hell };
+        Item Resisting(uint id, int fire) => new() { Id = new UnitId(id), IsIdentified = true, Stats = new StatList([new Stat(StatId.FireResist, fire)]) };
+        var gained = GearValue.Of([Resisting(1, 134), Resisting(2, 19)], needs) - GearValue.Of([Resisting(1, 134)], needs);
+        Assert.Equal(wanted, gained > 5);
+    }
+
     [GoldenFact]
     public void The_fire_sorceress_s_element_skills_count_them_whole_fire_page()
     {

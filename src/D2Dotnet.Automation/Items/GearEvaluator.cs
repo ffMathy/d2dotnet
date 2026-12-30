@@ -255,8 +255,19 @@ public sealed partial class GearEvaluator : IItemEvaluator
         var ownLife = player.BaseStats.GetValue(StatId.MaxLife) is { } life and > 0 ? life : SkillWorth.UsualLife;
         return SwungNow(player, points, ownLife, attacks.Exists(Damage.Deals)
             ? NeedsOf(player.Class, attacks, points, ownLife)
-            : NeedsOf(player.Class));
+            : NeedsOf(player.Class)) with { BaseResist = KeptUpResist(player, points) };
     }
+
+    // What the buffs they keep up give to every resistance: gear need not give it again.
+    // (Kessra, 176 to fire with Fade on, so at the cap in Hell: a wand with 114 mana given for one with 19 to fire, twice in one night, and a trapper's mana is what
+    // each trip to town is for; run4495 05:38:44, 30 December 2026.)
+    private int KeptUpResist(MainPlayer player, Dictionary<SkillId, int> points) =>
+        _profiles.For(player).Buffs.Where(b => points.ContainsKey(b.Skill) && !b.IsReplacedFor(player) && player.Level >= b.From)
+            .Select(b => _data.SkillGifts.Of(b.Skill, points[b.Skill], s => points.GetValueOrDefault(s)))
+            .Select(gifts => Resists.Min(r => gifts.Where(s => s.Id == r).Sum(s => s.Value)))
+            .DefaultIfEmpty(0).Max();
+
+    private static readonly System.Collections.Immutable.ImmutableArray<StatId> Resists = [StatId.FireResist, StatId.ColdResist, StatId.LightningResist, StatId.PoisonResist];
 
     // The same needs, the weapon weighed by what the attack the character plays now takes from it (skills.txt's SrcDam), whatever the build lives
     // on later. (Aldren, a Hammerdin of level 4 with Sacrifice, whose profile lives on mana: a weapon's damage was worth a caster's tenth of a

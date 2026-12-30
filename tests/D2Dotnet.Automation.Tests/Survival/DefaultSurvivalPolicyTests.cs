@@ -717,6 +717,28 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(expected, Policy.Evaluate(struck).Action);
     }
 
+    // (The Chaos Sanctuary in Hell, run4495 05:38:11, 30 December 2026: 77 % to 54 % at one blow, and some fifty dead given back with the game.)
+    [Theory]
+    [InlineData(CharacterClass.Assassin, 1, 54, true, 11, SurvivalAction.Retreat)]
+    [InlineData(CharacterClass.Paladin, 1, 54, true, 11, SurvivalAction.Retreat)]
+    [InlineData(CharacterClass.Paladin, 1, 54, false, 11, SurvivalAction.Continue)] // not cursed: fought on
+    [InlineData(CharacterClass.Assassin, 5, 40, true, 11, SurvivalAction.LeaveGame)] // the same in five blows: more of them come meanwhile
+    [InlineData(CharacterClass.Assassin, 1, 40, true, 11, SurvivalAction.LeaveGame)] // one more of it leaves too little
+    [InlineData(CharacterClass.Assassin, 1, 54, true, 0, SurvivalAction.LeaveGame)] // no scroll
+    public void After_one_hard_blow_away_from_a_boss_a_portal_is_opened_and_the_game_kept(CharacterClass who, int blows, int life, bool cursed, int scrolls, SurvivalAction expected)
+    {
+        var context = Context(life: life, enemies: Pack(4, 6), area: AreaId.ChaosSanctuary, @class: who) with
+        {
+            Difficulty = Difficulty.Hell, InHitAndRunLevel = true, OwnPortalDistance = 23, TownPortals = scrolls, States = cursed ? [StateId.AmplifyDamage] : [],
+        };
+        var struck = context with
+        {
+            LifeSeen = [.. Enumerable.Range(0, 31).Select(i => new LifeReading(Now.AddSeconds((i - 30) / 10.0), life + (23 * Math.Min(blows, (30 - i + 1) / 2) / blows)))],
+        };
+        var decided = Policy.Evaluate(struck);
+        Assert.True(expected == decided.Action, $"{decided.Action}: {decided.Reason}");
+    }
+
     [Fact]
     public void A_hop_for_their_life_lands_at_their_standing_portal_when_it_is_clear_of_them()
     {

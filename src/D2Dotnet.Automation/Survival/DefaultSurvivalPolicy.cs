@@ -342,6 +342,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}: to town to be cured, by portal (what was killed stays dead).") { FleeToTown = true };
             if (HomeInTime(c, v, losing, best))
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, {Healing(v, best)}: to town to heal, by portal (what was killed stays dead).") { FleeToTown = true };
+            if (bossLoss is null && OpensAfterOneBlow(c, v))
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, nearly all of it in one blow, {Healing(v, best)}: to town by a portal opened here (what was killed stays dead).") { FleeToTown = true };
             return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}{Rejuvenations(c)}.");
         }
 
@@ -545,14 +547,30 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     {
         if (!PortalClose(c) || c.BurstersAbout || c.BurstKills || c.States.Any(DangerousCurses.Contains) || WayToStandingPortal(c) is not { } way || c.OwnPortalBeset())
             return false;
+        return LeftAfterOneMore(c, v, way) >= v.Max * _options.BlowBesideOwnPortal / 100;
+    }
+
+    // The same where a portal is opened first, no boss near: a good share of their life kept, and more while cursed, as the next blow may be the first the curse counts for. Judged again
+    // on the way, and the game left then if it gets worse.
+    // (77 % to 54 % by a Venom Lord in the Chaos Sanctuary, 80 more in the 3 s before: taken for 319 a second, the game left with 11 scrolls carried, and some fifty dead in it back again;
+    // run4495 05:38:11, 30 December 2026.)
+    private bool OpensAfterOneBlow(SurvivalContext c, VitalDemand v) =>
+        c.TownPortals > 0 && !c.BurstersAbout && !c.BurstKills
+        && LeftAfterOneMore(c, v, Seconds(_options.PortalTakes)) >= v.Max * (c.States.Any(DangerousCurses.Contains) ? LeftCursed : LeftAmongMany);
+
+    private const double LeftCursed = 0.25;
+
+    // What is left after the hardest blow of the last seconds once more and all else as before over <way> seconds; nothing when it was not nearly all one blow.
+    private static double LeftAfterOneMore(SurvivalContext c, VitalDemand v, double way)
+    {
         List<LifeReading> late = [.. c.LifeSeen.Where(r => c.Now - r.At <= OneBlowOver)];
         if (late.Count < 2 || (late[^1].At - late[0].At).TotalSeconds < 1)
-            return false;
+            return 0;
         double PointsOf(LifeReading r) => r.LifePoints is { Max: > 0 } points ? points.Points * v.Max / points.Max : r.Life / 100.0 * v.Max;
         var falls = late.Zip(late.Skip(1), (a, b) => Math.Max(0, PointsOf(a) - PointsOf(b))).ToList();
         var (hardest, all) = (falls.Max(), falls.Sum());
         var rest = (all - hardest) / (late[^1].At - late[0].At).TotalSeconds;
-        return hardest >= all * MostOfIt && v.Points - hardest - rest * way >= v.Max * _options.BlowBesideOwnPortal / 100;
+        return hardest >= all * MostOfIt ? v.Points - hardest - rest * way : 0;
     }
 
     // Over how long the blow is looked for, and the share of all that was lost then that makes it one blow and not a fight's.
