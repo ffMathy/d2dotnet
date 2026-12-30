@@ -806,14 +806,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     /// <summary>
-    /// In a fight of a hit-and-run level, on foot, with the character's own portal more than a few steps off: another opened where they stand, the monsters about them or not. False when none
+    /// In a fight of a hit-and-run level, on foot, with the character's own portal more than a second's run off: another opened where they stand, the monsters about them or not. False when none
     /// was opened. (One who can hop opens it clear of them.)
     /// </summary>
     /// <param name="cancellationToken">Ends the cast early.</param>
     public async Task<bool> BringPortalIntoFightAsync(CancellationToken cancellationToken = default)
     {
         var player = Player();
-        if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, OnFootWithin)
+        if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, ByOwnPortalInAFight)
             || !WorthAWayOut([.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept)
             return false;
         if (WaitsForRoom())
@@ -842,6 +842,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _heldSince = since = Now();
         return Now() - since < LongestHeld;
     }
+
+    // As near as every step back in a fight keeps to it. (At 25 steps, 35 of 58 games left in a night had their portal more than 14 off, over a second's run: hemmed in by three
+    // champion Venom Lords, 89 % to 43 % life in 2 s, the portal 21 off; run4502 08:20:48, 30 December 2026.)
+    private const int ByOwnPortalInAFight = Combat.ByOwnPortal.Near;
 
     // As far as a blow or a breath of fire reaches while the cast lasts, and the most a way out waits for room.
     private const int StruckWithin = 10;

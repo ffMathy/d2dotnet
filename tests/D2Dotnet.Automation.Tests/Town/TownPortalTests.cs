@@ -560,7 +560,8 @@ public sealed class TownPortalTests
     // (A dozen dead in one fight, and out of the game with their portal 27 steps off; run4407 06:11:57, 29 December 2026.)
     [Theory]
     [InlineData(false, 27, 2, 10, true)]
-    [InlineData(false, 20, 2, 10, false)] // near enough
+    [InlineData(false, 20, 2, 10, true)] // more than a second's run
+    [InlineData(false, 14, 2, 10, false)] // near enough
     [InlineData(false, 27, 1, 10, false)] // a straggler
     [InlineData(false, 27, 2, 3, false)] // the last scrolls are for the flight
     [InlineData(true, 27, 2, 10, false)] // one who hops opens it clear of them
