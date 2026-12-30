@@ -96,15 +96,33 @@ public sealed partial class GoalRunner
         var (drivenOut, tooLow) = (DrivenOut(hard), level < _levels.RequiredLevel(hard, context));
         if (!tooLow && drivenOut < TurnsToAnother)
             return next;
-        var other = candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => !ReferenceEquals(q, hard) && q.NeedsNoOther && q.Quest.Act() == hard.Quest.Act()
+        IActivity? other = candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => !ReferenceEquals(q, hard) && q.NeedsNoOther && q.Quest.Act() == hard.Quest.Act()
             && !q.IsDone(context) && q.Readiness(context).IsReady && level >= _levels.RequiredLevel(q, context)
-            && (tooLow || DrivenOut(q) < drivenOut));
+            && (tooLow || DrivenOut(q) < drivenOut)) ?? (tooLow && !Quests.QuestCatalog.IsRequired(hard.Quest) ? GoingOn(hard, level, candidates, context) : null);
         if (other is null)
             return next;
-        var why = $"{hard.Title} proved too hard at level {level}; {other.Title} needs nothing of it";
+        var why = $"{hard.Title} proved too hard at level {level}; {other.Title} {(other is Quests.QuestActivity { NeedsNoOther: true } ? "needs nothing of it" : "is on the way on, which does not wait for it")}";
         if (_saidBefore != why)
             Log(_logger, $"{_saidBefore = why}: that first.");
         return new ActivityChoice(other, why);
+    }
+
+    // What the game goes on with past a side quest that asks for more levels than the character has: the first thing after it in the goal's order that is due at their level, up to the
+    // first quest the way on cannot do without that is not. The side quest is the first choice again at the level it asks for, and levelled for once nothing else is left.
+    // (Hell's Forge asked for level 76 after six flights from its guards, Diablo and Act 5 untried, whose monsters give more than any hunt for a level: run4479 01:33:24,
+    // 30 December 2026.)
+    private IActivity? GoingOn(IActivity side, int level, IReadOnlyList<IActivity> candidates, ActivityContext context)
+    {
+        foreach (var on in candidates.SkipWhile(a => !ReferenceEquals(a, side)).Skip(1).Where(a => !a.IsDone(context)))
+        {
+            var readiness = on.Readiness(context);
+            if (readiness.IsReady && level >= _levels.RequiredLevel(on, context))
+                return on;
+            if (on is Quests.QuestActivity { IsErrand: false } quest && Quests.QuestCatalog.IsRequired(quest.Quest) && readiness.Kind != ReadinessKind.PutOff)
+                return null;
+        }
+
+        return null;
     }
 
     private string? _saidBefore;

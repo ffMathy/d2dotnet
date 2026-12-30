@@ -44,7 +44,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   (a trip to town for mana or to heal is no such try while the monsters killed before it stay dead, and a waypoint won on the way starts the count
   anew): a level above the
   one the character was first beaten at, and a level more for every third flight or second beating by the boss after that. Before
-  any levelling, and once driven out of a quest twice, the character does the other quests of the act that need nothing of that one (the Tainted Sun while the Staff of Kings is too hard). The
+  any levelling, and once driven out of a quest twice, the character does the other quests of the act that need nothing of that one (the Tainted Sun while the Staff of Kings is too hard). A side quest that asks for a level gives way to the way on (Diablo, then Act 5, while the Hellforge is too hard): it is done once they have that level, and levelled for only with nothing else left. The
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items the character carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
   and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the

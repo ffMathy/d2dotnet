@@ -285,6 +285,36 @@ public sealed class GoalRunnerTests
         Assert.Equal(next == "Tainted Sun", choice.Reason.Contains("too hard at level 10", StringComparison.Ordinal));
     }
 
+    // (Level 76 asked for the Hellforge, Diablo and Act 5 untried: run4479 01:33:24, 30 December 2026.)
+    [Theory]
+    [InlineData(12, 1, true, "Terror")] // the way on does not wait for it
+    [InlineData(10, 1, true, "Hell's Forge")] // at the level it asks for: in their order
+    [InlineData(12, 12, true, "Hell's Forge")] // the way on asks for levels too: nothing past it
+    [InlineData(12, 1, false, "Terror")] // a side quest, but the way on is chosen by itself then
+    public void A_side_quest_that_asks_for_a_level_gives_way_to_the_way_on(int forgeAsks, int diabloAsks, bool forgeOpen, string next)
+    {
+        var rig = new Rig();
+        var services = new Quests.FakeQuestBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 }.Services(new Quests.ListLogger());
+        var act = D2Dotnet.Automation.Quests.Act4.Act4Quests.All(services, new Quests.Wearable());
+        var (forge, diablo) = (act.OfType<D2Dotnet.Automation.Quests.Act4.HellsForge>().Single(), act.OfType<D2Dotnet.Automation.Quests.Act4.TerrorsEnd>().Single());
+        var after = rig.Activity("Siege on Harrogath");
+        (rig.Levels.Asked[forge], rig.Levels.Asked[diablo]) = (forgeAsks, diabloAsks);
+        var goal = forgeOpen ? new FakeGoal(forge, diablo, after) : new FakeGoal(diablo, forge, after);
+        var choice = rig.Runner.Next(goal, rig.Context);
+        Assert.Contains(next, choice!.Activity.Title, StringComparison.Ordinal);
+        Assert.Equal(forgeOpen && next == "Terror", choice.Reason.Contains("does not wait for it", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_quest_the_way_on_needs_is_levelled_for_not_passed()
+    {
+        var rig = new Rig();
+        var services = new Quests.FakeQuestBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 }.Services(new Quests.ListLogger());
+        var diablo = D2Dotnet.Automation.Quests.Act4.Act4Quests.All(services, new Quests.Wearable()).OfType<D2Dotnet.Automation.Quests.Act4.TerrorsEnd>().Single();
+        rig.Levels.Asked[diablo] = 12;
+        Assert.Same(diablo, rig.Runner.Next(new FakeGoal(diablo, rig.Activity("Siege on Harrogath")), rig.Context)!.Activity);
+    }
+
     // ---- The selector (QuestRunner.Next) ----
 
     [Fact]
