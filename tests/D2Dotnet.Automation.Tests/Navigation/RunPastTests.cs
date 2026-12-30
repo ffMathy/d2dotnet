@@ -77,6 +77,11 @@ public sealed class RunPastTests
                 done.Add("protect");
                 return Task.CompletedTask;
             },
+            ReadyToFight = _ =>
+            {
+                done.Add("ready");
+                return Task.CompletedTask;
+            },
             Monsters = world.Queries(true), BlowsUp = _ => blowUp, SeesNothing = (_, m) => m.Id.Value < 20 + blinded, Threats = new EngagementTests.Says(() => grade), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
         };
 
@@ -85,6 +90,10 @@ public sealed class RunPastTests
         Assert.Equal(1, done.Count(d => d == "protect"));
         Assert.Equal("portal", done[done.IndexOf("protect") + 1]);
         done.RemoveAll(d => d == "protect");
+        // (The buffs of a fight are put back on right before each of its fights, and for nothing else: run4516 14:38:30, 30 December 2026.)
+        Assert.Equal(done.Count(d => d == "fight"), done.Count(d => d == "ready"));
+        Assert.All(Enumerable.Range(0, done.Count).Where(i => done[i] == "fight"), i => Assert.Equal("ready", done[i - 1]));
+        done.RemoveAll(d => d == "ready");
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }

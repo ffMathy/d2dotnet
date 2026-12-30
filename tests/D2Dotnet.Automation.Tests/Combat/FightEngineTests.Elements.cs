@@ -356,17 +356,18 @@ public sealed partial class FightEngineTests
     [InlineData(5, 2, 1)]
     [InlineData(5, 5, 5)]
     [InlineData(2, 2, 5)] // (beside them before the first)
-    public async Task Traps_are_laid_only_until_a_strong_leader_near_before_is_at_arms_length(int from, int to, int laid)
+    [InlineData(2, 2, 1, 124, MonsterId.Blunderbore2)] // (and walked away from: Blunderbores, run4517 14:40:48, 30 December 2026)
+    public async Task Traps_are_laid_only_until_a_strong_leader_near_before_is_at_arms_length(int from, int to, int laid, int velocity = 35, MonsterId kind = MonsterId.Urdar)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = With(f, (SkillId.LightningSentry, 1)) with { Class = CharacterClass.Assassin };
-        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.VelocityPercent), new Stat(StatId.VelocityPercent, 35)]) };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.VelocityPercent), new Stat(StatId.VelocityPercent, velocity)]) };
         var at = f.Roles.Character.Position;
         var target = Foe(90, new Point(at.X + 9, at.Y));
         f.World.Monsters.Add(target);
-        f.World.Monsters.Add(Foe(91, new Point(at.X - from, at.Y), MonsterId.Urdar, MonsterType.Unique));
-        f.Monsters.HitHard(MonsterId.Urdar);
-        var input = new Clicks { OnCast = () => f.World.Monsters[1] = Foe(91, new Point(at.X - to, at.Y), MonsterId.Urdar, MonsterType.Unique) };
+        f.World.Monsters.Add(Foe(91, new Point(at.X - from, at.Y), kind, MonsterType.Unique));
+        f.Monsters.HitHard(kind);
+        var input = new Clicks { OnCast = () => f.World.Monsters[1] = Foe(91, new Point(at.X - to, at.Y), kind, MonsterType.Unique) };
         var generic = Profiles.Generic(CharacterClass.Assassin);
         var profile = generic with { Style = generic.Style with { Kind = CombatKind.Trapper }, Skills = generic.Skills with { Attacks = [SkillId.LightningSentry] } };
         var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,

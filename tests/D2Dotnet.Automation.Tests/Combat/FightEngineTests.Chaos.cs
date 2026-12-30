@@ -47,6 +47,11 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(doom))).Verdict);
         Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(knight)));
         Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(doom))).Verdict);
+        // Nor for the next of them in turn, once the pick has passed one by: run4516 14:33:27, 30 December 2026.
+        var several = new SummonerPriority(f.Monsters, f.Blacklist) { Time = f.Clock.Time };
+        f.World.Monsters.Add(knight with { Id = new UnitId(77), Position = new Point(knight.Position.X, knight.Position.Y + 1) });
+        Assert.Equal(TacticVerdict.End, (await several.TryAsync(f.Context(doom))).Verdict);
+        Assert.Equal(TacticResult.Pass, await several.TryAsync(f.Context(doom)));
         // Not their own fight for another Oblivion Knight.
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(knight)));
     }

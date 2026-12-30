@@ -76,6 +76,13 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>
+    /// Puts back on the buffs of a fight, those the run took off for its own among them: before those who fill the way are fought; null: nothing is.
+    /// </summary>
+    // (Burst of Speed for the run to the Arreat Plateau's waypoint, and two unique Death Maulers, one with a Conviction aura, "fought from here" without Fade, twice: 98 % to 31 % of Kessra's
+    // life in 4 s, and the game left at 29 %; run4516 14:38:30-14:38:34 and 14:38:54-14:38:57, 30 December 2026.)
+    public Func<CancellationToken, Task>? ReadyToFight { get; init; }
+
     /// <summary>Whether enough of those about see the character for blinding them (<see cref="Combat.BlindTheCrowd.IsWanted"/>); null: they never do.</summary>
     // (Across the Spider Forest at a run with Fetishes, Jungle Hunters and Cloud Stalkers behind, none of whom lightning hurts: 21 round them after a minute, 100 % of their life to 52 % in
     // 2 s and out of the game, with Cloak of Shadows, under which most stand still, never cast; run4441 16:14:59-16:15:44, 29 December 2026.)
@@ -413,6 +420,8 @@ public sealed class RunPast
                 fought.UnionWith(ids); // (once: whoever is left after it is run past)
                 NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here.");
                 await _bringPortal(cancellationToken).ConfigureAwait(false);
+                if (ReadyToFight is { } ready)
+                    await ready(cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Combat.ClearAround(Ahead, m => ids.Contains(m.Id)), cancellationToken).ConfigureAwait(false);
                 if (_player.Player().Area != from.Area)
                 {

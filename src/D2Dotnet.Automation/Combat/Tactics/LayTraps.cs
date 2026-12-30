@@ -288,7 +288,11 @@ public sealed class LayTraps : IFightTactic
         // twice; run4507 09:07:58 and 09:08:20, 30 December 2026.)
         bool Struck() => Monsters is { } monsters && ThrowTheStrongBack.Strong(monsters, player) is not null;
         var (laid, leaderClose, struck, hemmedIn, inFire) = (0, LeaderClose(player), Struck(), HemmedIn(player), InFire?.Invoke() == true);
-        while (laid < count && (laid == 0 || (leaderClose || !LeaderClose(player)) && (struck || !Struck()) && (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
+        // (Nor with one there that strikes hard and is walked away from, whether it was there before the first or not: a step back costs less than its blow. Four laid in two seconds as two
+        // champion Blunderbores, slower than the character, walked up: 100 % to 67 %, stunned, and to 24 % of Kessra's life; run4517 14:40:48-14:40:51, 30 December 2026.)
+        bool Slow() => Monsters is { } monsters && monsters.AtArmsLengthWithin(player.Position, player.CastingFrames / 25.0)
+            .Any(m => monsters.StrikesHard(player, m) && !monsters.KeepsUp(m, player) && !monsters.CatchesSlowed(m, player) && !monsters.AllHeld([m], player.Position));
+        while (laid < count && (laid == 0 || !Slow() && (leaderClose || !LeaderClose(player)) && (struck || !Struck()) && (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
             && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
             laid++;
         return laid;

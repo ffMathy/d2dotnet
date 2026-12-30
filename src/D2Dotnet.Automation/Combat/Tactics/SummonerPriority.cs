@@ -88,7 +88,14 @@ public sealed class SummonerPriority : IFightTactic
         {
             _expected = null;
             if (monster.Id != expected.Id && rank < expected.Rank)
+            {
+                // (And the others that matter as much as it: whoever picks passes them by too. Three to fight on the way to a waypoint, several Hell Whips beyond them: seven
+                // fights in a second without a cast, at 53 % with eleven about; run4516 14:33:27-14:33:28, 30 December 2026.)
                 _passedBy[expected.Id] = Time.GetUtcNow() + LetBe;
+                foreach (var other in _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach)
+                             .Where(m => m.Id != monster.Id && _monsters.KillFirstRank(m) == expected.Rank))
+                    _passedBy[other.Id] = Time.GetUtcNow() + LetBe;
+            }
         }
 
         // (A fight aside from one out of reach is left for a raiser in reach only. Kessra went up to a Grotesque, turned to a Grotesque Wyrm beside them, left that one for the

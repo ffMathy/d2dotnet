@@ -1930,3 +1930,5 @@ D2Dotnet.Automation.Quests.ActQuestRoles.ByTheDead.init -> void
 D2Dotnet.Automation.Combat.LayTraps.Hurts(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.PressingAttacker.TrapsHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.PressingAttacker.TrapsHurt.init -> void
+D2Dotnet.Automation.Navigation.RunPast.ReadyToFight.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.RunPast.ReadyToFight.init -> void
