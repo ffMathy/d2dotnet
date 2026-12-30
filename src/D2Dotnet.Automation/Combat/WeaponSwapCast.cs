@@ -1,3 +1,4 @@
+using System.Globalization;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
@@ -145,10 +146,23 @@ public sealed partial class WeaponSwapCast
     internal static bool WrongHands(IReadOnlyList<Item> items, SkillId skill) =>
         InHands(items, skill) && items.Any(i => WeaponSkills.IsOnSwap(i) && i.Position.X == WeaponSkills.SwapWeaponHand) && !OnSwap(items, skill);
 
-    private Task<bool> HandsAsync(Func<bool> there, CancellationToken cancellationToken)
+    private async Task<bool> HandsAsync(Func<bool> there, CancellationToken cancellationToken)
     {
         var swap = _reader.ReadKeyBindings().SwapWeapons;
-        return HandsAsync(there, () => _input.Press(swap), () => _player.Player().IsInAction, _clock, cancellationToken);
+        var began = _clock.Time.GetUtcNow();
+        List<string> pressed = [];
+        double Since() => (_clock.Time.GetUtcNow() - began).TotalMilliseconds;
+        void Press()
+        {
+            pressed.Add(string.Create(CultureInfo.InvariantCulture, $"{Since():F0} ms (mode {_player.Player().Mode})"));
+            _input.Press(swap);
+        }
+
+        var done = await HandsAsync(there, Press, () => _player.Player().IsInAction, _clock, cancellationToken).ConfigureAwait(false);
+        // (Told when one press was not enough: which was taken, and what the character did as each was sent.)
+        if (pressed.Count > 1)
+            LogPresses(_logger, string.Join(", ", pressed), Math.Round(Since()));
+        return done;
     }
 
     // The swap key pressed until the hands wanted are in use.
@@ -183,6 +197,9 @@ public sealed partial class WeaponSwapCast
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "WeaponSwapCast", cancellationToken).ConfigureAwait(false);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The weapon swap's key was pressed at {Pressed}; over after {Ms} ms.")]
+    private static partial void LogPresses(ILogger logger, string pressed, double ms);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The weapon with {Skill} was not taken in hand: the game took none of the swap key's presses.")]
     private static partial void LogNotTaken(ILogger logger, string skill);
