@@ -54,10 +54,13 @@ public sealed class GoldFarmOptions
     // run3870 19:54:48, 22 December 2026. The Catacombs paid some 300 a minute over 22 hunts, the tombs 740 over three.)
     public int BelowCharacterInNormal { get; set; } = 5;
 
-    /// <summary>The same in Hell, whose easiest monsters are of level 71: none above the character's own level.</summary>
+    /// <summary>The same in Hell, whose easiest monsters are of level 71; with none so far below them, the lowest spot is farmed all the same.</summary>
     // (The user, 28 December 2026: "Why is the druid looking for gold in Nightmare when Hell difficulty is available?" With 12, nobody under level 83 farmed in Hell, whatever they had
     // beaten there. A Sorceress of level 75 to 78 made some 2,800 gold a minute in Hell's Jail over 22 hunts and some 2,900 in Nightmare over 20: runs 4229 to 4301.)
-    public int BelowCharacterInHell { get; set; }
+    // (With 0, a Trap Assassin who had just reached level 80 went to the tombs, monster level 80, in place of the Jail, 71: out of a kept game twice in three minutes for 0 gold, a seal
+    // boss's death and two open seals lost with it; run4513 12:33-12:38, 30 December 2026. In all of Hell's hunts the Jail paid 4,850 a minute over 151, one in five of them nothing, and
+    // the tombs 3,200 over 16, nearly half of them nothing.)
+    public int BelowCharacterInHell { get; set; } = 5;
 
     /// <summary>True when a spot with monsters of <paramref name="monsterLevel"/> is easy for a character of <paramref name="level"/>.</summary>
     internal bool IsEasy(Difficulty difficulty, int monsterLevel, int level) =>
@@ -446,9 +449,8 @@ public sealed partial class GoldFarmRun : IFundsActivity
             easy = [spots[0]];
         // (While this game is worth keeping, the harder ones after them, the easiest first, up to the character's own level: at level 49 only the Mausoleum and the Crypt
         // were easy, and with both emptied a new game shut Diablo's seals; run4046 01:00:00, 25 December 2026.)
-        if (KeepsGame?.Invoke() == true)
-            easy.AddRange(Harder(spots, easy, MonsterLevel, level));
-        return easy;
+        // (The easy ones by their monsters' level then too, not by what they pay: driven out of one, that game may be lost, and with it more than gold; run4513 12:38:49, 30 December 2026.)
+        return KeepsGame?.Invoke() == true ? [.. easy.OrderBy(s => s.Max(MonsterLevel)), .. Harder(spots, easy, MonsterLevel, level)] : easy;
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing

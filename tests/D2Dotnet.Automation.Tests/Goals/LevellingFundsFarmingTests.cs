@@ -47,7 +47,7 @@ public sealed class LevellingFundsFarmingTests
     [InlineData(Difficulty.Nightmare, 49, 58, false)]
     [InlineData(Difficulty.Nightmare, 43, 58, true)]
     [InlineData(Difficulty.Hell, 71, 76, true)]
-    [InlineData(Difficulty.Hell, 80, 76, false)]
+    [InlineData(Difficulty.Hell, 80, 80, false)]
     public void Gold_is_farmed_closer_to_their_level_in_normal_and_in_hell(Difficulty difficulty, int monsterLevel, int level, bool easy) =>
         Assert.Equal(easy, new GoldFarmOptions().IsEasy(difficulty, monsterLevel, level));
 
@@ -1406,6 +1406,20 @@ public sealed class LevellingFundsFarmingTests
         bot.Log.Clear();
         await run.RunAsync(Context());
         Assert.DoesNotContain("new game on Nightmare", bot.Log);
+    }
+
+    // (Level 80 just reached, and the tombs, monster level 80, in place of the Jail: two seals and Lord De Seis lost with the game; run4513 12:38:49, 30 December 2026.)
+    [GoldenTheory]
+    [InlineData(80, false, "travel JailLevel1")]
+    [InlineData(90, false, "travel TalRashasTomb1")]
+    [InlineData(90, true, "travel JailLevel1")]
+    public async Task In_hell_the_tombs_wait_for_a_level_well_above_theirs_and_while_the_game_is_kept_the_easiest_comes_first(int level, bool keeps, string first)
+    {
+        var bot = new FakeFarming { GoldHeld = 0, Me = Character(level), Act = new GeneratedAct { Act = ActId.Act4, Difficulty = Difficulty.Hell }, CutShort = true };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests(), hunt: new GoldHunt(new Session.FakeClock()), keepsGame: () => keeps);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+        Assert.Equal(first, bot.Log.First(l => l.StartsWith("travel", StringComparison.Ordinal)));
     }
 
     // (The first tomb walked through five times in one game: run3997 12:05-12:15, 24 December 2026.)

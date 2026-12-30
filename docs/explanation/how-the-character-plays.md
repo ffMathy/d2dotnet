@@ -613,14 +613,14 @@ when the monsters are no danger to the character.
   Beside a boss left to the mercenary the character hops off as soon as they are down to two thirds of their life, and goes straight back only once clearly fewer guards stand round it. In among guards that are Extra Strong (Lord De Seis's own) they do not go: those are led off the boss first.
 - **A boss the game did not count**: with a quest's boss killed, or nowhere to be found in the level, and the quest log still where it was after the talk in town,
   a new game is begun, where the boss stands again: an emptied level is not searched twice.
-- **Gold where it is easy**: gold is farmed in the spot that pays the most among those whose monsters are well below the character's level (in Hell: not above it), champions, uniques and
+- **Gold where it is easy**: gold is farmed in the spot that pays the most among those whose monsters are well below the character's level (in Hell: five levels, or else the lowest spot there is), champions, uniques and
   chests only. A kind that drove the character out of two such hunts within the hour is not gone after in the next ones, until one of its leaders falls, and one whom only a
   spare attack of the character's hurts (those immune to lightning, for a Trap Assassin) is not gone after for gold at all. The gold is farmed in the difficulty the character plays. Only
   once every spot of it threw them out twice without paying are the rounds played in the difficulty below, one after another until the gold is there, and then it is back to the
   quests.
 - **Nothing that begins a new game while Diablo's seals stand open or some of Baal's waves are beaten, or while a town portal stands by a boss not yet dead or leads back to a quest
   broken off for town**: the Countess runs and the trips to an easier difficulty's shops (for a plain base, which only shops with goods below item level 25 have) wait
-  until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, harder ones too then, up to the character's own level.
+  until Diablo is dead, and gold is farmed in levels not yet emptied in that game while there are any, the easiest first, and harder ones too then, up to the character's own level.
   With too little gold to fill the belt and less than half a belt of potions it is farmed in that same game too, for the potions alone, rather than going back to a
   seal boss, a wave of Baal's or the quest with an empty belt; with every such level emptied, a full belt's price is enough.
   A seal boss left hurt has its life back after some five minutes with nobody there: for four, gold is farmed only until the mercenary is paid for; after that,
