@@ -59,6 +59,18 @@ public sealed class LayTraps : IFightTactic
     // the game; run4102 16:54:14-16:54:16, 25 December 2026.)
     public MonsterQueries? Monsters { get; init; }
 
+    /// <summary>The character as they are now, whose mana tells whether the game took a round's first throws (null: only the traps that come to stand tell).</summary>
+    public Func<MainPlayer>? Character { get; init; }
+
+    // The spot the game took no throw at, from where and when: the next go down at the character's own feet, from where they still see what stands about.
+    // (Beside a barred cage the map knows nothing of, with the Blood Clan at arm's length on its other side: 14 throws in 4 s, the mana full throughout and not a trap; 100 % to 54 % of
+    // Kessra's life and home with none of eight dead; run4527 17:30:52-17:31:01, 30 December 2026.)
+    private (Point From, Point Spot, DateTime At)? _refused;
+
+    // How long and how near by a refusal holds: what stands between does so from a step aside too.
+    private static readonly TimeSpan RefusedFor = TimeSpan.FromSeconds(5);
+    private const int RefusedWithin = 3;
+
     // Their traps standing, for a test, whose world reads none (null: read from the game).
     internal Func<IReadOnlyList<Monster>>? Standing { get; init; }
 
@@ -120,6 +132,8 @@ public sealed class LayTraps : IFightTactic
             ? [.. about.Enemies(target.Position, TrapPlacement.SpotRadius + TrapPlacement.FromTarget).Where(m => m.Id != target.Id && !Hurt(m)).Select(m => m.Position)] : [];
         var away = unhurt.Count == 0 ? null : TrapPlacement.AwayFromUnhurt(spot, player.Position, target.Position, context.Grid, profile.Style.CastRange, unhurt, session.TrapsBarred);
         spot = away ?? spot;
+        if (_refused is { } refused && now - refused.At < RefusedFor && refused.From.DistanceTo(player.Position) <= RefusedWithin && refused.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius)
+            spot = player.Position;
         // Those just thrown count too until they stand: a trap is a missile that lands before its unit is there, so the
         // read right after the cast found none and two more were thrown in the same second (run3820 21:57:54, 21 December
         // 2026: "2 laid by it; 0 of theirs standing before", twice at one Doom Knight).
@@ -181,6 +195,12 @@ public sealed class LayTraps : IFightTactic
         {
             await Steps.MarkAsync($"laying {name} traps by {session.Said}", cancellationToken).ConfigureAwait(false);
             var laid = await RoundAsync(player, spot, trap, missing, cancellationToken).ConfigureAwait(false);
+            if (_refused is { } none && none.At >= now && spot != player.Position)
+            {
+                CombatLog.Line(_logger, $"The game takes no trap by {session.Name} {session.Id.Value}, {spot.DistanceTo(player.Position):F0} off: laid at their own feet.");
+                return TacticResult.Handled;
+            }
+
             // (Stage 49: none laid, the cast refused: the attack's own rules, not an attack counted for nothing, fight after
             // fight.)
             if (laid == 0)
@@ -292,9 +312,22 @@ public sealed class LayTraps : IFightTactic
         // champion Blunderbores, slower than the character, walked up: 100 % to 67 %, stunned, and to 24 % of Kessra's life; run4517 14:40:48-14:40:51, 30 December 2026.)
         bool Slow() => Monsters is { } monsters && monsters.AtArmsLengthWithin(player.Position, player.CastingFrames / 25.0)
             .Any(m => monsters.StrikesHard(player, m) && !monsters.KeepsUp(m, player) && !monsters.CatchesSlowed(m, player) && !monsters.AllHeld([m], player.Position));
+        var cost = _mana.ManaCostOf(player, trap);
+        var sign = cost > 0 && Character is { } character ? new CastSign(character(), cost, cools: false) : null;
+        var went = false;
         while (laid < count && (laid == 0 || !Slow() && (leaderClose || !LeaderClose(player)) && (struck || !Struck()) && (hemmedIn || !HemmedIn(player)) && (inFire || InFire?.Invoke() != true))
             && await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
             laid++;
+            went |= sign?.Went(Character!()) != false;
+            // (By the second the first is over: its cost is off the mana, or the game took neither.)
+            if (laid == 2 && !went)
+            {
+                _refused = (player.Position, spot, _clock.Time.GetUtcNow().UtcDateTime);
+                break;
+            }
+        }
+
         return laid;
     }
 

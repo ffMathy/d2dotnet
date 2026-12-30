@@ -304,7 +304,7 @@ when the monsters are no danger to the character.
 - **Throwing back who stands in the way**: a monster that nothing of the character's hurts, in the only way on, is thrown back (an Assassin's Psychic Hammer); without such a skill
   and with no mercenary to kill it, the character looks for another way. On a run out of a danger (a fire, a pack, clear of monsters for a portal) whoever blocks the way is
   thrown back too, hurt by the character's skills or not.
-- **Traps the game does not take**: when a round of traps brings none though the way there looks free, the character walks to a clearer line, and leaves that monster for now if none comes from there either.
+- **Traps the game does not take**: two throws that cost no mana were not taken, and the next ones go down at the character's own feet. When a round of traps brings none though the way there looks free, the character walks to a clearer line, and leaves that monster for now if none comes from there either.
 - **Traps on their own side of bars**: where the game lets no trap stand beyond the bars of a gate, the next ones are laid before them and shoot through at what stands behind.
 - **Blinding a crowd**: with four or more monsters shooting or coming from beyond arm's length, a trap Assassin casts Cloak of Shadows: archers stop shooting and most
   stand still until someone is close. Back through a portal among a pack, it is the first thing done, and on a run past monsters it keeps them from coming after the character (those at arm's length count then too), who opens the next town portal among them while they stand, once those that strike hard are out of reach. Champions, named monsters and bosses are not blinded and do not count.

@@ -319,6 +319,31 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // (Beside a barred cage: 14 throws in 4 s, the mana full throughout and not a trap; run4527 17:30:52, 30 December 2026.)
+    [GoldenTheory] // (what a trap costs is in the game's tables)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Traps_that_cost_no_mana_were_not_taken_and_go_down_at_their_own_feet(bool paid)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.LightningSentry, 1)) with { Class = CharacterClass.Assassin };
+        var at = f.Roles.Character.Position;
+        var target = Foe(90, new Point(at.X + 9, at.Y));
+        f.World.Monsters.Add(target);
+        var input = new Clicks();
+        var generic = Profiles.Generic(CharacterClass.Assassin);
+        var profile = generic with { Style = generic.Style with { Kind = CombatKind.Trapper }, Skills = generic.Skills with { Attacks = [SkillId.LightningSentry] } };
+        var tactic = new LayTraps(f.Reader, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), f.Clock, f.Reporter,
+            f.Lines, new CharacterProfileProvider([profile]))
+        {
+            Monsters = f.Monsters,
+            Character = () => f.Roles.Character with { Stats = new StatList([new Stat(StatId.Mana, paid ? 1000 - 30 * input.RightClicks : 1000)]) },
+        };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(paid ? 5 : 2, input.RightClicks);
+        Assert.Equal(!paid, f.Lines.Lines.Any(l => l.Contains("at their own feet", StringComparison.Ordinal)));
+    }
+
     // (Three Infidels ran up while five traps were laid in one go: run4102 16:54:14, 25 December 2026.)
     [Theory]
     [InlineData(3, SkillId.LightningSentry, 1)]

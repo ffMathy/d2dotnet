@@ -320,7 +320,7 @@ public static partial class AutomationServiceCollectionExtensions
             },
             Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
         var layTraps = new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles)
-            { Steps = sp.Get<StepScope>(), Monsters = monsters, InFire = () => HazardService.InFire(player.Player().Position, hazards.GroundFire()) };
+            { Steps = sp.Get<StepScope>(), Monsters = monsters, Character = player.Player, InFire = () => HazardService.InFire(player.Player().Position, hazards.GroundFire()) };
         return
         [
             new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())
