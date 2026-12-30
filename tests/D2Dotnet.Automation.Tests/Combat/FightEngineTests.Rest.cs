@@ -1098,6 +1098,14 @@ public sealed partial class FightEngineTests
         Assert.Equal(running ? 0 : 1, f.Fight.Walks.Count);
     }
 
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(4, 2)]
+    [InlineData(5, 3)]
+    public void A_step_back_under_the_traps_keeps_half_of_them_and_two_where_two_shoot(int reaching, int enough) =>
+        Assert.Equal(enough, TrapsAtWork.Enough(reaching));
+
     // (Three sentries laid and left 47 steps behind within nine seconds, one of the five out of reach: run4556 00:38:47-00:38:56, 31 December 2026.)
     [Theory]
     [InlineData(5, true, true)]

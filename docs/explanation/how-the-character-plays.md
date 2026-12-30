@@ -280,7 +280,7 @@ when the monsters are no danger to the character.
   the character would stand under the same blows meanwhile, and only leave all of it to be done again.
 - **Stepping back while the traps shoot**: with all their traps at work, a trapper steps back from a monster beside them, as often as it
   comes and as long as it is slower than they are, instead of waiting next to it. While two or more
-  traps shoot at the one fought, a step back ends where as many of them still reach, wherever there is such a spot.
+  traps shoot at the one fought, a step back ends where at least half of them (two or more) still reach, wherever there is such a spot.
 - **Traps past a crowd**: when a crowd stands on the way to a boss, a trapper throws the traps as far towards it as they can, and the traps, which see
   25 steps, shoot from there. A trapper does not walk round a monster in between for a clear shot: the traps have their own.
   Behind a wall or a fence, they throw the traps beside its end, where those see past it, also when they land a step off.

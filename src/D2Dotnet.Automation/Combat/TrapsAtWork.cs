@@ -63,7 +63,7 @@ public sealed class TrapsAtWork
     }
 
     /// <summary>
-    /// Whether a spot is under the traps that shoot at <paramref name="monster"/> now: as many of them reach who stands there, with nothing between. Who walks there takes the
+    /// Whether a spot is under the traps that shoot at <paramref name="monster"/> now: at least half of them, and two where two do, reach who stands there, with nothing between. Who walks there takes the
     /// monster along without taking it out of their fire. Null while none shoots at it, or only one of the several the character lays (<see cref="On"/>).
     /// </summary>
     /// <param name="player">The character.</param>
@@ -78,7 +78,7 @@ public sealed class TrapsAtWork
         int Reaching(IReadOnlyList<Monster> traps, Point at) => TrapPlacement.Seeing([.. traps.Where(t => t.Position.DistanceTo(at) <= reach)], at, grid).Count;
         var traps = _reader.ReadTraps();
         var now = Reaching(traps, monster.Position);
-        return IsWorthStayingUnder(now, () => On(player, monster)) ? spot => Reaching(traps, spot) >= now : null;
+        return IsWorthStayingUnder(now, () => On(player, monster)) ? spot => Reaching(traps, spot) >= Enough(now) : null;
     }
 
     // (With all of them only, one trap of five out of reach gave the other four up: Lister's eight come down the aisle at Baal's throne, seven steps back in 20 s and 65 steps on, three
@@ -87,6 +87,10 @@ public sealed class TrapsAtWork
     internal static bool IsWorthStayingUnder(int reaching, Func<bool> all) => reaching >= AFew || reaching > 0 && all();
 
     private const int AFew = 2;
+
+    // (Every one of them asked for, five of the first six steps back so told ended out of the traps' reach, at the Blackened Temple's gate: each trap has to see the spot, and the spot be
+    // clear of the monsters; run4557 00:54:34-00:54:55, 31 December 2026.)
+    internal static int Enough(int reaching) => Math.Max(Math.Min(reaching, AFew), (reaching + 1) / 2);
 
     private static SkillId? TrapOf(MainPlayer player, CharacterProfile profile) => profile.Style.Kind != CombatKind.Trapper ? null
         : TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Learned > 0);
