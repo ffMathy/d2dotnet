@@ -197,7 +197,7 @@ public sealed class RunPastTests
     // (A Sand Maggot across a lane of the Maggot Lair, no danger by itself: pressed against for 11 s, out of the game at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
     [Theory]
     [InlineData(true, true, true, "walk fight walk")]
-    [InlineData(true, false, true, "walk fight walk")] // there still: the run is over, and the rest of the way fought for
+    [InlineData(true, false, true, "walk fight walk fight walk")] // there still: fought again pressed against it, and the run is over then, the rest of the way fought for
     [InlineData(false, true, true, "walk")] // room beside it
     [InlineData(false, true, true, "walk walk", true)] // room beside it, and the way's end far off, two stretches of the run: run4467 22:37:51-22:40:38
     [InlineData(true, true, true, "walk fight walk walk", true)]
@@ -208,13 +208,23 @@ public sealed class RunPastTests
         var target = new Point(far ? 180 : 90, 100);
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
-        var done = new List<string>();
+        var (clock, done) = (new FakeClock(), new List<string>());
         var bus = RecordingBus.Of(command =>
         {
             switch (command)
             {
                 case WalkTo walk:
                     done.Add("walk");
+                    if (!dies && done.Contains("fight"))
+                    {
+                        // (Up against it, and no further.)
+                        world.At = new Point(72, 100);
+                        Assert.False(walk.Until!());
+                        clock.Sleep(TimeSpan.FromMilliseconds(800), "Test");
+                        Assert.True(walk.Until());
+                        break;
+                    }
+
                     if (walk.Until?.Invoke() != true)
                         world.At = far ? target : new Point(world.At.X + 30, 100);
                     break;
@@ -228,12 +238,35 @@ public sealed class RunPastTests
         var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
         {
             Monsters = world.Queries(hurts), Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
-            LittleHurt = (_, _) => little,
+            LittleHurt = (_, _) => little, Time = clock.Time,
         };
 
         // (Ended on its way, it is no way run: told as one, the rest was walked with nobody fought, 30 Flayers behind them at its end; run4450 18:19:27-18:20:04, 29 December 2026.)
         Assert.Equal(dies || !lane || !hurts, await run.RunAsync(lane ? WalkerTests.Corridor(99, 101) : MoveWorld.OpenGrid(), target, 3, "the way down"));
         Assert.Equal(does, string.Join(' ', done));
+    }
+
+    // (A barricade's gate, fought from afar and there still, with room round it; run4518 14:59:32-14:59:34, 30 December 2026.)
+    [Fact]
+    public async Task One_fought_from_afar_and_there_still_does_not_end_the_run_while_the_character_gets_on()
+    {
+        var target = new Point(90, 100);
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var done = new List<string>();
+        var bus = RecordingBus.Of(command =>
+        {
+            done.Add(command is WalkTo ? "walk" : "fight");
+            if (command is WalkTo walk && walk.Until?.Invoke() != true)
+                world.At = target;
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true), Threats = new EngagementTests.Says(() => ThreatGrade.Nuisance), Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+        };
+
+        Assert.True(await run.RunAsync(WalkerTests.Corridor(99, 101), target, 3, "the way down"));
+        Assert.Equal("walk fight walk", string.Join(' ', done));
     }
 
     // (Pressed against a Strangler for 0.7 s, and the run was a fight with an Urdar behind it; run4507 09:09:09-09:09:38, 30 December 2026.)

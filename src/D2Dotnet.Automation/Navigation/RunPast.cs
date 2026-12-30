@@ -289,8 +289,11 @@ public sealed class RunPast
     // at 8 % life; run4426 12:36:38-12:37:02, 29 December 2026.)
     // (Nor those that only the attack kept in reserve scratches: two Abyss Knights "fought from here" a few steps into the run, and out at 50 % and 43 % life, theirs whole; run4492
     // 04:18:19-04:18:40, 30 December 2026.)
-    private List<Monster> Closing(MapGrid grid, Point target)
+    // (Told by the map, each counts once: a barricade's gate 25 steps ahead, "fought from here" for a tenth of a second and there still, ended the run at 94 % life, and the walk after it went
+    // round the gate, no step longer; run4518 14:59:32-14:59:34, 30 December 2026.)
+    private List<Monster> Closing(MapGrid grid, Point target, HashSet<UnitId> fought, out bool pressedAgainst)
     {
+        pressedAgainst = false;
         var me = _player.Player();
         var stood = StoodFor(me);
         if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null)
@@ -299,14 +302,18 @@ public sealed class RunPast
         var ahead = way.Skip(at).Take(Ahead).ToList();
         var near = Monsters.Enemies(me.Position, Ahead + Beside).Where(m => BlowsUp?.Invoke(m) != true && !Unhurt(me, m)).ToList();
         if (stood >= PressedFor && near.Where(m => m.Position.DistanceTo(me.Position) <= Against && ahead.Any(p => p.DistanceTo(m.Position) <= Moved)).ToList() is { Count: > 0 } pressed)
+        {
+            pressedAgainst = true;
             return pressed;
+        }
+
         // (Round them to where the way goes on behind them, not to its far end: that is never within 40 steps of these 25, so no way round was ever found, and whoever stood within 2 of
         // the way in the open "filled" it: a Flesh Beast, a Pit Lord alone, fought from there with the rest coming up behind, nine times on the way to the City of the Damned and
         // driven home from the fights; run4466 22:36:02-22:36:35, run4467 22:37:51-22:40:38, 29 December 2026.)
         var positions = near.Select(m => m.Position).ToList();
         var behind = way.Skip(at + Ahead).Take(Beside).Where(p => !Walker.InTheirWay(grid, p, positions, me.Position, target)).Select(p => (Point?)p).FirstOrDefault() ?? target;
         return near.Count > 0 && Walker.MonstersOnWay(grid, me.Position, positions, ahead, behind) is { Around: null }
-            ? [.. near.Where(m => ahead.Any(p => Walker.Closes(grid, p, m.Position, me.Position, behind)))] : [];
+            ? [.. near.Where(m => !fought.Contains(m.Id) && ahead.Any(p => Walker.Closes(grid, p, m.Position, me.Position, behind)))] : [];
     }
 
     /// <summary>Whether what is reached and kept for good (a waypoint) is run for whatever stands about, as the run has to succeed only once; null: as any other way.</summary>
@@ -353,6 +360,7 @@ public sealed class RunPast
         bool OthersNow() => noUse && Those() is var (unhurt, others) && others >= Pack && others > unhurt.Count;
         Begun?.Invoke(from.Area);
         var fought = new HashSet<UnitId>();
+        var foughtAtHand = new HashSet<UnitId>();
         var thrown = new HashSet<UnitId>();
         var blinds = Blind is not null; // (until a cast of it fails)
         var owed = false; // (a portal among them that waits for room)
@@ -361,18 +369,18 @@ public sealed class RunPast
         {
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
             // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
-            if (Protect is { } protect && InTheWay(fought).Count == 0 && Closing(grid, target).Count == 0)
+            if (Protect is { } protect && InTheWay(fought).Count == 0 && Closing(grid, target, fought, out _).Count == 0)
                 await protect(cancellationToken).ConfigureAwait(false);
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];
             Monster? against = null;
-            var (seen, stretched) = (false, false);
+            var (seen, stretched, pressed) = (false, false, false);
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
-                    || (against = PressedAgainst(thrown)) is not null || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target)).Count > 0
+                    || (against = PressedAgainst(thrown)) is not null || (filling = InTheWay(fought)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
                     || owed && PortalWaits?.Invoke() != true || OthersNow(),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())
@@ -411,13 +419,15 @@ public sealed class RunPast
             if (filling.Count > 0 && Well())
             {
                 var ids = filling.Select(m => m.Id).ToHashSet();
-                if (ids.IsSubsetOf(fought))
+                if (ids.IsSubsetOf(pressed ? foughtAtHand : fought))
                 {
                     why = "those fought for it fill the way still";
                     break; // (the rest of the way is fought for)
                 }
 
-                fought.UnionWith(ids); // (once: whoever is left after it is run past)
+                fought.UnionWith(ids); // (once from afar: whoever is left after it is run past, and fought once more when the character stands pressed against them)
+                if (pressed)
+                    foughtAtHand.UnionWith(ids);
                 NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: fought from here.");
                 await _bringPortal(cancellationToken).ConfigureAwait(false);
                 if (ReadyToFight is { } ready)
