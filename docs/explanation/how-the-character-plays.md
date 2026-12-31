@@ -266,7 +266,7 @@ when the monsters are no danger to the character.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
   pace it has fallen, would be gone within four seconds more, the character stays on it. One that is well on its way down when
   the time is out is taken up again at the next look round; only one the fight got nowhere with is left alone for a minute,
-  or until it takes life off the character with nobody else left to fight. One that heals fast, as the vampires do, is not left for another while its life falls.
+  or until it takes life off the character with nobody else left to fight. One that heals fast, as the vampires do, or beside others that heal it, as the High Council do one another, is not left for another while its life falls.
 - **A share of a boss's life first** (never with three or more that shoot in clear sight of the character): a boss within the reach of a Sorceress's Static Field (some thirteen steps at level 10) loses a
   share of its life to it, cast after cast, down to the half (a third in Nightmare) where the game stops it. That goes before the hop away
   from the boss, as long as the character is healthy, has not just lost much life and has no pack about them, and never within the

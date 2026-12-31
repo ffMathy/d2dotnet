@@ -1402,6 +1402,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(kind == MonsterId.DarkLord2, f.Monsters.HealsFast(Foe(1, new Point(105, 100), kind)));
     }
 
+    // (Two of the High Council left for one another at 58 and 30 %, each healed by the rest: run4581 09:20:17-09:20:42, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.CouncilMember2, 10, true)]
+    [InlineData(MonsterId.CouncilMember2, 40, false)] // too far off to heal it
+    [InlineData(MonsterId.Heirophant, 10, true)]
+    [InlineData(MonsterId.Zealot, 10, false)]
+    public void One_beside_a_healer_has_its_life_back_soon(MonsterId beside, int off, bool heals)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var member = Foe(1, new Point(105, 100), MonsterId.CouncilMember2, life: Monster.FullLife / 3);
+        f.World.Monsters.Add(member);
+        f.World.Monsters.Add(Foe(2, new Point(105 + off, 100), beside, life: Monster.FullLife));
+        Assert.False(f.Monsters.HealsFast(member));
+        Assert.Equal(heals, f.Monsters.HealsBack(member));
+    }
+
     [Fact]
     public void A_kind_that_has_landed_a_hard_blow_strikes_hard_from_then_on()
     {

@@ -330,8 +330,9 @@ public sealed class FightEngine : IMonsterFight
 
                     // (One that heals fast and is well on its way down is fought on, not left for another meanwhile: a Dark Lord down from 100 % to 39 % in 19 s
                     // stood at 100 % again a minute later, and so did the three beside it, by turns; run4282 23:02:06-23:03:39, 27 December 2026.)
+                    // (Or that the others heal: two of the High Council left after 12 s at 58 and 30 % for one another, 26 attacks, and neither dead; run4581 09:20:17-09:20:42, 31 December 2026.)
                     if (fromLife is { } before && _reader.ReadMonsters().FirstOrDefault(m => m.Id == session.Id) is { LifePercent: { } remains } wounded
-                        && before - remains >= WornDown && _monsters.HealsFast(wounded) && !session.GoesNowhere(remains, Now()))
+                        && before - remains >= WornDown && _monsters.HealsBack(wounded) && !session.GoesNowhere(remains, Now()))
                     {
                         (fromLife, from, extended, session.Deadline) = (remains, Now(), false, Now() + WornDownWithin);
                         continue;

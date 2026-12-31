@@ -242,6 +242,12 @@ public sealed class MonsterQueries
     /// <summary>Whether <paramref name="monster"/> heals faster than most: at 1.8 % of its whole life a second or more (the vampires' 1.8 and 3 %, most others' 1.2 %).</summary>
     internal bool HealsFast(Monster monster) => _data.Monsters.Find(monster.Class)?.HealsPerSecond >= 0.018;
 
+    // How near a healer stands to those it heals.
+    private const int HealersAbout = 20;
+
+    /// <summary>Whether <paramref name="monster"/> has its life back soon once it is let be: it heals fast itself, or one near it heals the others.</summary>
+    internal bool HealsBack(Monster monster) => HealsFast(monster) || Enemies(monster.Position, HealersAbout).Any(m => m.Id != monster.Id && HealsOthers(m));
+
     /// <summary>
     /// Whether <paramref name="monster"/> raises or makes others and heals fast: fought to its end, as what it is left with it heals back while the others are shot,
     /// and those come to life again by it.
