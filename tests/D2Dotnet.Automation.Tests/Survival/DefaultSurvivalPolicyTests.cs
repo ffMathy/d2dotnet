@@ -264,6 +264,19 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(home, Policy.Evaluate(context).FleeToTown);
     }
 
+    // (Three drunk in four seconds and out of the game at 33 %, 3 scrolls carried; run4575 07:43:51-07:43:56, 31 December 2026.)
+    [Theory]
+    [InlineData(3, 12, 3, true)]
+    [InlineData(20, 12, 3, false)] // the one before long ago: the fight goes on with it
+    [InlineData(3, 12, 0, false)] // no scroll
+    [InlineData(3, 0, 3, false)] // nothing lost any more
+    public void After_the_second_rejuvenation_within_seconds_the_life_it_gave_is_for_the_way_home(int apart, int losing, int scrolls, bool home)
+    {
+        var context = Falling(InNightmare(Context(life: 65, belt: BeltOf(Greater, Rejuvenation), enemies: Pack(5))) with { TownPortals = scrolls }, losing);
+        context = context with { Timers = new() { LastRejuvenation = Now.AddSeconds(-1), RejuvenationBefore = Now.AddSeconds(-1 - apart) } };
+        Assert.Equal(home, Policy.Evaluate(context).FleeToTown);
+    }
+
     // (100 % by a rejuvenation, stood on in the curse's crowd to 19 % three seconds later; run4384 22:12:20-22:12:24, 28 December 2026.)
     [Theory]
     [InlineData(CharacterClass.Druid)]

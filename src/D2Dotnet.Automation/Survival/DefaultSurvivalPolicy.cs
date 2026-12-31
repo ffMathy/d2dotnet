@@ -364,10 +364,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // the game left with 16 scrolls carried, all that was killed back; run4365 17:57:05-17:57:09, 28 December 2026.)
         // (By what is really lost as well: cursed among twenty Maw Fiends and World Killers, 67 % to 100 % by a rejuvenation, their portal 18 off, and the blow of 44 % that a cursed
         // crowd is taken to deal kept them there to 19 % three seconds later, 81 killed that game back; run4384 22:12:20-22:12:24.)
-        if (bossLoss is null && !finishing && c.Now - c.Timers.LastRejuvenation <= RejuvenatedOfLate && v.Loss > Math.Max(v.Working.Rate, best)
+        // (The second within a few seconds: what the first gave did not last, whatever the loss reads right after the leap of the second. Of 51 such pairs in 276 runs 19 ended with
+        // the game left and four with the character dead within ten seconds: three drunk in four seconds among Doom Apes in Lower Kurast, 3 scrolls carried, and out of the game at
+        // 33 %; run4575 07:43:51-07:43:56, 31 December 2026.)
+        var again = c.Timers.LastRejuvenation - c.Timers.RejuvenationBefore <= AgainWithin;
+        if (bossLoss is null && !finishing && c.Now - c.Timers.LastRejuvenation <= RejuvenatedOfLate && Math.Max(v.Loss, again ? v.Burst : 0) > Math.Max(v.Working.Rate, best)
             && (PortalClose(c) || c.TownPortals > 0)
             && (LifeAfter(v with { Burst = 0 }, WayToTown(c), threat.Loss, best) >= threat.Blow || HomeInTime(c, v, losing, best))
-            && LifeAfter(v with { Burst = 0 }, 2 * WayToTown(c), 0, best) < threat.Blow // (not when it lasts for as long again: most such fights are won with it)
+            && (again || LifeAfter(v with { Burst = 0 }, 2 * WayToTown(c), 0, best) < threat.Blow) // (not when it lasts for as long again: most such fights are won with it)
             && !FightsOn(c, v))
         {
             var why = $"{what}, a rejuvenation just drunk and {Healing(v, best)}";
@@ -439,6 +443,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // How long after a rejuvenation the life it gave is still what the character stands on.
     internal static readonly TimeSpan RejuvenatedOfLate = TimeSpan.FromSeconds(3);
+
+    // Two rejuvenations drunk for the character's life within this long of each other: the first did not last.
+    private static readonly TimeSpan AgainWithin = TimeSpan.FromSeconds(4);
 
     // Two hops away within this long of each other: the first did not get them out of it.
     private static readonly TimeSpan HopsInARow = TimeSpan.FromSeconds(3);

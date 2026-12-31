@@ -25,6 +25,9 @@ public sealed record SurvivalTimers
     /// <summary>The last rejuvenation drunk as a way out (not one drunk for a plain need from the belt).</summary>
     public DateTime LastRejuvenation { get; init; } = DateTime.MinValue;
 
+    /// <summary>The rejuvenation drunk as a way out before the <see cref="LastRejuvenation"/>, when that was one too.</summary>
+    public DateTime RejuvenationBefore { get; init; } = DateTime.MinValue;
+
     /// <summary>When a healing potion was last asked for (whether or not one was there to drink).</summary>
     public DateTime LastHealing { get; init; } = DateTime.MinValue;
 
