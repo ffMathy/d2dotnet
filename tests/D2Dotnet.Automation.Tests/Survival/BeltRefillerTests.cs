@@ -32,8 +32,8 @@ public sealed class BeltRefillerTests
     public void A_rejuvenation_is_drunk_for_room_only_for_healing_or_mana_with_no_column(ItemId waits, string type, bool drunk)
     {
         List<Item> belt = [Potion(ItemId.LightHealingPotion, "hpot", 0), Potion(ItemId.RejuvenationPotion, "rpot", 1), Potion(ItemId.RejuvenationPotion, "rpot", 2)];
-        if (!drunk)
-            belt.Add(Potion(ItemId.LightManaPotion, "mpot", 3));
+        // (No column is empty: one that is would take the mana, run4564 02:46:11, 31 December 2026.)
+        belt.Add(drunk ? Potion(ItemId.ThawingPotion, "wpot", 3) : Potion(ItemId.LightManaPotion, "mpot", 3));
         Assert.Equal(drunk ? [1] : [], BeltRefiller.ToClear(belt, [PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Thawing],
             new HashSet<int> { 1 }, [Potion(waits, type, 0)]));
     }

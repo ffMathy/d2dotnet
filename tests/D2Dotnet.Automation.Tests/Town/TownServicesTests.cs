@@ -465,6 +465,28 @@ public sealed class TownServicesTests
         Assert.Null(BeltNeeds.ColumnToFree(belt, [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
     }
 
+    // (A rejuvenation drunk at full life for a second column of mana, the first just drunk empty: run4564 02:46:11, 31 December 2026.)
+    [Theory]
+    [InlineData(true, 3)] // (the healing column too many goes for mana)
+    [InlineData(false, null)] // (it is empty now: mana has its column, and the rejuvenations stay)
+    public void A_rejuvenation_is_not_drunk_for_a_second_column_of_mana(bool full, int? freed)
+    {
+        var belt = new Belt
+        {
+            Equipped = ItemId.Belt,
+            Items =
+            [
+                InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 0), InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 4),
+                InBelt(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 1), InBelt(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 2),
+                .. full ? new[] { InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 3) } : [],
+            ],
+        };
+        PotionType[] layout = [PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Mana];
+        Assert.Equal(freed, BeltNeeds.ColumnToFree(belt, layout));
+        Item mana = Carried(ItemId.GreaterManaPotion, ItemTypeCode.ManaPotion, 0, 0);
+        Assert.Equal(full ? [3] : [], D2Dotnet.Automation.Survival.BeltRefiller.ToClear(belt.Items, layout, full ? new HashSet<int> { 2, 3 } : new HashSet<int> { 2 }, [mana]));
+    }
+
     // (run3648 18:10, 19 December 2026: healing in three columns, the fourth empty, no mana bought for Baal's waves.)
     [Fact]
     public void A_column_of_a_kind_too_many_is_drunk_empty_also_beside_an_empty_one_too_few_for_what_lacks()

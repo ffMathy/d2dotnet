@@ -455,7 +455,8 @@ when the monsters are no danger to the character.
   the class, so all the potions carried are at hand when the boss comes.
 - **The belt runs dry in a fight**: with the last healing, rejuvenation or (for a build that lives on it) mana potion drunk and more in
   the bag, up to three are moved into the belt there and then, a rejuvenation first; one that fights from afar hops away first from a boss about to strike. A rejuvenation picked up while the belt holds none goes
-  into it as soon as no monster is within twelve steps; when other potions hold its column, those are drunk to make room.
+  into it as soon as no monster is within twelve steps; when other potions hold its column, those are drunk to make room. A rejuvenation is
+  drunk to make room only for healing or mana that has no column and no empty one.
 - **Ready before they leave town**: what the game lets a character cast in town is cast there, just before a portal, the waypoint or the town's gate takes them out: their armour (Cyclone Armor, Frozen
   Armor, Bone Armor, Holy Shield, Fade, Blade Shield...) and their companions (the Oak Sage, the Grizzly, the wolves, a golem, a demon), these while half of their mana is left. A
   pack may stand at the other end, and an Oak Sage is nearly half of a Druid's life. Battle Orders and the like, which the game refuses in town, go on once they are out.

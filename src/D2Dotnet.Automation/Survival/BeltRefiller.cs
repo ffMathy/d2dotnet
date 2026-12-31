@@ -124,7 +124,7 @@ public sealed partial class BeltRefiller : IBeltRefill
 
     /// <summary>
     /// The belt's columns drunk empty for the potions waiting: those of <paramref name="surplus"/> and of a kind the layout does
-    /// not plan. Rejuvenations only for healing or mana that has no column at all, never for an antidote or a thawing potion.
+    /// not plan. Rejuvenations only for healing or mana that has no column at all and gets none otherwise, never for an antidote or a thawing potion.
     /// </summary>
     /// <param name="belt">The potions in the belt.</param>
     /// <param name="layout">The kinds planned for the four columns.</param>
@@ -133,10 +133,12 @@ public sealed partial class BeltRefiller : IBeltRefill
     // (A rejuvenation drunk at full life in Tal Rasha's Tomb, for a thawing potion to have its column: run4019 19:31:00, 24 December 2026.)
     internal static IReadOnlySet<int> ToClear(IReadOnlyList<Item> belt, IReadOnlyList<PotionType> layout, IReadOnlySet<int> surplus, IReadOnlyList<Item> waiting)
     {
-        var vital = waiting.Any(i => i.IsHealingPotion) && !belt.Any(i => i.IsHealingPotion) || waiting.Any(i => i.IsManaPotion) && !belt.Any(i => i.IsManaPotion);
-        return belt.GroupBy(i => i.Position.X % 4)
-            .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => InventoryRoom.FitsColumn(i, type))))
-            .Where(g => vital || !g.Any(i => i.IsRejuvenationPotion)).Select(g => g.Key).ToHashSet();
+        var vital = (waiting.Any(i => i.IsHealingPotion) && !belt.Any(i => i.IsHealingPotion) ? 1 : 0) + (waiting.Any(i => i.IsManaPotion) && !belt.Any(i => i.IsManaPotion) ? 1 : 0);
+        var columns = belt.GroupBy(i => i.Position.X % 4).ToList();
+        var cleared = columns.Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => InventoryRoom.FitsColumn(i, type)))).ToList();
+        // (Those of other kinds first, and the empty ones, have room for what is vital: BeltNeeds.ColumnToFree.)
+        var others = cleared.Where(g => !g.Any(i => i.IsRejuvenationPotion)).ToList();
+        return (vital > 4 - columns.Count + others.Count ? cleared : others).Select(g => g.Key).ToHashSet();
     }
 
     /// <summary>
