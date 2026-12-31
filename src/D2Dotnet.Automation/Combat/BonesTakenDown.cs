@@ -57,9 +57,18 @@ public sealed class BonesTakenDown
             return false;
         }
 
-        var gone = await _clock.UntilAsync(() => !Standing(piece).Contains(piece.Id), Falls, "BonesTakenDown", cancellationToken).ConfigureAwait(false);
+        // (Cast at 13:57:31, 31 December 2026, and the piece stood on: whether the game took the click or the skill was not told.)
+        var modes = new List<string>();
+        var gone = await _clock.UntilAsync(() =>
+        {
+            var now = _player.Player();
+            var did = $"{now.Mode} with {now.RightSkill}";
+            if (modes.Count == 0 || modes[^1] != did)
+                modes.Add(did);
+            return !Standing(piece).Contains(piece.Id);
+        }, Falls, "BonesTakenDown", cancellationToken).ConfigureAwait(false);
         _vain = gone ? 0 : _vain + 1;
-        CombatLog.Line(_logger, $"Unsummon at a piece of bone {piece.Position.DistanceTo(player.Position):0} off: {(gone ? "gone" : "it still stands")}, {Standing(piece).Count} of {before} left about it.");
+        CombatLog.Line(_logger, $"Unsummon at a piece of bone {piece.Position.DistanceTo(player.Position):0} off: {(gone ? "gone" : "it still stands")}, {Standing(piece).Count} of {before} left about it; the character's modes after the click: {string.Join(", ", modes)}; the piece's mode {piece.Mode}, life {piece.LifePercent}%.");
         return gone;
     }
 
