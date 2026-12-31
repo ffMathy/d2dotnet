@@ -467,6 +467,11 @@ static D2Dotnet.Automation.Quests.QuestServices.WantsManaFirst(int mana, D2Dotne
 static readonly D2Dotnet.Automation.Quests.QuestServices.ManaTripEvery -> System.TimeSpan
 D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.get -> System.Func<D2Dotnet.ObjectId, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Quests.VisitOptions.BeforeOpening.init -> void
+D2Dotnet.Automation.Combat.BonesTakenDown
+D2Dotnet.Automation.Combat.BonesTakenDown.BonesTakenDown(D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.BonesTakenDown.TryAsync(D2Dotnet.Game.Monster! piece, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.TakeDown.get -> System.Func<D2Dotnet.Game.Monster!, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.TakeDown.init -> void
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Damage.get -> D2Dotnet.Automation.Combat.SkillOnTarget?
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Damage.init -> void
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Ready(D2Dotnet.Game.MainPlayer! player) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!

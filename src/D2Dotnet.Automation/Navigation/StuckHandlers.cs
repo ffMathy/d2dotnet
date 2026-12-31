@@ -532,6 +532,9 @@ public sealed class SidestepStuckHandler : IStuckHandler
     /// <summary>Whether a living mercenary is with the character, who kills what the character does not hurt; null: taken for so.</summary>
     public Func<bool>? MercenaryLives { get; init; }
 
+    /// <summary>Takes down a piece of the character's own bones (<see cref="Combat.BonesTakenDown"/>), false when it still stands; null: they are waited for.</summary>
+    public Func<Monster, CancellationToken, Task<bool>>? TakeDown { get; init; }
+
     /// <summary>The game's clock, to wait for bones in the way to fall; null: they are gone round as anything else is.</summary>
     public IGameClock? Clock { get; init; }
 
@@ -570,6 +573,23 @@ public sealed class SidestepStuckHandler : IStuckHandler
             return true;
         }
 
+        // No way round: the pieces on the next steps are taken down, one by one. (Not at low life with a pack beyond, whom they keep off.)
+        if (TakeDown is { } takeDown && (_player.Player().LifePercent >= FitToOpen || !monsters.Enemies(here, PackBeyond).Any()))
+        {
+            await _steps.MarkAsync("taking down the bones in the way", cancellationToken).ConfigureAwait(false);
+            for (var pieces = 0; pieces < MostPieces && monsters.StandingBones(here, 10).FirstOrDefault(b => next.Exists(p => p.DistanceTo(b.Position) <= BoneInTheWay)) is { } piece; pieces++)
+            {
+                if (!await takeDown(piece, cancellationToken).ConfigureAwait(false))
+                    break;
+            }
+
+            if (!Stand())
+            {
+                NavigationLog.Line(_logger, $"Bones stood in the way at {here}: taken down.");
+                return true;
+            }
+        }
+
         NavigationLog.Line(_logger, $"Bones stand in the way at {here}: waiting for them to fall.");
         await _steps.MarkAsync("waiting for the bones in the way to fall", cancellationToken).ConfigureAwait(false);
         // (Well back from them with a pack beyond: right behind the bones for 18 s, and as they fell the unique Death Beetle was 3 steps off; 94 % to 49 % of Osmund's life in half a second,
@@ -584,6 +604,9 @@ public sealed class SidestepStuckHandler : IStuckHandler
         await clock.UntilAsync(() => !Stand() || Bus is not null && ToFight(), BonesStand, "BonesFall", cancellationToken).ConfigureAwait(false);
         return true;
     }
+
+    // The life from which the way is opened to a pack beyond, and the pieces taken down for one way.
+    private const int FitToOpen = 70, MostPieces = 6;
 
     // How far from bones the character waits for them to fall, in how many steps at most the character goes there, and how near the bones a pack is waited for so.
     private const int WellBack = 16, BackSteps = 4, PackBeyond = 25;

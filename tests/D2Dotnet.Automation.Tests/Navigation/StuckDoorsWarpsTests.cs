@@ -195,6 +195,33 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(round, way is not null && !way.Any(bones.Contains));
     }
 
+    // (The user, 31 December 2026: Unsummon removes bone walls again, "maybe that could be useful when stuck".)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // (the game refuses it: they are waited for)
+    public async Task Bones_with_no_way_round_are_taken_down(bool falls)
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.BoneWall, Position = new Point(103, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var casts = 0;
+        var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
+        {
+            Monsters = f.Movement.Queries(true), Clock = f.Clock,
+            TakeDown = (piece, _) =>
+            {
+                casts++;
+                if (falls)
+                    f.Movement.More.RemoveAll(m => m.Id == piece.Id);
+                return Task.FromResult(falls);
+            },
+        };
+        var before = f.Clock.Time.GetUtcNow();
+        Assert.Equal(StuckResolution.Handled, await handler.TryAsync(new StuckContext(WalkerTests.Corridor(99, 101), new WalkSession(new Point(140, 100), "the way down"), PathAhead())));
+        Assert.Equal(1, casts);
+        Assert.Equal(falls, f.Clock.Time.GetUtcNow() - before < TimeSpan.FromSeconds(1));
+    }
+
     // (Right behind the bones as they fell, a unique Death Beetle 3 steps off; run4569 04:38:25, 31 December 2026.)
     [Fact]
     public void Bones_with_a_pack_beyond_are_waited_for_well_back_from_them()
