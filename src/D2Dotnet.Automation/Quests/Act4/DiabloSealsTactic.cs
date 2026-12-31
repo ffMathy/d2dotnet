@@ -184,8 +184,12 @@ public sealed class DiabloSealsTactic : IBossTactic
         {
             if (!DiabloNear() && DiabloDead())
             {
-                Log("Diablo lies dead: killed while the character was away.");
+                Log("Diablo lies dead already.");
                 bot.Proof("Diablo killed");
+                // (Hell's Diablo came out while the character still fought others at the star, fell to that fight, and all of their drop was left lying: the character went straight
+                // to Tyrael; run4597 15:05:14-15:06:44, 31 December 2026.)
+                var body = bot.ReadCorpses().Concat(bot.ReadMonsters()).FirstOrDefault(m => m.Class == MonsterId.Diablo);
+                await bot.BossLoot.TakeAsync(new OwedDrop(context.Name, AreaId.ChaosSanctuary, body?.Position ?? star), body?.Id, cancellationToken).ConfigureAwait(false);
                 return true;
             }
 

@@ -336,16 +336,23 @@ public sealed partial class Act4QuestsTests
         bot.OnTopUpMana = _ =>
         {
             if (bot.Calls.Contains("Proof the seals open"))
-                bot.Put("Corpses", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) });
+            {
+                if (services.ReadItems().All(i => i.Class != ItemId.Gold))
+                    bot.DropOnGround(ItemId.Gold, new Point(1506, 1500));
+                bot.Put("Corpses", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) with { Mode = 12 } });
+            }
         };
         var quest = new TerrorsEnd(services, new DiabloSealsTactic(services));
 
         await quest.RunAsync(Context);
 
         Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
-        Assert.Contains("Diablo lies dead: killed while the character was away.", log.Lines);
+        Assert.Contains("Diablo lies dead already.", log.Lines);
         Assert.DoesNotContain(log.Lines, l => l.Contains("did not come", StringComparison.Ordinal));
-        Assert.Contains("TalkTo Tyrael2 6", bot.Calls);
+        // (Their drop picked up first; run4597 15:06:42, 31 December 2026.)
+        Assert.Contains("Looted Diablo: 1 thing taken (Gold), 0 left.", log.Lines);
+        Assert.Null(services.Acts.Owed.Drop);
+        Assert.True(bot.Calls.IndexOf("PickUpNearby 30") < bot.Calls.IndexOf("TalkTo Tyrael2 6"), string.Join(", ", bot.Calls));
     }
 
     [Fact]
@@ -363,7 +370,8 @@ public sealed partial class Act4QuestsTests
         await new TerrorsEnd(services, new DiabloSealsTactic(services)).RunAsync(Context);
 
         Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
-        Assert.Contains("Diablo lies dead: killed while the character was away.", log.Lines);
+        Assert.Contains("Diablo lies dead already.", log.Lines);
+        Assert.Contains("Looted Diablo: nothing lay there.", log.Lines);
     }
 
     [Fact]
