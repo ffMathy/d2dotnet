@@ -75,15 +75,21 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     public async Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
-        var (spot, since) = (_reader.ReadMainPlayer()?.Position ?? default, Now());
-        while (Now() < deadline && _reader.ReadMainPlayer() is var me && (me?.Area ?? start) == start)
+        var (spot, since, up) = (_reader.ReadMainPlayer()?.Position ?? default, Now(), (DateTime?)null);
+        while ((Now() < deadline || up is not null) && _reader.ReadMainPlayer() is var me && (me?.Area ?? start) == start)
         {
             if (_reader.ReadMenus().LoadingScreen)
             {
-                deadline = new DateTime(Math.Max(deadline.Ticks, Now().AddSeconds(3).Ticks), DateTimeKind.Utc);
+                up ??= Now();
+                if (Now() - up >= Load)
+                    deadline = new DateTime(Math.Max(deadline.Ticks, Now().AddSeconds(3).Ticks), DateTimeKind.Utc);
                 since = Now();
+                await _clock.DelayAsync(Poll, "WaitWhileIn", cancellationToken).ConfigureAwait(false);
+                continue;
             }
-            else if (me is not null && me.Position.DistanceTo(spot) > 1)
+
+            up = null;
+            if (me is not null && me.Position.DistanceTo(spot) > 1)
                 (spot, since) = (me.Position, Now());
             else if (stillFor is { } still && Now() - since is var stood && (stood > TimeSpan.FromSeconds(still)
                      || stood > TimeSpan.FromSeconds(StillBesideThem) && me is not null && Monsters?.Value.Enemies(me.Position, 10).Any() == true))
@@ -94,6 +100,11 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
 
     // How often a load is looked at: the character moves on as soon as it is over, not up to a fifth of a second later.
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(25);
+
+    // The loading flag up without a break for this long is a load, and the wait is given more time; for less, only until it is down. (The game sets it for a moment at a teleport and at
+    // a click on a portal that takes them nowhere. 119 s waited for Lut Gholein in front of the portal, wedged in a corner of Tal Rasha's Tomb: each moment of it gave the wait 3 s
+    // more; run4585 11:40:24-11:42:25, 31 December 2026. The overlay's LoadWatch reckons the same.)
+    private static readonly TimeSpan Load = TimeSpan.FromMilliseconds(500);
 
     // Without a loading screen seen, this long in the area before it counts: the screen may come a moment after the area.
     private static readonly TimeSpan Steady = TimeSpan.FromMilliseconds(150);
@@ -108,8 +119,9 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     public async Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
-        var (phases, loading, there) = (new PhaseTimes(_clock.Time), false, (DateTime?)null);
-        while (Now() < deadline)
+        var began = Now();
+        var (phases, loading, there, up, moments) = (new PhaseTimes(_clock.Time), false, (DateTime?)null, (DateTime?)null, 0);
+        while (Now() < deadline || up is not null)
         {
             await _clock.DelayAsync(Poll, "WaitForArea", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMenus().LoadingScreen)
@@ -117,10 +129,15 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
                 if (!loading)
                     phases.Ended("until the loading screen");
                 loading = true;
-                deadline = new DateTime(Math.Max(deadline.Ticks, Now().AddSeconds(3).Ticks), DateTimeKind.Utc);
+                if (up is null)
+                    moments++;
+                up ??= Now();
+                if (Now() - up >= Load)
+                    deadline = new DateTime(Math.Max(deadline.Ticks, Now().AddSeconds(3).Ticks), DateTimeKind.Utc);
                 continue;
             }
 
+            up = null;
             if (_reader.ReadMainPlayer()?.Area != area)
             {
                 there = null;
@@ -138,6 +155,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
             return true;
         }
 
+        NavigationLog.Line(_logger, $"Not into {area} after {(Now() - began).TotalSeconds:F1} s: in {_reader.ReadMainPlayer()?.Area.ToString() ?? "no level"}, the loading flag up {moments} times.");
         return false;
     }
 

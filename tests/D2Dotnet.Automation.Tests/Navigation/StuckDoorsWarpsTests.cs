@@ -680,6 +680,28 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(TimeSpan.FromMilliseconds(475), clock.Time.GetUtcNow() - Start);
     }
 
+    // (A portal that took them nowhere, the flag up for a moment again and again: 119 s waited in front of it; run4585 11:40:24, 31 December 2026.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Moments_of_the_loading_flag_do_not_keep_a_wait_going(bool forTown)
+    {
+        var world = new NavWorld(() => FakeGame.Alive(AreaId.TalRashasTomb1));
+        var clock = new FakeClock();
+        var from = clock.Time.GetUtcNow();
+        clock.OnWait = () =>
+        {
+            Assert.True(clock.Time.GetUtcNow() - from < TimeSpan.FromSeconds(30), "still waiting");
+            world.Menus = new OpenMenus { LoadingScreen = (clock.Time.GetUtcNow() - from).TotalMilliseconds % 1000 < 300 };
+        };
+        var waiter = new AreaTransitionWaiter(world.Reader, clock);
+        if (forTown)
+            Assert.False(await waiter.WaitForAreaAsync(AreaId.LutGholein, seconds: 3));
+        else
+            await waiter.WaitWhileInAsync(AreaId.TalRashasTomb1, seconds: 3);
+        Assert.InRange((clock.Time.GetUtcNow() - from).TotalSeconds, 3, 4);
+    }
+
     [Fact]
     public async Task Waiting_for_an_area_the_character_never_reaches_ends_after_its_seconds_and_a_loading_screen_adds_three()
     {
@@ -691,6 +713,8 @@ public sealed class StuckDoorsWarpsTests
         Assert.False(await waiter.WaitForAreaAsync(AreaId.ColdPlains, seconds: 3));
         var plain = clock.Time.GetUtcNow() - Start;
         Assert.InRange(plain.TotalSeconds, 3, 3.2);
+        Assert.StartsWith("Not into ColdPlains after 3", Assert.Single(log.Lines), StringComparison.Ordinal);
+        log.Lines.Clear();
 
         // (A loading screen for the first second: the deadline is three seconds after it, then the character is there.)
         var loads = 0;

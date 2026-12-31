@@ -763,7 +763,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!left)
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        return await _transitions.WaitForAreaAsync(Town, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (A load under way keeps this wait going by itself; without one the click took them nowhere, and the next is not kept waiting.)
+        return await _transitions.WaitForAreaAsync(Town, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Their own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
