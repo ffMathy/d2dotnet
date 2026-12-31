@@ -387,10 +387,12 @@ public sealed class AreaClearer : INearbyFight
         // (Only of those worth a stop: on the way somewhere with the mana to hop on, the next hop takes the character past them. Radament's
         // Lair, its Burning Dead mages immune to fire: a hop on, a hop back to get clear, and on again, until the mana was out and the
         // character stood among fourteen, driven out three times; run4015 18:36:30-18:36:59 and 18:38:53-18:39:12, 24 December 2026.)
+        // (Nor of Act IV's trapped souls, which nothing hurts: clear of three of them twice in the Outer Steppes, and home for the mercenary, 37,800 gold, dead two minutes later;
+        // run4585 11:28:01-11:30:20, 31 December 2026.)
         if (Movement is not { } movement || player.Area.IsTown()
-            || _monsters.Enemies(player.Position, ImmuneClose).Count(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false) is not (> 0 and var immunes))
+            || _monsters.Enemies(player.Position, ImmuneClose).Count(m => !MonsterQueries.InTheWall(m) && _monsters.IsImmune(player, m) && worth?.Invoke(m) != false) is not (> 0 and var immunes))
             return false;
-        var kinds = _monsters.Enemies(player.Position, ImmuneClose).Where(m => _monsters.IsImmune(player, m)).GroupBy(m => m.Class).Select(g => $"{g.Count()} {g.Key}").ToList();
+        var kinds = _monsters.Enemies(player.Position, ImmuneClose).Where(m => !MonsterQueries.InTheWall(m) && _monsters.IsImmune(player, m)).GroupBy(m => m.Class).Select(g => $"{g.Count()} {g.Key}").ToList();
         // (Nor of a few that take nothing off the character: past them and on. One swarm of Black Locusts followed Thornwyn through the Maggot Lair, seven times 20
         // steps back from it in 25 s at 100 % life, and the way on begun anew each time; run4328 08:43:10-08:43:35, 28 December 2026.)
         if (immunes < OutOfThePack.Pack && !IsStruck(player))
@@ -523,7 +525,7 @@ public sealed class AreaClearer : INearbyFight
                 // Left alone, one none of their skills hurt, with nobody to kill it: their mercenary is needed back.
                 var ledOff = LedOffHere?.Invoke() == true;
                 if (!ledOff && Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } them
-                    && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmuneAnywhere(player, m) && worth?.Invoke(m) != false))
+                    && _monsters.Enemies(player.Position, range).Any(m => !MonsterQueries.InTheWall(m) && _monsters.IsImmuneAnywhere(player, m) && worth?.Invoke(m) != false))
                     them.NeededAgainstImmunes = true;
 
                 // And not stood among them: they hit them while nothing of theirs hurts them.

@@ -986,10 +986,11 @@ public sealed partial class CombatTests
     [GoldenTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task The_dead_mercenary_is_not_needed_for_immunes_that_are_led_off(bool ledOff)
+    [InlineData(false, MonsterId.TrappedSoul)] // (nor for a trapped soul in the wall, which nothing hurts: run4585 11:28:08, 31 December 2026)
+    public async Task The_dead_mercenary_is_not_needed_for_immunes_that_are_led_off(bool ledOff, MonsterId who = MonsterId.Zombie)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.World.Monsters.Add(Foe(1, new Point(108, 100)));
+        f.World.Monsters.Add(Foe(1, new Point(108, 100), kind: who));
         f.Roles.Unhurt.Add(new UnitId(1));
         var state = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = true };
         var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
@@ -1002,7 +1003,7 @@ public sealed partial class CombatTests
         }
 
         await fight;
-        Assert.Equal(!ledOff, state.NeededAgainstImmunes);
+        Assert.Equal(!ledOff && who == MonsterId.Zombie, state.NeededAgainstImmunes);
     }
 
     // (Eight seconds beside three of them in the Plains of Despair; run3870 19:37:50, 22 December 2026.)
