@@ -303,19 +303,22 @@ public sealed class RunPastTests
 
     // (Bone Armor broken by blows it soaked, eight seconds into a stretch, and 100 % life to 49 % in the next one: run4604 16:59:46-16:59:54, 31 December 2026.)
     [Theory]
-    [InlineData(true, "walk armour walk")]
-    [InlineData(false, "walk")] // (nobody near)
-    public async Task Armour_that_breaks_on_the_run_is_cast_anew_at_once(bool near, string does)
+    [InlineData(true, 20, "walk armour walk")]
+    [InlineData(true, 5, "walk")] // (a few steps from where it was last cast: run4605 17:14:55-17:14:59, the same day)
+    [InlineData(false, 20, "walk")] // (nobody near)
+    public async Task Armour_that_breaks_on_the_run_is_cast_anew_at_once(bool near, int on, string does)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         if (near)
-            world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(50, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+            world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(60, 90), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
         var done = new List<string>();
         var bus = RecordingBus.Of(command =>
         {
             if (command is not WalkTo walk)
                 return;
             done.Add("walk");
+            if (!done.Contains("armour"))
+                world.At = new Point(60 + on, 100);
             if (walk.Until?.Invoke() != true)
                 world.At = new Point(90, 100);
         });

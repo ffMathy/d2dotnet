@@ -207,6 +207,15 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         return [.. _reader.ReadCorpses().Where(c => c.Mode == DeadMode && !used.Contains(c.Id) && !c.IsPet && !c.IsMercenary).Select(c => c.Position)];
     }
 
+    /// <summary>Whether a corpse lies ready that <see cref="BeforeAttackAsync"/> would blow up now.</summary>
+    internal bool HasOne(MainPlayer player)
+    {
+        if (Usable(player) is not { } skill)
+            return false;
+        var kept = KeptFor is { } one ? _monsters.Enemies(player.Position, 60).FirstOrDefault(m => m.Id == one) : null;
+        return (KeptFor is null || kept is not null) && PickFor(player, skill, kept) is not null;
+    }
+
     /// <summary>
     /// The monster whose corpse would take the most off those about it, of those <paramref name="kills"/> says the next shot kills; null when the character cannot blow it up now, none has
     /// others within a blast of it, or none of the blasts takes more than a shot.
@@ -260,8 +269,6 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         var pick = near is null ? Strongest(player, skill, corpses, enemies, radius, range, out known) : null;
         if (!known)
             pick = Pick(corpses, enemies, player.Position, radius, range, _used, WorthACast, near);
-        if (pick is { } chosen && near is null)
-            _used.Add(chosen.Corpse.Id);
         return pick;
     }
 

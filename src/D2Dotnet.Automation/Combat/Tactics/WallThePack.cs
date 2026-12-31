@@ -81,7 +81,19 @@ public sealed class WallThePack : IFightTactic
     public int Order => 575;
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => WallAsync(context, 1, cancellationToken);
+    // (Between two rings of its own turn an attack: what the pack dies of is the attacks. In 110 runs the 25 fights left with nobody killed had 2.4 rings in ten seconds, those won 0.7.)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return _ringedIn is { } at && ReferenceEquals(at.Fight, context.Session) && context.Session.Attacks <= at.Attacks && _time.GetUtcNow() - _last < AgainAfter
+            ? ValueTask.FromResult(TacticResult.Pass) : WallAsync(context, 1, cancellationToken);
+    }
+
+    // The fight of the last ring, and the attacks made in it by then.
+    private (FightSession Fight, int Attacks)? _ringedIn;
+
+    // How long the attack owed between two rings is waited for: with none to be made (a target out of reach) the next goes up all the same.
+    private static readonly TimeSpan AgainAfter = TimeSpan.FromSeconds(3);
 
     /// <summary>A ring while a whole pack (<see cref="Pack"/>) runs loose, for what else comes before the walls; <see cref="TacticResult.Pass"/> once fewer do.</summary>
     internal ValueTask<TacticResult> WhilePackIsLooseAsync(FightContext context, CancellationToken cancellationToken) => WallAsync(context, Pack, cancellationToken);
@@ -131,7 +143,7 @@ public sealed class WallThePack : IFightTactic
         await _steps.MarkAsync($"walling in the {next.Class} with {name}", cancellationToken).ConfigureAwait(false);
         if (!await _cast.AtUnitAsync(player, next, wall, "WallThePack", cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
-        _last = _time.GetUtcNow();
+        (_last, _ringedIn) = (_time.GetUtcNow(), (context.Session, context.Session.Attacks));
         _rings.Add((next.Id, next.Position, false, _last));
         CombatLog.Line(_logger, $"{name} round {next.Class} {next.Id.Value}, {next.Position.DistanceTo(player.Position):0} off: {pack.Count} of its pack within {Farthest} (life {player.LifePercent}%).");
         return TacticResult.Handled;

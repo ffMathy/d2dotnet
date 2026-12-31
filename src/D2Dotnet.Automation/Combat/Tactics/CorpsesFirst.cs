@@ -42,6 +42,10 @@ public sealed class CorpsesFirst : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         if (context.Player.LifePercent < Low)
             return TacticResult.Pass;
+        // (With no corpse to blow up the walls have their own turn: cast here all the same, they went before every shot, five rings and two Bone Spears in fifteen seconds among 18 in the Frozen River,
+        // none killed; run4606 17:20:39-17:20:53, 31 December 2026.)
+        if (!_spell.HasOne(context.Player))
+            return TacticResult.Pass;
         if (Walls is { } walls && await walls.WhilePackIsLooseAsync(context, cancellationToken).ConfigureAwait(false) == TacticResult.Handled)
             return TacticResult.Handled;
         if (!await _spell.BeforeAttackAsync(context.Player, cancellationToken).ConfigureAwait(false))

@@ -1031,6 +1031,30 @@ public sealed partial class FightEngineTests
         Assert.Equal(thrown ? 1 : 0, input.RightClicks);
     }
 
+    // (Five rings and two Bone Spears in fifteen seconds among 18 in the Frozen River, none killed; run4606 17:20:39-17:20:53, 31 December 2026.)
+    [GoldenFact]
+    public async Task With_no_corpse_to_blow_up_an_attack_goes_between_two_rings()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.CorpseExplosion, 6), (SkillId.BonePrison, 20)) with { Class = CharacterClass.Necromancer };
+        var at = f.Roles.Character.Position;
+        for (var i = 0; i < 6; i++)
+            f.World.Monsters.Add(Foe((uint)(10 + i), new Point(at.X + 14, at.Y + (i - 3) * 5), MonsterId.DoomKnight, type: MonsterType.Minion, life: Monster.FullLife) with { Mode = 1 });
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock);
+        var walls = new WallThePack(f.Monsters, f.Mana, cast, new CharacterProfileProvider([Profiles.Generic(CharacterClass.Necromancer) with { PackWall = SkillId.BonePrison }]), f.Clock,
+            new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        var fight = f.Context(f.World.Monsters[0]);
+        Assert.Equal(TacticResult.Pass, await new CorpsesFirst(new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, cast), f.Clock) { Walls = walls }.TryAsync(fight));
+
+        Assert.Equal(TacticResult.Handled, await walls.TryAsync(fight));
+        await f.Clock.DelayAsync(WallThePack.Every, "Test");
+        Assert.Equal(TacticResult.Pass, await walls.TryAsync(fight)); // the attack's turn
+        fight.Session.Attacks++;
+        Assert.Equal(TacticResult.Handled, await walls.TryAsync(fight));
+        await f.Clock.DelayAsync(WallThePack.Every * 3, "Test"); // none could be made meanwhile
+        Assert.Equal(TacticResult.Handled, await walls.TryAsync(fight));
+    }
+
     // (Seven Minions of Destruction at their side within 3 s, and twenty points in Bone Prison never cast: run4118 22:51:04, 25 December 2026.)
     [Theory]
     [InlineData(CharacterClass.Necromancer, SkillId.BonePrison)]

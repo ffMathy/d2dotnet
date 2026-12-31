@@ -21,6 +21,10 @@ public sealed class RunPast
     // How far the character runs before the portal is brought along again.
     private const int Stretch = 40;
 
+    // So far on from where the armour that soaks blows was last cast, it is cast anew in the middle of a stretch: what breaks it within a step or two is run from.
+    // (Among eleven in the Frozen River five casts in four seconds on one spot, each broken as it stood, 94 % life to 59 %; run4605 17:14:55-17:14:59, 31 December 2026.)
+    private const int Armoured = 15;
+
     // How far along the way ahead, and how far to its sides, a pack that fills it is looked for, and how many make one: they are fought from there, a portal beside the character.
     private const int Ahead = 25;
     private const int Beside = 5;
@@ -397,12 +401,18 @@ public sealed class RunPast
         var blinds = Blind is not null; // (until a cast of it fails)
         var owed = false; // (a portal among them that waits for room)
         var why = "they are hurt"; // (what ended it, for the log)
+        var (armoured, justRenewed) = (from.Position, false); // (where that which soaks blows was last cast)
         while (Well() && until?.Invoke() != true)
         {
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
             // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
-            if (Protect is { } protect && (Last() || InTheWay(fought, blinds).Count == 0) && Closing(grid, target, fought, out _).Count == 0)
+            if (!justRenewed && Protect is { } protect && (Last() || InTheWay(fought, blinds).Count == 0) && Closing(grid, target, fought, out _).Count == 0)
+            {
                 await protect(cancellationToken).ConfigureAwait(false);
+                armoured = _player.Player().Position;
+            }
+
+            justRenewed = false;
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
@@ -414,7 +424,7 @@ public sealed class RunPast
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (against = PressedAgainst(thrown)) is not null || !Last() && (filling = InTheWay(fought, blinds)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
                     || owed && PortalWaits?.Invoke() != true || OthersNow()
-                    || (bare = RenewArmour is not null && !Last() && ArmourDue?.Invoke(_player.Player()) == true && Monsters?.Enemies(_player.Player().Position, Ahead).Any() == true),
+                    || (bare = RenewArmour is not null && !Last() && _player.Player().Position.DistanceTo(armoured) >= Armoured && ArmourDue?.Invoke(_player.Player()) == true && Monsters?.Enemies(_player.Player().Position, Ahead).Any() == true),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())
             {
@@ -425,6 +435,7 @@ public sealed class RunPast
             if (bare && until?.Invoke() != true && Well() && _player.Player().Area == from.Area)
             {
                 await RenewArmour!(cancellationToken).ConfigureAwait(false);
+                (armoured, justRenewed) = (_player.Player().Position, true);
                 continue;
             }
 
