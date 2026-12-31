@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// The build's ring of walls (<see cref="CharacterProfile.PackWall"/>) cast round the nearest of a named monster's pack as it runs up, so that
-/// it has to break out before it strikes, while the character's shots go on. So are two or more of any that strike hard, whoever leads them.
+/// it has to break out before it strikes, while the character's shots go on. So are two or more of any that strike hard, whoever leads them, and one that outruns the character.
 /// </summary>
 // (Baal's fifth wave: seven Minions of Destruction at Osmund's side within 3 s, stunned and knocked about, 99 % to 34 % of their life in 2 s,
 // the golem and the mercenary dead; twenty points in Bone Prison and never one cast; run4118 22:51:04-22:51:18, 25 December 2026. "Putting
@@ -40,6 +40,9 @@ public sealed class WallThePack : IFightTactic
 
     // How many of those that strike hard are enough, whoever leads them.
     private const int HardOnes = 2;
+
+    // At this much life or less a lone one is shot rather than walled in.
+    private const int NearlyDead = 40;
 
     /// <summary>The least time between two rings: the attacks go on between them.</summary>
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
@@ -104,7 +107,10 @@ public sealed class WallThePack : IFightTactic
         bool Hard(Monster m) => _monsters.StrikesHard(player, m);
         // (And one in the midst of a blow or a breath stands till it is over: a Venom Lord crosses 11 in the time of a cast, but breathes its fire from 5 to 8 off.)
         // (One that breathes fire and comes up to swing all the same, as a Venom Lord does, is held off its blows; only those that stand off and shoot are left out.)
-        if (pack.Count < Pack && pack.Count(Hard) < HardOnes)
+        // (One alone, when the character cannot get away from it: a Pit Lord took 1,174 of Osmund's 1,022 life in 5.8 s, up to 345 at once, where a ring costs one cast and killing it
+        // six to eight; driven out of the River of Flame five times in three minutes; run4596 14:35:35-14:39:03, 31 December 2026.)
+        bool Runner(Monster m) => MonsterQueries.OnTheMove(m) && m.LifePercent > NearlyDead && Hard(m) && _monsters.KeepsUp(m, player);
+        if (pack.Count < Pack && pack.Count(Hard) < HardOnes && !pack.Any(Runner))
             return TacticResult.Pass;
         // (Nor one that flies: a Wraith was walled in six times in 26 s and flew on out of each ring; run4596 14:27:41-14:28:07, 31 December 2026.)
         var loose = pack.Where(m => !_monsters.Flies(m) && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring) && !(Shooters?.Shoots(m, player.Area) == true && _monsters.StandsOff(m))).ToList();

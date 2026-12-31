@@ -1017,6 +1017,8 @@ public sealed partial class FightEngineTests
     [InlineData(MonsterId.VenomLord, 2, 7, 2, false)] // running up: it would be beside them as the ring stands
     [InlineData(MonsterId.VenomLord, 1, 7, 8, false)]
     [InlineData(MonsterId.DoomKnight, 2, 13, 2, true)]
+    [InlineData(MonsterId.PitLord, 1, 20, 2, true)] // it outruns the character
+    [InlineData(MonsterId.DoomKnight, 1, 13, 1, false)] // standing where it is
     [InlineData(MonsterId.Fallen, 3, 13, 2, false)]
     [InlineData(MonsterId.DarkArcher, 3, 13, 4, false)] // (stands off and shoots over it)
     public async Task Ordinary_ones_that_strike_hard_are_walled_in_too(MonsterId who, int count, int off, uint mode, bool walled)
@@ -1027,7 +1029,7 @@ public sealed partial class FightEngineTests
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.MaxLife), new Stat(StatId.MaxLife, 980)]) };
         var at = f.Roles.Character.Position;
         for (var i = 0; i < count; i++)
-            f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + off, at.Y + i), who) with { Mode = mode });
+            f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + off, at.Y + i), who, life: Monster.FullLife) with { Mode = mode });
         var tactic = new WallThePack(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
             new CharacterProfileProvider([Profiles.Generic(CharacterClass.Necromancer) with { PackWall = SkillId.BonePrison }]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines)
             { Shooters = new Shooters(new MonsterStrength(GoldenGame.Install!.Data), GoldenGame.Install!.Data, f.Roles) };
