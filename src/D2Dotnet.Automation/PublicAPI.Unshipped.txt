@@ -107,6 +107,8 @@ D2Dotnet.Automation.Combat.Approach.Profiles.init -> void
 D2Dotnet.Automation.Movement.LeapMobility.Shortcut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point to, int walkSteps) -> D2Dotnet.Point?
 D2Dotnet.Automation.Navigation.Walker.Leap.get -> D2Dotnet.Automation.Movement.LeapMobility?
 D2Dotnet.Automation.Navigation.Walker.Leap.init -> void
+D2Dotnet.Automation.Navigation.Walker.Memory.get -> D2Dotnet.Automation.Navigation.NavigationMemory!
+D2Dotnet.Automation.Navigation.Walker.Memory.init -> void
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler.NoRoomStuckHandler(D2Dotnet.Automation.World.HeartbeatPlayer! player, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NoRoomStuckHandler!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.NoRoomStuckHandler.Order.get -> int

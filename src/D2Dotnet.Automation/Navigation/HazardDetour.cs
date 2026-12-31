@@ -24,7 +24,8 @@ internal sealed record HazardDetour(IReadOnlyList<Point> Path, string? What, int
     /// </summary>
     /// <param name="grid">The level's grid, with what its ground costs now.</param>
     /// <param name="path">The path from where the character stands.</param>
-    public static HazardDetour Of(MapGrid grid, IReadOnlyList<Point> path)
+    /// <param name="shut">What a subtile costs a walk besides (a barricade across it); null: nothing.</param>
+    public static HazardDetour Of(MapGrid grid, IReadOnlyList<Point> path, Func<Point, float>? shut = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(path);
@@ -44,7 +45,7 @@ internal sealed record HazardDetour(IReadOnlyList<Point> Path, string? What, int
         var dear = costs.Sum(stretch.Skip(1));
         var what = costs.WhatIsOn(stretch);
         // (Nothing cheaper than the way through is looked for further: the search is over within its reach.)
-        if (grid.FindPath(path[0], path[on], null, Length(stretch) + dear - 0.5f) is not { Count: > 1 } round)
+        if (grid.FindPath(path[0], path[on], shut, Length(stretch) + dear + (shut is null ? 0 : stretch.Skip(1).Sum(shut)) - 0.5f) is not { Count: > 1 } round)
             return new(path, what, 0, dear);
         return new([.. round, .. path.Skip(on + 1)], what, (int)MathF.Round(Length(round) - Length(stretch)), dear) { IsRound = true };
     }

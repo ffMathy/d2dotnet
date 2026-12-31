@@ -149,6 +149,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Steps = sp.Get<StepScope>(),
             Costs = character => sp.Get<HazardService>().Costs(character),
+            Memory = sp.Get<NavigationMemory>(),
             LeadOff = sp.Late<LeadOff>(),
             Engagement = sp.Get<Engagement>(),
             HopIsDear = (character, hop) => sp.Get<SkillMana>().IsDearHop(character, hop),

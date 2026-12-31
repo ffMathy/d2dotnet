@@ -53,6 +53,18 @@ public sealed partial class CombatTests(ITestOutputHelper output)
         Assert.Equal(("the fire", false), (HazardDetour.Of(grid.With(costs), path).What, HazardDetour.Of(grid.With(costs), path).IsRound));
     }
 
+    // (Fire on the way round a barricade, and "round the fire" straight back across it, 21 steps fewer; run4602 16:17:47, 31 December 2026.)
+    [Fact]
+    public void The_way_round_the_fire_does_not_lead_back_across_a_barricade()
+    {
+        static float Shut(Point p) => Walker.Shut(p, [.. Enumerable.Range(0, 5).Select(i => new Point(112, 90 + 5 * i))]);
+        var path = Open().FindPath(Here, new Point(124, 100), Shut)!;
+        Assert.DoesNotContain(path, p => Shut(p) > 0);
+        var burning = Open().With(GroundCosts.Of([new DearPatch("the fire", path.First(p => p.X == 112), 3, 2)]));
+        Assert.Contains(HazardDetour.Of(burning, path).Path, p => Shut(p) > 0);
+        Assert.DoesNotContain(HazardDetour.Of(burning, path, Shut).Path, p => Shut(p) > 0);
+    }
+
     [Fact]
     public void A_path_is_mended_round_the_fire_only_while_the_detour_is_worth_the_damage()
     {

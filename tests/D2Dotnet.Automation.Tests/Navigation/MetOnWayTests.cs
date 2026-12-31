@@ -17,6 +17,22 @@ public sealed class MetOnWayTests
         Assert.Equal([1u], met.Look(new Point(-5, 0), [At(1, 38), At(2, 60)]).Select(m => m.Id.Value));
     }
 
+    // (The wall and the door across the two ways of the Arreat Plateau, 56 apart: to and fro between them for four minutes; run4601 16:08:35, 31 December 2026.)
+    [Fact]
+    public void A_barricade_counts_for_every_walk_of_the_game_until_it_is_seen_gone()
+    {
+        var memory = new NavigationMemory();
+        IEnumerable<int> Known(int at, params Monster[] seen) => memory.Barricades(ActId.Act5, new Point(at, 0), seen).Select(p => p.X).Order();
+        Assert.Equal([0, 56], Known(-2, At(1, 0), At(2, 56)));
+        // The one too far to be told of, from beside the other: still there.
+        Assert.Equal([0, 56], Known(58, At(2, 56)));
+        Assert.Empty(memory.Barricades(ActId.Act4, new Point(0, 0), []));
+        // Broken, and nothing there where it stood.
+        Assert.Equal([0], Known(30, At(1, 0)));
+        memory.ForgetGame();
+        Assert.Empty(Known(100));
+    }
+
     [Fact]
     public void One_met_counts_where_it_is_now_or_was_seen_last_and_no_more_once_dead()
     {

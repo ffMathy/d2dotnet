@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 32 of the architecture's migration (.claude/rules/state-lifetimes.md): the ways that failed them, which the travel and the waypoints keep so
@@ -37,12 +39,39 @@ public sealed class NavigationMemory
     /// </summary>
     public HashSet<AreaId> ClearedLevels { get; } = [];
 
+    // What stands in the ways of this game's levels, by the act it is in: a barricade's gates and walls, a cage's door.
+    private readonly Dictionary<UnitId, (ActId Act, Point At)> _barricades = [];
+
+    /// <summary>
+    /// Where the barricades of <paramref name="act"/> stand that were seen in this game and not seen gone since, those of <paramref name="seen"/> with them.
+    /// </summary>
+    /// <param name="act">The act the character is in.</param>
+    /// <param name="at">Where the character is.</param>
+    /// <param name="seen">Those the game holds now, however far.</param>
+    // (Counted from 40 off and remembered for one walk, only the near one of two was known: from the wall across the southern way of the Arreat Plateau on to the door across the northern
+    // one, 56 apart, and from there back, for four minutes under the catapults, until twenty monsters stood about and the game was left; run4601 16:08:35-16:12:45, 31 December 2026.)
+    internal IReadOnlyList<Point> Barricades(ActId act, Point at, IEnumerable<Monster> seen)
+    {
+        var there = new HashSet<UnitId>();
+        foreach (var m in seen)
+        {
+            there.Add(m.Id);
+            _barricades[m.Id] = (act, m.Position);
+        }
+
+        // (Not told of where it would be in sight: broken.)
+        foreach (var gone in _barricades.Where(b => b.Value.Act == act && !there.Contains(b.Key) && b.Value.At.DistanceTo(at) <= MetOnWay.Sight).Select(b => b.Key).ToList())
+            _barricades.Remove(gone);
+        return [.. _barricades.Values.Where(b => b.Act == act).Select(b => b.At)];
+    }
+
     /// <summary>A new game: its waypoints are tried again (on another difficulty they are others), its levels' monsters are back, and the only way somewhere is worth its tries anew.</summary>
     public void ForgetGame()
     {
         FailedWaypoints.Clear();
         ClearedLevels.Clear();
         OnlyWayRetries.Clear();
+        _barricades.Clear();
     }
 
     /// <summary>The seams of the act of <paramref name="seed"/> that found no way through, as the route search avoids them.</summary>

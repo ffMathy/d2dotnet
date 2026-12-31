@@ -192,6 +192,9 @@ public sealed partial class Walker : IWalker
     /// <summary>Why the character goes to town for their dead mercenary when the only way on is held by what none of their skills hurts (<c>MercenaryService.BringBackForTheWay</c>); null: never.</summary>
     public Func<string?>? BringBack { get; init; }
 
+    /// <summary>The barricades seen in this game, which every walk's way counts.</summary>
+    public NavigationMemory Memory { get; init; } = new();
+
     /// <summary>What the dangerous ground near them costs a path, as <see cref="Combat.HazardService.Costs"/> gives it; null: not looked at.</summary>
     public Func<MainPlayer, GroundCosts?>? Costs { get; init; }
 
@@ -433,13 +436,14 @@ public sealed partial class Walker : IWalker
 
                 // Not fighting (a retreat): keep away from the monsters where the map leaves room.
                 // (One that stuns counts twice there; to a fight as well, on foot, the way keeps some steps off it.)
-                var about = session.Met.Look(Player().Position, Enemies(Player().Position, MetOnWay.Reads));
+                var seenNow = Enemies(Player().Position, MetOnWay.Reads).ToList();
+                var about = session.Met.Look(Player().Position, seenNow);
                 var dangers = fight ? [] : about.SelectMany(m => Enumerable.Repeat(m.Position, _monsters.Stuns(m) ? 2 : 1)).ToList();
                 var shooters = fight ? [] : about.Where(m => _monsters.ShootsHard(Player(), m)).Select(m => m.Position).ToList();
                 var stunners = fight && !TeleportTravel(Player()) ? about.Where(_monsters.Stuns).Select(m => m.Position).ToList() : [];
                 // (A barricade's gate or wall across the way: round by the next gap, unless that is much longer than breaking it.)
                 // (Its walls too: 3.6 s pressed against one two steps off, archers about; run4598 15:35:46-15:35:49, 31 December 2026.)
-                var gates = TeleportTravel(Player()) ? [] : about.Where(_monsters.StandsInTheWay).Select(m => m.Position).ToList();
+                IReadOnlyList<Point> gates = TeleportTravel(Player()) ? [] : Memory.Barricades(Player().Area.GetAct(), Player().Position, seenNow.Where(_monsters.StandsInTheWay));
                 // (Bones across the way, the character's own too: round them, unless that is longer than they stand.)
                 var bones = TeleportTravel(Player()) ? [] : _monsters.StandingBones(Player().Position, BonesAhead).Select(b => b.Position).ToList();
                 IReadOnlyList<Point>? found = null;
@@ -495,7 +499,7 @@ public sealed partial class Walker : IWalker
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
                 // On foot, round what burns on the way where that is worth it (the teleport path weighs its landings itself).
                 if (!TeleportTravel(Player()))
-                    path = RoundHazards(grid, session, path);
+                    path = RoundHazards(grid, session, path, gates);
                 _walk.ShowRoute(path);
                 session.OnFoot(path.Count);
                 session.At(Player().Position);
@@ -832,14 +836,14 @@ public sealed partial class Walker : IWalker
     }
 
     // The path looked at again when a hazard fell on what is left of it since it was last weighed, else kept as it is.
-    private IReadOnlyList<Point> RoundHazards(MapGrid grid, WalkSession session, IReadOnlyList<Point> path)
+    private IReadOnlyList<Point> RoundHazards(MapGrid grid, WalkSession session, IReadOnlyList<Point> path, IReadOnlyList<Point> gates)
     {
         var now = grid.Costs?.Sum(path.Skip(1)) ?? 0;
         if (now <= session.Weighed + 0.5f)
             return path;
         HazardDetour way;
         using (Timed("the way round what burns"))
-            way = HazardDetour.Of(grid, path);
+            way = HazardDetour.Of(grid, path, gates.Count > 0 ? p => Shut(p, gates) : null);
         if (way.What is not { } what)
             return path;
         var takes = $"would take some {Math.Max(1, way.Cost * 100 / HazardPrice.StepsPerLife):F0}% of their life";
