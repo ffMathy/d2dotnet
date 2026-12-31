@@ -99,14 +99,14 @@ public sealed class DrainersInTheWayTests
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void A_pack_with_a_named_one_stands_there_in_every_game_and_is_no_reason_for_a_new_one(bool named, bool left)
+    public void What_is_left_of_a_named_ones_pack_is_no_reason_for_a_new_game(bool leftOfNamed, bool left)
     {
         var way = New();
         way.Count(1, AreaId.Travincal, []);
         var near = Ids(1, 3).ToDictionary(i => i, _ => 100);
-        Assert.False(way.CountStanding(AreaId.Travincal, near, named));
-        Assert.False(way.CountStanding(AreaId.Travincal, near, named));
-        Assert.Equal(left, way.CountStanding(AreaId.Travincal, near, named));
+        Assert.False(way.CountStanding(AreaId.Travincal, near, leftOfNamed));
+        Assert.False(way.CountStanding(AreaId.Travincal, near, leftOfNamed));
+        Assert.Equal(left, way.CountStanding(AreaId.Travincal, near, leftOfNamed));
     }
 
     // (Two flights on one run past the Spider Forest, the second farther on: run4442 16:30:48-16:32:13, 29 December 2026.)
