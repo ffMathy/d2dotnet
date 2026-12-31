@@ -905,6 +905,29 @@ public sealed partial class FightEngineTests
         Assert.Equal(walled ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
     }
 
+    // (Venom Lords took 3,500 of Osmund's life in Hell's Act IV, and none was walled in: run4584-4585, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.VenomLord, 2, 7, 8, true)] // breathing its fire, it stands
+    [InlineData(MonsterId.VenomLord, 2, 7, 2, false)] // running up: it would be beside them as the ring stands
+    [InlineData(MonsterId.VenomLord, 1, 7, 8, false)]
+    [InlineData(MonsterId.DoomKnight, 2, 13, 2, true)]
+    [InlineData(MonsterId.Fallen, 3, 13, 2, false)]
+    [InlineData(MonsterId.DarkArcher, 3, 13, 4, false)] // (stands off and shoots over it)
+    public async Task Ordinary_ones_that_strike_hard_are_walled_in_too(MonsterId who, int count, int off, uint mode, bool walled)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = Difficulty.Hell };
+        f.Roles.Character = With(f, (SkillId.BonePrison, 1)) with { Class = CharacterClass.Necromancer, Area = AreaId.OuterSteppes };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id != StatId.MaxLife), new Stat(StatId.MaxLife, 980)]) };
+        var at = f.Roles.Character.Position;
+        for (var i = 0; i < count; i++)
+            f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + off, at.Y + i), who) with { Mode = mode });
+        var tactic = new WallThePack(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([Profiles.Generic(CharacterClass.Necromancer) with { PackWall = SkillId.BonePrison }]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines)
+            { Shooters = new Shooters(new MonsterStrength(GoldenGame.Install!.Data), GoldenGame.Install!.Data, f.Roles) };
+        Assert.Equal(walled ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+    }
+
     // ---- Static Field ----
 
     [GoldenFact]

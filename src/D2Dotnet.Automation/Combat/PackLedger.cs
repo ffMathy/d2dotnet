@@ -345,7 +345,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         }
 
         // Their blows, shots and spells: A1, A2, the cast, S1 to S4 and a sequence of them.
-        private static bool Strikes(Monster monster) => monster.Mode is 4 or 5 or 7 or 8 or 9 or 10 or 11 or 14;
+        private static bool Strikes(Monster monster) => MonsterQueries.MidBlow(monster);
 
         public string Told(string how)
         {

@@ -106,7 +106,7 @@ public sealed class MonsterQueries
     internal IEnumerable<Monster> AtArmsLengthWithin(Point at, double seconds) => Enemies(at, StrikesFromAhead)
         .Where(m => m.Position.DistanceTo(at) - (OnTheMove(m) && !StandsOff(m) ? Comes(m, seconds) : 0) <= StrikesFrom(m));
 
-    private bool StandsOff(Monster monster) => IsOfAKind(monster, might => might.StandsOff);
+    internal bool StandsOff(Monster monster) => IsOfAKind(monster, might => might.StandsOff);
 
     /// <summary>Whether nothing throws <paramref name="monster"/> back (<see cref="MonsterMight.StandsFirm"/>).</summary>
     /// <param name="monster">The monster.</param>
@@ -343,6 +343,9 @@ public sealed class MonsterQueries
     /// <param name="from">Where the character stands.</param>
     internal bool MostHeld(IReadOnlyCollection<Monster> monsters, Point from) =>
         monsters.Count > 0 && 2 * monsters.Count(m => AllHeld([m], from)) >= monsters.Count;
+
+    /// <summary>True while a monster swings, shoots or casts: it stands until that is over.</summary>
+    internal static bool MidBlow(Monster monster) => monster.Mode is 4 or 5 or 7 or 8 or 9 or 10 or 11 or 14;
 
     /// <summary>Whether <paramref name="monster"/> is walking or running now (the game's monster modes 2 and 15).</summary>
     public static bool OnTheMove(Monster monster)

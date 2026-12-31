@@ -1,4 +1,5 @@
 using System.Globalization;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
@@ -31,7 +32,7 @@ internal sealed class BurstWitness
         foreach (var one in beside)
         {
             var round = all.Where(m => m.IsMercenary && m.Position.DistanceTo(one.Position) <= About)
-                .Select(m => F($"the mercenary {m.Position.DistanceTo(one.Position):0} from it{(m.Mode is 4 or 5 or 7 or 8 or 9 or 10 or 11 or 14 ? ", striking" : "")}"))
+                .Select(m => F($"the mercenary {m.Position.DistanceTo(one.Position):0} from it{(MonsterQueries.MidBlow(m) ? ", striking" : "")}"))
                 .Concat(flying.Where(f => f.Position.DistanceTo(one.Position) <= About).GroupBy(f => f.Name ?? "a missile")
                     .Select(g => F($"{g.Key} {g.Min(f => f.Position.DistanceTo(one.Position)):0} from it")));
             _seen[one.Id] = (one.Class, one.Position.DistanceTo(character), string.Join(", ", round));

@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// The build's ring of walls (<see cref="CharacterProfile.PackWall"/>) cast round the nearest of a named monster's pack as it runs up, so that
-/// it has to break out before it strikes, while the character's shots go on.
+/// it has to break out before it strikes, while the character's shots go on. So are two or more of any that strike hard, whoever leads them.
 /// </summary>
 // (Baal's fifth wave: seven Minions of Destruction at Osmund's side within 3 s, stunned and knocked about, 99 % to 34 % of their life in 2 s,
 // the golem and the mercenary dead; twenty points in Bone Prison and never one cast; run4118 22:51:04-22:51:18, 25 December 2026. "Putting
@@ -34,6 +34,9 @@ public sealed class WallThePack : IFightTactic
 
     /// <summary>How many of them make a pack to wall in.</summary>
     public const int Pack = 3;
+
+    // How many of those that strike hard are enough, whoever leads them.
+    private const int HardOnes = 2;
 
     /// <summary>The least time between two rings: the attacks go on between them.</summary>
     public static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
@@ -64,7 +67,7 @@ public sealed class WallThePack : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
-    /// <summary>Which monsters shoot: a wall does not keep their shots off, so they are left out (null: none known to).</summary>
+    /// <summary>Which monsters shoot: a wall does not keep their shots off, so those that stand off to shoot are left out (null: none known to).</summary>
     public Shooters? Shooters { get; init; }
 
     /// <inheritdoc/>
@@ -80,13 +83,18 @@ public sealed class WallThePack : IFightTactic
         if (_profiles.For(player).PackWall is not { } wall || now - _last < Every)
             return TacticResult.Pass;
         _rings.RemoveAll(r => now - r.When > Stands);
-        var pack = _monsters.Enemies(player.Position, Farthest).Where(Named).ToList();
+        var pack = _monsters.Enemies(player.Position, Farthest).Where(m => Named(m) || Hard(m)).ToList();
         // (By the time the ring stands, not as the cast begins: round a Fallen 6 off, 2 off a second later, it closed round the character too, who walked against their own bones for 8 s
         // and left a rune and a potion lying outside them; run4562 02:17:17-02:17:42, 31 December 2026.)
         var cast = player.CastingFrames / 25.0;
-        if (pack.Count < Pack
-            || pack.Where(m => m.Position.DistanceTo(player.Position) - _monsters.Comes(m, cast) >= Nearest && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring)
-                    && Shooters?.Shoots(m, player.Area) != true && context.Grid.IsLineClear(player.Position, m.Position))
+        // (Ordinary ones that strike hard are the pack to keep off as well: Venom Lords took more of Osmund's life than any other kind in Hell's Act IV, 3,500 in 54 minutes, and none was
+        // walled in once, no named one leading them; run4584-4585, 31 December 2026.)
+        bool Hard(Monster m) => _monsters.StrikesHard(player, m);
+        // (And one in the midst of a blow or a breath stands till it is over: a Venom Lord crosses 11 in the time of a cast, but breathes its fire from 5 to 8 off.)
+        // (One that breathes fire and comes up to swing all the same, as a Venom Lord does, is held off its blows; only those that stand off and shoot are left out.)
+        if (pack.Count < Pack && pack.Count(Hard) < HardOnes
+            || pack.Where(m => m.Position.DistanceTo(player.Position) - (MonsterQueries.MidBlow(m) ? 0 : _monsters.Comes(m, cast)) >= Nearest && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring)
+                    && !(Shooters?.Shoots(m, player.Area) == true && _monsters.StandsOff(m)) && context.Grid.IsLineClear(player.Position, m.Position))
                 .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } next
             || !_mana.CanCast(player, wall) || !_cast.CanSelect(player, wall))
             return TacticResult.Pass;
