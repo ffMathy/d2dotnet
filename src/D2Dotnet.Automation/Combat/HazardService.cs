@@ -242,7 +242,7 @@ public sealed partial class HazardService
         // (What burns on the ground first: a hydra beside it is left only for what it takes.)
         var under = hazards.Where(h => h.Burns(player.Position)).OrderBy(h => h.Sight > 0 ? 1 : 0).ThenBy(h => h.At.DistanceTo(player.Position)).FirstOrDefault();
         NoteStanding(player, under);
-        if (under is null || Now() < _through || !WorthLeaving(under, _standing?.Life, player.LifePercent)
+        if (under is null || Now() < _through || !WorthLeaving(under, player.LifePercent + _taken, player.LifePercent)
             // (A stream breathed at them too: two steps out of a Venom Lord's fire at 75 % resistance, 1.2 s and no life lost by it, with four
             // striking within 5 and not a hammer thrown, 74 % to 47 %; run4141 03:23:52-54, 26 December 2026.)
             // (Not for a corpse, whose blast is no less from close by: a caster steps aside for it.)
@@ -351,6 +351,11 @@ public sealed partial class HazardService
     private DateTime _through = DateTime.MinValue;
     private bool _stepping;
     private (DateTime Since, int? Life, Hazard Hazard)? _standing;
+
+    // What went of their life since they came into it, each loss by itself: what a potion gives back meanwhile was taken all the same.
+    // (In a Fetish Shaman's fire, 56 % to 30 % and a rejuvenation drunk: 99 %, more than they came with, and so 1.5 s in it, casting on; run4572 06:11:54-06:11:56, 31 December 2026.)
+    private int _taken;
+    private int? _lastLife;
     private DateTime _looked;
 
     // Not looked for this long: the fight was over, or the game was left, and what the character stood in then is no longer known.
@@ -385,6 +390,8 @@ public sealed partial class HazardService
         if (Now() - _looked > Unlooked)
             _standing = null;
         _looked = Now();
+        _taken = _standing is null || under is null ? 0 : _taken + Math.Max(0, _lastLife - player.LifePercent ?? 0);
+        _lastLife = player.LifePercent;
         if (under is not null)
             _standing ??= (Now(), player.LifePercent, under);
         else if (_standing is { } stood)

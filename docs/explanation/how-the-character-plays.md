@@ -596,7 +596,7 @@ when the monsters are no danger to the character.
 - Fire, poison and storms on the ground are walked round, never into; a teleport that would land in one lands well clear of it instead, not at its edge; so are the hydras a monster raises (the Council's in
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
   (a Venom Lord's, a shaman's) takes little, and is aimed at them again wherever they go: the character goes on casting in it, and steps out sideways, off the line it comes along,
-  once a tenth of their life has gone. A hydra or a trap beside the character is let shoot
+  once a tenth of their life has gone, whatever a potion gave back meanwhile. A hydra or a trap beside the character is let shoot
   while the fight goes on, until it has taken a tenth of their life: its bolts come from afar as well. Then the character steps out beyond the
   reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
   On foot, with monsters about that they can hurt, they do so only when that takes a second or so: a longer run is under fire all the way, and the next hydra is raised beside them where it ends, so they fight on.

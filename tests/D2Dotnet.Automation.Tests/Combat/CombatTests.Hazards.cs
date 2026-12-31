@@ -84,6 +84,22 @@ public sealed partial class CombatTests
         Assert.Equal(leaves, HazardService.WorthLeaving(under, before, now));
     }
 
+    // (Run4572 06:11:54-06:11:56, 31 December 2026: a rejuvenation drunk in a Fetish Shaman's fire, and cast on in it.)
+    [GoldenTheory]
+    [InlineData(48, 90, 86, true)] // 8 and 4 of a hundred taken, whatever a potion gave between
+    [InlineData(48, 90, 90, false)]
+    [InlineData(56, 90, 86, false)]
+    public async Task What_a_potion_gives_back_in_a_stream_was_taken_all_the_same(int hurt, int healed, int again, bool leaves)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Missiles.Add(Named("fetishinferno1", Here));
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.FetishShaman));
+        MainPlayer At(int life) => f.Player with { Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        foreach (var life in new[] { 56, hurt, healed })
+            Assert.False(await f.Hazards.StepOutOfFireAsync(At(life)));
+        Assert.Equal(leaves, await f.Hazards.StepOutOfFireAsync(At(again)));
+    }
+
     [GoldenTheory]
     [InlineData(true, false, false)] // the hop dear: run
     [InlineData(false, false, true)]
