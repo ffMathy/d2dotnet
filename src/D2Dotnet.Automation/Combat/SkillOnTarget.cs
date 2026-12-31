@@ -51,7 +51,7 @@ public sealed class SkillOnTarget
         (StatId.MagicMinDamage, StatId.MagicMaxDamage, StatId.MagicResist),
     ];
 
-    private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Radius);
+    private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Radius, double Blast);
 
     /// <summary>Whether <paramref name="monster"/> has its life back soon once it is let be (<see cref="MonsterQueries.HealsBack"/>).</summary>
     internal bool HealsBack(Monster monster) => _monsters.HealsBack(monster);
@@ -277,6 +277,18 @@ public sealed class SkillOnTarget
     public double? LifeLeft(MainPlayer player, Monster monster) =>
         PowerOf(player, monster) is { Life: > 0 } power && monster.LifePercent is { } percent ? power.Life * Math.Max(1, percent) / 100 : null;
 
+    /// <summary>
+    /// What the blast of <paramref name="corpse"/>, blown up with <paramref name="skill"/>, takes off <paramref name="monster"/>, in points and never more than it has left; null when the tables do not
+    /// know either's life. It is a share of the dead one's whole life (skills.txt's first two parameters, 70 to 120 % for Corpse Explosion), half fire and half plain force.
+    /// </summary>
+    internal double? BlastOf(MainPlayer player, SkillId skill, Monster corpse, Monster monster)
+    {
+        if (!_cells.Value.TryGetValue(skill, out var cells) || PowerOf(player, corpse) is not { Life: > 0 } dead || LifeLeft(player, monster) is not { } left)
+            return null;
+        var share = BlastBossFight.Share(_monsters.Resistance(player, monster, StatId.FireResist), _monsters.Resistance(player, monster, StatId.DamageReduced));
+        return Math.Min(left, dead.Life * cells.Blast * share / 100);
+    }
+
     /// <summary>How far from where it lands the skill hits others too, in subtiles; 0 for one that hits its target alone.</summary>
     public int RadiusOf(SkillId skill) => _cells.Value.TryGetValue(skill, out var cells) ? cells.Radius : 0;
 
@@ -296,7 +308,8 @@ public sealed class SkillOnTarget
             var traits = _data.SkillTraits.Find((SkillId)skill);
             cells.TryAdd((SkillId)skill, new Cells(Cell("SrcDam") > 0, Cell("SrcDam"), Cell("ToHit"), Cell("LevToHit"),
                 // (The blast's radius is a Fire Ball's, a Meteor's and a Blizzard's first parameter: 4, 6 and 7.)
-                traits is { Area: true } ? Math.Clamp(Cell("Param1"), 0, 12) : 0));
+                traits is { Area: true } ? Math.Clamp(Cell("Param1"), 0, 12) : 0,
+                (Cell("Param1") + Cell("Param2")) / 200.0));
         }
 
         return cells;

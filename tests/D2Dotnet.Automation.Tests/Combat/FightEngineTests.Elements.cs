@@ -675,6 +675,37 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
     }
 
+    // (Maggot young blown up twenty times among Urdars for next to nothing; run4593 13:26:02-13:26:20, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, MonsterId.WorldKillerYoung, null, null)] // a spear takes more
+    [InlineData(8, MonsterId.WorldKillerYoung, null, MonsterId.WorldKillerYoung)] // of so many it takes enough
+    [InlineData(1, MonsterId.MawFiend, null, MonsterId.MawFiend)]
+    [InlineData(2, MonsterId.WorldKillerYoung, MonsterId.MawFiend, MonsterId.MawFiend)] // the strongest first, the other nearer
+    public async Task The_corpse_whose_blast_takes_the_most_goes_first_and_none_that_takes_less_than_a_shot(int urdars, MonsterId dead, MonsterId? other, MonsterId? blown)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.BoneSpear, 20), (SkillId.BonePrison, 20), (SkillId.BoneWall, 20), (SkillId.Teeth, 14), (SkillId.CorpseExplosion, 6)) with
+        {
+            Class = CharacterClass.Necromancer, Area = AreaId.RiverOfFlame,
+        };
+        var at = f.Roles.Character.Position;
+        for (var i = 0; i < urdars; i++)
+        {
+            var foe = Foe((uint)(10 + i), new Point(at.X + 9, at.Y + i - urdars / 2), MonsterId.Urdar, life: Monster.FullLife);
+            f.World.Monsters.Add(foe with { Stats = new StatList([.. foe.Stats, new Stat(StatId.FireResist, 75), new Stat(StatId.DamageReduced, 55)]) });
+        }
+
+        f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y), dead) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        if (other is { } second)
+            f.World.Corpses.Add(Foe(3, new Point(at.X + 8, at.Y), second) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var spell = new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), logger: f.Lines)
+        {
+            Damage = new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Hell),
+        };
+        Assert.Equal(blown is not null, await spell.BeforeAttackAsync(f.Roles.Character));
+        Assert.Equal(blown is null ? 0 : 1, f.Lines.Lines.Count(l => l.Contains($"on a dead {blown}:", StringComparison.Ordinal)));
+    }
+
     // Kept for a boss whom nothing but their blasts hurts: none is laid by dead that lie away from it, whoever stands about them.
     // (The Grand Vizier at 60 % with no dead left, ten guards blown up mostly far from the boss: run4512 11:55:51, 30 December 2026.)
     [GoldenTheory]

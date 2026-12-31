@@ -118,6 +118,41 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     // In a fight one is enough: the blast is most of the dead one's life, more than a shot takes.
     private const int WorthACast = 1;
 
+    /// <summary>What a blast and a shot take off a monster, so that the strongest blast goes first and none that takes less than a shot is cast; null: the corpse with the most about it.</summary>
+    // (Twenty maggot young blown up in fourteen seconds among Urdars, who resist 75 % of the fire and 55 % of the force: some 500 of an Urdar's 9,300 life each, where a Bone Spear takes 2,000 and a
+    // dead Maw Fiend's blast 4,300. Driven home at 45 %; run4593 13:26:02-13:26:20, 31 December 2026.)
+    public SkillOnTarget? Damage { get; init; }
+
+    // The corpse whose blast takes the most off those about it, when that is more than the character's best shot takes off one of them (null: none, or not known).
+    private (Monster Corpse, IReadOnlyList<Monster> Caught)? Strongest(MainPlayer player, SkillId skill, IReadOnlyList<Monster> corpses, IReadOnlyList<Monster> enemies, double radius, int range,
+        out bool known)
+    {
+        known = false;
+        if (Damage is not { } damage)
+            return null;
+        (Monster Corpse, IReadOnlyList<Monster> Caught, double Takes)? best = null;
+        foreach (var corpse in corpses)
+        {
+            if (Pick([corpse], enemies, player.Position, radius, range, _used, WorthACast) is not { } pick)
+                continue;
+            var blasts = pick.Caught.Select(m => damage.BlastOf(player, skill, corpse, m)).ToList();
+            if (blasts.Any(b => b is null))
+                return null;
+            var takes = blasts.Sum(b => b!.Value);
+            if (best is not { } b || takes > b.Takes)
+                best = (corpse, pick.Caught, takes);
+        }
+
+        known = true;
+        return best is { } most && most.Takes > most.Caught.Max(m => ShotAt(damage, player, m)) ? (most.Corpse, most.Caught) : null;
+    }
+
+    // What the best of the character's attacks takes off the monster, never more than it has left.
+    private double ShotAt(SkillOnTarget damage, MainPlayer player, Monster monster) =>
+        Math.Min(damage.LifeLeft(player, monster) ?? double.MaxValue,
+            _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
+                .Where(s => damage.CooldownOf(s) == TimeSpan.Zero && _mana.CanCast(player, s, false)).Select(s => damage.DamageTo(player, s, monster)).DefaultIfEmpty(0).Max());
+
     // The one the dead are kept for, whom nothing but their blasts hurts: only those beside it are blown up (null: whoever stands about them).
     internal UnitId? KeptFor { get; set; }
 
@@ -196,7 +231,10 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
             .Where(m => !MonsterQueries.InTheWall(m) && BlastBossFight.Share(m.GetStat(StatId.FireResist) ?? 0, m.GetStat(StatId.DamageReduced) ?? 0) > 0).ToList();
         if (enemies.Count == 0)
             return null;
-        var pick = Pick(corpses, enemies, player.Position, radius, range, _used, WorthACast, near);
+        var known = false;
+        var pick = near is null ? Strongest(player, skill, corpses, enemies, radius, range, out known) : null;
+        if (!known)
+            pick = Pick(corpses, enemies, player.Position, radius, range, _used, WorthACast, near);
         if (pick is { } chosen && near is null)
             _used.Add(chosen.Corpse.Id);
         return pick;
