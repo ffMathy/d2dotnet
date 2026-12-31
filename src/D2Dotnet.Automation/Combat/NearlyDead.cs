@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
 /// Whether a boss is finished off from where the character stands, rather than stepped away from: their next casts, at most <see cref="Within"/>
-/// of them and paid for by the mana they have, take what is left of its life, and the character is healthy enough to stand for them.
+/// of them (twice that for one that heals fast or stands beside a healer) and paid for by the mana they have, take what is left of its life, and the character is healthy enough to stand for them.
 /// </summary>
 // (Diablo at 10 %, 2 off Ysmira at 62 % life and 44 mana: three or four Fire Balls. The hop to 20 off took 24 of the mana, no cast followed, and Diablo's
 // lightning took 40 % of their life on the walk after it: out of the game, five seals to open again; run4004 14:09:19-14:09:21, 24 December 2026.)
@@ -15,6 +15,11 @@ public sealed class NearlyDead
 {
     /// <summary>How long the last casts may take.</summary>
     public static readonly TimeSpan Within = TimeSpan.FromSeconds(2);
+
+    // How long they may take where the boss has its life back soon: let be for a step away, it is not nearly dead any more.
+    // (Wyand Voidbringer beside another of the High Council, brought from 78 % to 17 % in 20 s: stepped away from for 3 s and one cast, 64 % then; run4583
+    // 10:22:42-10:22:46, 31 December 2026. A cast took some 2.5 %: seven casts, 3.4 s.)
+    private static readonly TimeSpan WithinWhereHealed = TimeSpan.FromSeconds(4);
 
     private readonly SkillOnTarget _damage;
     private readonly SkillMana _mana;
@@ -45,7 +50,7 @@ public sealed class NearlyDead
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(boss);
-        return Steady(player, Vitals, _time.GetUtcNow().UtcDateTime) && ByDirectCasts(player, boss);
+        return Steady(player, Vitals, _time.GetUtcNow().UtcDateTime) && ByDirectCasts(player, boss, _damage.HealsBack(boss) ? WithinWhereHealed : Within);
     }
 
     /// <summary>True when casts that fly straight at <paramref name="target"/> finish it within <see cref="Within"/>, however the character fares.</summary>
@@ -55,10 +60,15 @@ public sealed class NearlyDead
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
+        return ByDirectCasts(player, target, Within);
+    }
+
+    private bool ByDirectCasts(MainPlayer player, Monster target, TimeSpan within)
+    {
         if (_damage.LifeLeft(player, target) is not (> 0 and var left))
             return false;
         var mana = player.GetStat(StatId.Mana) ?? 0;
-        var most = Within.TotalSeconds * 25 / Math.Max(1, player.CastingFrames);
+        var most = within.TotalSeconds * 25 / Math.Max(1, player.CastingFrames);
         return _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
             // (Nor a trap: it goes up first, then shoots at its own pace, at whoever is nearest to it. Of 61 monsters "that die of what is on its way" beside which
             // Kessra, a Trap Assassin, stood, 24 were dead within the second and 23 never died of it, a champion Arach 3 off among them, striking; runs 4414 to 4421,

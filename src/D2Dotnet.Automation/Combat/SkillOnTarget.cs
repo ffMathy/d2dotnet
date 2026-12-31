@@ -53,6 +53,9 @@ public sealed class SkillOnTarget
 
     private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Radius);
 
+    /// <summary>Whether <paramref name="monster"/> has its life back soon once it is let be (<see cref="MonsterQueries.HealsBack"/>).</summary>
+    internal bool HealsBack(Monster monster) => _monsters.HealsBack(monster);
+
     /// <summary>The damage by <paramref name="data"/>'s tables.</summary>
     /// <param name="data">The skills and the monsters.</param>
     /// <param name="monsters">What the monsters resist.</param>

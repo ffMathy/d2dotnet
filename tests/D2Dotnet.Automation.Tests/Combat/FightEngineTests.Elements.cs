@@ -1106,6 +1106,23 @@ public sealed partial class FightEngineTests
         Assert.Equal(finished ? 0 : 1, f.Movement.Moves.Count);
     }
 
+    // (Wyand Voidbringer at 17 % stepped away from beside another of the High Council, at 64 % three seconds later: run4583 10:22:42, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.CouncilMember3, true)]
+    [InlineData(MonsterId.Zombie, false)]
+    public void One_that_would_be_healed_is_finished_from_further_off(MonsterId beside, bool further)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(2, new Point(110, 100), beside, life: Monster.FullLife));
+        f.Roles.Character = With(f, (SkillId.FireBall, 20));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id is not StatId.Mana), new Stat(StatId.Mana, 5000)]) };
+        var nearly = new NearlyDead(new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Nightmare), f.Mana, CharacterProfileProvider.Default, f.Clock);
+        Monster At(int percent) => Resisting(1, new Point(105, 100), fire: 0, lifePercent: percent, type: MonsterType.SuperUnique) with { Class = MonsterId.CouncilMember2 };
+        Assert.True(nearly.Is(f.Roles.Character, At(1)));
+        Assert.False(nearly.Is(f.Roles.Character, At(100)));
+        Assert.Equal(further, Enumerable.Range(1, 99).Any(p => nearly.Is(f.Roles.Character, At(p)) && !nearly.ByDirectCasts(f.Roles.Character, At(p))));
+    }
+
     // (Korlic alone: 54 hops in 96 s and the Meteors down where it no longer was; run4266 16:30:22, 27 December 2026.)
     [GoldenTheory]
     [InlineData(100, 1.5, false, true)]
