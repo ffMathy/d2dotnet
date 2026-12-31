@@ -314,12 +314,12 @@ public static partial class AutomationServiceCollectionExtensions
         var runners = new LetRunnersCome(monsters, reporter, clock) { Steps = sp.Get<StepScope>() };
         var cover = new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>())
         {
-            // (Ended after 3 s: a cap for a way that something blocks, some two seconds' run long.)
+            // (Ended after 3 s: a cap for a way that something blocks, some two seconds' run long; and as soon as the armour that soaks blows is to be cast anew.)
             Walk = async (grid, to, token) =>
             {
                 var until = clock.Time.GetUtcNow() + TimeSpan.FromSeconds(3);
                 await sp.Get<Wolverine.IMessageBus>().InvokeAsync(new D2Dotnet.Automation.Navigation.WalkTo(grid, to, ArriveWithin: 1, Fight: false,
-                    Until: () => clock.Time.GetUtcNow() >= until, What: "a corner to stand behind"), token).ConfigureAwait(false);
+                    Until: () => clock.Time.GetUtcNow() >= until || sp.Get<FightBuffs>().IsArmourDue(player.Player()), What: "a corner to stand behind"), token).ConfigureAwait(false);
             },
             Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
         var layTraps = new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles)

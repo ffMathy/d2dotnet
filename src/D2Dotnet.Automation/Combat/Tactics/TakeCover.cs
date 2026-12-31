@@ -177,13 +177,17 @@ public sealed class TakeCover : IFightTactic
         if (Profiles?.For(player).Style.FightsFromAfar == false
             && ComeAlong(player.Position, [.. near.Where(m => !_monsters.IsImmune(player, m) && !_shooters.Shoots(m, player.Area))]))
             return TacticResult.Pass;
+        // Two or more that strike beside the character and are as fast as they are come along behind any wall, and strike all the way there: no steps for it, only a hop.
+        // (Three Infidels at 2 to 4, the character chilled, four seconds "walking to a corner to stand behind" from the archers, not a shot, 85 % to 34 % life, and out of the game; run4604
+        // 17:03:50-17:03:54, 31 December 2026. In 160 runs all four such walks with one or two at arm's length ended in flight, of those with nobody there 10 of 59.)
+        var along = ComeAlong(player.Position, [.. near.Where(m => !_shooters.Shoots(m, player.Area) && _monsters.IsAsFast(m, player))]);
         // One who has to come close to cast, with one in reach they can hurt: the way out of the line gives up that shot, and those near come along.
         // (Sixteen steps round a corner in 2.2 s from five of the High Council with one in a Tornado's reach, three seeing them again as they stood there;
         // run4357 15:53:00-15:53:02, 28 December 2026.)
         if (CastReach.FromCloseBy(context.Reach) && near.Any(m => m.Position.DistanceTo(player.Position) <= context.Reach && !_monsters.IsImmune(player, m)
                 && grid.IsLineClear(player.Position, m.Position)))
             return TacticResult.Pass;
-        if (Spot(grid, player.Position, shooters, near) is not { } cover)
+        if ((along ? null : Spot(grid, player.Position, shooters, near)) is not { } cover)
         {
             if (Blinks is { } blinks && Landing(grid, player.Position, shooters, _monsters.Enemies(player.Position, Hop + Off).ToList(), to => blinks(player, to)) is { } landing)
             {
@@ -209,7 +213,7 @@ public sealed class TakeCover : IFightTactic
                 return TacticResult.Handled;
             }
 
-            if (Walk is { } walk && seeing.Count >= (hard ? FewWhenHurt : ManyMore) && life >= LifeForTheWay && RoundACorner(grid, player.Position, shooters, near) is { } way)
+            if (!along && Walk is { } walk && seeing.Count >= (hard ? FewWhenHurt : ManyMore) && life >= LifeForTheWay && RoundACorner(grid, player.Position, shooters, near) is { } way)
             {
                 await Steps.MarkAsync($"round a corner, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
                 await walk(grid, way[^1], cancellationToken).ConfigureAwait(false);
@@ -221,7 +225,8 @@ public sealed class TakeCover : IFightTactic
             }
 
             _last = now;
-            CombatLog.Line(_logger, $"No cover within {Within} from the {seeing.Count} shooting at them ({life}% life).");
+            CombatLog.Line(_logger, along ? $"No steps to cover from the {seeing.Count} shooting at them ({life}% life): those that strike beside them would come along."
+                : $"No cover within {Within} from the {seeing.Count} shooting at them ({life}% life).");
             return TacticResult.Pass;
         }
 

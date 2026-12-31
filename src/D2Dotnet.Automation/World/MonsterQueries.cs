@@ -315,10 +315,14 @@ public sealed class MonsterQueries
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(player);
-        var pace = Comes(boss, 1);
-        var ahead = WalkedAway * (1 - pace / RunsAt(player));
-        return pace > 0 && ahead < pace * player.CastingFrames / 25.0
-            && !Holders().Any(h => h.DistanceTo(boss.Position) <= Combat.SummonAtTheBoss.Beside);
+        return IsAsFast(boss, player) && !Holders().Any(h => h.DistanceTo(boss.Position) <= Combat.SummonAtTheBoss.Beside);
+    }
+
+    /// <summary>Whether <paramref name="monster"/> is back beside <paramref name="player"/> before one cast is over, however the character runs from it: held by a summon or not.</summary>
+    internal bool IsAsFast(Monster monster, MainPlayer player)
+    {
+        var pace = Comes(monster, 1);
+        return pace > 0 && WalkedAway * (1 - pace / RunsAt(player)) < pace * player.CastingFrames / 25.0;
     }
 
     // Where the companions stand that a monster strikes at: the mercenary and the summons alive, not a trap, which nothing strikes.

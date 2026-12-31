@@ -372,7 +372,9 @@ public sealed partial class FightEngineTests
     [InlineData(2, 92, true)]
     [InlineData(2, 76, false)] // (hurt, but not so fast: two are shot from where the character stands)
     [InlineData(1, 92, false)]
-    public async Task Two_that_shoot_are_cover_enough_a_reason_when_they_hurt_so(int archers, int before, bool covers)
+    [InlineData(2, 92, false, MonsterId.Infel2)] // (two that strike beside the character, as fast as they are: run4604 17:03:50-17:03:54, the same day)
+    [InlineData(2, 92, true, MonsterId.Zombie)] // (left behind)
+    public async Task Two_that_shoot_are_cover_enough_a_reason_when_they_hurt_so(int archers, int before, bool covers, MonsterId? beside = null)
     {
         // A wall down x = 98 beside the character, a doorway in it seven steps up.
         var walls = Enumerable.Range(60, 80).Where(y => y is < 91 or > 94).Select(y => new Point(98, y)).ToList();
@@ -380,6 +382,8 @@ public sealed partial class FightEngineTests
         f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 61), new Stat(StatId.MaxLife, 100)]) };
         for (var n = 0; n < archers; n++)
             f.World.Monsters.Add(Foe((uint)(n + 1), new Point(114, 98 + 4 * n), MonsterId.DarkArcher, MonsterType.Minion));
+        for (var n = 0; beside is { } kind && n < 2; n++)
+            f.World.Monsters.Add(Foe((uint)(n + 10), new Point(102, 100 + 2 * n), kind));
         var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
         vitals.Add(f.Clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromSeconds(1), before);
         List<Point> walked = [];

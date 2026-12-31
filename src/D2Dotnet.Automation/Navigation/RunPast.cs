@@ -76,6 +76,14 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>Whether little or nothing is left of the buff that soaks damage, and the character can cast it anew (<see cref="Combat.FightBuffs.IsArmourDue"/>); null: never.</summary>
+    // (Put back on only at the end of each stretch of 40 steps: of twelve heavy blows on Osmund's runs seven found the character without it, 100 % life to 49 % in one second of the last; run4604 16:53:01
+    // and 16:59:54, 31 December 2026.)
+    public Func<MainPlayer, bool>? ArmourDue { get; init; }
+
+    /// <summary>Casts that buff in the middle of a stretch, with anyone near (<see cref="Combat.FightBuffs.RenewArmourAsync"/>), and the run goes on; null: never.</summary>
+    public Func<CancellationToken, Task<bool>>? RenewArmour { get; init; }
+
     /// <summary>
     /// Puts back on the buffs of a fight, those the run took off for its own among them: before those who fill the way are fought; null: nothing is.
     /// </summary>
@@ -400,17 +408,24 @@ public sealed class RunPast
             var began = _player.Player().Position;
             List<Monster> filling = [];
             Monster? against = null;
-            var (seen, stretched, pressed) = (false, false, false);
+            var (seen, stretched, pressed, bare) = (false, false, false, false);
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (against = PressedAgainst(thrown)) is not null || !Last() && (filling = InTheWay(fought, blinds)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
-                    || owed && PortalWaits?.Invoke() != true || OthersNow(),
+                    || owed && PortalWaits?.Invoke() != true || OthersNow()
+                    || (bare = RenewArmour is not null && !Last() && ArmourDue?.Invoke(_player.Player()) == true && Monsters?.Enemies(_player.Player().Position, Ahead).Any() == true),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())
             {
                 why = "most of those about take harm from them now";
                 break;
+            }
+
+            if (bare && until?.Invoke() != true && Well() && _player.Player().Area == from.Area)
+            {
+                await RenewArmour!(cancellationToken).ConfigureAwait(false);
+                continue;
             }
 
             // (Whether it can be thrown or not: once.)

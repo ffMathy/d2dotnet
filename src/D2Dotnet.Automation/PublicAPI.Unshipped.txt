@@ -821,6 +821,8 @@ D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Mercenary.get -> D2Dotnet.Automa
 D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Mercenary.init -> void
 D2Dotnet.Automation.Combat.FightBuffs.EachShotCounts.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Combat.FightBuffs.EachShotCounts.init -> void
+D2Dotnet.Automation.Combat.FightBuffs.IsArmourDue(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.FightBuffs.RenewArmourAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.World.MonsterQueries.BlastRunsUp(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.ProfileSummons.Grid.get -> System.Func<D2Dotnet.Maps.MapGrid!>?
 D2Dotnet.Automation.Combat.ProfileSummons.Grid.init -> void
@@ -1756,6 +1758,10 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.Monsters.get -> D2Dotnet.Aut
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Monsters.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Hops.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.Hops.init -> void
+D2Dotnet.Automation.Navigation.RunPast.ArmourDue.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Navigation.RunPast.ArmourDue.init -> void
+D2Dotnet.Automation.Navigation.RunPast.RenewArmour.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Navigation.RunPast.RenewArmour.init -> void
 D2Dotnet.Automation.Navigation.RunPast.IsFightNoUse() -> bool
 D2Dotnet.Automation.Navigation.RunPast.LittleHurt.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Navigation.RunPast.LittleHurt.init -> void

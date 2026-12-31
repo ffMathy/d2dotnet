@@ -95,7 +95,21 @@ public sealed class FightBuffs : IAttackTactics
     public Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default) => CastAsync(player, static _ => true, cancellationToken);
 
     /// <summary>One that soaks damage cast on themselves when it is due; true when it was cast.</summary>
-    internal Task<bool> RenewArmourAsync(MainPlayer player, CancellationToken cancellationToken = default) => CastAsync(player, static b => b.Soaks is not null, cancellationToken);
+    /// <param name="player">The character.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task<bool> RenewArmourAsync(MainPlayer player, CancellationToken cancellationToken = default) => CastAsync(player, static b => b.Soaks is not null, cancellationToken);
+
+    /// <summary>Whether <see cref="RenewArmourAsync"/> would cast now: little is left of what soaks damage, or nothing, and the character can cast it.</summary>
+    /// <param name="player">The character.</param>
+    public bool IsArmourDue(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return EachShotCounts?.Invoke(player) != true && DueNow(_profiles.For(player), player, static b => b.Soaks is not null, _time.GetUtcNow()) is not null;
+    }
+
+    private BuffSpec? DueNow(CharacterProfile profile, MainPlayer player, Func<BuffSpec, bool> which, DateTimeOffset now) =>
+        Due(profile, player, s => profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == s && which(b)) && (!_notBefore.TryGetValue(s, out var at) || now >= at)
+                                  && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s));
 
     private async Task<bool> CastAsync(MainPlayer player, Func<BuffSpec, bool> which, CancellationToken cancellationToken)
     {
@@ -109,8 +123,7 @@ public sealed class FightBuffs : IAttackTactics
         foreach (var skill in _notBefore.Keys)
             if (profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == skill && b.IsUpOn(player)))
                 _seenUp[skill] = now;
-        if (Due(profile, player, s => profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == s && which(b)) && (!_notBefore.TryGetValue(s, out var at) || now >= at)
-                                                    && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } buff)
+        if (DueNow(profile, player, which, now) is not { } buff)
             return false;
         var name = SkillWords.Of(buff.Skill);
         var last = _notBefore.TryGetValue(buff.Skill, out var retry) ? now - (retry - RetryAfter) : (TimeSpan?)null;

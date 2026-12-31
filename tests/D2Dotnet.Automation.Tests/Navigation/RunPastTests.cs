@@ -301,6 +301,37 @@ public sealed class RunPastTests
         Assert.Equal(does, string.Join(' ', done));
     }
 
+    // (Bone Armor broken by blows it soaked, eight seconds into a stretch, and 100 % life to 49 % in the next one: run4604 16:59:46-16:59:54, 31 December 2026.)
+    [Theory]
+    [InlineData(true, "walk armour walk")]
+    [InlineData(false, "walk")] // (nobody near)
+    public async Task Armour_that_breaks_on_the_run_is_cast_anew_at_once(bool near, string does)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        if (near)
+            world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(50, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var done = new List<string>();
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            done.Add("walk");
+            if (walk.Until?.Invoke() != true)
+                world.At = new Point(90, 100);
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true), ArmourDue = _ => !done.Contains("armour"),
+            RenewArmour = _ =>
+            {
+                done.Add("armour");
+                return Task.FromResult(true);
+            },
+        };
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way on"));
+        Assert.Equal(does, string.Join(' ', done));
+    }
+
     // (21 monsters lightning does not hurt round them after a minute's run, and Cloak of Shadows never cast; run4441 16:15:44, 29 December 2026.)
     [Theory]
     [InlineData(true, "drink walk blind portal drink drink walk")]
