@@ -125,14 +125,16 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// The enemies near them as <see cref="Monsters"/> reads them, with a hurt check that answers <paramref name="hurts"/> for
     /// every monster (stage 69, step 11: the walk's threats and its oncoming errand read immune through the monster reads).
     /// </summary>
-    public MonsterQueries Queries(bool hurts) => Queries(new Hurts(hurts));
+    public MonsterQueries Queries(bool hurts, GameDatabase? data = null) => Queries(new Hurts(hurts), data);
 
     /// <summary>
     /// The enemies near them as <see cref="Monsters"/> reads them, with <paramref name="hurt"/> as the hurt check (stage 69,
     /// step 13: the pick-up reads immune through the monster reads, the test setting what it answers).
     /// </summary>
-    public MonsterQueries Queries(IHurtCheck hurt) =>
-        new(Reader(), new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
+    /// <param name="hurt">What is hurt.</param>
+    /// <param name="data">The game's tables (each monster's pace); null: none.</param>
+    public MonsterQueries Queries(IHurtCheck hurt, GameDatabase? data = null) =>
+        new(Reader(), data ?? new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
             new Lazy<IHurtCheck>(() => hurt));
 
     /// <summary>The panels closed (none is ever open here).</summary>

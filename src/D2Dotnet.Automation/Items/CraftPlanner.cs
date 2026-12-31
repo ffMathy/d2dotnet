@@ -288,6 +288,24 @@ public sealed partial class CraftPlanner
         int? Order(CraftPlan plan, Item @base) => 2 * Place(plan, @base) + (@base.IsIdentified ? 0 : 1);
     }
 
+    /// <summary>
+    /// Whether <paramref name="item"/> could go into a craft while none was weighed yet, as after a start: what the crafts want is not known then.
+    /// </summary>
+    /// <param name="item">The item, theirs.</param>
+    /// <param name="items">What the character has.</param>
+    // (The magic Sharkskin Belt put aside for a Caster Belt, sold six seconds before a bot just started had the Caster Belt on its list again; run4565 03:02:43-03:02:52,
+    // 31 December 2026.)
+    internal bool MayYetWant(Item item, IReadOnlyList<Item> items)
+    {
+        lock (_lock)
+        {
+            if (_weighed.For.Length > 0)
+                return false;
+        }
+
+        return IsOwned(item) && items.Any(i => i.Class == ItemId.HoradricCube) && _data.CraftRecipes.All.Any(r => SpareRunes(items, r.Rune) > 0 && _data.CraftRecipes.Takes(r, item));
+    }
+
     /// <summary>True for a perfect gem a craft takes, and the two grades below it that three of make it (the lower ones are for the rejuvenations).</summary>
     public bool KeepsGem(ItemId gem) => _plans.Any(p => IsColourOf(gem, p.Recipe.Gem));
 

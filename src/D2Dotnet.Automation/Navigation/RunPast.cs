@@ -83,6 +83,9 @@ public sealed class RunPast
     // life in 4 s, and the game left at 29 %; run4516 14:38:30-14:38:34 and 14:38:54-14:38:57, 30 December 2026.)
     public Func<CancellationToken, Task>? ReadyToFight { get; init; }
 
+    // How long (seconds) those on the move beside the way have to come up to it while the character runs by: some five steps' time.
+    private const double RunningIn = 0.5;
+
     // Within this of the character a pack strikes before a buff is on.
     private const int AtHand = 8;
 
@@ -176,7 +179,9 @@ public sealed class RunPast
             return [];
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
         var ahead = way.Skip(at).Take(Ahead).ToList();
-        var filling = near.Where(m => ahead.Any(p => p.DistanceTo(m.Position) <= Beside)).ToList();
+        // (Those on the move as far beside it as they come meanwhile: a pack of Tainted on the way as a door opened, the way round it a little more than these 5 off, and stopped for
+        // only once it was 3 off with 22 about: 758 life gone twice over in 2 s and no portal; run4564 03:01:17-03:01:22, 31 December 2026.)
+        var filling = near.Where(m => (Beside + (MonsterQueries.OnTheMove(m) ? Monsters.Comes(m, RunningIn) : 0)) is var beside && ahead.Any(p => p.DistanceTo(m.Position) <= beside)).ToList();
         // (Not stopped for where most of them take no harm from the character and nobody else is there to kill them: 3 s among two Undead Scavengers and a Sand Warrior in the Far
         // Oasis, not one trap laid, while 27 came up, and out of the game at 66 % life; run4438 15:00:39-15:00:46, 29 December 2026.)
         // (Nor for more of them than a mercenary gets rid of: six Fetishes "fought from here", left to the mercenary, and 41 monsters round them two seconds later;

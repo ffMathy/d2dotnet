@@ -36,6 +36,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     private Task _capturing = Task.CompletedTask;
     private int _savedSinceCheck;
     private int _waiting;
+    private readonly List<string> _asked = []; // (the files waiting for the next frame, under the saving lock)
 
     /// <summary>
     /// The picture already halved so many times, taken small by the graphics system (<see cref="GameScreen.Capture(nint, int)"/>)
@@ -209,21 +210,27 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
             var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
             Interlocked.Increment(ref _waiting);
             if (wait)
-                CaptureThenSave(path);
+                CaptureThenSave(() => [path]);
             else
             {
+                // (One frame for all that wait for one: each took its own, half a second to a second on a busy machine, and "at the Malus" showed the loading screen of
+                // three seconds later, behind five of a fight; run4564 02:55:10, 31 December 2026.)
                 lock (_savingLock)
-                    _capturing = DetachedStart.Run(() => _capturing.ContinueWith(_ =>
+                {
+                    _asked.Add(path);
+                    if (_asked.Count == 1)
+                        _capturing = DetachedStart.Run(() => _capturing.ContinueWith(_ =>
                     {
                         try
                         {
-                            CaptureThenSave(path);
+                            CaptureThenSave(TakeAsked);
                         }
                         catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
                         {
                             Log(_logger, $"No screenshot: {e.Message}");
                         }
                     }, TaskScheduler.Default));
+                }
             }
 
             if (log)
@@ -237,19 +244,34 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
         }
     }
 
-    // The picture taken now; the JPEG, the file and the budget's scan of the folder (1 to 2 seconds together) after those
-    // queued before it.
-    private void CaptureThenSave(string path)
+    private List<string> TakeAsked()
+    {
+        lock (_savingLock)
+        {
+            List<string> asked = [.. _asked];
+            _asked.Clear();
+            return asked;
+        }
+    }
+
+    // The picture taken now, for every file asked for by then; the JPEG, the files and the budget's scan of the folder (1 to 2 seconds
+    // together) after those queued before it.
+    private void CaptureThenSave(Func<List<string>> asked)
     {
         Screenshot? taken = null;
+        List<string> paths = [];
         try
         {
-            taken = Locked(_capture, 0);
+            taken = Locked(() =>
+            {
+                paths = asked();
+                return _capture();
+            }, 0);
         }
         finally
         {
             if (taken is null)
-                Interlocked.Decrement(ref _waiting);
+                Interlocked.Add(ref _waiting, -paths.Count);
         }
 
         var shot = taken;
@@ -266,17 +288,19 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
                     // The overlay drawn over it (the capture is of the game window alone).
                     if (layer is { } frame)
                         shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
-                    shot.SaveJpeg(path, quality: 80);
+                    shot.SaveJpeg(paths[0], quality: 80);
+                    foreach (var other in paths.Skip(1))
+                        File.Copy(paths[0], other, overwrite: true);
                     if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
                         KeepWithinBudget();
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    Log(_logger, $"No screenshot saved at {path}: {e.Message}");
+                    Log(_logger, $"No screenshot saved at {paths[0]}: {e.Message}");
                 }
                 finally
                 {
-                    Interlocked.Decrement(ref _waiting);
+                    Interlocked.Add(ref _waiting, -paths.Count);
                 }
             }, TaskScheduler.Default));
         }

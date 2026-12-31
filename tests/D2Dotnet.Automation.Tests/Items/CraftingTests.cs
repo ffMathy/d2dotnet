@@ -233,7 +233,9 @@ public sealed class CraftingTests
         var jewels = Enumerable.Range(30, 4).Select(n => Magic("jew", (uint)n)).ToList();
         var bank = new Bank([Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), first, second, .. jewels]);
         var wishes = bank.Get<IWishList>();
-        Assert.Null(wishes.For(first)); // (not weighed yet)
+        // (Not weighed yet: whatever a craft may take is kept until it is, as after a start; run4565 03:02:43, 31 December 2026. Not looked for on the ground, though.)
+        Assert.All([first, second], i => Assert.Equal(WishKind.Craft, wishes.For(i)?.Kind));
+        Assert.Null(wishes.For(second with { Location = ItemLocation.Ground }));
         Weighed(bank);
         wishes.Refresh();
         Assert.Equal(WishKind.Craft, wishes.For(first)?.Kind);

@@ -116,6 +116,29 @@ public sealed class ScreenshotTests : IDisposable
         Assert.True(File.Exists(path));
     }
 
+    // ("At the Malus" showed the loading screen of three seconds later: run4564 02:55:10, 31 December 2026.)
+    [Fact]
+    public void Moments_that_wait_for_a_picture_together_share_the_next_one()
+    {
+        using var window = new ManualResetEventSlim();
+        using var begun = new ManualResetEventSlim();
+        var taken = 0;
+        var shots = new GameScreenshots(() =>
+        {
+            Interlocked.Increment(ref taken);
+            begun.Set();
+            window.Wait(TimeSpan.FromSeconds(10));
+            return Black();
+        }, _folder);
+        shots.Save(_folder, "0001", "fighting a DevilkinShaman", log: true);
+        Assert.True(begun.Wait(TimeSpan.FromSeconds(10)));
+        for (var i = 2; i < 7; i++)
+            shots.Save(_folder, $"{i:D4}", "at the Malus", log: true);
+        window.Set();
+        shots.Flush();
+        Assert.Equal((2, 6), (taken, Directory.GetFiles(_folder).Length));
+    }
+
     [Fact]
     public async Task The_provider_s_end_waits_for_the_pictures()
     {

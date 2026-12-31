@@ -241,6 +241,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             return new Wish(WishKind.LaterGear, "part of the best the character will wear together, in a few levels or with another piece beside it");
         if (_of.Crafts?.For(item, now.Items) is { } craft)
             return new Wish(WishKind.Craft, $"for crafting {craft.Words}");
+        if (_of.Crafts?.MayYetWant(item, now.Items) == true)
+            return new Wish(WishKind.Craft, "for a craft of the Horadric Cube, should one be worth making");
         if (_of.Former.Holds(item))
             return new Wish(WishKind.FormerGear, $"worn before: kept until the character has gained {FormerGear.LevelsOfProof} levels without it");
         return KeepPolicy.IsTreasure(item)

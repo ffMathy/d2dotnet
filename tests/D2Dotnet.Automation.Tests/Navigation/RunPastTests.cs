@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Tests.Combat;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.World;
@@ -145,6 +146,39 @@ public sealed class RunPastTests
         done.RemoveAll(d => d == "among them");
         // (The portal at each stretch's start is brought along by its own rule; the one before the fight is what counts here.)
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
+    }
+
+    // (A pack a little beside the way round it, running at them, stopped for only once it was 3 off; run4564 03:01:19, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(8, true, true)]
+    [InlineData(8, false, false)] // standing there: past them
+    [InlineData(16, true, false)] // too far to be on the way in time
+    public async Task A_pack_beside_the_way_that_comes_running_fills_it(int aside, bool running, bool stops)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.AddRange(Enumerable.Range(0, 6).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.RatMan, Position = new Point(75 + i, 100 + aside), Mode = running ? 15u : 1u,
+            Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var fights = 0;
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is WalkTo walk && walk.Until?.Invoke() != true)
+                world.At = new Point(world.At.X + 30, 100);
+            if (command is ClearAround)
+            {
+                fights++;
+                world.More.Clear();
+            }
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true, GoldenGame.Install!.Data), Threats = new EngagementTests.Says(() => ThreatGrade.Danger),
+            Way = () => [.. Enumerable.Range(world.At.X, 40).Select(x => new Point(x, 100))],
+        };
+        Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the way down"));
+        Assert.Equal(stops ? 1 : 0, fights);
     }
 
     // (Undead Scavengers and a Sand Warrior, immune to lightning, stopped for with the mercenary dead; run4438 15:00:39, 29 December 2026.)
