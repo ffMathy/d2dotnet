@@ -68,6 +68,14 @@ public sealed class BeltRunsDry : IFightTactic
     // How long a refill takes: the bag opened, three potions moved, the bag shut.
     private const double RefillTakes = 0.7;
 
+    // Whether so many will be upon the character before a refill is over that the character has better things to do than stand with the bag open, unless they need it to live.
+    // (Three mana potions moved as some thirty monsters ran up, just after one was drunk: 0.9 s without a step or a cast, 90 % to 36 % of Osmund's life in the next second, and dead;
+    // run4569 04:31:35-04:31:39, 31 December 2026.)
+    private const int Throng = 4, Upon = 6;
+
+    private bool ThrongComes(MainPlayer player) => Monsters is { } monsters
+        && monsters.Enemies(player.Position, 45).Count(m => m.Position.DistanceTo(player.Position) - monsters.Comes(m, RefillTakes) <= Upon) >= Throng;
+
     /// <inheritdoc/>
     public int Order => 450;
 
@@ -82,6 +90,8 @@ public sealed class BeltRunsDry : IFightTactic
         if (!low && !NeedsRefill(inventory) && !BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Rejuvenation) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
             return TacticResult.Pass;
         if (Monsters is { } monsters && Profiles?.For(context.Player).Style.FightsFromAfar == true && monsters.HeavyBlowWithin(context.Player, RefillTakes))
+            return TacticResult.Pass;
+        if (!NeedsRefill(inventory) && ThrongComes(context.Player))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
         // (Nothing moved ahead of need, no place for one in the layout's columns: on with the fight.)

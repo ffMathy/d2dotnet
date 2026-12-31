@@ -171,6 +171,17 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(fights, fought);
     }
 
+    // (Right behind the bones as they fell, a unique Death Beetle 3 steps off; run4569 04:38:25, 31 December 2026.)
+    [Fact]
+    public void Bones_with_a_pack_beyond_are_waited_for_well_back_from_them()
+    {
+        var lane = WalkerTests.Corridor(98, 102);
+        var back = SidestepStuckHandler.BackFrom(lane, new Point(100, 100), new Point(103, 100));
+        Assert.NotNull(back);
+        Assert.InRange(back.Value.DistanceTo(new Point(103, 100)), 10, 14);
+        Assert.Null(SidestepStuckHandler.BackFrom(Corridor(), new Point(98, 100), new Point(103, 100)));
+    }
+
     // (Between two Jungle Hunters whom lightning does not hurt, "cleared from here" 40 times in 53 s; run4443 16:47:25-16:48:18, 29 December 2026.)
     [Theory]
     [InlineData(true, false, "pushed", 1, StuckResolution.Handled)]

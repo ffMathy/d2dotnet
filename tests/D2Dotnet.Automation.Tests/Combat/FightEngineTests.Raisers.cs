@@ -321,6 +321,31 @@ public sealed partial class FightEngineTests
         Assert.Equal(fills ? 1 : 0, filled);
     }
 
+    // (Osmund with the bag open as some thirty ran up, and dead three seconds later; run4569 04:31:35, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, 3, true)]
+    [InlineData(5, 3, false)] // so many upon them, and healing potions left
+    [InlineData(5, 0, true)] // none left: the character needs them to live
+    public async Task The_belt_is_not_filled_with_a_throng_upon_them_unless_no_healing_potion_is_left(int about, int healing, bool fills)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.AddRange(Enumerable.Range(0, about).Select(i => Foe((uint)(i + 1), new Point(105, 98 + i), kind: MonsterId.DoomKnight)));
+        Item Potion(int n, ItemLocation where, ItemId kind, string type) => new()
+        {
+            Id = new UnitId(2000 + (uint)n), Class = kind, Location = where, Position = new Point(n, 0),
+            Info = new ItemInfo(kind, ItemKind.Misc, "", "", "", "", "", "", type, 1, 1, 0, 0),
+        };
+        f.World.Inventory = new Inventory
+        {
+            Items = [Potion(50, ItemLocation.Inventory, ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion), Potion(51, ItemLocation.Inventory, ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion)],
+            Belt = new Belt { Equipped = ItemId.PlatedBelt, Items = [.. Enumerable.Range(0, healing).Select(n => Potion(n, ItemLocation.Belt, ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion))] },
+        };
+        var filled = 0;
+        var bus = RecordingBus.Of((object command) => command is D2Dotnet.Automation.Survival.RefillBelt ? (object?)++filled : null);
+        await new BeltRunsDry(f.Reader, bus, f.Clock) { Monsters = f.Monsters }.TryAsync(f.Context(f.World.Monsters[0]));
+        Assert.Equal(fills ? 1 : 0, filled);
+    }
+
     // (Among 26 in Baal's throne room for a shot at an Oblivion Knight, then 25 hops in the middle of them: run4290 01:07:57, 28 December 2026.)
     [GoldenTheory]
     [InlineData(5, true)]

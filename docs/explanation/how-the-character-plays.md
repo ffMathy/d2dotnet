@@ -85,7 +85,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   goes on. One of the townsfolk who stays there is given room to come in, the character well aside of the
   doorway; after three times the way is given up, and at last a new game has them elsewhere.
 - **Bones of a Bone Wall or a Bone Prison across the way**, the character's own too: monsters beyond them are fought over the bones, else the character waits
-  the few seconds until the bones fall.
+  the few seconds until the bones fall, well back from them when a pack stands beyond.
 - **A rare rune is never left on the ground**: a Fal Rune or any above it is fetched from up to 60 steps off, before any other loot and with monsters about too, unless
   the character's life is in danger. With no room for it spare potions and things to sell give way, and else the character goes to town by portal, puts a
   charm into the stash and comes back for it. Driven off to town, they come back for it as soon as they are healed.
@@ -113,6 +113,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Healing potions running out on the way through a level**, fewer in the belt and the bag than half of what the belt's healing columns hold:
   with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one; after a trip that brought too few, not again for three minutes.
   In a fight, a boss's too, the character goes once at most one potion is left and no monster is within twelve steps.
+  The belt is refilled from the bag in a fight too, but not while four or more monsters are about to be upon the character, unless no healing potion is left in it.
 - **Runes for the cube's sockets**: a rune the socket recipe lacks is made in the cube first, of three of the one below it (three Ort for a Thul), as long as no
   runeword within reach needs them. The character goes shopping for plain armour only with the recipe's gem and runes had or makeable.
 - **A dead mercenary's gear is still worked on**: what they lack (a runeword, the plain armour for it) is wished for, bought and picked up while they are dead, also after the bot was

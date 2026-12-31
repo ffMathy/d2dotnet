@@ -550,7 +550,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
         bool Stand() => monsters.StandingBones(here, 10).Any(b => next.Exists(p => p.DistanceTo(b.Position) <= BoneInTheWay));
         if (!Stand())
             return false;
-        bool ToFight() => monsters.Enemies(here, FoughtWithin).Any(m => context.Grid.IsLineClear(here, m.Position) && !monsters.IsImmune(_player.Player(), m));
+        bool ToFight() => _player.Player() is var me && monsters.Enemies(me.Position, FoughtWithin).Any(m => context.Grid.IsLineClear(me.Position, m.Position) && !monsters.IsImmune(me, m));
         context.Session.Failures = 0;
         if (Bus is { } bus && ToFight())
         {
@@ -561,9 +561,27 @@ public sealed class SidestepStuckHandler : IStuckHandler
 
         NavigationLog.Line(_logger, $"Bones stand in the way at {here}: waiting for them to fall.");
         await _steps.MarkAsync("waiting for the bones in the way to fall", cancellationToken).ConfigureAwait(false);
+        // (Well back from them with a pack beyond: right behind the bones for 18 s, and as they fell the unique Death Beetle was 3 steps off; 94 % to 49 % of Osmund's life in half a second,
+        // and out of the game; run4569 04:38:06-04:38:25, 31 December 2026.)
+        var bones = monsters.StandingBones(here, 10).First().Position;
+        for (var steps = 0; steps < BackSteps && monsters.Enemies(bones, PackBeyond).Any() && _player.Player().Position is var from && from.DistanceTo(bones) < WellBack; steps++)
+        {
+            if (BackFrom(context.Grid, from, bones) is not { } back || !await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false))
+                break;
+        }
+
         await clock.UntilAsync(() => !Stand() || Bus is not null && ToFight(), BonesStand, "BonesFall", cancellationToken).ConfigureAwait(false);
         return true;
     }
+
+    // How far from bones the character waits for them to fall, in how many steps at most the character goes there, and how near the bones a pack is waited for so.
+    private const int WellBack = 16, BackSteps = 4, PackBeyond = 25;
+
+    /// <summary>The spot farthest from <paramref name="bones"/> the character walks straight to from <paramref name="here"/>, ten steps at most; null where none is farther.</summary>
+    internal static Point? BackFrom(MapGrid grid, Point here, Point bones) =>
+        Enumerable.Range(-10, 21).SelectMany(x => Enumerable.Range(-10, 21).Select(y => new Point(here.X + x, here.Y + y)))
+            .Where(p => p.DistanceTo(here) is >= 3 and <= 10 && p.DistanceTo(bones) >= here.DistanceTo(bones) + 2 && grid.HasRoomToStand(p) && grid.IsWalkClear(here, p))
+            .OrderByDescending(p => p.DistanceTo(bones)).Select(p => (Point?)p).FirstOrDefault();
 
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
