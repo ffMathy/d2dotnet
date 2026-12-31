@@ -517,7 +517,7 @@ when the monsters are no danger to the character.
   teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
   would bring them down, the character goes to town by portal to be cured instead of leaving: what the character killed stays dead.
   So they do cursed or among many, as long as what they are really losing leaves a fifth of their life when the portal is open.
-  With their own portal open within five steps they never leave the game: the step through it is as quick.
+  With their own portal open within seven steps they never leave the game: the step through it is as quick.
 - **Home from a boss, not out of the game**: leaving would give the boss all their life back. So the character sets off for
   town while there is still time to leave the game on the way, and leaves only when the next second may be the last.
 - **Their gear back after a death**: a new game brings the corpse to town, where the character picks it up. What they cannot put on at once and has no

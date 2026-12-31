@@ -566,7 +566,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // (Of 254 ways in from up to 5 steps off the character was away in 0.28 to 0.5 s at the median, by how busy they were, and 0.75 s at one in ten; of 798 Saves and Exits in 0.46 s, 0.51 at
     // one in ten; 2 of 1946 ways in failed. 21 of 108 games given up stood beside their portal so; the last, 25 dead in the Chaos Sanctuary's hall and the portal 2 off, run4499 07:27:43,
     // 30 December 2026.)
-    private const int BesidePortal = 5;
+    // (Seven, not five: away in 0.42 s at the median from 6 off and 0.56 from 7, of 50 ways in each. Twice the High Council's fight was given up a hair over five steps off the portal, most of
+    // the council dead or worn down; run4578 08:45:38 and run4581 09:20:47, 31 December 2026.)
+    private const int BesidePortal = 7;
 
     private static bool IsBesideOpenPortal(SurvivalContext c) => c.InHitAndRunLevel && !c.OwnPortalRises && c.OwnPortalDistance <= BesidePortal;
 

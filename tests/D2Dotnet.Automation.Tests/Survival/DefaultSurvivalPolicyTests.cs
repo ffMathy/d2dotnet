@@ -745,6 +745,7 @@ public sealed class DefaultSurvivalPolicyTests
     [Theory]
     [InlineData(2, false, false, SurvivalAction.Retreat)]
     [InlineData(5, false, false, SurvivalAction.Retreat)]
+    [InlineData(7, false, false, SurvivalAction.Retreat)]
     [InlineData(2, true, false, SurvivalAction.LeaveGame)] // still rising: the menu is quicker
     [InlineData(12, false, false, SurvivalAction.LeaveGame)] // a way to run first
     [InlineData(2, false, true, SurvivalAction.Continue)] // on the way through it already
