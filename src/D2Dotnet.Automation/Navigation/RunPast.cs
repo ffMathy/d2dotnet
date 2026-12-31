@@ -198,6 +198,9 @@ public sealed class RunPast
     // As far off as those about count for whether a fight is of use, and as few of them as are fought all the same.
     private const int About = 40, Few = 3;
 
+    // So many about are a crowd, among whom nobody stands still for the lesser part of them.
+    private const int Crowd = 15;
+
     /// <summary>
     /// Whether the way on is better run than fought for: of those about, three at the least and half of them or more take no harm from the character, or one or two of them and no more others, once a fight with one was given up. A fight with the others
     /// among them leaves these at the character and their mercenary all the while. Not once the character is hurt, nor for one who hops.
@@ -448,8 +451,12 @@ public sealed class RunPast
 
                 // (One or two ahead are no reason to stand among more than they are: a Bone Mage at a narrow spot 25 steps on, "fought from here", and the eight Ghosts behind were round the
                 // character within 2 s, out of the game at 66 % life; run4521 15:42:41-15:42:43, 30 December 2026. Pressed against them, they are fought or thrown back all the same.)
-                if (!pressed && ids.Count < Pack && Monsters!.Enemies(_player.Player().Position, Ahead)
-                        .Count(m => !ids.Contains(m.Id) && BlowsUp?.Invoke(m) != true && SeesNothing?.Invoke(_player.Player(), m) != true) >= Pack)
+                // (Nor is a pack that is the lesser part of a crowd: past nine Dark Archers, slowed by their leader's Holy Freeze, with five more and a Blood Lord ahead, "6 fill the way: fought from here", 87 %
+                // life to 45 % in 2 s, and dead with none killed; run4603 16:34:41-16:34:48, 31 December 2026. Over 200 runs, of those stopped for a lesser part of 15 or more about, 48 of 66 ended out of the
+                // game or home, and of those run on among as many, 17 of 49; among fewer than that the two are alike.)
+                int Others(int within) => Monsters!.Enemies(_player.Player().Position, within)
+                    .Count(m => !ids.Contains(m.Id) && BlowsUp?.Invoke(m) != true && SeesNothing?.Invoke(_player.Player(), m) != true);
+                if (!pressed && (ids.Count < Pack && Others(Ahead) >= Pack || Others(About) is var others && others > ids.Count && others + ids.Count >= Crowd))
                 {
                     fought.UnionWith(ids);
                     continue;

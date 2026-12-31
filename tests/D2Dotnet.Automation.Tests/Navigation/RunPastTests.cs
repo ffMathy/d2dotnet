@@ -407,11 +407,18 @@ public sealed class RunPastTests
     [InlineData(3, "walk walk")]
     public Task One_who_closes_the_way_far_ahead_is_not_stopped_for_with_a_crowd_behind(int behind, string does) => ClosedAhead(behind, does);
 
-    private static async Task ClosedAhead(int behind, string does)
+    // (Five Dark Archers and a Blood Lord ahead, nine more archers behind: run4603 16:34:41-16:34:48, 31 December 2026.)
+    [Theory]
+    [InlineData(6, 8, "walk fight walk")]
+    [InlineData(6, 9, "walk walk")]
+    [InlineData(8, 7, "walk fight walk")]
+    public Task A_pack_ahead_is_not_stopped_for_among_a_crowd_it_is_the_lesser_part_of(int ahead, int behind, string does) => ClosedAhead(behind, does, ahead);
+
+    private static async Task ClosedAhead(int behind, string does, int ahead = 1)
     {
         var target = new Point(90, 100);
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
-        world.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.SandMaggot, Position = new Point(75, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        world.More.AddRange(Enumerable.Range(0, ahead).Select(i => new Monster { Id = new UnitId(20 + (uint)i), Class = MonsterId.SandMaggot, Position = new Point(75 + i, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) }));
         world.More.AddRange(Enumerable.Range(0, behind).Select(i => new Monster { Id = new UnitId(30 + (uint)i), Class = MonsterId.SandMaggot, Position = new Point(50 - 2 * i, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) }));
         var done = new List<string>();
         var bus = RecordingBus.Of(command =>
