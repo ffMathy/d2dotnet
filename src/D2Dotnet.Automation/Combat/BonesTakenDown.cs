@@ -58,18 +58,40 @@ public sealed class BonesTakenDown
         }
 
         // (Cast at 13:57:31, 31 December 2026, and the piece stood on: whether the game took the click or the skill was not told.)
+        var (gone, modes) = await WatchAsync(() => !Standing(piece).Contains(piece.Id), cancellationToken).ConfigureAwait(false);
+        _vain = gone ? 0 : _vain + 1;
+        CombatLog.Line(_logger, $"Unsummon at a piece of bone {piece.Position.DistanceTo(player.Position):0} off: {(gone ? "gone" : "it still stands")}, {Standing(piece).Count} of {before} left about it; the character's modes after the click: {modes}; the piece's mode {piece.Mode}, life {piece.LifePercent}%.");
+        if (!gone && !_compared && Summoned?.Invoke() is { } summoned)
+        {
+            _compared = true;
+            if (await _cast.OnOwnUnitAsync(_player.Player(), summoned, SkillId.Unsummon, "BonesTakenDown", cancellationToken).ConfigureAwait(false))
+            {
+                var (left, did) = await WatchAsync(() => Summoned.Invoke()?.Id != summoned.Id, cancellationToken).ConfigureAwait(false);
+                CombatLog.Line(_logger, $"The same Unsummon at the {summoned.Class}, {summoned.Position.DistanceTo(player.Position):0} off: {(left ? "gone" : "it still stands")}; the character's modes after the click: {did}.");
+            }
+        }
+
+        return gone;
+    }
+
+    /// <summary>A summon of the character's near them, to tell by whether it is the bones the game takes no Unsummon for or the click (none: not told).</summary>
+    // (Bones clicked as any unit is, and still the cast never began; run4596 14:24:09, 31 December 2026. Tried once in a run: a summon is cast again for a little mana.)
+    public Func<Monster?>? Summoned { get; init; }
+
+    private bool _compared;
+
+    private async Task<(bool Gone, string Modes)> WatchAsync(Func<bool> gone, CancellationToken cancellationToken)
+    {
         var modes = new List<string>();
-        var gone = await _clock.UntilAsync(() =>
+        var went = await _clock.UntilAsync(() =>
         {
             var now = _player.Player();
             var did = $"{now.Mode} with {now.RightSkill}";
             if (modes.Count == 0 || modes[^1] != did)
                 modes.Add(did);
-            return !Standing(piece).Contains(piece.Id);
+            return gone();
         }, Falls, "BonesTakenDown", cancellationToken).ConfigureAwait(false);
-        _vain = gone ? 0 : _vain + 1;
-        CombatLog.Line(_logger, $"Unsummon at a piece of bone {piece.Position.DistanceTo(player.Position):0} off: {(gone ? "gone" : "it still stands")}, {Standing(piece).Count} of {before} left about it; the character's modes after the click: {string.Join(", ", modes)}; the piece's mode {piece.Mode}, life {piece.LifePercent}%.");
-        return gone;
+        return (went, string.Join(", ", modes));
     }
 
     private HashSet<UnitId> Standing(Monster piece) => [.. _monsters.StandingBones(piece.Position, 10).Select(b => b.Id)];

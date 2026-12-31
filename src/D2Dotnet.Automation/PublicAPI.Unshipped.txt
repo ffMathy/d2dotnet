@@ -2038,3 +2038,5 @@ D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Clock.init -> void
 D2Dotnet.Automation.Goals.GameWorthKeeping.SomeOfThemFell.get -> System.Func<bool>?
 D2Dotnet.Automation.Goals.GameWorthKeeping.SomeOfThemFell.init -> void
 static D2Dotnet.Automation.Quests.Act3.CouncilTactic.SomeFell(D2Dotnet.Automation.World.TargetBlacklist! killed, D2Dotnet.Automation.World.MonsterSightings! sightings) -> bool
+D2Dotnet.Automation.Combat.BonesTakenDown.Summoned.get -> System.Func<D2Dotnet.Game.Monster?>?
+D2Dotnet.Automation.Combat.BonesTakenDown.Summoned.init -> void
