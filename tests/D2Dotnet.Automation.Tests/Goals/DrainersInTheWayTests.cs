@@ -109,6 +109,21 @@ public sealed class DrainersInTheWayTests
         Assert.Equal(left, way.CountStanding(AreaId.Travincal, near, leftOfNamed));
     }
 
+    // (The High Council magic resistant, nine flights and none dead: run4579 08:56-09:03, 31 December 2026.)
+    [Theory]
+    [InlineData(95, false, true)]
+    [InlineData(95, true, false)] // one of them has fallen: it gets on
+    [InlineData(60, false, false)] // and so it does with the named one worn down
+    public void A_named_monster_whose_pack_loses_nobody_is_left_for_another_draw_at_the_fourth_flight(int life, bool packThinned, bool left)
+    {
+        var way = New();
+        for (var i = 0; i < 3; i++)
+            Assert.False(way.CountNamed(new UnitId(7), 95, false));
+        Assert.Equal(left, way.CountNamed(new UnitId(7), life, packThinned));
+        way.ForgetGame();
+        Assert.False(way.CountNamed(new UnitId(7), 95, false));
+    }
+
     // (Two flights on one run past the Spider Forest, the second farther on: run4442 16:30:48-16:32:13, 29 December 2026.)
     [Theory]
     [InlineData(true, 60, false)]

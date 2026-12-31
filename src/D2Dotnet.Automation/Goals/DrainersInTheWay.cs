@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <summary>
 /// Whether there is no point in going back to a level the character was driven home from: monsters stand in it that burn their mana away and that they
 /// cannot kill in good time, and they were driven home from the same ones twice in this game; or a pack their skills hurt too little or not at all, the same ones still standing at the next flight; or
-/// any pack that stands as it did at the third flight, next to nothing of its life gone, unless it is what is left of a named monster's; or a pack that stands round their portal and the waypoint both. A new game
+/// a named monster whose pack drove them home four times and has lost nobody; or any pack that stands as it did at the third flight, next to nothing of its life gone, unless it is what is left of a named monster's; or a pack that stands round their portal and the waypoint both. A new game
 /// draws other kinds for the level.
 /// </summary>
 /// <remarks>Goes by flights that happened, never by what a level may hold; a game with a boss under way is kept.</remarks>
@@ -61,6 +61,11 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     /// <summary>Whether one of a kind was killed in a level in this game (<see cref="TargetBlacklist.WasKilled(AreaId, MonsterId)"/>); null: not known, taken for no.</summary>
     public Func<AreaId, MonsterId, bool>? KilledHere { get; init; }
 
+    /// <summary>
+    /// Whether something besides a named monster's pack is under way in this game that a new one would lose (a quest's boss worn down, Baal's waves, the way to Diablo); null: never.
+    /// </summary>
+    public Func<bool>? FightUnderWay { get; init; }
+
     /// <summary>Whether a boss is under way in this game, which is kept for it then (<see cref="GameWorthKeeping.BossWaits"/>); null: none ever is.</summary>
     public Func<bool>? BossWaits { get; init; }
 
@@ -81,6 +86,10 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         var near = monsters.Enemies(me.Position, About).ToList();
         var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100), near.Any(m => m.Type == MonsterType.SuperUnique) && near.Any(m => KilledHere?.Invoke(me.Area, m.Class) == true));
         var among = NoWayBackAmong?.Invoke() ?? 0;
+        // (Before the boss's portal keeps the game: there is nothing done in it to lose.)
+        if (near.Where(m => m.Type == MonsterType.SuperUnique).MinBy(m => m.Position.DistanceTo(me.Position)) is { } lord
+            && CountNamed(lord.Id, lord.LifePercent ?? 100, near.Any(m => KilledHere?.Invoke(me.Area, m.Class) == true)) && FightUnderWay?.Invoke() != true)
+            return $"{lord.Class} in {NameWords.Of(me.Area.ToString())} and those about them drove the character home {_flightsFromNamed} times, not one of them dead: a new game draws them other enchantments.";
         if (!drained && !held && !stands && among == 0 || BossWaits?.Invoke() == true)
             return null;
         if (!drained && !held && !stands)
@@ -110,6 +119,22 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     // Storm Casters, sixteen minutes of a cleared hall with it; run4512 10:54:08-10:54:33, 30 December 2026.)
     internal static bool MostOfThem(int some, int about) => some * 2 >= about;
 
+    // How often one named monster, nearly whole and with none of its pack dead, drives the character home before the game is given up for another draw.
+    // (The High Council magic resistant and enchanted with fire and lightning: nine flights home in seven minutes, none dead, a boss's portal keeping the game each time, and levelling in the end.
+    // The game before drew them others, and ten monsters fell in one trip; run4579 08:56-09:03 and run4578 08:47-08:49, 31 December 2026.)
+    private const int FlightsFromNamed = 4;
+
+    private UnitId? _named;
+    private int _flightsFromNamed;
+
+    /// <summary>Counts a flight from the named monster <paramref name="id"/> with so much of its life left; true at the fourth with none of its pack dead.</summary>
+    internal bool CountNamed(UnitId id, int life, bool packThinned)
+    {
+        _flightsFromNamed = packThinned || life <= 100 - Hurt ? 0 : _named == id ? _flightsFromNamed + 1 : 1;
+        _named = id;
+        return _flightsFromNamed >= FlightsFromNamed;
+    }
+
     /// <summary>Forgets the flights and the pack of the game before: a monster's id means another in a new one.</summary>
     public void ForgetGame()
     {
@@ -119,6 +144,8 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         _fromPack = default;
         _stood.Clear();
         _flightsFromStanding = 0;
+        _named = null;
+        _flightsFromNamed = 0;
     }
 
     // Those about the character at the first of these flights, with their life in per cent then, and how many flights came since with all of them there.

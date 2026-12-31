@@ -17,7 +17,10 @@ namespace D2Dotnet.Automation.Goals;
 public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retreat, ChaosSanctuaryProgress chaos)
 {
     /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>) or behind one, or while <see cref="HurtBossLeft"/> or <see cref="WavesUnderWay"/>.</summary>
-    public bool BossWaits => portal.Area is { } there && (retreat.HitAndRunAreas.Contains(there) || portal.BossLevel == there || portal.IsBehindABoss(there)) || HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true;
+    public bool BossWaits => portal.Area is { } there && (retreat.HitAndRunAreas.Contains(there) || portal.BossLevel == there || portal.IsBehindABoss(there)) || FightUnderWay;
+
+    /// <summary>True while a quest's boss was left worn down in this game, or some of Baal's waves were beaten: what a new game would have whole again.</summary>
+    public bool FightUnderWay => HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true;
 
     /// <summary>Whether some of Baal's waves were beaten in this game and Baal is still to be, with potions or the gold for them at hand (null: not known, taken for no).</summary>
     // (Four of the second wave's five that raise the dead killed, the portal given up for the way over the ground as five stood round it, and off to the tombs of
@@ -36,7 +39,7 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     // been left for the mercenary; run4205 01:53:35-01:54:08, 27 December 2026.)
     // (Nor with the Hell Gate open before the character: 954 gold short for the mercenary, off to Nightmare for it 34 s after Mephisto fell, and two levels of the Durance to
     // cross again for the gate; run4373 19:39:35, 28 December 2026.)
-    public bool BossBeforeGold(bool onlyMercenaryHurts) => HellGateWaits || HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true || ((BossWaits || QuestWaits) && !onlyMercenaryHurts);
+    public bool BossBeforeGold(bool onlyMercenaryHurts) => HellGateWaits || FightUnderWay || ((BossWaits || QuestWaits) && !onlyMercenaryHurts);
 
     /// <summary>True while the portal stands that leads back to a quest broken off for town.</summary>
     public bool QuestWaits => portal.QuestWaits;

@@ -176,6 +176,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             BossWaits = () => sp.Get<GameWorthKeeping>().BossWaits || sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
             RanPast = area => sp.Get<PortalTracker>().WasRunPast(area),
+            FightUnderWay = () => sp.Get<GameWorthKeeping>().FightUnderWay || sp.Get<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().KeepsGame,
             KilledHere = (area, kind) => sp.Get<TargetBlacklist>().WasKilled(area, kind),
             NoWayBackAmong = () => sp.Get<D2Dotnet.Automation.Town.TownPortalService>().NoWayBackAmong(),
             MercenaryDead = () => sp.Get<D2Dotnet.Automation.Town.MercenaryState>().MercenaryDead == true,
