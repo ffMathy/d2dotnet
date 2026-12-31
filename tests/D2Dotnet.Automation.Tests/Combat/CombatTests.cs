@@ -264,6 +264,18 @@ public sealed partial class CombatTests
         Assert.Single(f.Movement.Escapes);
     }
 
+    // (17 from it at 56 %, and 16 steps the other way: run4585 11:32:01, 31 December 2026.)
+    [Fact]
+    public async Task On_the_way_to_their_portal_a_step_out_of_a_fire_leads_on_to_it()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        var portal = new Point(117, 100);
+        using (f.Hazards.OnTheWayHome(portal))
+            Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+        Assert.True(Assert.Single(f.Movement.Escapes).DistanceTo(portal) < f.Player.Position.DistanceTo(portal));
+    }
+
     [Fact]
     public async Task Lightning_is_dodged_off_a_boss_line_at_most_every_six_tenths_of_a_second()
     {

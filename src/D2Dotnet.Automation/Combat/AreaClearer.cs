@@ -390,6 +390,7 @@ public sealed class AreaClearer : INearbyFight
         if (Movement is not { } movement || player.Area.IsTown()
             || _monsters.Enemies(player.Position, ImmuneClose).Count(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false) is not (> 0 and var immunes))
             return false;
+        var kinds = _monsters.Enemies(player.Position, ImmuneClose).Where(m => _monsters.IsImmune(player, m)).GroupBy(m => m.Class).Select(g => $"{g.Count()} {g.Key}").ToList();
         // (Nor of a few that take nothing off the character: past them and on. One swarm of Black Locusts followed Thornwyn through the Maggot Lair, seven times 20
         // steps back from it in 25 s at 100 % life, and the way on begun anew each time; run4328 08:43:10-08:43:35, 28 December 2026.)
         if (immunes < OutOfThePack.Pack && !IsStruck(player))
@@ -419,7 +420,7 @@ public sealed class AreaClearer : INearbyFight
              ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, reached, clear: ImmuneClose)) is not { } to)
             return false;
         await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to their skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.Position.DistanceTo(to)):0} from the nearest.");
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to their skills ({string.Join(", ", kinds)}; life {player.LifePercent}%): to {to}, {near.Min(e => e.Position.DistanceTo(to)):0} from the nearest.");
         return true;
     }
 

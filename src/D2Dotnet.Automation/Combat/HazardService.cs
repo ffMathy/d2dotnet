@@ -278,8 +278,19 @@ public sealed partial class HazardService
         }
 
         var byPortal = ByOwnPortal.Spots(Portal?.Invoke(player), player.Position);
-        if ((outOfSight ?? (byPortal is null ? null : WayOutTo(grid, player.Position, fire, enemies, byPortal)) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
+        // (On the way home the step out leads on to the portal where it can; and a stream that is breathed after them is no reason to turn round from it. 17 from their portal at 56 %, 16
+        // steps the other way out of a Venom Lord's stream, and out of the game at 36 %; run4585 11:32:01, 31 December 2026.)
+        var left = _wayHome?.DistanceTo(player.Position);
+        var homeward = _wayHome is { } door ? WayOutTo(grid, player.Position, fire, enemies, p => p.DistanceTo(door) < left) : null;
+        if ((homeward ?? outOfSight ?? (byPortal is null ? null : WayOutTo(grid, player.Position, fire, enemies, byPortal)) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
+        if (under.Sweeps && _wayHome?.DistanceTo(to) > left)
+        {
+            _through = Now() + BetweenStreams;
+            Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off), {left:F0} from their portal: on to it, not out of the stream away from it.");
+            return false;
+        }
+
         if (_wayHome is { } home && player.Position.DistanceTo(home) <= AtTheWayHome
             && (to.DistanceTo(home) > BesideTheWayHome || !OpenWay.Past(grid.FindPath(player.Position, to) ?? [], [.. Monsters?.Enemies(player.Position, 45) ?? []])))
         {
