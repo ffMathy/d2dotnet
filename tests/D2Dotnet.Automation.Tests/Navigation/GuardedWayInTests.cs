@@ -33,12 +33,16 @@ public sealed class GuardedWayInTests
     }
 
     // (The High Council by the Durance's stairs, run for at full life and fought instead: run4362 17:15:30-42, 28 December 2026.)
+    // (Ten bats by the sewers' stairs, run into and out of the game three times; run4576 07:57:02, 31 December 2026.)
     [Theory]
-    [InlineData(true, 4)]
-    [InlineData(false, 0)]
-    public async Task On_a_journey_without_a_fight_one_who_walks_goes_past_what_guards_it(bool fight, int fights)
+    [InlineData(true, 5, 4)]
+    [InlineData(false, 5, 0)]
+    [InlineData(false, 10, 4)] // a crowd fills it: fought first
+    public async Task On_a_journey_without_a_fight_one_who_walks_goes_past_what_guards_it_but_not_into_a_crowd(bool fight, int guards, int fights)
     {
-        var (world, errands) = (new MoveWorld(), new WalkErrands());
+        var (world, errands) = (new MoveWorld { Enemy = false }, new WalkErrands());
+        for (var i = 0; i < guards; i++)
+            world.More.Add(new Monster { Id = new UnitId((uint)(500 + i)), Class = MonsterId.Zombie, Position = new Point(world.At.X + 20 + i % 5, world.At.Y + i / 5), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
         var fought = 0;
         errands.OnFight = _ => fought++;
         var around = new AroundClearer(errands, world.Heart, new Lazy<IFieldUpkeep>(world), world.Monsters, RecordingBus.Over(errands))

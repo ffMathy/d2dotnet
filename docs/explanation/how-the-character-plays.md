@@ -393,7 +393,8 @@ when the monsters are no danger to the character.
   fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are. One who walks runs
   there past what stands about, in Hell or in a level they were driven out of, and clicks it with them at their heels.
 - **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
-  through before it is; it is fought only by one who cannot, or when it dies quickly.
+  through before it is; it is fought only by one who cannot, or when it dies quickly. One who runs past a level on foot
+  goes past a few guards for the way in as well, but seven or more fill it, and are fought first, from where the character is.
 - **No cage left shut**: a cage of the captured soldiers whose door still stands is gone back to after the others, before the character reports to Qual-Kehk.
 - **A hop for their life lands at their portal**: with their own town portal standing one hop off in a boss's level and clear of the monsters, the character hops to it, so that the way home is one step
   if life goes on falling. Beside it already, they step through. A second hop within moments of the first is a way home instead: a portal opened at the next landing

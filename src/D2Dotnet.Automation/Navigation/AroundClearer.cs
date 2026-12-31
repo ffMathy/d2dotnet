@@ -93,7 +93,10 @@ public sealed class AroundClearer
 
             // (On foot, on a journey without a fight, the stairs are what the run is for: 39 steps from the Durance's at full life the character stopped to fight the High
             // Council that guards them, and went home at 57 % 12 s later; run4362 17:15:30-42, 28 December 2026.)
-            if (!fight && LeadOff?.Value.Can() != true)
+            // (Not into a crowd round them: of the ways in taken all the same with five guards or fewer 15 of 21 led in and no game was lost, with nine or ten one of 7, and four games
+            // were. Icehawk Riftwing's bats by the stairs of Kurast's sewers, ten of them, run into three times in eleven minutes with the level's others behind: 100 % to 47 % in
+            // 2 s; run4575 07:48:16, run4576 07:57:02 and 07:58:55, 31 December 2026.)
+            if (!fight && LeadOff?.Value.Can() != true && _monsters.Enemies(spot, RoundWayIn).Count() < Crowd)
                 return there;
             using (Steps.Task("fighting what guards the way in"))
                 await _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), cancellationToken).ConfigureAwait(false);
@@ -102,6 +105,9 @@ public sealed class AroundClearer
 
     // What is at them within the moment a click, the last steps and the load's start take; how often and from how far it is fought.
     private const int RoundWayIn = 12, MostFights = 4, FightsFrom = 35;
+
+    // So many round a way in fill it: nobody on foot gets between them to it.
+    private const int Crowd = 7;
 
     /// <summary>A potion when needed, and the monsters within 8 fought within 10 (nothing on a retreat).</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
