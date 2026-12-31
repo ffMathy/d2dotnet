@@ -26,7 +26,7 @@ public sealed class WallThePack : IFightTactic
     private readonly TimeProvider _time;
     private readonly StepScope _steps;
     private readonly ILogger _logger;
-    private readonly List<(Point At, DateTimeOffset When)> _rings = [];
+    private readonly List<(UnitId Round, Point At, bool Stands, DateTimeOffset When)> _rings = [];
     private DateTimeOffset _last;
 
     /// <summary>From how near to how far a monster is walled in: nearer by the time the ring stands, it would hold the character too.</summary>
@@ -98,6 +98,14 @@ public sealed class WallThePack : IFightTactic
         // and left a rune and a potion lying outside them; run4562 02:17:17-02:17:42, 31 December 2026.)
         var cast = player.CastingFrames / 25.0;
         double Off(Monster m) => m.Position.DistanceTo(player.Position);
+        // (Where it was caught is seen once the bones stand: reckoned from its pace, one already held got a second ring 3 s after the first, a Doom Knight 17 off both times;
+        // run4597 14:48:44-14:48:47, 31 December 2026.)
+        for (var i = 0; i < _rings.Count; i++)
+        {
+            if (!_rings[i].Stands && (now - _rings[i].When).TotalSeconds >= cast)
+                _rings[i] = _rings[i] with { Stands = true, At = _monsters.Enemies(player.Position, Seen + Farthest).FirstOrDefault(m => m.Id == _rings[i].Round)?.Position ?? _rings[i].At };
+        }
+
         // (One that runs up is walled in where it will be: the Infector of Souls' twelve, extra fast, were 17 to 24 off as they set out and at Osmund's side a second later, with no ring cast;
         // run4596 14:26:04-14:26:12, 31 December 2026.)
         double Runs(Monster m) => MonsterQueries.OnTheMove(m) ? Math.Min(_monsters.Comes(m, cast), Off(m)) : 0;
@@ -124,9 +132,7 @@ public sealed class WallThePack : IFightTactic
         if (!await _cast.AtUnitAsync(player, next, wall, "WallThePack", cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
-        var (off, runs) = (Off(next), Runs(next));
-        _rings.Add((runs > 0 && off > 0 ? new Point(next.Position.X + (int)Math.Round((player.Position.X - next.Position.X) * runs / off),
-            next.Position.Y + (int)Math.Round((player.Position.Y - next.Position.Y) * runs / off)) : next.Position, _last));
+        _rings.Add((next.Id, next.Position, false, _last));
         CombatLog.Line(_logger, $"{name} round {next.Class} {next.Id.Value}, {next.Position.DistanceTo(player.Position):0} off: {pack.Count} of its pack within {Farthest} (life {player.LifePercent}%).");
         return TacticResult.Handled;
     }

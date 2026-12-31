@@ -1011,6 +1011,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(walled ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
     }
 
+    // (A Doom Knight held 17 off got a second ring 3 s later; run4597 14:48:44, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(17, 11, 11, false)] // caught on its way, and held there
+    [InlineData(17, 17, 17, false)]
+    [InlineData(17, 15, 10, true)] // it broke out
+    public async Task One_caught_as_it_ran_up_gets_no_second_ring_while_it_is_held(int off, int caught, int later, bool again)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = Difficulty.Hell };
+        f.Roles.Character = With(f, (SkillId.BonePrison, 1)) with { Class = CharacterClass.Necromancer, Area = AreaId.OuterSteppes };
+        var at = f.Roles.Character.Position;
+        var tactic = new WallThePack(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([Profiles.Generic(CharacterClass.Necromancer) with { PackWall = SkillId.BonePrison }]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        async Task<TacticResult> At(int x)
+        {
+            f.World.Monsters.Clear();
+            f.World.Monsters.AddRange(Enumerable.Range(0, WallThePack.Pack).Select(i => Foe((uint)i + 1, new Point(at.X + x, at.Y + i), MonsterId.DoomKnight, MonsterType.Minion, life: Monster.FullLife) with { Mode = 2 }));
+            var said = await tactic.TryAsync(f.Context(f.World.Monsters[0]));
+            await f.Clock.DelayAsync(WallThePack.Every, "Test");
+            return said;
+        }
+
+        Assert.Equal(TacticResult.Handled, await At(off));
+        Assert.Equal(TacticResult.Pass, await At(caught));
+        Assert.Equal(again ? TacticResult.Handled : TacticResult.Pass, await At(later));
+    }
+
     // (Venom Lords took 3,500 of Osmund's life in Hell's Act IV, and none was walled in: run4584-4585, 31 December 2026.)
     [GoldenTheory]
     [InlineData(MonsterId.VenomLord, 2, 7, 8, true)] // breathing its fire, it stands
