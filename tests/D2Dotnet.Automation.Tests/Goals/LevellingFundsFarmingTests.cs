@@ -455,9 +455,10 @@ public sealed class LevellingFundsFarmingTests
         }
 
         Ends(TryOutcome.DrivenOut, 1000);
-        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level
+        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level: takes the first back
         Ends(TryOutcome.DrivenOut, 1200);
-        Ends(TryOutcome.DrivenOut, 1230); // next to nothing: the second
+        Ends(TryOutcome.DrivenOut, 1210); // next to nothing: the first again
+        Ends(TryOutcome.DrivenOut, 1230); // the second
         Ends(TryOutcome.DrivenOut, 1260); // (a twentieth since 1200, the two together)
         Ends(TryOutcome.Died, 1400); // a death, whatever it gave: the third
         Ends(TryOutcome.Died, 1400);
@@ -494,6 +495,33 @@ public sealed class LevellingFundsFarmingTests
         // The mana spent on nothing, trip after trip: counted.
         for (var trip = 0; trip <= EscalatingLevelPolicy.TriesFirst; trip++)
             Trip(1009);
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+    }
+
+    // (Osmund before the frozen Anya: five runs lost, seven trips home with 27 killed, and one with none sent them levelling; run4607 17:58:26, 31 December 2026.)
+    [Fact]
+    public void A_trip_home_with_some_killed_takes_one_hard_try_back()
+    {
+        var rig = new PolicyRig(new ExperienceFile());
+        var den = new QuestStep(QuestId.Act1DenOfEvil);
+        void Ends(TryOutcome outcome, int experience)
+        {
+            rig.Bot.Me = Character(8) with
+            {
+                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience)]),
+            };
+            rig.Policy.Record(den, outcome);
+            rig.Time.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        for (var flight = 0; flight < EscalatingLevelPolicy.TriesFirst; flight++)
+            Ends(TryOutcome.DrivenOut, 1000);
+        Ends(TryOutcome.HealedInTown, 1001);
+        Ends(TryOutcome.HealedInTown, 1002);
+        Ends(TryOutcome.HealedInTown, 1002); // none killed: five lost less two won, and one more
+        Ends(TryOutcome.HealedInTown, 1002);
+        Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
+        Ends(TryOutcome.HealedInTown, 1002);
         Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
     }
 

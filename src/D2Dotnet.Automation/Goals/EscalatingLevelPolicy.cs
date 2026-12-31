@@ -190,11 +190,30 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
         if ((outcome is TryOutcome.OutOfMana or TryOutcome.HealedInTown) && KilledSinceTheLastTrip(activity))
         {
             MercenaryMissed();
+            TakeOneBack(KeyOf(activity));
             Log(_logger, $"{NameOf(activity)}: to town {(outcome == TryOutcome.OutOfMana ? "for mana" : "to heal")}, and what was killed stays dead: not counted as too hard.");
             return;
         }
 
         CountBossBeating(activity, outcome == TryOutcome.Died, worthIt);
+    }
+
+    // A trip that went well takes one hard try back: only more tries lost than won ask for a level.
+    // (Five runs at the frozen Anya lost, then fought through, 27 killed of 66 met in five minutes over seven trips home, and at the one trip of ten seconds with none
+    // killed "driven out 6 times; levelling to 77 first"; run4607 17:52:46-17:58:26, 31 December 2026.)
+    private void TakeOneBack(string key)
+    {
+        LoadHardTries(_reader.ReadMainPlayer());
+        if (!_hardTries.TryGetValue(key, out var tries))
+            return;
+        if (tries > 1)
+        {
+            _hardTries[key] = tries - 1;
+            return;
+        }
+
+        _hardTries.Remove(key);
+        _hardTriedAt.Remove(key);
     }
 
     // Them as the character was at the last trip for mana or to heal out of each activity.

@@ -41,7 +41,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   for levelling, is not levelled in again until a new game brings its monsters back.
 - **No quest or place asks for a level**: the character goes to each quest at the level the character has, the Den of Evil at level 1 as an
   act boss, and only after more than five tries that end in flight or death does the character level for it
-  (a trip to town for mana or to heal is no such try while the monsters killed before it stay dead, and a waypoint won on the way or a step of the quest done
+  (a trip to town for mana or to heal is no such try while the monsters killed before it stay dead, but takes one back, and a waypoint won on the way or a step of the quest done
   starts the count anew): a level above the
   one the character was first beaten at, and a level more for every third flight or second beating by the boss after that. Before
   any levelling, and once driven out of a quest twice, the character does the other quests of the act that need nothing of that one (the Tainted Sun while the Staff of Kings is too hard). A side quest that asks for a level gives way to the way on (Diablo, then Act 5, while the Hellforge is too hard): it is done once they have that level, and levelled for only with nothing else left.
