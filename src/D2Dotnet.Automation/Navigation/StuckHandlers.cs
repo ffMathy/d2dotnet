@@ -550,12 +550,12 @@ public sealed class SidestepStuckHandler : IStuckHandler
         bool Stand() => monsters.StandingBones(here, 10).Any(b => next.Exists(p => p.DistanceTo(b.Position) <= BoneInTheWay));
         if (!Stand())
             return false;
-        bool ToFight() => _player.Player() is var me && monsters.Enemies(me.Position, FoughtWithin).Any(m => context.Grid.IsLineClear(me.Position, m.Position) && !monsters.IsImmune(me, m));
+        bool ToFight() => _player.Player() is var me && monsters.Enemies(me.Position, FoughtOverBones).Any(m => context.Grid.IsLineClear(me.Position, m.Position) && !monsters.IsImmune(me, m));
         context.Session.Failures = 0;
         if (Bus is { } bus && ToFight())
         {
             NavigationLog.Line(_logger, $"Bones stand in the way at {here}: those beyond are fought over them.");
-            await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
+            await bus.InvokeAsync(new Combat.ClearAround(FoughtOverBones), cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -596,6 +596,10 @@ public sealed class SidestepStuckHandler : IStuckHandler
 
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
+
+    // How far off those are fought while bones stand in the way: as far as a shot of theirs flies. (Three Abyss Knights 15 to 17 off in plain sight shot the character from 938 life to 395 as
+    // they waited behind their own bones, home three times running and out of the game; run4591 12:48:59-12:50:06, 31 December 2026.)
+    private const int FoughtOverBones = Data.MonsterStrength.ShotReach;
 
     // Whether every way to the target goes by the spot ahead or one of the monsters: with them blocked, there would be none. (Two Sand Warriors side by side fill a lane of the Maggot Lair, either alone does not.)
     internal static bool OnlyWayBy(MapGrid grid, Point here, Point target, Point ahead, IReadOnlyList<Point> monsters)

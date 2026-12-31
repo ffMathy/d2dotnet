@@ -146,17 +146,18 @@ public sealed class StuckDoorsWarpsTests
 
     // (The character's own bones in a lane of the Maggot Lair, taken for a wall, and the way given up for the town three times; run4567 04:17:44-04:20:22, 31 December 2026.)
     [Theory]
-    [InlineData(MonsterId.BoneWall, 103, false, true, 0)]
-    [InlineData(MonsterId.BonePrison, 103, false, true, 0)]
-    [InlineData(MonsterId.BoneWall, 103, true, true, 1)] // those beyond are fought over them
-    [InlineData(MonsterId.BoneWall, 112, false, false, 0)] // too far ahead to be what is in the way
-    public async Task Bones_in_the_way_are_waited_for_and_not_taken_for_a_wall(MonsterId bones, int x, bool enemy, bool waited, int fights)
+    [InlineData(MonsterId.BoneWall, 103, 0, true, 0)]
+    [InlineData(MonsterId.BonePrison, 103, 0, true, 0)]
+    [InlineData(MonsterId.BoneWall, 103, 108, true, 1)] // those beyond are fought over them
+    [InlineData(MonsterId.BoneWall, 103, 117, true, 1)] // as far as a shot flies
+    [InlineData(MonsterId.BoneWall, 112, 0, false, 0)] // too far ahead to be what is in the way
+    public async Task Bones_in_the_way_are_waited_for_and_not_taken_for_a_wall(MonsterId bones, int x, int enemy, bool waited, int fights)
     {
         var f = new Fixture();
         f.Movement.Enemy = false;
         f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = bones, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
-        if (enemy)
-            f.Movement.More.Add(new Monster { Id = new UnitId(21), Class = MonsterId.Scarab, Position = new Point(108, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        if (enemy > 0)
+            f.Movement.More.Add(new Monster { Id = new UnitId(21), Class = MonsterId.Scarab, Position = new Point(enemy, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
         var fought = 0;
         var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
         {
