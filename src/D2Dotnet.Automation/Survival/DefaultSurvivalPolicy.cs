@@ -224,6 +224,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
         if (c.Retreating)
         {
+            // Below half their life, and another second like the worst of late would take all of it: the rejuvenation at once, not when what is left is one blow. It costs no step.
+            // (26 % at the decision, 9 steps to the portal, three in the belt; the first was drunk at 12 %, 108 life, among blows of up to 172: run4578 08:39:36, 31 December 2026.
+            // Seven of the 259 flights home begun between 30 and 50 % in runs 4300 to 4578 ended with the character dead.)
+            if (v.Percent < 50 && v.Burst >= v.Points && Rejuvenate($"{what}, on the way to town, and another second like the worst one would be the last") is { } inTime)
+                return inTime;
+
             // On the way to town: out of the game if it gets that close all the same.
             // (On the way to their own portal standing in a boss's level, a few steps or one teleport: on down to a few percent,
             // since leaving the game gives the boss all their life back.)

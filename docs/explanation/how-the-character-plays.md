@@ -502,7 +502,7 @@ when the monsters are no danger to the character.
   The same goes for a pack of three or more that none of their skills hurts, half of those about or more, the same ones still standing with four fifths of their life or more: at the second flight home from it with the mercenary dead, else at the third.
   Low but losing little, not cursed to take more and with no more than three about and none that blows up as it dies, the way out is the town portal and not a new game: what was killed stays dead.
   With the character's own portal a few steps off and no boss near, it is taken before a rejuvenation is drunk. When the monsters go on taking more than the healing potions give
-  after a rejuvenation was drunk, so fast that it would soon be gone, the life it gave is used to get home by portal, not to stand there until the last one is gone. So it is after any second one within four seconds.
+  after a rejuvenation was drunk, so fast that it would soon be gone, the life it gave is used to get home by portal, not to stand there until the last one is gone. So it is after any second one within four seconds. On that way, below half their life, the character drinks a rejuvenation as soon as another second like the worst of late would take all that is left.
   Near a boss the character does so once no healing potion and at most one rejuvenation is left: home for potions through the portal, and back to a boss that is still hurt.
   One hard blow after seconds without a scratch is taken for that and not for what every second brings: the character walks to their own portal when they would live through one more.
   A leaving decided for their life is called off at the game's menu only when the potions have brought them back to 60 % or more.

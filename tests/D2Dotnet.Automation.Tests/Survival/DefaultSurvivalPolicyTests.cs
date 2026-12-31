@@ -582,6 +582,17 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Falling(hop, 20)).Action);
     }
 
+    // (Three rejuvenations in the belt, and the first drunk at 12 %: run4578 08:39:36, 31 December 2026.)
+    [Theory]
+    [InlineData(26, 35, true)]
+    [InlineData(26, 5, false)] // hardly anything lost any more: kept
+    [InlineData(70, 35, false)] // life enough for the way
+    public void On_the_way_to_town_a_rejuvenation_is_drunk_before_one_more_second_like_the_worst_would_kill(int life, int losing, bool drinks)
+    {
+        var context = Falling(InNightmare(Context(life: life, belt: BeltOf(Rejuvenation), enemies: Pack(2))) with { InHitAndRunLevel = true, OwnPortalDistance = 9, Retreating = true }, losing);
+        Assert.Equal(drinks, Policy.Evaluate(context).Action == SurvivalAction.DrinkRejuvenation);
+    }
+
     [Fact]
     public void On_the_way_to_town_out_of_the_game_only_when_the_portal_would_be_too_late()
     {
