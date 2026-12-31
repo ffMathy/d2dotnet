@@ -104,8 +104,13 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
             .Select(i => i.Class).Distinct().Order();
         // (And the step's title: the Cube and the Staff of Kings are one quest with one line, and each knows its own item only, so the
         // Cube's two trips made the Staff's first its third; run3903 09:24:14, 23 December 2026.)
-        return $"{quest.Quest}, {quest.Title}: {(ushort)flags}; carrying {string.Join(" ", carried)}";
+        // (Khalim's Will was only taken up on entering the Flayer Jungle, no step of it done: the Eye's two flights were forgotten, and the character left the jungle, half
+        // cleared and with a portal standing in it, for the Eye and the Spider Forest again; run4573 06:44:15, 31 December 2026.)
+        return $"{quest.Quest}, {quest.Title}: {(ushort)(flags & ~TakenUp)}; carrying {string.Join(" ", carried)}";
     }
+
+    // What the game notes as a quest is taken up and gone out for, by itself no step of it done.
+    private const QuestStatus TakenUp = QuestStatus.QuestInitiated | QuestStatus.LeaveTown | QuestStatus.EnterFirstArea;
 
     // The activity's name in the log lines.
     private static string NameOf(IActivity activity) => activity.Title;

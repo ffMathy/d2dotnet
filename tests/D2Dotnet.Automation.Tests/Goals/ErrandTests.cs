@@ -64,6 +64,22 @@ public sealed class ErrandTests
         Assert.Equal(3, rig.Act4.Count(a => a.IsErrand));
     }
 
+    // (Khalim's Will taken up as the Flayer Jungle was entered: the Eye's flights forgotten, and back to it from there; run4573 06:44:15, 31 December 2026.)
+    [Fact]
+    public void A_quest_only_taken_up_keeps_its_count_and_a_step_of_it_done_begins_anew()
+    {
+        var rig = new Rig();
+        var terror = rig.Act4.OfType<TerrorsEnd>().Single();
+        rig.DrivenOut(terror);
+        rig.DrivenOut(terror);
+        int Counted() => ((ICountsTries)rig.Policy).DrivenOut(terror);
+        Assert.Equal(2, Counted());
+        rig.Quests[QuestId.Act4TerrorsEnd] = QuestStatus.QuestInitiated | QuestStatus.LeaveTown;
+        Assert.Equal(2, Counted());
+        rig.Quests[QuestId.Act4TerrorsEnd] = QuestStatus.QuestInitiated | QuestStatus.InProgress1;
+        Assert.Equal(0, Counted());
+    }
+
     // (Khalim's Flail said nothing of the High Council, and the mercenary stayed dead in town before it: run4351 13:53:57, 28 December 2026.)
     [Fact]
     public void A_quest_that_ends_in_a_boss_says_so_before_the_town_visit()
@@ -93,6 +109,8 @@ public sealed class ErrandTests
         public IReadOnlyList<QuestActivity> Act4 { get; } = Act4Quests.All(Services(), new Wearable());
 
         public EscalatingLevelPolicy Policy { get; }
+
+        public Dictionary<QuestId, QuestStatus> Quests => _bot.Quests;
 
         public void Level(int level) => _bot.Me = _bot.Me with { Stats = new StatList([new Stat(StatId.Level, level)]) };
 

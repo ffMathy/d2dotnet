@@ -105,6 +105,8 @@ public sealed class LevellingFundsFarmingTests
 
         public GameReader Reader => _game.Reader;
 
+        public Dictionary<QuestId, QuestStatus> Quests => _game.Quests;
+
         /// <summary>The levelling's roles, over this fake.</summary>
         public LevellingRoles Roles => new(Reader, Heart, this, this, this, Retreat, Portals, this, this) { Bus = RecordingBus.Over(this), Field = Field };
 
