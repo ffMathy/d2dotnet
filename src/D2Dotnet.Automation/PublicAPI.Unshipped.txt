@@ -2017,3 +2017,7 @@ D2Dotnet.Automation.Survival.SurvivalTimers.RejuvenationBefore.get -> System.Dat
 D2Dotnet.Automation.Survival.SurvivalTimers.RejuvenationBefore.init -> void
 virtual D2Dotnet.Automation.Quests.QuestActivity.OnlyHandsOver.get -> bool
 override D2Dotnet.Automation.Quests.Act3.GoldenBird.OnlyHandsOver.get -> bool
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.CastsLeft.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, int?>?
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.CastsLeft.init -> void
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Clock.get -> D2Dotnet.Automation.World.IGameClock?
+D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Clock.init -> void

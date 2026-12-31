@@ -554,7 +554,8 @@ when the monsters are no danger to the character.
   that from their own range instead, on every difficulty. In Normal the character fights on so, and waits for their mana only past Normal, where a swing
   of theirs does too little; there the character waits only with nothing near. With no mana potion left in a fight, a build that lives on
   mana drinks a rejuvenation for it while more than two are carried, in the belt and the bag together. So it does
-  after a second without a cast's mana though a potion is at work, as among the ghosts that burn it, once it is hurt as well. Among monsters with none of these and a
+  after a second without a cast's mana though a potion is at work, as among the ghosts that burn it, once it is hurt as well. With no
+  rejuvenation to spare and their own portal near, the character goes to town for mana then, beside one that burns it; otherwise the fight waits for the potion. Among monsters with none of these and a
   weapon that does not fight on (or a boss or a pack of three or more, which a caster does not walk up to and swing at), the character goes to
   town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. With three or more near that drain mana it does so
   as soon as the last mana potion is drunk and less than half of its mana is left. Out of

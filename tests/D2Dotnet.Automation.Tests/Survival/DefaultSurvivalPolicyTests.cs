@@ -1062,6 +1062,25 @@ public sealed class DefaultSurvivalPolicyTests
             Assert.NotEqual(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(not).Action);
     }
 
+    // (Ismail Vilehand burning a Necromancer's: run4582 09:47:29-09:47:53, 31 December 2026.)
+    [Theory]
+    [InlineData(CharacterClass.Necromancer)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void Mana_burned_as_fast_as_it_comes_with_the_portal_near_is_fetched_in_town(CharacterClass @class)
+    {
+        var burned = Context(life: 90, mana: 1, @class: @class, belt: BeltOf(Potion(PotionType.Mana, 1)), enemies: [Foe(3)]) with
+        {
+            UsesMana = true, ManaDrainers = 1, InHitAndRunLevel = true, OwnPortalDistance = 4,
+            Drunk = [new PotionDrunk(ItemId.GreaterManaPotion, Now.AddSeconds(-1.5))],
+            LifeSeen = [.. Enumerable.Range(0, 21).Select(i => new LifeReading(Now.AddSeconds(-2 + i / 10.0), 90) { ManaPoints = new VitalReading(Now.AddSeconds(-2 + i / 10.0), 1, 347, null) })],
+        };
+        var decision = Policy.Evaluate(burned);
+        Assert.Equal((SurvivalAction.Retreat, true, true), (decision.Action, decision.FleeToTown, decision.ForMana));
+        // Not with nobody about that drains it, nor the portal far off, nor before the potion has had its second.
+        foreach (var not in new[] { burned with { ManaDrainers = 0 }, burned with { OwnPortalDistance = 60 }, burned with { LifeSeen = [.. burned.LifeSeen.Skip(15)] } })
+            Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(not).Action);
+    }
+
     [Theory]
     [InlineData(CharacterClass.Necromancer)]
     [InlineData(CharacterClass.Sorceress)]

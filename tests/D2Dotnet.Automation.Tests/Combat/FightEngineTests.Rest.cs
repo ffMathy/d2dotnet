@@ -1711,6 +1711,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.End(outcome), await new CasterMeleeGiveUp(f.Monsters, attack, f.Roles) { ChanceToHit = (_, _) => 0.06 }.TryAsync(f.Context(target)));
     }
 
+    // (Every fight with Ismail Vilehand was over within the tick, the potion at work: run4582 09:47:29-09:48:27, 31 December 2026.)
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 3, false)] // the mana is there: a wall, not the mana
+    [InlineData(false, 0, false)] // nothing at work to wait for
+    public async Task A_mana_potion_at_work_is_waited_for_and_the_fight_goes_on(bool drunk, int casts, bool waits)
+    {
+        var f = new Fixture();
+        f.Roles.KnownAct = new GeneratedAct { Difficulty = Difficulty.Hell, Levels = f.Roles.KnownAct!.Levels };
+        if (drunk)
+            f.Roles.Character = f.Roles.Character with { States = [StateId.ManaPotion] };
+        var target = Foe(1, new Point(102, 100));
+        f.World.Monsters.Add(target);
+        var tactic = new CasterMeleeGiveUp(f.Monsters, new KeptAttack { MeleesAll = true, Hurts = true }, f.Roles)
+        {
+            ChanceToHit = (_, _) => 0.04, CastsLeft = (_, _) => casts, Clock = f.Clock,
+        };
+        Assert.Equal(waits ? TacticResult.Handled : TacticResult.End(FightEngine.NotFromHere), await tactic.TryAsync(f.Context(target)));
+    }
+
     // ---- SkillTableAttack, SorceressMeteorTactics ----
 
     [GoldenFact]

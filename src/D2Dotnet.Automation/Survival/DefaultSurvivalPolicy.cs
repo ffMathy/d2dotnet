@@ -660,6 +660,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (dry && caster && c.Life <= FitsARejuvenation && StaysDry(c) && c.EnemiesWithin(BurnedAmong).Any() && RejuvenationsHeld(c) > KeptForOwnLife
             && c.Now - c.Timers.LastRejuvenation >= _options.RejuvenationShows && RejuvenationFor(c, life, 0) is { } atOnce)
             return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "out of mana, and the mana potion does not keep up") { BeltPotion = atOnce, Emergency = true, Need = PotionType.Mana };
+        // The same with no rejuvenation to spare, a burner of it at the character and their own portal near: home for all of it, not potion after potion burned beside it.
+        // (Ismail Vilehand at arm's length: 24 s with a spear every third second, the portal four steps off, three potions gone; run4582 09:47:29-09:47:53, 31 December 2026.)
+        if (dry && caster && !c.SwingsWithoutMana && c.ManaDrainers > 0 && mana.Working.Rate > 0 && StaysDry(c) && c.EnemiesWithin(BurnedAmong).Any() && PortalClose(c) && ToTownForMana(c))
+            return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, burned as fast as the potion brings it: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true, ForMana = true };
         // Among several that drain it, the last potion drunk and under a half: gone with the next touch or two, by when they are all about the character.
         // (Osmund among the ghosts of three unique packs in the Tower Cellar, 34 % and no potion left, their portal 28 steps off: ten seconds on, seventeen of them about, none
         // of it left and 100 % of their life to dead in 2 s; run4573 06:53:44-06:53:54, 31 December 2026.)

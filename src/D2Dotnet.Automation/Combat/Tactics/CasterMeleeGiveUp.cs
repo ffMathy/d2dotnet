@@ -44,6 +44,15 @@ public sealed class CasterMeleeGiveUp : IFightTactic
     /// <summary>How often a swing of theirs hits it, 0 to 1 (<see cref="SkillOnTarget.ChanceToHit"/>); null: not asked, a swing is as good as another.</summary>
     public Func<MainPlayer, Monster, double>? ChanceToHit { get; init; }
 
+    /// <summary>How many casts of what hurts it their mana pays for (<see cref="SkillMana.CastsLeft"/>); null: not asked, a potion at work is not waited for.</summary>
+    public Func<MainPlayer, Monster, int?>? CastsLeft { get; init; }
+
+    /// <summary>What the wait for a mana potion goes by; null: none is waited for.</summary>
+    public World.IGameClock? Clock { get; init; }
+
+    // How often it is looked whether the potion has brought a cast: less than a frame of the game.
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(15);
+
     // A swing that hits less often than this is a blow taken for nothing given, one alone or not.
     private const double WorthASwing = 0.2;
 
@@ -51,12 +60,21 @@ public sealed class CasterMeleeGiveUp : IFightTactic
     public int Order => 1600;
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 62: it waits on nothing; the answer is ready when it returns.)</remarks>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+    // (Ismail Vilehand's blows burned the mana as fast as the potions brought it, and every fight with them was over within the tick: 28 tries of the quest in half a minute, and with
+    // them at 13 % the next one was a gold hunt; run4582 09:47:29-09:48:27, 31 December 2026.)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var result = Try(context);
+        if (result != TacticResult.End(FightEngine.NotFromHere) || Clock is null || !context.Player.HasState(StateId.ManaPotion) || CastsLeft?.Invoke(context.Player, context.Target) is not 0)
+            return result;
+        // (No cast for four seconds ends the fight as it always does.)
+        await Clock.DelayAsync(Look, "CasterMeleeGiveUp.Mana", cancellationToken).ConfigureAwait(false);
+        return TacticResult.Handled;
+    }
 
     private TacticResult Try(FightContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         var (id, name) = (session.Id, session.Name);
