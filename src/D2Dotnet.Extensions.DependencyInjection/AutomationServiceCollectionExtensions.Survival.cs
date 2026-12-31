@@ -89,6 +89,7 @@ public static partial class AutomationServiceCollectionExtensions
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             PortalBeside = () => sp.Get<TownPortalService>().OwnPortalHere(sp.Get<HeartbeatPlayer>().Player(), 12) is not null,
             ThrowsCarried = () => sp.Get<GearWearer>().ThrowsCarried(),
+            PortalComesAlong = area => sp.Get<PortalTracker>().ComesAlong(area),
             OutOfThrows = () => sp.Get<GearWearer>() is var gear && gear.ThrowsLeft() <= 0 && gear.SpareThrows() is null,
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),

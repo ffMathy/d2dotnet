@@ -139,6 +139,8 @@ public static partial class AutomationServiceCollectionExtensions
                     ct => sp.Get<TownTripCheck>().CurseTripAsync(ct), sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>()) { Steps = sp.Get<StepScope>(), For = "the healer to lift a curse" },
                 new TownErrandInterjection(() => sp.Get<PortalTracker>().Area is null && sp.Get<TownTripCheck>().WantsThrowsTrip(),
                     ct => sp.Get<TownTripCheck>().ThrowsTripAsync(ct), sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>()) { Steps = sp.Get<StepScope>(), For = "more to throw" },
+                new TownErrandInterjection(() => sp.Get<PortalTracker>().Area is null && sp.Get<TownTripCheck>().WantsScrollsTrip(),
+                    ct => sp.Get<TownTripCheck>().ScrollsTripAsync(ct), sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>()) { Steps = sp.Get<StepScope>(), For = "town portal scrolls" },
             ]),
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),

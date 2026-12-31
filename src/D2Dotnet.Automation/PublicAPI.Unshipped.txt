@@ -2000,3 +2000,9 @@ D2Dotnet.Automation.Town.TownTripCheck.Hunted.get -> System.Func<D2Dotnet.ItemId
 D2Dotnet.Automation.Town.TownTripCheck.Hunted.init -> void
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Clock.get -> D2Dotnet.Automation.World.IGameClock?
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Clock.init -> void
+const D2Dotnet.Automation.Town.TownTripCheck.GoldForScrolls = 1000 -> int
+static readonly D2Dotnet.Automation.Town.TownTripCheck.ScrollsTripEvery -> System.TimeSpan
+D2Dotnet.Automation.Town.TownTripCheck.PortalComesAlong.get -> System.Func<D2Dotnet.AreaId, bool>?
+D2Dotnet.Automation.Town.TownTripCheck.PortalComesAlong.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.WantsScrollsTrip() -> bool
+D2Dotnet.Automation.Town.TownTripCheck.ScrollsTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

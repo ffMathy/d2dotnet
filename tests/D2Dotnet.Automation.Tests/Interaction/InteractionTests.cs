@@ -770,6 +770,39 @@ public sealed partial class InteractionTests
         Assert.True(trips.WantsCurseTrip());
     }
 
+    // (On into the Spider Cavern with three, and no way out stood there; run4572 06:21:52, 31 December 2026.)
+    [Fact]
+    public async Task With_the_scrolls_for_a_flight_alone_left_where_the_portal_comes_along_they_go_to_town_for_more()
+    {
+        var f = new Fixture();
+        f.Portals.Back = f.Rules.PotionsOnly = true;
+        var along = true;
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
+        {
+            PortalComesAlong = _ => along,
+        };
+        f.Scene.Inventory = new() { Items = [], Gold = 5_000 };
+        f.Portals.Scrolls = 4;
+        Assert.False(trips.WantsScrollsTrip());
+        f.Portals.Scrolls = 3;
+        Assert.True(trips.WantsScrollsTrip());
+        along = false;
+        Assert.False(trips.WantsScrollsTrip());
+        along = true;
+        f.Scene.Inventory = new() { Items = [], Gold = 100 };
+        Assert.False(trips.WantsScrollsTrip());
+        f.Scene.Inventory = new() { Items = [], Gold = 5_000 };
+        Assert.True(await trips.ScrollsTripAsync());
+        Assert.False(trips.WantsScrollsTrip()); // (it brought none: not again at once)
+        f.Clock.Fake.Advance(TownTripCheck.ScrollsTripEvery);
+        Assert.True(trips.WantsScrollsTrip());
+        // (One that filled the tome bars none.)
+        f.Rules.OnSellingVisit = () => f.Portals.Scrolls = 20;
+        Assert.True(await trips.ScrollsTripAsync());
+        f.Portals.Scrolls = 3;
+        Assert.True(trips.WantsScrollsTrip());
+    }
+
     // (Ten javelins in hand and bag, and none left in the first fight of the Catacombs; run4175 14:23:07-14:24:09, 26 December 2026.)
     [Fact]
     public async Task Fewer_throws_than_a_fight_takes_send_them_to_the_smith_and_none_left_at_once_but_once()

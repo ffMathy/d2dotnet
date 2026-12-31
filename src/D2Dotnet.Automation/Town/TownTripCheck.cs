@@ -457,6 +457,41 @@ public sealed partial class TownTripCheck
         return back;
     }
 
+    /// <summary>Whether the character's town portal is brought along through a level (<see cref="PortalTracker.ComesAlong"/>). Null: nowhere, and no trip for scrolls is made.</summary>
+    public Func<AreaId, bool>? PortalComesAlong { get; init; }
+
+    /// <summary>The least time from a trip for town portal scrolls that brought too few of them to the next.</summary>
+    public static readonly TimeSpan ScrollsTripEvery = TimeSpan.FromMinutes(3);
+
+    /// <summary>The gold, carried and in the stash, under which no trip is made for town portal scrolls: some ten of them.</summary>
+    public const int GoldForScrolls = 1_000;
+
+    private DateTime _nextScrollsTrip = DateTime.MinValue;
+
+    /// <summary>
+    /// Whether the town portals are down to those left for a flight in a level where one is brought along, with the gold for more and no such trip made lately: on from here
+    /// no way out would stand by.
+    /// </summary>
+    // (Fifteen opened in two minutes of the Spider Forest, and on into the Spider Cavern with three: Sszark dead, none stood there, and the game left at 38 %; run4572
+    // 06:17:06-06:21:52, 31 December 2026. Of 262 games left or nearly so in two days, 14 with three or fewer, 11 of those with no portal in sight.)
+    public bool WantsScrollsTrip() => Now() >= _nextScrollsTrip && PortalComesAlong?.Invoke(_player.Player().Area) == true
+        && _portals.ScrollsCarried() is > 0 and <= TownPortalService.ScrollsKept && FightLostByLeaving?.Invoke() != true
+        && _reader.ReadInventory() is var inventory && inventory.Gold + inventory.StashGold.Sum() >= GoldForScrolls;
+
+    /// <summary>By town portal to town for scrolls of it (<see cref="WantsScrollsTrip"/>), and back through the same portal; false when no trip was made.</summary>
+    /// <param name="cancellationToken">Ends the trip early.</param>
+    public async Task<bool> ScrollsTripAsync(CancellationToken cancellationToken = default)
+    {
+        var area = _player.Player().Area;
+        if (area == Town || !WantsScrollsTrip())
+            return false;
+        _nextScrollsTrip = Now() + ScrollsTripEvery;
+        var back = await ErrandAsync(area, $"{_portals.ScrollsCarried()} town portals left", "scrolls", "with their scrolls", cancellationToken).ConfigureAwait(false);
+        if (back && _portals.ScrollsCarried() > TownPortalService.ScrollsKept)
+            _nextScrollsTrip = DateTime.MinValue;
+        return back;
+    }
+
     /// <summary>Whether a town portal of the character's stands beside them, so that a trip costs no scroll and hardly a step (null: none ever).</summary>
     public Func<bool>? PortalBeside { get; init; }
 

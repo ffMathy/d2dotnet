@@ -930,7 +930,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and the character opened 5 in 7 s
     // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
     // (A pack within FoughtHere is met some OnFootWithin steps on at the farthest: they are struck at, or strike, from a few steps off.)
-    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, FoughtHere = OnFootWithin + 7, ClearToOpen = 15, ScrollsKept = 3, APack = 3, AFew = 2;
+    private const int BroughtWithin = 3 * OneHop, OnFootWithin = 25, FoughtHere = OnFootWithin + 7, ClearToOpen = 15, APack = 3, AFew = 2;
+
+    // The scrolls left for a flight: no portal is brought along with them.
+    internal const int ScrollsKept = 3;
 
     // As far as one who walks still flees to it (the survival policy's own "close").
     private const int WalkedTo = 40;
