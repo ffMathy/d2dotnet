@@ -272,6 +272,24 @@ public sealed partial class CombatTests
         Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
     }
 
+    // (Death Maulers' tentacles, a new patch at each strike: five seconds among them, 74 % to 43 %; run4598 15:21:25, 31 December 2026.)
+    [Theory]
+    [InlineData(105, 88, true)]
+    [InlineData(105, 95, false)] // it takes little: on with the fight
+    [InlineData(101, 88, false)] // the patch that lay there: what the character is after lies through it
+    public async Task A_new_patch_that_hurts_is_stepped_out_of_all_the_same(int x, int life, bool leaves)
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+        Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
+        Assert.False(await f.Hazards.StepOutOfFireAsync(f.Player));
+        f.World.Missiles.Clear();
+        f.World.Missiles.Add(Fire(2, new Point(x, 100), "flamefront"));
+        f.Roles.Character = f.Player with { Position = new Point(x - 1, 100), Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]) };
+        Assert.Equal(leaves, await f.Hazards.StepOutOfFireAsync(f.Player));
+    }
+
     [Fact]
     public async Task How_long_the_character_stood_in_it_and_the_life_it_took_are_logged()
     {

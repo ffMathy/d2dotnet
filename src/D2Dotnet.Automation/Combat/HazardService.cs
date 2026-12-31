@@ -242,6 +242,16 @@ public sealed partial class HazardService
         // (What burns on the ground first: a hydra beside it is left only for what it takes.)
         var under = hazards.Where(h => h.Burns(player.Position)).OrderBy(h => h.Sight > 0 ? 1 : 0).ThenBy(h => h.At.DistanceTo(player.Position)).FirstOrDefault();
         NoteStanding(player, under);
+        // (Not on through what was laid under them since, once it has taken a tenth of their life: each strike of a Death Mauler's tentacles is a new patch, and the character stood
+        // five seconds among eight Maulers for it, 74 % to 43 % and out of the game; run4598 15:21:25, 31 December 2026. Of 110 times on through a fire 16 ended so within 8 s.)
+        if (Now() >= _through)
+            _laidThen = null;
+        else if (under is not null && _laidThen is { } then && !then.Contains(under.At) && _gone - _goneThen >= AimedTakes)
+        {
+            (_through, _laidThen) = (DateTime.MinValue, null);
+            Log($"{_gone - _goneThen}% of their life gone, and {under.Words.The} is a new one: out of it, not on through.");
+        }
+
         if (under is null || Now() < _through || !WorthLeaving(under, player.LifePercent + _taken, player.LifePercent)
             // (A stream breathed at them too: two steps out of a Venom Lord's fire at 75 % resistance, 1.2 s and no life lost by it, with four
             // striking within 5 and not a hammer thrown, 74 % to 47 %; run4141 03:23:52-54, 26 December 2026.)
@@ -258,6 +268,7 @@ public sealed partial class HazardService
             _stepsOut.Clear();
             // (A stream breathed at them is aimed anew each second: a shot in between, not five seconds of standing in it.)
             _through = Now() + (under.Sweeps ? BetweenStreams : BackAndForth);
+            (_laidThen, _goneThen) = (under.Sweeps ? null : [.. hazards.Select(h => h.At)], _gone);
             Log($"Into {under.Words.The} again and again: on through it.");
             return false;
         }
@@ -360,6 +371,13 @@ public sealed partial class HazardService
 
     private readonly List<(Point From, DateTime At)> _stepsOut = [];
     private DateTime _through = DateTime.MinValue;
+
+    // Where dangerous ground lay as the character went on through it, and what had gone of their life by then (null: not going on through any).
+    private HashSet<Point>? _laidThen;
+    private int _goneThen;
+
+    // What has gone of their life in all, in percent, what came back not counted.
+    private int _gone;
     private bool _stepping;
     private (DateTime Since, int? Life, Hazard Hazard)? _standing;
 
@@ -401,7 +419,9 @@ public sealed partial class HazardService
         if (Now() - _looked > Unlooked)
             _standing = null;
         _looked = Now();
-        _taken = _standing is null || under is null ? 0 : _taken + Math.Max(0, _lastLife - player.LifePercent ?? 0);
+        var lost = Math.Max(0, _lastLife - player.LifePercent ?? 0);
+        _gone += lost;
+        _taken = _standing is null || under is null ? 0 : _taken + lost;
         _lastLife = player.LifePercent;
         if (under is not null)
             _standing ??= (Now(), player.LifePercent, under);

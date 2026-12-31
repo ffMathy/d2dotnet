@@ -600,6 +600,8 @@ when the monsters are no danger to the character.
 - **A quest tried again goes past the plain chests** on its way: only the sparkling ones are opened, as each stop draws monsters that need not be met.
 - **A new game only when still needed**: with the game's menu open (the game stands still), their life is looked at once
   more before Save and Exit; when their potions have brought it back since, the menu closes and the character plays on.
+- **Through a patch that lies in the way, never on in one laid since**: put back into the same burning ground a third time within seconds, the character goes on through it, as what they are after lies
+  beyond. A new patch laid under them meanwhile (a Death Mauler's tentacles) is stepped out of as soon as a tenth of their life is gone.
 - Fire, poison and storms on the ground are walked round, never into; a teleport that would land in one lands well clear of it instead, not at its edge; so are the hydras a monster raises (the Council's in
   Travincal) and the traps, which are never fought but never stood on either. A stream of fire a monster breathes
   (a Venom Lord's, a shaman's) takes little, and is aimed at them again wherever they go: the character goes on casting in it, and steps out sideways, off the line it comes along,
