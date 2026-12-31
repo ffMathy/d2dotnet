@@ -95,6 +95,9 @@ public class ObjectTests
     public void Classes()
     {
         Assert.True(new GameObject { Class = ObjectId.TownPortal }.IsPortal);
+        Assert.Equal(AreaId.DurielsLair, new GameObject { Class = ObjectId.TownPortal, InteractType = (InteractType)73 }.LeadsTo);
+        Assert.Null(new GameObject { Class = ObjectId.TownPortal }.LeadsTo);
+        Assert.Null(new GameObject { Class = (ObjectId)104, InteractType = InteractType.Locked }.LeadsTo);
         Assert.True(new GameObject { Class = ObjectId.PermanentTownPortal }.IsRedPortal);
         Assert.True(new GameObject { Class = ObjectId.WaypointPortal }.IsWaypoint);
         Assert.True(new GameObject { Class = (ObjectId)104 }.IsChest);

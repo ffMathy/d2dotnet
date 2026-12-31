@@ -355,6 +355,18 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? AreaId.RiverOfFlame : null, service.Tracker.Area);
     }
 
+    // (The one Duriel's death leaves in town, nearer than theirs; run4571 05:47:16, 31 December 2026.)
+    [Fact]
+    public async Task Of_two_portals_in_town_the_one_that_leads_back_is_taken()
+    {
+        var (service, legacy, game) = Make();
+        game.Objects.Add(Portal(1, new Point(game.Player!.Position.X + 1, game.Player.Position.Y), "") with { InteractType = (InteractType)AreaId.DurielsLair });
+        game.Objects.Add(Portal(2, new Point(game.Player.Position.X + 9, game.Player.Position.Y), game.Player.Name) with { InteractType = (InteractType)AreaId.BlackMarsh });
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
+        Assert.Equal(new UnitId(2), legacy.Only);
+    }
+
     // (Seven Ghosts by the Countess: back among them twice, and dead; run4570 05:36:42-05:38:06, 31 December 2026.)
     [Theory]
     [InlineData(7, 65, false)]
@@ -1055,9 +1067,12 @@ public sealed class TownPortalTests
         // (The fixture's portal leads to whichever area the caller waits for: the Black Marsh or Duriel's lair.)
         public List<CancellationToken> Tokens { get; } = [];
 
+        public UnitId? Only { get; private set; }
+
         public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
         {
             Tokens.Add(cancellationToken);
+            Only = only;
             return Task.FromResult(UseObject(objectClass, until!));
         }
 

@@ -134,7 +134,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <inheritdoc/>
     public void ForgetPortal() => _tracker.Forget();
 
-    private bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
+    private bool Standing() => PortalBack() is not null;
+
+    // In town: the portal that leads where they came from, and not another that stands there.
+    // (Duriel's death leaves one to the empty lair in Lut Gholein: clicked for the Dry Hills, there and back again, eleven seconds; run4571 05:47:16-05:47:28, 31 December 2026.)
+    private GameObject? PortalBack()
+    {
+        var player = Player();
+        return _reader.ReadObjects().Where(o => o.IsPortal && (o.LeadsTo is not { } to || to == _tracker.Area))
+            .OrderBy(o => o.LeadsTo is null).ThenBy(o => player.Position.DistanceTo(o.Position)).FirstOrDefault();
+    }
 
     // Out of sight from where the visit ended (the game shows only what is near): back to where the character came out of it.
     // (Lut Gholein's bank, run 2653: "the portal back did not take them", and the way through two levels again.)
@@ -199,8 +208,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (_roles.Ready is { } ready)
             await ready(cancellationToken).ConfigureAwait(false);
         Log(_logger, $"Back to {there} through the town portal.");
+        var back = PortalBack()?.Id;
         _tracker.Forget();
-        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == there), cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == there, back), cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not take the town portal back.");
             return false;
@@ -978,7 +988,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (_roles.Ready is { } ready)
             await ready(cancellationToken).ConfigureAwait(false);
         Log(_logger, $"Back to {area} through their town portal.");
-        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == area), cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.TownPortal, () => _reader.ReadMainPlayer() is { } p && p.Area == area, PortalBack()?.Id), cancellationToken).ConfigureAwait(false))
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await CameThroughAsync(area, cancellationToken).ConfigureAwait(false);

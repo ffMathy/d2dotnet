@@ -186,7 +186,7 @@ Immutable records; lookups return `null` when there is nothing; numbers have the
 | `PlayerUnit`, `MainPlayer` | A unit of the player table (players, corpses, shared stash tabs); the controlled player with class, skills (`SkillPoints`), selected skills, waypoints, `Level`, `Experience`, `LifePercent`, `ManaPercent`, `MaxGold`, `TotalGold`, `CastingFrames`, `HasDebuff` |
 | `Stat`, `StatList` | A stat (signed 32-bit value, 16-bit layer) and an ordered stat list with `GetValue`/`TryGet`; players, monsters and items all use it, and their `GetStat(StatId, layer)` returns null when the stat is missing |
 | `Monster`, `MonsterType`, `Element` | A monster unit (class `MonsterId`, stats as the game stores them (life as a share of `FullLife`, see `LifePercent`), `IsImmune`, `IsMercenary`, `IsPet`, `IsFriendlyNpc`, `IsElite`, `IsMonsterRaiser`, `IsUntargetable`, `IsEnemy`) |
-| `GameObject`, `ShrineType`, `ShrineTypes`, `InteractType` | An object unit (class `ObjectId`, shrine kind, `IsWaypoint`, `IsPortal`, `IsChest`, `IsDoor`...) |
+| `GameObject`, `ShrineType`, `ShrineTypes`, `InteractType` | An object unit (class `ObjectId`, shrine kind, `IsWaypoint`, `IsPortal` and where it `LeadsTo`, `IsChest`, `IsDoor`...) |
 | `Inventory`, `Item`, `Belt`, `ItemLocation`, `ItemQuality`, `ItemTier`, `PotionType` | Items with their base item (`ItemInfo` from the game data), location, flags and stats (`RawStats`: those the rescaling loses a part of, as stored), `SocketedIn` and `Affixes`; gold; the belt. Told in the game's words by `Data.ItemDescriber` (`ItemDescription`), pictured by `Data.ItemArt` |
 | `KeyBindings`, `KeyBinding`, `Key`, `SkillBinding` | The key binding table |
 | `QuestStatus` | A quest's 16 status flags (`[Flags]`), `IsCompleted()` |

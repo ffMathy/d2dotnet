@@ -187,6 +187,10 @@ public sealed record GameObject
     /// <summary>A (blue) town portal.</summary>
     public bool IsPortal => Class == ObjectId.TownPortal;
 
+    /// <summary>The level a (blue) town portal leads to; null for any other object, or when the game does not say.</summary>
+    // (The same byte: 40 in the Halls of the Dead for Lut Gholein, 56 at its other end in town, and 73, Duriel's Lair, on the portal Duriel's death leaves there; 31 December 2026.)
+    public AreaId? LeadsTo => IsPortal && InteractType != InteractType.None ? (AreaId)(byte)InteractType : null;
+
     /// <summary>A permanent (red) portal.</summary>
     public bool IsRedPortal => Class == ObjectId.PermanentTownPortal;
 
