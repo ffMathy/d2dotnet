@@ -117,6 +117,23 @@ public sealed class Act3QuestsTests
         Assert.Equal("Khalim's Flail", quest.Title);
     }
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)] // a pack about: they would come back to it alone
+    public async Task The_mercenary_is_fetched_before_the_council_is_met(int about, bool fetched)
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        // (Those about stand where the character does, at the temple's edge.)
+        bot.Put("Monsters", Enumerable.Range(0, about).Select(i => Unit(MonsterId.Zealot, new Point(1300 + i, 1300), MonsterType.Normal, id: 900u + (uint)i)).ToList());
+        bot.BringBack = "their mercenary is dead";
+        var quest = new KhalimsFlail(services, new CouncilTactic(services));
+
+        var town = await Record.ExceptionAsync(async () => await quest.RunAsync(Context));
+
+        Assert.Equal(fetched, town is NeedTownException { Errand: true, Message: "their mercenary is dead; the High Council is next" });
+    }
+
     [Fact]
     public async Task The_council_s_members_are_followed_one_by_one_and_no_flail_is_stuck()
     {

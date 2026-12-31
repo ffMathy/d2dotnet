@@ -119,6 +119,19 @@ public sealed class CouncilTactic : IBossTactic
     internal bool OneLives() =>
         _services.ReadMonsters().Any(IsCouncil) || _services.PresetPosition(ObjectId.CompellingOrb) is { } orb && LastSeen(orb) is not null;
 
+    // How many about, and how near, are a pack that the mercenary is not fetched into.
+    private const int APack = 3, PackWithin = 30;
+
+    // To town for a dead mercenary before the council is met, once what stands before the temple is dead: with a pack about they would come back to it alone, at the portal's mouth.
+    // (A dear one is brought back "at the boss's door", and the council's was never one: a boss's fight asks only with no pack beside the boss, and here the others always are. Six tries
+    // without them, driven out of three, 102,404 gold there and up to 50,000 of it their price; run4559 01:22:04-01:27:37, 31 December 2026.)
+    private void FetchMercenary()
+    {
+        var at = _services.Player().Position;
+        if (_services.ReadMonsters().Count(m => m.IsEnemy && m.LifePercent is not 0 && m.Position.DistanceTo(at) <= PackWithin) < APack && _services.Acts.BringBackMercenary?.Invoke() is { } why)
+            throw new NeedTownException($"{why}; the High Council is next") { Errand = true };
+    }
+
     // With them dead and every member still known alive one that no skill of the character's hurts (Toorc Icefist), the mercenary's gold goes before the next try.
     private void AskForMercenary(Point orb)
     {
@@ -295,6 +308,8 @@ public sealed class CouncilTactic : IBossTactic
         }
 
         await HaleAsync(cancellationToken).ConfigureAwait(false);
+        if (!runUp)
+            FetchMercenary();
         // (One who only wants to be past them runs these last steps too, to where the run for the stairs or the orb is begun: walked, they were stopped for the ten Zealots, their
         // Heirophants and a Night Lord at the gate 75 off, 100 % of their life to 55 %, 67 % and 56 %, three visits in a row; run4461 21:20:00-21:21:13, 29 December 2026.)
         if (runUp && bot.Acts.Past is { } past && bot.Player().Position.DistanceTo(orb) > RunFrom)
