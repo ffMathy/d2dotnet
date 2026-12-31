@@ -2035,3 +2035,7 @@ D2Dotnet.Automation.Goals.GameWorthKeeping.SomeOfThemFell.init -> void
 static D2Dotnet.Automation.Quests.Act3.CouncilTactic.SomeFell(D2Dotnet.Automation.World.TargetBlacklist! killed, D2Dotnet.Automation.World.MonsterSightings! sightings) -> bool
 D2Dotnet.Automation.Combat.CorpsesFirst.Walls.get -> D2Dotnet.Automation.Combat.WallThePack?
 D2Dotnet.Automation.Combat.CorpsesFirst.Walls.init -> void
+D2Dotnet.Automation.Combat.ArmourFirst
+D2Dotnet.Automation.Combat.ArmourFirst.ArmourFirst(D2Dotnet.Automation.Combat.FightBuffs! buffs, D2Dotnet.Automation.World.MonsterQueries! monsters) -> void
+D2Dotnet.Automation.Combat.ArmourFirst.Order.get -> int
+D2Dotnet.Automation.Combat.ArmourFirst.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>

@@ -675,6 +675,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
     }
 
+    // (Blasts, rings and steps aside took every turn, and none was a shot, before which alone it was renewed; run4598 15:21:11-15:21:27, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Necromancer, SkillId.BoneArmor, 725, 10, false)]
+    [InlineData(CharacterClass.Necromancer, SkillId.BoneArmor, 200, 10, true)]
+    [InlineData(CharacterClass.Necromancer, SkillId.BoneArmor, 0, 10, true)]
+    [InlineData(CharacterClass.Necromancer, SkillId.BoneArmor, 0, 35, false)] // none near
+    [InlineData(CharacterClass.Druid, SkillId.CycloneArmor, 0, 10, true)]
+    [InlineData(CharacterClass.Druid, SkillId.CycloneArmor, 725, 10, false)]
+    public async Task Armour_that_soaks_blows_is_renewed_before_the_blasts_and_the_steps(CharacterClass who, SkillId skill, int left, int off, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var profile = who == CharacterClass.Necromancer ? Profiles.BoneNecro : Profiles.WindDruid;
+        var spec = Assert.Single(profile.Buffs, b => b.Skill == skill);
+        f.Roles.Character = With(f, (skill, 1)) with { Class = who, States = left > 0 ? [spec.State] : [] };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(spec.Soaks!.Value.Left, left), new Stat(spec.Soaks.Value.Full, 725)]) };
+        var at = f.Roles.Character.Position;
+        var foe = Foe(1, new Point(at.X + off, at.Y), life: Monster.FullLife);
+        f.World.Monsters.Add(foe);
+        var tactic = new ArmourFirst(new FightBuffs(f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), f.Clock.Time, f.Reporter, f.Lines,
+            new CharacterProfileProvider([profile])), f.Monsters);
+        Assert.True(tactic.Order < 160);
+
+        Assert.Equal(cast ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
+        // (Not again before it has had time to show.)
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
+    }
+
     // (Twelve ran up through ten blasts and killed Osmund; run4596 14:26:01-14:26:13, 31 December 2026.)
     [GoldenTheory]
     [InlineData(4, 20, MonsterId.VenomLord, true)] // running up: where they will be

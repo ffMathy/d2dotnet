@@ -92,7 +92,12 @@ public sealed class FightBuffs : IAttackTactics
 
     /// <inheritdoc/>
     /// <remarks>The first fight buff due cast on themselves; the attack's own skill is selected again after it.</remarks>
-    public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    public Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default) => CastAsync(player, static _ => true, cancellationToken);
+
+    /// <summary>One that soaks damage cast on themselves when it is due; true when it was cast.</summary>
+    internal Task<bool> RenewArmourAsync(MainPlayer player, CancellationToken cancellationToken = default) => CastAsync(player, static b => b.Soaks is not null, cancellationToken);
+
+    private async Task<bool> CastAsync(MainPlayer player, Func<BuffSpec, bool> which, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
@@ -104,7 +109,7 @@ public sealed class FightBuffs : IAttackTactics
         foreach (var skill in _notBefore.Keys)
             if (profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == skill && b.IsUpOn(player)))
                 _seenUp[skill] = now;
-        if (Due(profile, player, s => (!_notBefore.TryGetValue(s, out var at) || now >= at)
+        if (Due(profile, player, s => profile.FightBuffs.Concat(profile.Buffs).Any(b => b.Skill == s && which(b)) && (!_notBefore.TryGetValue(s, out var at) || now >= at)
                                                     && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } buff)
             return false;
         var name = SkillWords.Of(buff.Skill);

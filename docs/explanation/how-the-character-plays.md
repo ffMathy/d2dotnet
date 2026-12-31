@@ -439,7 +439,8 @@ when the monsters are no danger to the character.
 - **Ready before a boss, unless struck already**: the character puts on their buffs and calls their summons before a boss. Back through the
   portal to one already met, or struck already, the fight starts at once instead: first out of the blow, the armour and the golem as it goes.
 - **Armour that soaks blows is renewed**: Bone Armor and Cyclone Armor are cast anew when less than half of what they soak is
-  left (on the way and before a boss), and in a fight when less than a third is.
+  left (on the way and before a boss), and in a fight when less than a third is, before anything
+  else but a way out.
 - **Potions before a boss**: before going down to Duriel, or beside one of Diablo's seals that calls a boss,
   or at the altar that wakes the Ancients (who all stand whole again once the character leaves for town), a character with too few
   healing potions left fetches more in town first, a melee build with a column more than a caster. On the way to any other boss too, and between
