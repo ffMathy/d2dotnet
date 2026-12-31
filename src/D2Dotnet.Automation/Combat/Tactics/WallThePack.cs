@@ -29,7 +29,7 @@ public sealed class WallThePack : IFightTactic
     private readonly List<(Point At, DateTimeOffset When)> _rings = [];
     private DateTimeOffset _last;
 
-    /// <summary>From how near to how far a monster is walled in: nearer, the ring would hold the character too.</summary>
+    /// <summary>From how near to how far a monster is walled in: nearer by the time the ring stands, it would hold the character too.</summary>
     public const int Nearest = 5, Farthest = 15;
 
     /// <summary>How many of them make a pack to wall in.</summary>
@@ -81,8 +81,11 @@ public sealed class WallThePack : IFightTactic
             return TacticResult.Pass;
         _rings.RemoveAll(r => now - r.When > Stands);
         var pack = _monsters.Enemies(player.Position, Farthest).Where(Named).ToList();
+        // (By the time the ring stands, not as the cast begins: round a Fallen 6 off, 2 off a second later, it closed round the character too, who walked against their own bones for 8 s
+        // and left a rune and a potion lying outside them; run4562 02:17:17-02:17:42, 31 December 2026.)
+        var cast = player.CastingFrames / 25.0;
         if (pack.Count < Pack
-            || pack.Where(m => m.Position.DistanceTo(player.Position) >= Nearest && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring)
+            || pack.Where(m => m.Position.DistanceTo(player.Position) - _monsters.Comes(m, cast) >= Nearest && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring)
                     && Shooters?.Shoots(m, player.Area) != true && context.Grid.IsLineClear(player.Position, m.Position))
                 .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } next
             || !_mana.CanCast(player, wall) || !_cast.CanSelect(player, wall))

@@ -860,6 +860,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, await After((6, 0, minion), (6, -5, minion), (6, 8, minion))); // one broke out
     }
 
+    // (Bone Prison round a Fallen 6 off, 2 off as it stood, closed round Osmund as well: run4562 02:17:17, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(6, false)]
+    [InlineData(12, true)]
+    public async Task One_that_will_be_beside_them_as_the_ring_stands_is_not_walled_in(int off, bool walled)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.BonePrison, 1)) with { Class = CharacterClass.Necromancer };
+        var at = f.Roles.Character.Position;
+        for (var i = 0; i < WallThePack.Pack; i++)
+            f.World.Monsters.Add(Foe((uint)i + 1, new Point(at.X + off, at.Y + i), MonsterId.Fallen, MonsterType.Minion));
+        var tactic = new WallThePack(f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([Profiles.Generic(CharacterClass.Necromancer) with { PackWall = SkillId.BonePrison }]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        Assert.Equal(walled ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+    }
+
     // ---- Static Field ----
 
     [GoldenFact]
