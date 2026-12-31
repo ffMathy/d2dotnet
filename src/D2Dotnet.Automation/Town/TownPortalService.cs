@@ -523,7 +523,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public bool WayBackClosedHere() => Player() is var here && BesetAt(here.Position, told: false) is var beset && ClosedBy(here.Area, beset, Beaten(here, beset), straightOut: false);
 
     /// <summary>Whether a pack that is a danger to the character stands round them here: no moment to open a portal for an errand, whether it would be come back through or not.</summary>
-    public bool BesetHere() => BesetAt(Player().Position, told: false) > 0;
+    // (As many as would close the portal behind them, LeftAmong: four stood round it in the Frigid Highlands, too few for this and enough for that, and the way back from the sale of
+    // a magic Splint Mail was the whole level again; run4601 16:01:31-16:01:55, 31 December 2026.)
+    public bool BesetHere() => Player() is var here && BesetAt(here.Position, told: false, least: _roles.NothingBetween(here.Area) ? APack : Crowd) > 0;
 
     // (None with an act boss there: they are worn down through the portal, and walks after them anyway. None either where the
     // fight with them is no danger to them: five monsters said to take 3 % of their life closed the Disused Reliquary to them, the

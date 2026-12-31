@@ -355,6 +355,8 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.PandemoniumFortress);
+        // (No trip to sell is begun where the portal would be given up: run4601 16:01:31, 31 December 2026.)
+        Assert.True(remembered || service.BesetHere());
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.RiverOfFlame : null, service.Tracker.Area);
     }
