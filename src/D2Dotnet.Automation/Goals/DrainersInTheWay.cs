@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <summary>
 /// Whether there is no point in going back to a level the character was driven home from: monsters stand in it that burn their mana away and that they
 /// cannot kill in good time, and they were driven home from the same ones twice in this game; or a pack their skills hurt too little or not at all, the same ones still standing at the next flight; or
-/// any pack that stands as it did at the third flight, next to nothing of its life gone; or a pack that stands round their portal and the waypoint both. A new game
+/// any pack without a named monster that stands as it did at the third flight, next to nothing of its life gone; or a pack that stands round their portal and the waypoint both. A new game
 /// draws other kinds for the level.
 /// </summary>
 /// <remarks>Goes by flights that happened, never by what a level may hold; a game with a boss under way is kept.</remarks>
@@ -76,7 +76,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         From(me.Area, me.Position, RanPast?.Invoke(me.Area) == true);
         var (drained, held) = (Count(act.Seed, me.Area, Drove(me.ManaPercent ?? 100, drainers.Count, about) ? [.. drainers.Select(m => m.Id)] : []), CountPack(me.Area, MostOfThem(unhurt.Count, about) ? [.. unhurt.Select(m => m.Id)] : [], MercenaryDead?.Invoke() == true));
         var near = monsters.Enemies(me.Position, About).ToList();
-        var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100));
+        var stands = CountStanding(me.Area, near.ToDictionary(m => m.Id, m => m.LifePercent ?? 100), near.Any(m => m.Type == MonsterType.SuperUnique));
         var among = NoWayBackAmong?.Invoke() ?? 0;
         if (!drained && !held && !stands && among == 0 || BossWaits?.Invoke() == true)
             return null;
@@ -129,7 +129,9 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     /// <summary>Counts a flight from <paramref name="near"/>, each with its life in per cent; true at the third from the same ones, not one gone and next to nothing off them.</summary>
     // (Three Abyss Knights immune to a trapper's lightning, shooting from 17 off: home four times in 70 s with one of them at 60 % and the others whole; run4479
     // 01:25:07-01:26:07, 30 December 2026. One gone, killed or left behind, is a fight that gets on: the count begins anew, so a pack thinned out trip by trip is fought to its end.)
-    internal bool CountStanding(AreaId area, IReadOnlyDictionary<UnitId, int> near)
+    // (Never with a named one among them, whom every game has at the same place: the High Council worn down to its last three over eight minutes, one of them a named one, and all of it whole
+    // again in the new game; run4578 08:54:01, 31 December 2026.)
+    internal bool CountStanding(AreaId area, IReadOnlyDictionary<UnitId, int> near, bool named = false)
     {
         var same = _stoodIn == area && _stood.Count >= Pack && _stood.Keys.All(near.ContainsKey) && _stood.Average(s => s.Value - near[s.Key]) < Hurt;
         if (!same)
@@ -141,7 +143,7 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
         }
 
         _flightsFromStanding = same ? _flightsFromStanding + 1 : 1;
-        return near.Count >= Pack && _flightsFromStanding >= FlightsBesideMercenary;
+        return !named && near.Count >= Pack && _flightsFromStanding >= FlightsBesideMercenary;
     }
 
     /// <summary>Counts a flight from a pack none of their skills hurts (after <see cref="Count"/>, which forgets another game's); true when the same one drove them home once too often.</summary>

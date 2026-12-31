@@ -95,6 +95,20 @@ public sealed class DrainersInTheWayTests
         Assert.Equal(left, way.CountStanding(AreaId.RiverOfFlame, Ids(1, Math.Min(about, 3)).ToDictionary(i => i, _ => life)));
     }
 
+    // (The High Council's last three, one of them named: run4578 08:54:01, 31 December 2026.)
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void A_pack_with_a_named_one_stands_there_in_every_game_and_is_no_reason_for_a_new_one(bool named, bool left)
+    {
+        var way = New();
+        way.Count(1, AreaId.Travincal, []);
+        var near = Ids(1, 3).ToDictionary(i => i, _ => 100);
+        Assert.False(way.CountStanding(AreaId.Travincal, near, named));
+        Assert.False(way.CountStanding(AreaId.Travincal, near, named));
+        Assert.Equal(left, way.CountStanding(AreaId.Travincal, near, named));
+    }
+
     // (Two flights on one run past the Spider Forest, the second farther on: run4442 16:30:48-16:32:13, 29 December 2026.)
     [Theory]
     [InlineData(true, 60, false)]
