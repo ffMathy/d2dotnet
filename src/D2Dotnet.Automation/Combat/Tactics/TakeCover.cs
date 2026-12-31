@@ -42,6 +42,11 @@ public sealed class TakeCover : IFightTactic
 
     // Their life fallen by this many points within Over, or below Low: the character is losing, and cover is worth the steps.
     internal const int Fallen = 15;
+
+    // Fallen by this many within Over, two that shoot are as many as three, and as five for a corner farther off.
+    // (Two or three of a unique Dark Archer's pack in line at a time, their curse on Osmund and each arrow a fifth of the life: five seconds stood in one spot of the tower, two steps
+    // from a wall with the doorway beside it, 92 % to 56 % in a second, two rejuvenation potions, and dead; run4562 02:32:47-02:32:52, 31 December 2026.)
+    private const int FallenHard = 30, FewWhenHurt = 2;
     private const int Low = 60;
     private static readonly TimeSpan Over = TimeSpan.FromSeconds(3);
 
@@ -60,6 +65,7 @@ public sealed class TakeCover : IFightTactic
     private readonly ILogger _logger;
     private Point _spot;
     private bool _healing, _fromOne;
+    private int _from = Shooters; // (how many in line with them the cover was taken from)
     private DateTime _until = DateTime.MinValue, _last = DateTime.MinValue;
 
     /// <summary>Takes cover through <paramref name="movement"/>.</summary>
@@ -159,7 +165,9 @@ public sealed class TakeCover : IFightTactic
         // One alone whose blow is a hard one drives them behind a wall too, where the traps go on without them.
         // (Madawc's axes from 13 and 17 off: 195 and 305 of their 1,219 life in one throw each, Korlic down to 16 % under the traps, and out of the game; run4543
         // 20:54:05-20:54:08, 30 December 2026.)
-        var one = seeing.Count < Shooters;
+        var hard = Lost(now, life) >= FallenHard;
+        var many = hard ? FewWhenHurt : Shooters;
+        var one = seeing.Count < many;
         if (one && (now - _last < Between || !(trapsWork && seeing.Exists(m => _monsters.ShootsHard(player, m)))))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, Within + Clear).ToList();
@@ -182,7 +190,7 @@ public sealed class TakeCover : IFightTactic
                     CombatLog.Line(_logger, $"Hopped out of the line of {seeing.Count} shooting at them ({life}% life), {player.Position.DistanceTo(landing.At):F1} off "
                         + $"to where {landing.Seen} of them see; staying there until healed, {Holds.TotalSeconds:F0} s at most.");
                     (_spot, _last) = (landing.At, now);
-                    (_until, _healing, _fromOne) = (_clock.Time.GetUtcNow().UtcDateTime + Holds, true, false);
+                    (_until, _healing, _fromOne, _from) = (_clock.Time.GetUtcNow().UtcDateTime + Holds, true, false, many);
                     return TacticResult.Handled;
                 }
             }
@@ -198,11 +206,11 @@ public sealed class TakeCover : IFightTactic
                 return TacticResult.Handled;
             }
 
-            if (Walk is { } walk && seeing.Count >= ManyMore && life >= LifeForTheWay && RoundACorner(grid, player.Position, shooters, near) is { } way)
+            if (Walk is { } walk && seeing.Count >= (hard ? FewWhenHurt : ManyMore) && life >= LifeForTheWay && RoundACorner(grid, player.Position, shooters, near) is { } way)
             {
                 await Steps.MarkAsync($"round a corner, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
                 await walk(grid, way[^1], cancellationToken).ConfigureAwait(false);
-                (_spot, _last, _healing, _fromOne) = (way[^1], now, false, false);
+                (_spot, _last, _healing, _fromOne, _from) = (way[^1], now, false, false, many);
                 _until = _clock.Time.GetUtcNow().UtcDateTime + Holds;
                 CombatLog.Line(_logger, $"Went round a corner from {seeing.Count} shooting at them ({life}% life), {way.Count - 1} steps in {(_clock.Time.GetUtcNow().UtcDateTime - now).TotalSeconds:F1} s; "
                     + $"holding it {Holds.TotalSeconds:F0} s.");
@@ -214,7 +222,7 @@ public sealed class TakeCover : IFightTactic
             return TacticResult.Pass;
         }
 
-        (_spot, _until, _last, _healing, _fromOne) = (cover.At, now + Holds, now, false, one);
+        (_spot, _until, _last, _healing, _fromOne, _from) = (cover.At, now + Holds, now, false, one, one ? Shooters : many);
         await Steps.MarkAsync($"behind a wall, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Took cover: {seeing.Count} shooting at them ({life}% life), to a spot {player.Position.DistanceTo(cover.At):F1} off "
@@ -262,10 +270,10 @@ public sealed class TakeCover : IFightTactic
         // Seen again by as many as send them into cover: they came round, or the steps ended short of it. No cover any more, and no waiting under their shots.
         // (Five Horror Archers in the Palace Cellar of Hell, "round a corner" 3 steps off in 0.1 s and in the open all the same: 3 s stood there, 85 % to 45 % life, and out of
         // the game; run4331 09:44:26-09:44:30, 28 December 2026.)
-        if (IsBroken(grid, player.Position, [.. Shooting(player)]))
+        if (IsBroken(grid, player.Position, [.. Shooting(player)], _from))
         {
             _until = DateTime.MinValue;
-            CombatLog.Line(_logger, $"No cover any more, {Shooters} or more that shoot see them again ({player.LifePercent}% life): fighting on.");
+            CombatLog.Line(_logger, $"No cover any more, {_from} or more that shoot see them again ({player.LifePercent}% life): fighting on.");
             return TacticResult.Pass;
         }
 
@@ -284,8 +292,8 @@ public sealed class TakeCover : IFightTactic
     }
 
     /// <summary>Whether so many of <paramref name="shooters"/> have a clear line to <paramref name="at"/> that it is no cover.</summary>
-    internal static bool IsBroken(MapGrid grid, Point at, IReadOnlyCollection<Monster> shooters) =>
-        shooters.Where(m => grid.IsLineClear(m.Position, at)).Take(Shooters).Count() >= Shooters;
+    internal static bool IsBroken(MapGrid grid, Point at, IReadOnlyCollection<Monster> shooters, int from = Shooters) =>
+        shooters.Where(m => grid.IsLineClear(m.Position, at)).Take(from).Count() >= from;
 
     /// <summary>
     /// Where a hop takes <paramref name="player"/> out of the line of those that shoot at them; null when fewer than two do, or no landing is out of their sight.
@@ -308,7 +316,9 @@ public sealed class TakeCover : IFightTactic
     }
 
     private bool Losing(DateTime now, int life) =>
-        life < Low || Vitals is { } vitals && vitals.HighestWithin(now, Over, life) - life >= Fallen;
+        life < Low || Lost(now, life) >= Fallen;
+
+    private int Lost(DateTime now, int life) => (Vitals?.HighestWithin(now, Over, life) ?? life) - life;
 
     private IEnumerable<Monster> Shooting(MainPlayer player) =>
         _monsters.Enemies(player.Position, MonsterStrength.ShotReach).Where(m => _shooters.Shoots(m, player.Area));

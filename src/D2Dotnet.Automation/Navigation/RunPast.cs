@@ -489,8 +489,10 @@ public sealed class RunPast
         // run4450 18:19:27-18:20:04, 29 December 2026.)
         // (Nor is one level more behind them the level ahead: a step back in a fight by the border, over it into the Outer Steppes, and the run counted as over; run4471 23:31:17, the
         // same day.)
+        // (There is as the walk saw it end, too: read a moment later, the last step still under way, Osmund stood 4 and a bit from the Tree of Inifuss where 4 was there, at 100 % life. The one
+        // click the run was for never came, the pack about the tree was fought from its middle, and the game left 12 s later; run4562 02:28:53-02:29:05, 31 December 2026.)
         var there = until?.Invoke() == true;
-        if (_player.Player() is var last && !(there |= until is null && last.Area != from.Area || last.Position.DistanceTo(target) <= arriveWithin))
+        if (_player.Player() is var last && !(there |= until is null && last.Area != from.Area || last.Position.DistanceTo(target) <= arriveWithin + Moved))
             NavigationLog.Line(_logger, $"The run to {what} ended {last.Position.DistanceTo(target):0} from it: {last.LifePercent} % life, {(Town.HealInTownHandler.Cursed(last) ? "cursed, " : "")}"
                 + $"{Monsters?.Enemies(last.Position, Ahead).Count() ?? 0} monsters within {Ahead}; {why}.");
         return there && Well();

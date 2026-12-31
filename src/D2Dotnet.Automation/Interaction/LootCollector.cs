@@ -442,6 +442,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
             if (Player().Position.DistanceTo(item.Position) > 3 && givenUp && !wanted)
             {
+                if (IsBehindBones(item))
+                    return false;
                 _unreachableItems.Add(item.Id);
                 _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s, {(Left(Player().Position) is var left && double.IsInfinity(left) ? "a way too long" : $"{left:F0} steps")} left at {Player().Position}, {nearest:F0} at the least (second by second: {string.Join(", ", ways)}). Left lying.");
                 return true;
@@ -497,6 +499,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         if (!clicked || Lies(item))
         {
+            if (!IsFetched(item) && IsBehindBones(item))
+                return false;
             // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
             _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
             if (clicked && _pickTries[item.Id] < 3)
@@ -517,6 +521,18 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         return true;
     }
 
+    // Whether standing bones keep them from it, said in the log: it is fetched another time, as bones fall of themselves, 24 s after the cast.
+    // (A Full Rejuvenation Potion inside a Bone Prison of theirs, 3 steps off, was left for good a second before they did, a rune and a potion outside another; run4562 02:26:05 and
+    // 02:17:40, 31 December 2026.)
+    private bool IsBehindBones(Item item)
+    {
+        var here = Player().Position;
+        if (here.DistanceTo(item.Position) <= 3 || !_monsters.ConjuredWalls(here, BonesAbout).Any())
+            return false;
+        Log($"Bones stand between them and the {WantedGuard.NameOf(item)}: fetched once they have fallen.");
+        return true;
+    }
+
     // Their mode while the character casts, how long that may take, and how long the character stands idle beside an item before its click is taken
     // for lost (the click itself has given the game 200 ms by then).
     private static readonly TimeSpan ClickLost = TimeSpan.FromMilliseconds(100);
@@ -524,6 +540,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // How long a walk to an item may bring them no nearer to it before it is left: a cap on a wait whose end the game cannot
     // tell (a stalled walk keeps them idle; the walk's own "going round" took 2 s each time there).
     private static readonly TimeSpan NoNearerFor = TimeSpan.FromSeconds(4);
+
+    // How far from the character a standing piece of a Bone Prison or a Bone Wall is what keeps them from an item: a ring's width.
+    private const int BonesAbout = 10;
 
     // A gap between two askings of the walk longer than this was not spent walking (a step of it takes some 50 ms, a search for a way 100 to 200).
     private static readonly TimeSpan NotWalking = TimeSpan.FromMilliseconds(400);

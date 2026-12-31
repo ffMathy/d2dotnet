@@ -52,6 +52,22 @@ public sealed class RunPastTests
         Assert.Equal(3, walks);
     }
 
+    // (4 and a bit from the Tree of Inifuss where 4 was there, and the click never came: run4562 02:28:53, 31 December 2026.)
+    [Theory]
+    [InlineData(97, true)]
+    [InlineData(95, true)] // the last step still under way as they are read
+    [InlineData(90, false)]
+    public async Task A_run_read_a_step_short_of_where_it_went_is_there(int ends, bool there)
+    {
+        var world = new MoveWorld { At = new Point(80, 100), Enemy = false };
+        var run = new RunPast(world.Heart, RecordingBus.Of(command =>
+        {
+            if (command is WalkTo)
+                world.At = new Point(ends, 100);
+        }), _ => true, _ => Task.CompletedTask) { Monsters = world.Queries(true) };
+        Assert.Equal(there, await run.RunAsync(MoveWorld.OpenGrid(), new Point(100, 100), 3, "the tree"));
+    }
+
     // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)
     [Theory]
     [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk")]

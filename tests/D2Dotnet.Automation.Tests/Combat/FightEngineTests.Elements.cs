@@ -349,6 +349,35 @@ public sealed partial class FightEngineTests
         Assert.Equal(covers, f.Lines.Lines.Exists(l => l.Contains("Took cover", StringComparison.Ordinal)));
     }
 
+    // (Two and three of a Dark Archer's pack in line, each arrow a fifth of the life, a wall and a doorway beside the character: run4562 02:32:47-02:32:52, 31 December 2026.)
+    [GoldenTheory] // (that a Dark Archer shoots is in the game's tables)
+    [InlineData(2, 92, true)]
+    [InlineData(2, 76, false)] // (hurt, but not so fast: two are shot from where the character stands)
+    [InlineData(1, 92, false)]
+    public async Task Two_that_shoot_are_cover_enough_a_reason_when_they_hurt_so(int archers, int before, bool covers)
+    {
+        // A wall down x = 98 beside the character, a doorway in it seven steps up.
+        var walls = Enumerable.Range(60, 80).Where(y => y is < 91 or > 94).Select(y => new Point(98, y)).ToList();
+        var f = new Fixture(GoldenGame.Install!.Data, Walled(walls));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 61), new Stat(StatId.MaxLife, 100)]) };
+        for (var n = 0; n < archers; n++)
+            f.World.Monsters.Add(Foe((uint)(n + 1), new Point(114, 98 + 4 * n), MonsterId.DarkArcher, MonsterType.Minion));
+        var vitals = new D2Dotnet.Automation.Survival.VitalsHistory();
+        vitals.Add(f.Clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromSeconds(1), before);
+        List<Point> walked = [];
+        var tactic = new TakeCover(f.Monsters, new MonsterStrength(f.Data), f.Data, f.Roles, f.Movement, f.Clock, f.Reporter, f.Lines)
+        {
+            Vitals = vitals,
+            Walk = (_, to, _) =>
+            {
+                walked.Add(to);
+                return Task.CompletedTask;
+            }
+        };
+        Assert.Equal(covers ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(covers, walked.Count == 1 && walked[0].X < 98);
+    }
+
     // (Three times back from Madawc over the open, 31 off and away from the traps: run4547 21:57:19-21:57:21, 30 December 2026.)
     [GoldenFact] // (that Madawc throws is in the game's tables)
     public async Task From_one_that_throws_in_the_open_the_character_stays_by_the_traps()

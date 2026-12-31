@@ -361,11 +361,11 @@ when the monsters are no danger to the character.
   What goes off on the ground where it lands (a Fire Blast's bomb, a Shock Web) comes to nothing on ground that cannot be walked on, and seldom hurts what is beside it: a
   monster hovering on a ledge or over lava counts as unhurt by it until it is back over the floor.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
-  is going (15 points in three seconds, or below 60 %), the character takes a few steps to a spot behind a wall that at most one of
-  them can see, waits there up to five seconds, and shoots those that come round it one by one; once three of them see the character again it is no cover, and the fight goes on. A boss that cannot be shot from there waits for its guards: the nearest in sight is fought first. This is for every class, but one who
+  is going (15 points in three seconds, or below 60 %), or two that took 30 points in three seconds, the character takes a few steps to a spot behind a wall that at most one of
+  them can see, waits there up to five seconds, and shoots those that come round it one by one; once as many of them see the character again it is no cover, and the fight goes on. A boss that cannot be shot from there waits for its guards: the nearest in sight is fought first. This is for every class, but one who
   fights at arm's length stays with two or more that strike beside them, as those would come along. With no such
   wall near, one who has Teleport hops out of their sight or range, drinks there until at 80 % life and goes back to them; one who has none runs round a corner up to
-  24 steps off when five or more shoot, and meets them there; no healer or curser out of reach draws the character out of cover before then; a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on,
+  24 steps off when five or more shoot, or two that hurt them so, and meets them there; no healer or curser out of reach draws the character out of cover before then; a trapper whose traps are all at work walks back from them, out of their shots, while the traps shoot on,
   and hides behind a wall from one alone that hits hard from afar (Madawc's thrown axes) for as long as the traps shoot; with no wall near, they stay by their traps.
 - **Round a bend from a pack**: when the one the character fights stands round a wall and the way round leads into a pack, the character does
   not walk into them: the character holds where the character is up to four seconds for them to come round into their line, as long as they come
@@ -768,6 +768,7 @@ when the monsters are no danger to the character.
 - **Nothing wanted is left in town**: an item the character wants but had no room for and put down there is fetched before the town visit ends, with other things
   parked in the stash for its room. What lies in the Horadric Cube is taken out only once there is room for it.
 - **A quest item at their feet first**: what falls out of a chest or a stand for a quest within a few steps of the character is picked up before anything is fought, and no blow breaks that off while the character's life holds.
+- **Loot behind bones**: what lies on the other side of a standing Bone Prison or Bone Wall is fetched once the bones have fallen.
 - **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
   the character drops what costs least to lose right there, a unique or set item too, even one the character meant to wear, but never a
   runeword, a tome, the cube or another quest item. One the character already holds one of (a second Wirt's Leg) is left lying: the

@@ -1130,6 +1130,19 @@ public sealed partial class InteractionTests
         Assert.Equal(x > 103 ? [again.Id] : [], f.Loot.Ignored);
     }
 
+    // (A Full Rejuvenation Potion inside their own Bone Prison: run4562 02:26:05, 31 December 2026.)
+    [Theory]
+    [InlineData(104, false)]
+    [InlineData(150, true)] // nowhere near: something else is in the way
+    public async Task What_standing_bones_keep_them_from_is_not_left_for_good(int bones, bool left)
+    {
+        var f = new Fixture();
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(94), Position = new Point(110, 100) }] };
+        f.Movement.More.Add(new Monster { Id = new UnitId(120), Class = MonsterId.BonePrison, Position = new Point(bones, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(left ? [new UnitId(94)] : [], f.Loot.Ignored);
+    }
+
     [Fact]
     public async Task An_ignored_item_is_never_picked_up_and_a_full_find_sells_on_the_way()
     {
