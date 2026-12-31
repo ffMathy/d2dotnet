@@ -554,7 +554,8 @@ when the monsters are no danger to the character.
   mana drinks a rejuvenation for it while more than two are carried, in the belt and the bag together. So it does
   after a second without a cast's mana though a potion is at work, as among the ghosts that burn it, once it is hurt as well. Among monsters with none of these and a
   weapon that does not fight on (or a boss or a pack of three or more, which a caster does not walk up to and swing at), the character goes to
-  town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. Out of
+  town by portal for more, at most once a minute, and comes back through it with what the character killed still dead. With three or more near that drain mana it does so
+  as soon as the last mana potion is drunk and less than half of its mana is left. Out of
   mana means one cast of the cheapest attack that hurts any of those near, or none, not only a nearly empty pool: a small pool runs dry well above it. An empty
   mana column is refilled from their spares at once, as an empty healing one is. Mana potions are drunk only in a fight: with a monster within 25
   steps, or a boss within 35, as Mephisto is when shot at across the moat. A build that lives on mana with under 200 of it, or

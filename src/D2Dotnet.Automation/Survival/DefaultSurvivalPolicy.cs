@@ -645,6 +645,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         if (dry && caster && c.Life <= FitsARejuvenation && StaysDry(c) && c.EnemiesWithin(BurnedAmong).Any() && RejuvenationsHeld(c) > KeptForOwnLife
             && c.Now - c.Timers.LastRejuvenation >= _options.RejuvenationShows && RejuvenationFor(c, life, 0) is { } atOnce)
             return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "out of mana, and the mana potion does not keep up") { BeltPotion = atOnce, Emergency = true, Need = PotionType.Mana };
+        // Among several that drain it, the last potion drunk and under a half: gone with the next touch or two, by when they are all about the character.
+        // (Osmund among the ghosts of three unique packs in the Tower Cellar, 34 % and no potion left, their portal 28 steps off: ten seconds on, seventeen of them about, none
+        // of it left and 100 % of their life to dead in 2 s; run4573 06:53:44-06:53:54, 31 December 2026.)
+        if (caster && !c.SwingsWithoutMana && c.ManaDrainers >= DryAmongPack && c.Mana < DrainedBelow && mana.Working.Rate <= 0 && !InBelt(c, PotionType.Mana).Any()
+            && !Items.BeltNeeds.RefillsFrom(c.Belt, c.Carried, PotionType.Mana) && ToTownForMana(c))
+            return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.ManaDrainers} about that drain it: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true, ForMana = true };
         if (!dry || !caster || mana.Working.Rate > 0 || InBelt(c, PotionType.Mana).Any())
             return SurvivalDecision.Continue;
         // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too), of those beyond the ones kept
@@ -685,13 +691,19 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // done, and between two casts the character bashes; their life is watched as ever. Brakka left with one Ancient dead, one at 7 % and 75 % life;
         // run4151 08:08:54, 26 December 2026. A caster neither, who keeps away from them while the mana comes back: Ysmira left with two of them dead, Korlic alone at 23 %
         // and 42 % life; run4279 21:22:17, 27 December 2026.)
-        if (c.OutOfMana && !c.Retreating && !c.Area.BeginsAnew() && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
+        if (c.OutOfMana && (!c.SwingsWithoutMana || c.Fights is not CombatKind.Melee
                 && (c.EnemiesWithin(DryAmong).Count() >= DryAmongPack || c.EnemiesWithin(DryAmong).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)))
-            && c.EnemiesWithin(DryAmong).Any()
-            && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)))
+            && c.EnemiesWithin(DryAmong).Any() && ToTownForMana(c))
             return new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {c.Mana}%, no mana potion left and {c.EnemiesWithin(20).Count()} monsters about: to town for mana, by portal (what was killed stays dead).") { FleeToTown = true, ForMana = true };
         return SurvivalDecision.Continue;
     }
+
+    // Whether a trip to town for mana may be made: a portal near or one to open, not twice within a minute, and never where the fight begins anew.
+    private static bool ToTownForMana(SurvivalContext c) => !c.Retreating && !c.Area.BeginsAnew()
+        && (PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1));
+
+    // The share of their mana under which it is as good as gone among those that drain it.
+    private const int DrainedBelow = 50;
 
     // A fight that mana is drunk for: monsters within 25, or a boss as far off as it is shot at. (Mephisto, kept across the moat, stands
     // 26 to 32 away: the last mana potion stayed in the belt for two and a half minutes at 0 to 5 % mana, a Fire Bolt every 1.3 s, and was

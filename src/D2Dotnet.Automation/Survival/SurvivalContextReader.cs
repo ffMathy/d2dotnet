@@ -131,6 +131,7 @@ public sealed partial class SurvivalContextReader
             Difficulty = _actMap.KnownAct?.Difficulty,
             SwingsWithoutMana = _profileOf(player).Style.SwingsWithoutSkills(_actMap.KnownAct?.Difficulty) || Combat.CastReach.ShootsWeapon(player, _profileOf(player).Style, Weapons),
             CastsLeft = SkillMana?.CastsLeft(player, Hurts is { } hurts && near.Count > 0 ? skill => near.Any(m => hurts(player, skill, m)) : null),
+            ManaDrainers = near.Count(_monsters.DrainsMana),
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
             PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,
             ColdResist = player.GetStat(StatId.ColdResist) ?? 0,

@@ -115,6 +115,9 @@ public sealed record SurvivalContext
     /// </summary>
     public bool OutOfMana => Mana < 5 || CastsLeft <= 1;
 
+    /// <summary>How many monsters within <see cref="DefaultSurvivalPolicy.DryAmong"/> take mana with each touch (Ghosts, will-o'-wisps, a unique with Mana Burn).</summary>
+    public int ManaDrainers { get; init; }
+
     /// <summary>Their states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 

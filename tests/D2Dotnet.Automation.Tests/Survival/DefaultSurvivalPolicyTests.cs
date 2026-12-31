@@ -972,6 +972,21 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.NotEqual(SurvivalAction.DrinkMana, Policy.Evaluate(fight with { Drunk = [new PotionDrunk(ItemId.MinorManaPotion, Now.AddSeconds(-1.1))] }).Action);
     }
 
+    // (Seventeen ghosts of three unique packs, 34 % mana and no potion: ten seconds on, dead; run4573 06:53:44-06:53:54, 31 December 2026.)
+    [Fact]
+    public void Among_several_that_drain_mana_a_caster_goes_for_more_once_the_last_potion_is_drunk()
+    {
+        var drained = Context(life: 100, mana: 34, enemies: [Foe(9), Foe(10), Foe(11)]) with { Class = CharacterClass.Necromancer, UsesMana = true, ManaDrainers = 3, TownPortals = 5 };
+        var home = Policy.Evaluate(drained);
+        Assert.Equal((SurvivalAction.Retreat, true, true), (home.Action, home.FleeToTown, home.ForMana));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(drained with { ManaDrainers = 2 }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(drained with { Mana = 60 }));
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(drained with { Belt = BeltOf(Potion(PotionType.Mana, 1)) }).Action);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(drained with { UsesMana = false }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(drained with { Area = AreaId.ArreatSummit }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(drained with { TownPortals = 0 }));
+    }
+
     [Fact]
     public void Out_of_mana_with_none_to_drink_a_caster_waits_or_goes_to_town_for_it_by_portal()
     {
