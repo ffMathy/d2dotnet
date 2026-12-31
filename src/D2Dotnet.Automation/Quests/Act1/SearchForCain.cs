@@ -119,7 +119,7 @@ public sealed class SearchForCain : QuestActivity
         Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
         await bot.TravelAsync(AreaId.DarkWood, cancellationToken).ConfigureAwait(false);
         var tree = bot.PresetPosition(ObjectId.InifussTree) ?? throw new AutomationStoppedException("The Dark Wood has no Tree of Inifuss.");
-        bool Given() => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss);
+        bool Given() => bot.ReadItems().Any(i => i.Class is ItemId.ScrollOfInifuss or ItemId.KeyToTheCairnStones);
         var used1 = await bot.SnatchAsync(ObjectId.InifussTree, tree, "Tree of Inifuss", Given, ItemId.ScrollOfInifuss, cancellationToken).ConfigureAwait(false);
         if (!used1)
         {
@@ -138,7 +138,10 @@ public sealed class SearchForCain : QuestActivity
             await Services.Acts.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return await FetchTheScroll(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-        if (!await bot.PickUpQuestItemAsync(ItemId.ScrollOfInifuss, cancellationToken: cancellationToken).ConfigureAwait(false))
+        // (Read by Akara already, on a trip to town to sell what lay about the tree: a word with Akara for potions, and the scroll was the key to the stones. "Not in the inventory",
+        // and the bot stopped with the key in the bag; run4563 02:41:46-02:42:21, 31 December 2026.)
+        if (!bot.HasItem(ItemId.KeyToTheCairnStones) && !await bot.PickUpQuestItemAsync(ItemId.ScrollOfInifuss, cancellationToken: cancellationToken).ConfigureAwait(false)
+            && !bot.HasItem(ItemId.KeyToTheCairnStones))
             throw new AutomationStoppedException("The Scroll of Inifuss is not in the inventory.");
         return true;
     }

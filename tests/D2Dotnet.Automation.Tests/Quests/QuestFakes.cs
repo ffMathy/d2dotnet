@@ -322,7 +322,11 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         Calls.Add($"PickUpNearby {range}");
         SetItems(Items.Select(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(Character.Position) <= range
             ? i with { Location = ItemLocation.Inventory } : i).ToList());
+        OnPickedUp?.Invoke();
     }
+
+    /// <summary>What happens once what lay about is picked up: a trip to town to sell it.</summary>
+    public Action? OnPickedUp { get; set; }
 
     public bool HasItem(ItemId item) =>
         Items.Any(i => i.Class == item && i.Location is ItemLocation.Inventory or ItemLocation.Cursor or ItemLocation.Equipped);

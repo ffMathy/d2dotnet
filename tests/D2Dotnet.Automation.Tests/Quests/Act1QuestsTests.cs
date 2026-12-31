@@ -227,6 +227,23 @@ public sealed class Act1QuestsTests
         Assert.True(progress.CairnStonesOpened("Ayla", Difficulty.Normal));
     }
 
+    // (A trip to sell what lay about the tree, a word with Akara for potions, and the bot stopped for want of the scroll: run4563 02:42:03-02:42:21, 31 December 2026.)
+    [Fact]
+    public async Task The_scroll_read_by_Akara_on_a_trip_to_sell_loot_is_the_key_already()
+    {
+        var (bot, services, _) = World();
+        CairnWorld(bot);
+        bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
+        bot.Drops[ObjectId.InifussTree] = ItemId.ScrollOfInifuss;
+        bot.OnPickedUp = bot.ReadTheScroll;
+
+        await new SearchForCain(services, new QuestProgress(bot.Reader)).RunAsync(Context);
+
+        Assert.DoesNotContain("TalkTo Akara 4", bot.Calls);
+        Assert.DoesNotContain("NewGame", bot.Calls);
+        Assert.Equal(5, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+    }
+
     // (Six fights with Treehead Woodfist's Brutes, immune to cold, for one click on the tree they stood about; run4189 22:20-22:27, 26 December 2026.)
     [Theory]
     [InlineData(6, 1)]
