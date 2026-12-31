@@ -8,6 +8,7 @@ using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -382,6 +383,22 @@ public sealed class TownPortalTests
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.TowerCellarLevel5 : null, service.Tracker.Area);
+    }
+
+    // (Burning Souls round the portal in the Plains of Despair: run4584 11:10:10-11:10:24, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BurningSoul, false)]
+    [InlineData(MonsterId.Zombie, true)]
+    public async Task Those_that_shoot_close_the_portal_from_as_far_as_they_reach(MonsterId who, bool remembered)
+    {
+        var (service, legacy, game) = Make(data: GoldenGame.Install!.Data);
+        game.Player = FakeGame.Alive(AreaId.PlainsOfDespair, 25);
+        game.WaypointNear = false;
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, 7).Select(i => Monster(i, who, MonsterType.Normal) with { Position = new Point(game.Player.Position.X + 21, game.Player.Position.Y) }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.PandemoniumFortress);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(remembered ? AreaId.PlainsOfDespair : null, service.Tracker.Area);
     }
 
     // (The River of Flame's waypoint 6 from the portal, and 63 % to 22 % among the same four on coming by it: run4480 01:59:41, 30 December 2026.)
@@ -949,7 +966,7 @@ public sealed class TownPortalTests
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
 
     private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null, IMovement? movement = null, RetreatOptions? lairs = null,
-        AreaId? fledTwice = null, IMovement? hops = null, int reach = 0)
+        AreaId? fledTwice = null, IMovement? hops = null, int reach = 0, GameDatabase? data = null)
     {
         var game = new Game { Player = FakeGame.Alive(AreaId.RogueEncampment) };
         var legacy = new Legacy(game);
@@ -974,7 +991,7 @@ public sealed class TownPortalTests
         var reporter = new ActivityReporter(clock.Time);
         var heart = FakeGame.Heart(() => game.Player!);
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
-            new PanelCloser(reader, input, clock), new MonsterQueries(reader, new GameDatabase(new NoFiles()), legacy, new Lazy<IHurtCheck>(() => legacy)), legacy,
+            new PanelCloser(reader, input, clock), new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), legacy, new Lazy<IHurtCheck>(() => legacy)), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { TrapsFirst = (_, _) => game.TrapsFirst, BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, Rejuvenated = () => game.Rejuvenated, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),

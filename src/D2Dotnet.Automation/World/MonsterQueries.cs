@@ -735,8 +735,8 @@ public sealed class MonsterQueries
     /// <summary>Whether <paramref name="monster"/> hits hard (<see cref="StrikesHard"/>) from as far as its shots reach (<see cref="MonsterStrength.ShotReach"/>).</summary>
     internal bool ShootsHard(MainPlayer player, Monster monster) => ShootsFar(monster) && StrikesHard(player, monster);
 
-    // One that hits from afar by the game's tables (Quill Rats, archers, mages).
-    private bool ShootsFar(Monster monster)
+    /// <summary>Whether it hits from afar by the game's tables (Quill Rats, archers, mages).</summary>
+    internal bool ShootsFar(Monster monster)
     {
         if (_noTables)
             return false;

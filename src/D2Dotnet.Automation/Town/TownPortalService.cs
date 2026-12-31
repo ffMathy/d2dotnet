@@ -10,6 +10,7 @@ using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -529,7 +530,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // rest of their best area with it, 2026-12-14, 23:23:04.)
     private int BesetAt(Point portal, bool told = true, int least = Crowd)
     {
-        var near = _roles.Monsters.Enemies(portal, ClearToOpen).ToList();
+        // (Those that shoot reach whoever comes out of it from farther off: seven Burning Souls 5 to 17 from the portal in the Plains of Despair, too few of them within 15 to count, left at 25 %,
+        // come back among whole, and dead 1.6 s later; run4584 11:10:10-11:10:24, 31 December 2026.)
+        var near = _roles.Monsters.Enemies(portal, MonsterStrength.ShotReach).Where(m => m.Position.DistanceTo(portal) <= ClearToOpen || _roles.Monsters.ShootsFar(m)).ToList();
         // (Three are enough where none of their skills hurts them: nobody clears the way in. Four Sand Warriors immune to lightning were left standing round it, and the mercenary, just
         // brought back for 24,426 gold, was dead seven seconds after the way back through it; run4426 12:30:10-12:30:58, 29 December 2026.)
         if (near.Count < least && (near.Count < APack || Player() is var here && near.Count(m => _roles.Monsters.IsImmune(here, m)) < APack)
