@@ -100,6 +100,17 @@ public sealed partial class Walker
     internal static float Shut(Point p, IReadOnlyList<Point> gates) => gates.Any(g => Math.Max(Math.Abs(g.X - p.X), Math.Abs(g.Y - p.Y)) <= 2) ? 6 : 0;
 
     /// <summary>
+    /// The subtiles <paramref name="bones"/> that stand close to the character on the way from <paramref name="me"/> to <paramref name="goal"/>, as a monster does (<see cref="Closes"/>).
+    /// </summary>
+    internal static HashSet<Point> Across(MapGrid grid, IReadOnlyList<Point> bones, Point me, Point goal) =>
+        [.. bones.SelectMany(b => Enumerable.Range(-PastIt, 2 * PastIt + 1).SelectMany(x => Enumerable.Range(-PastIt, 2 * PastIt + 1).Select(y => new Point(b.X + x, b.Y + y)))
+            .Where(p => Closes(grid, p, b, me, goal)))];
+
+    // How much each of those costs a walk: over one row of bones some hundred steps' worth, about the time they stand on average.
+    // (No way round was looked for: 21 s behind the character's own bones on the open Outer Steppes, and up to 24 s each of 20 times that day; run4588 12:11:17, 31 December 2026.)
+    internal const float OverBones = 25;
+
+    /// <summary>
     /// How much a subtile near <paramref name="stunners"/> costs any walk: up to 6 for one next to one of them, nothing from 8 away, and at most 12 for a pack, so that a way
     /// some steps longer keeps out of their reach, and one much longer is not taken for them.
     /// </summary>

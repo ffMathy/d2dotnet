@@ -559,6 +559,17 @@ public sealed class SidestepStuckHandler : IStuckHandler
             return true;
         }
 
+        // Conjured since the way was found, with a way round them: that one is walked. (Not where the way keeps off them already: then the bones hold the character fast.)
+        var target = context.Session.Target;
+        var across = Walker.Across(context.Grid, [.. monsters.StandingBones(here, Walker.BonesAhead).Select(b => b.Position)], here, target);
+        if (context.Path.Take(5).Any(across.Contains)
+            && context.Grid.FindPath(here, target, p => across.Contains(p) ? Walker.OverBones : 0) is { } round && !round.Take(Walker.BonesAhead).Any(across.Contains))
+        {
+            NavigationLog.Line(_logger, $"Bones stand in the way at {here}: round them.");
+            context.Session.LastPath = null;
+            return true;
+        }
+
         NavigationLog.Line(_logger, $"Bones stand in the way at {here}: waiting for them to fall.");
         await _steps.MarkAsync("waiting for the bones in the way to fall", cancellationToken).ConfigureAwait(false);
         // (Well back from them with a pack beyond: right behind the bones for 18 s, and as they fell the unique Death Beetle was 3 steps off; 94 % to 49 % of Osmund's life in half a second,

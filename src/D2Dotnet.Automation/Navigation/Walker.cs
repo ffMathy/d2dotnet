@@ -161,6 +161,8 @@ public sealed partial class Walker : IWalker
 
     // The ways round packs looked for on one walk at most (each search takes up to 0.3 s).
     private const int MostRoundPacks = 8;
+    // How far ahead bones across the way are looked for.
+    internal const int BonesAhead = 40;
 
     // (Stage 50: the blink to hop with now: the first the character can use, else the first.)
     private CastBlinkMobility Hopper() =>
@@ -437,6 +439,8 @@ public sealed partial class Walker : IWalker
                 var stunners = fight && !TeleportTravel(Player()) ? about.Where(_monsters.Stuns).Select(m => m.Position).ToList() : [];
                 // (A barricade's gate shut across the way: round by the next gap, unless that is much longer than breaking it.)
                 var gates = TeleportTravel(Player()) ? [] : about.Where(m => m.Class is MonsterId.BarricadeDoor or MonsterId.BarricadeDoor2).Select(m => m.Position).ToList();
+                // (Bones across the way, the character's own too: round them, unless that is longer than they stand.)
+                var bones = TeleportTravel(Player()) ? [] : _monsters.StandingBones(Player().Position, BonesAhead).Select(b => b.Position).ToList();
                 IReadOnlyList<Point>? found = null;
                 // The last path while the character is still on it (within 2 of one of its next 15 points), for 1.5 s: each step
                 // searched it again (0.1 to 0.2 s, standing).
@@ -451,9 +455,11 @@ public sealed partial class Walker : IWalker
                     session.LastPath = found = joined;
                 if (found is null)
                 {
+                    var across = Across(grid, bones, at, target);
+                    float Bones(Point p) => across.Contains(p) ? OverBones : 0;
                     using (Timed($"finding the path to {target}"))
-                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + Body(g, p, dangers, at, target) + UnderFire(p, shooters) + Shut(p, gates))
-                            : stunners.Count + gates.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
+                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + Body(g, p, dangers, at, target) + UnderFire(p, shooters) + Shut(p, gates) + Bones(p))
+                            : stunners.Count + gates.Count + bones.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates) + Bones(p)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");
                 }

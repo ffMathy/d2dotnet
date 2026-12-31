@@ -171,6 +171,29 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(fights, fought);
     }
 
+    // (21 s behind the character's own bones with open ground beside them; run4588 12:11:17-12:11:38, 31 December 2026.)
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(1, false)]
+    public async Task Bones_with_room_beside_them_are_walked_round_and_not_waited_for(int halfWidth, bool round)
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        for (var piece = 0; piece < 3; piece++)
+            f.Movement.More.Add(new Monster { Id = new UnitId((uint)(20 + piece)), Class = MonsterId.BoneWall, Position = new Point(104, 97 + 3 * piece), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1)) { Monsters = f.Movement.Queries(true), Clock = f.Clock };
+        var grid = WalkerTests.Corridor(100 - halfWidth, 100 + halfWidth);
+        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = 3, LastPath = PathAhead() };
+        var before = f.Clock.Time.GetUtcNow();
+        Assert.Equal(StuckResolution.Handled, await handler.TryAsync(new StuckContext(grid, session, PathAhead())));
+        Assert.Equal(round, f.Clock.Time.GetUtcNow() - before < TimeSpan.FromSeconds(1));
+        Assert.Equal(round, session.LastPath is null);
+        // (And the walk's own search keeps off them where there is room.)
+        var bones = Walker.Across(grid, [new Point(104, 97), new Point(104, 100), new Point(104, 103)], new Point(100, 100), new Point(140, 100));
+        var way = grid.FindPath(new Point(100, 100), new Point(140, 100), p => bones.Contains(p) ? Walker.OverBones : 0);
+        Assert.Equal(round, way is not null && !way.Any(bones.Contains));
+    }
+
     // (Right behind the bones as they fell, a unique Death Beetle 3 steps off; run4569 04:38:25, 31 December 2026.)
     [Fact]
     public void Bones_with_a_pack_beyond_are_waited_for_well_back_from_them()
