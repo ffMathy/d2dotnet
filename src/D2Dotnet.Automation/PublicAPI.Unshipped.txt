@@ -1815,6 +1815,10 @@ D2Dotnet.Automation.Navigation.DrinkAlongInterjection.DrinkAlongInterjection(Sys
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Priority.get -> int
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Combat.CorpsesFirst
+D2Dotnet.Automation.Combat.CorpsesFirst.CorpsesFirst(D2Dotnet.Automation.Combat.CorpseExplosionFollowUp! spell, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Combat.CorpsesFirst.Order.get -> int
+D2Dotnet.Automation.Combat.CorpsesFirst.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 D2Dotnet.Automation.Combat.BlowUpTheDead
 D2Dotnet.Automation.Combat.BlowUpTheDead.BlowUpTheDead(D2Dotnet.Automation.Combat.DeathTraps! traps, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Combat.BlowUpTheDead.Order.get -> int

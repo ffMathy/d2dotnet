@@ -97,7 +97,13 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
         // (The one that throws back who stands in the way is wanted once in a while, the trap by the dead in every fight: it borrows that one's key for the throw. The other way
         // round no Death Sentry was laid in eight runs, a dozen Soul Killers round their own dead and only Fire Blast to hurt them: "No key left for DeathSentry", run4446-4453, 29 December 2026.)
         if ((skill == profile.PushAside || profile.Summons.Any(s => !s.InFight && s.AllSkills.Contains(skill))) && profile.Immunity.AtCorpse is { } blast && Has(blast))
-            quiet.Add(blast);
+        {
+            // (The spell that blows up a corpse is cast every second of a fight: a summon takes the key of a curse kept for the few that are immune. Osmund's golem and that spell took slot 5 from
+            // each other 49 times in fourteen minutes; run4588, 31 December 2026.)
+            var curses = profile.CorpseFollowUp == blast ? (profile.Immunity.Curses ?? []).Where(s => s != skill && Has(s) && IsOnKey(s)).ToList() : [];
+            quiet.UnionWith(curses.Count > 0 ? curses : [blast]);
+        }
+
         // (Of two buffs that cannot stand together, the one put on takes the key of the other.)
         if (profile.Buffs.FirstOrDefault(b => b.ForRuns && b.IsReplacedFor(player) && (b.Skill == skill || b.Until == skill)) is { } pair)
             quiet.Add(pair.Skill == skill ? pair.Until!.Value : pair.Skill);

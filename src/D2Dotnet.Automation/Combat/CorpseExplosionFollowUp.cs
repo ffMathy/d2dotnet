@@ -68,9 +68,13 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     }
 
     /// <summary>A new game: its unit ids are other corpses, none of them blown up.</summary>
-    public void ForgetGame() => _used.Clear();
+    public void ForgetGame()
+    {
+        _used.Clear();
+        KeptFor = null;
+    }
 
-    /// <summary>The fewest living monsters a corpse's blast must catch to be worth a cast (one elite is enough).</summary>
+    /// <summary>The fewest living monsters <see cref="Pick"/> asks a corpse's blast to catch when not told otherwise (one elite is enough).</summary>
     public const int MinimumCaught = 2;
 
     /// <summary>
@@ -111,6 +115,12 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         return best;
     }
 
+    // In a fight one is enough: the blast is most of the dead one's life, more than a shot takes.
+    private const int WorthACast = 1;
+
+    // The one the dead are kept for, whom nothing but their blasts hurts: only those beside it are blown up (null: whoever stands about them).
+    internal UnitId? KeptFor { get; set; }
+
     /// <inheritdoc/>
     /// <remarks>Every skill of the table is allowed: the corpse skill is not one of their attacks.</remarks>
     public bool Allows(SkillId skill, Monster? target) => true;
@@ -120,8 +130,12 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (Usable(player) is not { } skill || PickFor(player, skill, near: null) is not { } pick)
+        if (Usable(player) is not { } skill)
             return false;
+        var kept = KeptFor is { } one ? _monsters.Enemies(player.Position, 60).FirstOrDefault(m => m.Id == one) : null;
+        if (KeptFor is not null && kept is null || PickFor(player, skill, kept) is not { } pick)
+            return false;
+        _used.Add(pick.Corpse.Id);
         var cast = false;
         await Steps.StepAsync($"a {SkillWords.Of(skill)} among the monsters",
             async ct => cast = await _cast.AtUnitAsync(player, pick.Corpse, skill, "CorpseExplosionFollowUp", ct).ConfigureAwait(false),
@@ -177,10 +191,12 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         var level = player.Skills.TryGetValue(skill, out var points) ? points.Level : 1;
         var range = _profiles.For(player).Style.CastRange;
         var radius = Radius(level);
-        var enemies = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(radius)).ToList();
+        // (Not the souls in the walls, nor one that neither its fire nor its force harms.)
+        var enemies = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(radius))
+            .Where(m => !MonsterQueries.InTheWall(m) && BlastBossFight.Share(m.GetStat(StatId.FireResist) ?? 0, m.GetStat(StatId.DamageReduced) ?? 0) > 0).ToList();
         if (enemies.Count == 0)
             return null;
-        var pick = Pick(corpses, enemies, player.Position, radius, range, _used, near: near);
+        var pick = Pick(corpses, enemies, player.Position, radius, range, _used, WorthACast, near);
         if (pick is { } chosen && near is null)
             _used.Add(chosen.Corpse.Id);
         return pick;

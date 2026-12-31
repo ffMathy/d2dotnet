@@ -646,6 +646,35 @@ public sealed partial class FightEngineTests
         Assert.Equal(laid, input.RightClicks);
     }
 
+    // (The user, 31 December 2026: "Doing so as soon as a corpse is available deals insane damage and should always be prioritized first.")
+    [GoldenTheory]
+    [InlineData(MonsterId.VenomLord, 1, 100, 0, true)] // one by it is enough
+    [InlineData(MonsterId.VenomLord, 0, 100, 0, false)] // no corpse
+    [InlineData(MonsterId.TrappedSoul, 1, 100, 0, false)] // nothing hurts it
+    [InlineData(MonsterId.VenomLord, 1, 100, 100, false)] // nor this one: neither fire nor force
+    [InlineData(MonsterId.VenomLord, 1, 30, 0, false)] // first out of what burns
+    public async Task A_corpse_by_a_monster_is_blown_up_before_all_else(MonsterId kind, int dead, int life, int immune, bool blown)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.CorpseExplosion, 6)) with { Class = CharacterClass.Necromancer };
+        f.Roles.Character = f.Roles.Character with
+        {
+            Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id is not (StatId.Life or StatId.MaxLife)), new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]),
+        };
+        var at = f.Roles.Character.Position;
+        var foe = Foe(1, new Point(at.X + 9, at.Y), kind);
+        f.World.Monsters.Add(foe with { Stats = new StatList([.. foe.Stats, new Stat(StatId.FireResist, immune), new Stat(StatId.DamageReduced, immune)]) });
+        if (dead > 0)
+            f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y)) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var input = new Clicks();
+        var tactic = new CorpsesFirst(new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock)), f.Clock);
+        Assert.True(tactic.Order < new FireStep(f.Hazards).Order);
+        Assert.Equal(blown ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
+        Assert.Equal(blown ? 1 : 0, input.RightClicks);
+        // (Once each.)
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
+    }
+
     // Kept for a boss whom nothing but their blasts hurts: none is laid by dead that lie away from it, whoever stands about them.
     // (The Grand Vizier at 60 % with no dead left, ten guards blown up mostly far from the boss: run4512 11:55:51, 30 December 2026.)
     [GoldenTheory]

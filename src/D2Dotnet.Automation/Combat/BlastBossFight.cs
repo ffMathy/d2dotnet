@@ -136,7 +136,7 @@ public sealed class BlastBossFight
         }
         finally
         {
-            _traps.KeptFor = null;
+            _traps.KeptFor = _spell.KeptFor = null;
         }
     }
 
@@ -158,7 +158,7 @@ public sealed class BlastBossFight
                 return false;
             // (Not one corpse is spent on the guards alone while it lives: ten of the Grand Vizier's died about, and their blasts took 40 % of the boss's life, most of them far
             // from it; run4512 11:41-11:55, 30 December 2026.)
-            _traps.KeptFor = boss.Id;
+            _traps.KeptFor = _spell.KeptFor = boss.Id;
             var now = Now();
             if (boss.GetStat(StatId.Life) is { } life && life < least)
                 (least, lessAt) = (life, now);

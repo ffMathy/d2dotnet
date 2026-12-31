@@ -42,6 +42,7 @@ public sealed class DeathNovaDodge : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
     private readonly Dictionary<MonsterMod, double> _reach;
+    private UnitId? _toldStuck;
 
     /// <summary>A dodge over <paramref name="missiles"/>' reaches, moving with <paramref name="movement"/>.</summary>
     /// <param name="monsters">The monsters near them.</param>
@@ -131,7 +132,17 @@ public sealed class DeathNovaDodge : IFightTactic
         // (On foot, a spot the character is at soon: not one across a ravine, the long way round.)
         if (Beyond(context.Grid, me, danger.Position, reach + Margin, context.Reach, [.. dying.Select(d => (d.Monster.Position, d.Reach))], round,
                 onFoot: !blinks) is not { } spot)
+        {
+            // (Told once a monster: a unique Venom Lord's nova took half of Osmund's life from 12 off, and the log said nothing of it; run4589 12:24:54, 31 December 2026.)
+            if (_toldStuck != danger.Id)
+            {
+                _toldStuck = danger.Id;
+                CombatLog.Line(_logger, $"No way out of the death nova's reach of {danger.Class} {danger.Id.Value} ({danger.LifePercent}% life, {me.DistanceTo(danger.Position):0} away, {round.Count} others about).");
+            }
+
             return TacticResult.Pass;
+        }
+
         context.Session.DeathNovaSteps++;
         context.Session.AttacksAtDeathNovaStep = context.Session.Attacks;
         // (The target by the fight's name for it; another by its kind.)
