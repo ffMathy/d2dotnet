@@ -567,8 +567,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Whether one who walks meets no pack at their portal that is not upon them already: another opened at their feet stands among the same ones, and costs its cast on top.
     // (One who can hop opens it clear of them. Five Gloams round a portal 10 off, most of them within 5 of the character: passed by, another cast under their lightning, and out of
     // the game at 12 % life beside it, 2.5 s later; run4406 06:03:22-06:03:25, 29 December 2026.)
+    // (And with some upon them already, a portal nearer than another takes to cast and rise is the sooner way out, whoever else stands about. Doom Knights and Venom Lords 3 to 8 off
+    // in the Outer Steppes, eleven round the portal 4 off: passed by at 51 %, and out of the game at 14 % a second later; run4584 11:08:06, 31 December 2026.)
     private bool AllUponThem(MainPlayer here, GameObject standing) => !_movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true))
-        && _roles.Monsters.Enemies(standing.Position, ClearToOpen).Count(m => m.Position.DistanceTo(here.Position) > UponThem) < Crowd;
+        && (_roles.Monsters.Enemies(standing.Position, ClearToOpen).Count(m => m.Position.DistanceTo(here.Position) > UponThem) < Crowd
+            || here.Position.DistanceTo(standing.Position) <= SoonerThanAnother && _roles.Monsters.Enemies(here.Position, UponThem).Any());
+
+    // The steps walked in the time another portal is cast in and rises, about a second.
+    private const int SoonerThanAnother = 8;
 
     // As far as a monster runs up while another portal is cast and rises.
     private const int UponThem = 10;

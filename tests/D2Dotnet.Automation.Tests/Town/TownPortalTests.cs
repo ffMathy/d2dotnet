@@ -275,7 +275,10 @@ public sealed class TownPortalTests
     [InlineData(false, 2, true)]
     [InlineData(false, 14, false)]
     [InlineData(true, 2, false)]
-    public async Task One_who_walks_takes_their_portal_where_those_round_it_are_upon_them_already(bool hops, int from, bool taken)
+    // (Eleven round a portal 4 off, some of them at the character: the sooner way out; run4584 11:08:06, 31 December 2026.)
+    [InlineData(false, 14, true, 1)]
+    [InlineData(true, 14, false, 1)]
+    public async Task One_who_walks_takes_their_portal_where_those_round_it_are_upon_them_already(bool hops, int from, bool taken, int beside = 0)
     {
         var (service, legacy, game) = Make(hops: hops ? new Hopping() : null);
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.FrozenRiver, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
@@ -287,7 +290,7 @@ public sealed class TownPortalTests
         };
         var at = game.Player.Position;
         game.Objects.Add(Portal(1, new Point(at.X + 7, at.Y), game.Player.Name));
-        game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + from, at.Y) }).ToList();
+        game.Monsters = Enumerable.Range(0, 5 + beside).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + (i < 5 ? from : 2), at.Y) }).ToList();
         Assert.Equal(!taken, service.OwnPortalBeset(game.Player));
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
 
