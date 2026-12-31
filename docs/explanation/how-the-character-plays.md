@@ -82,7 +82,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   character's, whichever is more; how briefly they lived without one is not held against bringing them back, nor how briefly
   they lived before a runeword better than what they wear was made for them.
 - **Their mercenary or one of the townsfolk in the way**, in a doorway for example: the character steps back for them to follow or walk on, then
-  goes on.
+  goes on. One of the townsfolk who stays there is given room to come in, the character well aside of the
+  doorway; after three times the way is given up, and at last a new game has them elsewhere.
 - **A rare rune is never left on the ground**: a Fal Rune or any above it is fetched from up to 60 steps off, before any other loot and with monsters about too, unless
   the character's life is in danger. With no room for it spare potions and things to sell give way, and else the character goes to town by portal, puts a
   charm into the stash and comes back for it. Driven off to town, they come back for it as soon as they are healed.

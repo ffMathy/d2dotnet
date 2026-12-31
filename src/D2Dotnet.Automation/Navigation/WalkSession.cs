@@ -125,4 +125,7 @@ public sealed class WalkSession
     /// HiddenWallStuckHandler): landing on the wrong side of it, the path led round and back to the same spot.
     /// </summary>
     public IList<Point> OverWalls { get; } = new List<Point>();
+
+    /// <summary>The townsfolk who stood in the way of this walk: how often each was stepped back for where they stand.</summary>
+    internal Dictionary<D2Dotnet.Game.UnitId, (Point At, int Times)> SteppedBackFor { get; } = [];
 }

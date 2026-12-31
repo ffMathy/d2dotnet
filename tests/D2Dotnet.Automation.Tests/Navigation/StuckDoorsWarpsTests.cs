@@ -218,6 +218,37 @@ public sealed class StuckDoorsWarpsTests
         Assert.Empty(f.SideLines.Lines);
     }
 
+    // (Atma in the doorway of their tavern, the character three steps behind it for five minutes; run4566 04:01:35, 31 December 2026.)
+    [Theory]
+    [InlineData(MonsterId.Atma)]
+    [InlineData(MonsterId.Alkor)]
+    public async Task One_of_the_townsfolk_who_stays_in_the_way_is_given_room_to_come_in_and_then_given_up_on(MonsterId inTheWay)
+    {
+        var f = new Fixture();
+        f.Movement.Mana = false;
+        f.World.Monsters.Add(new Monster { Id = new UnitId(40), Class = inTheWay, Position = new Point(102, 100) });
+        var session = new WalkSession(new Point(140, 100), "the waypoint");
+        for (var times = 1; times <= 3; times++)
+        {
+            session.Failures = 3;
+            Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(new StuckContext(Open(), session, PathAhead())));
+        }
+
+        Assert.Contains($"{inTheWay} still stands in the way: well aside, for them to come through.", f.MercenaryLines.Lines);
+        session.Failures = 3;
+        await Assert.ThrowsAsync<NavigationStuckException>(() => f.Chain.ResolveAsync(new StuckContext(Open(), session, PathAhead())));
+    }
+
+    [Fact]
+    public void Aside_is_well_beside_the_way_in_where_there_is_room()
+    {
+        var aside = MercenaryInWayStuckHandler.Aside(Open(), new Point(100, 100), new Point(103, 100));
+        Assert.NotNull(aside);
+        Assert.InRange(Math.Abs(aside.Value.Y - 100), 5, 12);
+        Assert.True(aside.Value.DistanceTo(new Point(103, 100)) > 5, $"{aside} is no farther from the doorway");
+        Assert.Null(MercenaryInWayStuckHandler.Aside(Corridor(), new Point(100, 100), new Point(103, 100)));
+    }
+
     [Fact]
     public void Backing_off_for_the_mercenary_is_straight_back_else_the_side_farthest_from_them()
     {

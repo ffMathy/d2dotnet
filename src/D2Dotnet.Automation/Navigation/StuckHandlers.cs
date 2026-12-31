@@ -371,6 +371,28 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
             && m.Position.DistanceTo(ahead) < at.DistanceTo(ahead));
         if (InWay(here) is not { } inWay)
             return StuckResolution.NotMine;
+        // (Stepped back for where they stand already, and there they stand: a few steps behind a doorway the character is in the way of one who wants in, and each waits for the
+        // other. Atma filled that of their tavern, the character stepped back three steps 35 times in five minutes, until the game was left; run4566 04:01:35-04:06:28,
+        // 31 December 2026.)
+        if (!inWay.IsMercenary)
+        {
+            var times = context.Session.SteppedBackFor.TryGetValue(inWay.Id, out var before) && before.At.DistanceTo(inWay.Position) <= WalkedOn ? before.Times + 1 : 1;
+            context.Session.SteppedBackFor[inWay.Id] = (inWay.Position, times);
+            if (times > MostTimes)
+                throw new NavigationStuckException($"{inWay.Class} stands in the only way to {context.Target} and does not walk on.");
+            if (times > 1 && Aside(grid, here, ahead) is { } aside)
+            {
+                await _steps.MarkAsync($"stepping aside for {inWay.Class} to come through", cancellationToken).ConfigureAwait(false);
+                for (var steps = 0; steps < 4 && _player.Player().Position.DistanceTo(aside) > 2 && await _walk.MoveToAsync(aside, cancellationToken).ConfigureAwait(false); steps++)
+                {
+                }
+
+                NavigationLog.Line(_logger, $"{inWay.Class} still stands in the way: well aside, for them to come through.");
+                await WalksOnAsync(inWay, TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+                return StuckResolution.Handled;
+            }
+        }
+
         var back = BackOff(grid, here, ahead);
         if (back != default)
         {
@@ -379,14 +401,36 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
             NavigationLog.Line(_logger, inWay.IsMercenary ? "Their mercenary is in the way: backing off for them to follow." : $"{inWay.Class} is in the way: stepping back for them to walk on.");
             // (Until they are out of their way; 800 ms, the fixed wait it was, caps a mercenary who stays. One of the townsfolk stands a while
             // between two walks, and the game does not tell when the next begins: 3 s cap one who stays, then the walk is tried again.)
-            var stood = inWay.Position;
             await (inWay.IsMercenary
                 ? _clock.UntilAsync(() => InWay(_player.Player().Position) is null, TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken)
-                : _clock.UntilAsync(() => _reader.ReadMonsters().FirstOrDefault(m => m.Id == inWay.Id)?.Position.DistanceTo(stood) is not <= 3, TimeSpan.FromSeconds(3), "TownsfolkInWay", cancellationToken)).ConfigureAwait(false);
+                : WalksOnAsync(inWay, TimeSpan.FromSeconds(3), cancellationToken)).ConfigureAwait(false);
         }
 
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
         return StuckResolution.Handled;
+    }
+
+    // As far as one of the townsfolk is from where they stood once they have walked on.
+    private const int WalkedOn = 3;
+
+    // As often one of them is stepped back or aside for at one spot: a new game has them elsewhere.
+    private const int MostTimes = 3;
+
+    // (The cap: the game does not tell when they walk next.)
+    private ValueTask<bool> WalksOnAsync(Monster one, TimeSpan atMost, CancellationToken cancellationToken) =>
+        _clock.UntilAsync(() => _reader.ReadMonsters().FirstOrDefault(m => m.Id == one.Id)?.Position.DistanceTo(one.Position) is not <= WalkedOn, atMost, "TownsfolkInWay", cancellationToken);
+
+    /// <summary>
+    /// Where the character stands out of the way of one who comes in from <paramref name="ahead"/>: some ten steps from <paramref name="here"/> in a clear line, as far beside the way in as
+    /// there is room, and no nearer to it; null where there is none.
+    /// </summary>
+    internal static Point? Aside(MapGrid grid, Point here, Point ahead)
+    {
+        var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
+        double Beside(Point p) => Math.Abs((p.X - here.X) * ay - (p.Y - here.Y) * ax) / Math.Max(1, Math.Sqrt(ax * ax + ay * ay));
+        return Enumerable.Range(-12, 25).SelectMany(x => Enumerable.Range(-12, 25).Select(y => new Point(here.X + x, here.Y + y)))
+            .Where(p => p.DistanceTo(here) is >= 6 and <= 12 && p.DistanceTo(ahead) > here.DistanceTo(ahead) + 2 && Beside(p) >= 5 && grid.HasRoomToStand(p) && grid.IsWalkClear(here, p))
+            .OrderByDescending(Beside).Select(p => (Point?)p).FirstOrDefault();
     }
 
     /// <summary>
