@@ -2010,3 +2010,5 @@ D2Dotnet.Automation.Survival.SurvivalContext.ManaDrainers.get -> int
 D2Dotnet.Automation.Survival.SurvivalContext.ManaDrainers.init -> void
 D2Dotnet.Automation.Survival.SurvivalTimers.RejuvenationBefore.get -> System.DateTime
 D2Dotnet.Automation.Survival.SurvivalTimers.RejuvenationBefore.init -> void
+virtual D2Dotnet.Automation.Quests.QuestActivity.OnlyHandsOver.get -> bool
+override D2Dotnet.Automation.Quests.Act3.GoldenBird.OnlyHandsOver.get -> bool

@@ -77,8 +77,14 @@ public sealed partial class GoalRunner
     {
         ArgumentNullException.ThrowIfNull(goal);
         var candidates = goal.Candidates(context).ToList();
-        return _selector.Next(candidates, context) is { } next ? BeforeLevelling(next, candidates, context) : null;
+        return HandedOver(candidates, context) ?? (_selector.Next(candidates, context) is { } next ? BeforeLevelling(next, candidates, context) : null);
     }
+
+    // What is handed over right here comes before all else.
+    private static ActivityChoice? HandedOver(IReadOnlyList<IActivity> candidates, ActivityContext context) =>
+        candidates.OfType<Quests.QuestActivity>().FirstOrDefault(q => q.OnlyHandsOver && !q.IsDone(context) && q.Readiness(context).IsReady) is { } quest
+            ? new ActivityChoice(quest, "all that is left of it is handed over in this town")
+            : null;
 
     // Driven out of one so often, another open quest of the act is tried first.
     private const int TurnsToAnother = 2;

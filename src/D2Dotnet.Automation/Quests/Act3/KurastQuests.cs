@@ -187,6 +187,15 @@ public sealed class GoldenBird : QuestActivity
     public override bool IsDone(ActivityContext context) => base.IsDone(context) && !Services.HasItem(ItemId.PotionOfLife);
 
     /// <inheritdoc/>
+    // (Picked up at 06:14:25 and carried through five of the act's quests and some thirty stops in town, the potion's 20 life waiting: run4572-4577, 31 December 2026.)
+    public override bool OnlyHandsOver => !_notTaken && Carried && Services.Player().Area == Services.Town;
+
+    private bool Carried => Services.HasItem(ItemId.AJadeFigurine) || Services.HasItem(ItemId.TheGoldenBird) || Services.HasItem(ItemId.PotionOfLife);
+
+    // Tried, and still in the bag: from then on in its turn.
+    private bool _notTaken;
+
+    /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
@@ -196,7 +205,7 @@ public sealed class GoldenBird : QuestActivity
         var bot = Services;
         // (A figurine picked up sets InProgress2: with none carried it is handed over, and Alkor owes the potion. Thornwyn, with no
         // errand between the bird given and the next choice, was sent to hunt for a second figurine, run3867 18:54:07, 22 December 2026.)
-        var nothingCarried = !bot.HasItem(ItemId.AJadeFigurine) && !bot.HasItem(ItemId.TheGoldenBird) && !bot.HasItem(ItemId.PotionOfLife);
+        var nothingCarried = !Carried;
         var handedOver = nothingCarried && !_askedForNothing && (bot.QuestState(Quest) & QuestStatus.InProgress2) != 0;
         if (nothingCarried && !handedOver)
         {
@@ -258,6 +267,8 @@ public sealed class GoldenBird : QuestActivity
             Services.ClosePanels();
             q.Log("Drank the Potion of Life.");
         }
+
+        _notTaken = Carried;
 
         await Services.ProofQuestLogAsync($"{Quest} ({bot.QuestState(Quest)})", cancellationToken).ConfigureAwait(false);
     }

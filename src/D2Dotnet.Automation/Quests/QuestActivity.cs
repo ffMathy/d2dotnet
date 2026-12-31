@@ -797,6 +797,12 @@ public abstract class QuestActivity : IQuestActivity, Goals.INeedsFromTown
     /// </summary>
     public virtual bool NeedsNoOther => false;
 
+    /// <summary>
+    /// Whether all that is left of it is handing something over in the town the character stands in (the jade figurine in their bag, on the docks of Kurast):
+    /// such a one comes before every other, a few steps for a reward that would else wait for its turn.
+    /// </summary>
+    public virtual bool OnlyHandsOver => false;
+
     /// <inheritdoc/>
     public virtual IReadOnlyList<MonsterId> RewardGivers => [];
 

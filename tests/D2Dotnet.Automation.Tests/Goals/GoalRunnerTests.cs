@@ -285,6 +285,28 @@ public sealed class GoalRunnerTests
         Assert.Equal(next == "Tainted Sun", choice.Reason.Contains("too hard at level 10", StringComparison.Ordinal));
     }
 
+    // (The jade figurine carried for two hours: run4572-4577, 31 December 2026.)
+    [Theory]
+    [InlineData(AreaId.KurastDocks, true, "Golden Bird")]
+    [InlineData(AreaId.FlayerJungle, true, "Blade")] // out in the field: no way home for it
+    [InlineData(AreaId.KurastDocks, false, "Blade")] // none found yet: in its turn
+    public async Task What_is_only_handed_over_in_the_town_the_character_stands_in_comes_first(AreaId at, bool carried, string next)
+    {
+        var rig = new Rig();
+        var bot = new Quests.FakeQuestBot(at) { Act = ActId.Act3 };
+        var services = bot.Services(new Quests.ListLogger());
+        if (carried)
+            bot.Carry(ItemId.AJadeFigurine);
+        var (blade, bird) = (new D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion(services), new D2Dotnet.Automation.Quests.Act3.GoldenBird(services));
+        var goal = new FakeGoal(blade, bird);
+        Assert.Contains(next, rig.Runner.Next(goal, rig.Context)!.Activity.Title, StringComparison.Ordinal);
+        if (next != "Golden Bird")
+            return;
+        // (Nobody takes it: not tried again and again.)
+        await bird.RunAsync(rig.Context);
+        Assert.Contains("Blade", rig.Runner.Next(goal, rig.Context)!.Activity.Title, StringComparison.Ordinal);
+    }
+
     // (Level 76 asked for the Hellforge, Diablo and Act 5 untried: run4479 01:33:24, 30 December 2026.)
     [Theory]
     [InlineData(12, 1, true, "Terror")] // the way on does not wait for it
