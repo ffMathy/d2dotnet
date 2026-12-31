@@ -1441,6 +1441,32 @@ public sealed partial class FightEngineTests
             Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
     }
 
+    [Theory]
+    [InlineData(5, 20, false, 12)] // room to shoot from past what it comes
+    [InlineData(10, 20, false, 7)] // none: out of its blows only
+    [InlineData(10, 20, true, 15)] // held, the traps shooting: as far off as they are laid from
+    [InlineData(10, 8, true, 7)]
+    public void A_boss_that_a_companion_holds_is_kept_farther_off(double comes, int reach, bool held, double within) =>
+        Assert.Equal(within, BossKite.FledWithin(comes, reach, held));
+
+    // (Hephasto held by the Shadow Master, the character 8 to 9 off for 28 s: run4560 01:56:30, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.ShadowMaster, true)]
+    [InlineData(MonsterId.LightningSentry, false)] // a trap holds nobody
+    public async Task A_trapper_steps_out_of_reach_of_a_boss_while_a_companion_holds_it(MonsterId beside, bool steps)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = false;
+        var boss = Foe(1, new Point(109, 100), MonsterId.Hephasto, MonsterType.SuperUnique);
+        f.World.Monsters.AddRange([boss, Foe(2, new Point(111, 100), beside)]);
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([.. f.Roles.Character.Stats, new Stat(StatId.VelocityPercent, 80)]) };
+        Assert.Equal(steps, f.Monsters.AllHeld([boss], f.Roles.Character.Position));
+        var tactic = new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { TrapsWork = (_, _) => true };
+        await tactic.TryAsync(f.Context(boss));
+        if (steps)
+            Assert.True(f.Movement.Moves[^1].To.DistanceTo(boss.Position) > 11);
+    }
+
     // (Walked 22 off, out of sight of four of five traps, all laid anew beside Hephasto: run4484 02:43:14, 30 December 2026.)
     [GoldenTheory]
     [InlineData(true)]

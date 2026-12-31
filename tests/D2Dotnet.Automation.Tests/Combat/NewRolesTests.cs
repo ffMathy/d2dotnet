@@ -251,6 +251,14 @@ public sealed class NewRolesTests
         Assert.NotNull(lengths.Of(SkillId.BurstOfSpeed, 5, _ => 0));
     }
 
+    [Theory]
+    [InlineData(BuffMoment.LeavingTown, 168, 84)]
+    [InlineData(BuffMoment.BeforeBoss, 168, 84)]
+    [InlineData(BuffMoment.Lapsed, 168, 15)]
+    [InlineData(BuffMoment.Lapsed, 40, 10)]
+    public void A_buff_is_renewed_sooner_in_town_and_before_a_boss_than_on_the_way(BuffMoment moment, int lasts, int within) =>
+        Assert.Equal(TimeSpan.FromSeconds(within), ProfileBuffs.RenewedWithin(TimeSpan.FromSeconds(lasts), moment));
+
     [Fact]
     public void A_buff_about_to_run_out_is_due_again_while_it_is_still_on_them()
     {

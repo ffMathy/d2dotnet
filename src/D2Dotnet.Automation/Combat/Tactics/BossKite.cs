@@ -52,7 +52,11 @@ public sealed class BossKite : IFightTactic
     /// </summary>
     /// <param name="comes">How far it comes in two casts.</param>
     /// <param name="reach">How far the character shoots.</param>
-    internal static double FledWithin(double comes, int reach) => NearestStand + comes is var r && r + KeepBeyond <= reach - 2 ? r : NearestStand;
+    /// <param name="held">Whether a companion holds it while the character's traps shoot at it: then as far off as they are laid from, not the 7.</param>
+    // (Hephasto beside the Shadow Master for 28 s, five traps on it and the character 8 to 9 off all the while: the Shadow Master fell, Hephasto was at them within the second, 88 % to 29 %
+    // of their life in one blow with 5 % of its own left; run4560 01:56:30-01:56:58, 31 December 2026.)
+    internal static double FledWithin(double comes, int reach, bool held = false) =>
+        NearestStand + comes is var r && r + KeepBeyond <= reach - 2 ? r : held ? Math.Max(NearestStand, reach - 2 - KeepBeyond) : NearestStand;
 
     // How far past that the character goes.
     private const int KeepBeyond = 3;
@@ -112,10 +116,11 @@ public sealed class BossKite : IFightTactic
         // fled from at 20 every half second, run3511, 11:03), so it counts within 7 only, as before.
         var casts = 2 * player.CastingFrames / 25.0;
         var farthest = context.Reach - 2;
-        double Reach(Monster b) => FledWithin(_monsters.Comes(b, casts), context.Reach);
-        double Keep(Monster b) => Math.Clamp(Reach(b) + KeepBeyond, 11, farthest);
         // On foot, only from one the walk gains a cast on.
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player));
+        bool Held(Monster b) => !canHop && TrapsWork?.Invoke(player, b) == true && _monsters.AllHeld([b], player.Position);
+        double Reach(Monster b) => FledWithin(_monsters.Comes(b, casts), context.Reach, Held(b));
+        double Keep(Monster b) => Math.Clamp(Reach(b) + KeepBeyond, 11, farthest);
         // (On foot a way the others stand in is none: five Tainted round Ysmira, their unique 5,8 off, and the walk to a spot
         // 20 from it took 2 s without a cast, 72 % to 40 % of their life, driven out; run3981 08:03:01, 24 December 2026.
         // The step back's roomiest spot, or the fight, comes after this rule.)

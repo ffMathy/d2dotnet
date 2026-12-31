@@ -322,7 +322,7 @@ when the monsters are no danger to the character.
   them, up and gone through while the stun lasts, without a step aside from a bolt. A trapper still laying traps as the crowd, or one champion, unique or
   boss, arrives leaves the rest for after it, and so when a strong one that was near already comes to arm's length.
 - **Out of a boss's reach while the traps shoot**: with all their traps standing round a boss that runs slower than they do, a trapper keeps
-  walking out of its reach, to a spot the traps still shoot at and near their own portal where there is one, as it comes along, and comes back to a stand only to lay the next trap. A trap with a wall between it and the monster
+  walking out of its reach, to a spot the traps still shoot at and near their own portal where there is one, as it comes along, and comes back to a stand only to lay the next trap. A faster one is walked away from as far as traps can be laid from while a companion holds it. A trap with a wall between it and the monster
   does not count: another is laid in its place.
 - **A step back before they are on them**: two or more monsters beside them, a boss or a champion, or, with a hop, a boss running up
   or one of its guards whose blow takes a tenth of their life, and the character steps back to a
@@ -424,7 +424,7 @@ when the monsters are no danger to the character.
   once, the aim following the target; War Cry too, though its build fights hand to hand. What is swung (Zeal, Bash) walks them into reach
   and is clicked.
 - **Shouts and armours before they run out**: how long each buff lasts is worked out from the game's tables and the skill's level, and it is
-  put on again some fifteen seconds before its end, before a boss from half its length on. Battle Orders, Holy Shield and Burst of Speed
+  put on again some fifteen seconds before its end, before a boss or on leaving town from half its length on. Battle Orders, Holy Shield and Burst of Speed
   are put back in the middle of a fight too when they are gone. An Assassin has Fade in place of Burst of Speed once it is learned, about the start of Hell:
   the two cannot stand together, and Hell takes 100 off every resistance. For a run past what stands about, Burst of Speed goes on instead, half as fast
   again, and Fade is back before those who fill the way are fought, unless three or more are upon the character already, and for the next fight. In a level where such a run had to be given up, Fade stays on for the next one.

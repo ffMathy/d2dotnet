@@ -139,8 +139,13 @@ public sealed class ProfileBuffs : IBuffStrategy
     // (Brakka's Battle Orders ran out in the Den of Evil, 1152 life down to 686, and was put back a moment later, run4145 04:38:55, 26 December
     // 2026. Before a boss from half its length on: nobody stops there to shout again. One past its end and still up was cast by the fight.)
     private bool RunsOut(BuffSpec buff, BuffMoment moment) =>
-        buff.Soaks is null && _ends.TryGetValue(buff.Skill, out var end) && end.At - _time.GetUtcNow() is var left && left > TimeSpan.Zero
-        && left <= (moment == BuffMoment.BeforeBoss ? end.Length / 2 : end.Length / 4 < RenewWithin ? end.Length / 4 : RenewWithin);
+        buff.Soaks is null && _ends.TryGetValue(buff.Skill, out var end) && end.At - _time.GetUtcNow() is var left && left > TimeSpan.Zero && left <= RenewedWithin(end.Length, moment);
+
+    /// <summary>How long before its end a buff that lasts <paramref name="length"/> is cast anew at <paramref name="moment"/>.</summary>
+    // (In town from half its length on too: the cast costs nothing there, and the fight outside may be a boss's, begun at once on coming out of the portal. Kessra left town with 36 s of
+    // their Fade, it ran out two seconds before Hephasto, at 5 % of its life, struck them from 88 % to 29 %, and the fight was lost; run4560 01:56:20-01:56:58, 31 December 2026.)
+    internal static TimeSpan RenewedWithin(TimeSpan length, BuffMoment moment) =>
+        moment is BuffMoment.BeforeBoss or BuffMoment.LeavingTown ? length / 2 : length / 4 < RenewWithin ? length / 4 : RenewWithin;
 
     /// <summary>Whether the game lets a skill be cast in a town (<see cref="D2Dotnet.Data.SkillTrait.InTown"/>); null: none is cast there.</summary>
     public Func<SkillId, bool>? CastInTown { get; init; }

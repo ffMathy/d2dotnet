@@ -309,8 +309,14 @@ public sealed class MonsterQueries
         var pace = Comes(boss, 1);
         var ahead = WalkedAway * (1 - pace / RunsAt(player));
         return pace > 0 && ahead < pace * player.CastingFrames / 25.0
-            && !_reader.ReadMonsters().Any(m => (m.IsPet || m.IsMercenary) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(boss.Position) <= Combat.SummonAtTheBoss.Beside);
+            && !Holders().Any(h => h.DistanceTo(boss.Position) <= Combat.SummonAtTheBoss.Beside);
     }
+
+    // Where the companions stand that a monster strikes at: the mercenary and the summons alive, not a trap, which nothing strikes.
+    // (Traps counted: with four beside Hephasto it was taken for held once the Shadow Master had fallen, not thrown back as it came, and struck the character from 88 % to 29 %; run4560
+    // 01:56:58, 31 December 2026.)
+    private List<Point> Holders() =>
+        [.. _reader.ReadMonsters().Where(m => (m.IsMercenary || m.IsPet && !Combat.TrapPlacement.IsTrapUnit(m.Class)) && m.GetStat(StatId.Life) > 0).Select(m => m.Position)];
 
     /// <summary>
     /// Whether each of <paramref name="monsters"/> is held: a summon or the mercenary stands beside it, nearer to it than
@@ -322,7 +328,7 @@ public sealed class MonsterQueries
     // walk into and cast nothing until the mercenary fell; run4090 12:53:07-12:53:27, 25 December 2026.)
     internal bool AllHeld(IEnumerable<Monster> monsters, Point from)
     {
-        var holders = _reader.ReadMonsters().Where(m => (m.IsPet || m.IsMercenary) && m.GetStat(StatId.Life) > 0).Select(m => m.Position).ToList();
+        var holders = Holders();
         return monsters.All(m => holders.Any(h => h.DistanceTo(m.Position) <= Combat.SummonAtTheBoss.Beside && h.DistanceTo(m.Position) < from.DistanceTo(m.Position)));
     }
 
