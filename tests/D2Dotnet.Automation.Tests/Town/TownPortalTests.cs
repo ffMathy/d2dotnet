@@ -609,6 +609,41 @@ public sealed class TownPortalTests
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 45, monster: true, scrolls: 10, onFoot: true, away: 30, pack: 1));
     }
 
+    // Monsters no danger to a passer-by that take the share of their life the test says.
+    private sealed class Taking(double share) : IThreatAssessment
+    {
+        private readonly ThreatReport _report = ThreatReport.None with { Grade = ThreatGrade.Nuisance, LifeShare = share };
+
+        public ThreatReport Assess(MainPlayer character, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => monsters.Count == 0 ? ThreatReport.None : _report;
+
+        public AreaThreat AssessArea(MainPlayer character, AreaId area) => new(_report, ThreatReport.None);
+
+        public bool IsBeyond(MainPlayer character, Monster monster) => false;
+    }
+
+    // (36 opened in six minutes before Devilkin that take 0 to 2 % of a life; run4583 10:27:57, 31 December 2026.)
+    [Theory]
+    [InlineData(0.01, MonsterType.Normal, false)]
+    [InlineData(0.01, MonsterType.Champion, true)]
+    [InlineData(0.2, MonsterType.Normal, true)]
+    public async Task No_portal_is_brought_along_for_a_pack_that_can_do_nothing_to_them(double share, MonsterType type, bool opened)
+    {
+        var (service, _, game) = Make(new Taking(share));
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - 30, at.Y), game.Player.Name));
+        game.Monsters = [.. Enumerable.Range(1, 3).Select(n => Monster(n, MonsterId.Zombie, type) with { Position = new Point(at.X + 30, at.Y) })];
+
+        await service.BringPortalAlongAsync();
+
+        Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
+    }
+
     // (A dozen dead in one fight, and out of the game with their portal 27 steps off; run4407 06:11:57, 29 December 2026.)
     [Theory]
     [InlineData(false, 27, 2, 10, true)]

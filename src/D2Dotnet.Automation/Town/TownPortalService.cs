@@ -826,6 +826,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // after seven minutes in the Chaos Sanctuary; run4509 09:43:28-09:43:36, 30 December 2026.)
         if (!hops && !WorthAWayOut(player, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)], StandsWithin(player, WalkedTo) ? APack : AFew))
             return;
+        // (Nor for a pack that can do next to nothing to them: 36 opened in six minutes of Hell's Black Marsh and Tower, a scroll and half a second each, before Devilkin and
+        // Ghosts foreseen to take 0 to 2 % of a life; run4583 10:27:57-10:34:10, 31 December 2026.)
+        if (!hops && NextToNothing(player, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)]))
+            return;
         // (Nor with a pack running up at one whose traps are still to be laid: 0.6 s for the portal, four champion Urdars 3 off as it stood and a unique one's pack the next time, no trap
         // laid before they were there, none of them killed, and the game left twice; run4489 03:39:57-03:40:06 and 03:40:49-03:40:55, 30 December 2026. The fight opens one after its first
         // traps: WayOutKeptNear.)
@@ -891,6 +895,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     private bool WorthAWayOut(MainPlayer player, IReadOnlyCollection<Monster> inSight, int pack) =>
         inSight.Count >= pack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique || _roles.Monsters.StrikesHard(player, m));
+
+    // Whether they are ordinary ones that a whole fight with takes no more than a scratch: nobody flees from those. (One that strikes hard is never among them.)
+    private bool NextToNothing(MainPlayer player, List<Monster> inSight) =>
+        !inSight.Exists(m => m.IsElite || _roles.Monsters.StrikesHard(player, m))
+        && _roles.Threats?.Assess(player, player.Position, inSight, ThreatStay.Fighting) is { Grade: ThreatGrade.Harmless or ThreatGrade.Nuisance, LifeShare: < AScratch };
+
+    // The share of their life.
+    private const double AScratch = 0.05;
 
     // Back among several that shoot, whom a level with nobody in it keeps where the character left them: out of their lines before the next way out is
     // opened, which the character then also comes back by. (Out beside three of Baal's cold mages, half a second spent opening it there, and at each of the next three
