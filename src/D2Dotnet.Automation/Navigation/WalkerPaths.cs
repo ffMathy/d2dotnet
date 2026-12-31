@@ -93,7 +93,7 @@ public sealed partial class Walker
     internal static float Body(MapGrid grid, Point p, IReadOnlyList<Point> monsters, Point me, Point goal) => InTheirWay(grid, p, monsters, me, goal) ? 30 : 0;
 
     /// <summary>
-    /// How much a subtile of a barricade's gate standing at one of <paramref name="gates"/> costs a walk: across it some 30 steps' worth, the time it takes to break it down.
+    /// How much a subtile of a barricade's gate or wall standing at one of <paramref name="gates"/> costs a walk: across it some 30 steps' worth, the time it takes to break it down.
     /// </summary>
     // (The game's map holds the gap open and the gate is a monster in it: pressed against for up to 2.7 s at each, under fire, before the way round was looked for; Arreat Plateau,
     // run4405 05:29:07-05:32:36, 29 December 2026.)

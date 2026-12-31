@@ -639,6 +639,22 @@ public sealed class MonsterQueries
     // Prison's bars): it hurts nobody, and matters only where it walls the way.
     internal bool OnlyStands(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "Idle";
 
+    // One of those a walk has to go round or break, for as long as it stands; bones fall by themselves (StandingBones).
+    internal bool StandsInTheWay(Monster monster)
+    {
+        if (_noTables || monster.Class is MonsterId.BoneWall or >= MonsterId.BonePrison and <= MonsterId.BonePrison4)
+            return false;
+        try
+        {
+            return OnlyStands(monster);
+        }
+        catch (FileNotFoundException)
+        {
+            _noTables = true;
+            return false;
+        }
+    }
+
     // The copy a boss makes of itself (Baal's: monstats.txt's AI): what is done to it is not done to the boss, a new one takes its place, and it is gone once the character
     // has been away for some seconds. (Two visits to Baal's chamber, 34 Tornados, went to the copy, "guards: those first" and "in range, that one first", Baal at 75 % beside
     // it; run4413 09:08:48-09:09:49, 29 December 2026. Guides leave it be: maxroll.gg/d2/meta/worldstone-keep-and-baal-farming-guide, almarsguides.com on the Eve of Destruction.)

@@ -675,6 +675,17 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
     }
 
+    // (3.6 s pressed against a wall of the barricade two steps off; run4598 15:35:46-15:35:49, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BarricadeDoor, true)]
+    [InlineData(MonsterId.BarricadeWallLeft, true)]
+    [InlineData(MonsterId.PrisonDoor, true)]
+    [InlineData(MonsterId.BoneWall, false)] // these fall by themselves
+    [InlineData(MonsterId.BonePrison3, false)]
+    [InlineData(MonsterId.DeathMauler, false)]
+    public void What_only_stands_there_is_gone_round_until_it_is_broken(MonsterId kind, bool stands) =>
+        Assert.Equal(stands, new Fixture(GoldenGame.Install!.Data).Monsters.StandsInTheWay(Foe(1, new Point(105, 100), kind)));
+
     // (Blasts, rings and steps aside took every turn, and none was a shot, before which alone it was renewed; run4598 15:21:11-15:21:27, 31 December 2026.)
     [GoldenTheory]
     [InlineData(CharacterClass.Necromancer, SkillId.BoneArmor, 725, 10, false)]

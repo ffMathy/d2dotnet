@@ -437,8 +437,9 @@ public sealed partial class Walker : IWalker
                 var dangers = fight ? [] : about.SelectMany(m => Enumerable.Repeat(m.Position, _monsters.Stuns(m) ? 2 : 1)).ToList();
                 var shooters = fight ? [] : about.Where(m => _monsters.ShootsHard(Player(), m)).Select(m => m.Position).ToList();
                 var stunners = fight && !TeleportTravel(Player()) ? about.Where(_monsters.Stuns).Select(m => m.Position).ToList() : [];
-                // (A barricade's gate shut across the way: round by the next gap, unless that is much longer than breaking it.)
-                var gates = TeleportTravel(Player()) ? [] : about.Where(m => m.Class is MonsterId.BarricadeDoor or MonsterId.BarricadeDoor2).Select(m => m.Position).ToList();
+                // (A barricade's gate or wall across the way: round by the next gap, unless that is much longer than breaking it.)
+                // (Its walls too: 3.6 s pressed against one two steps off, archers about; run4598 15:35:46-15:35:49, 31 December 2026.)
+                var gates = TeleportTravel(Player()) ? [] : about.Where(_monsters.StandsInTheWay).Select(m => m.Position).ToList();
                 // (Bones across the way, the character's own too: round them, unless that is longer than they stand.)
                 var bones = TeleportTravel(Player()) ? [] : _monsters.StandingBones(Player().Position, BonesAhead).Select(b => b.Position).ToList();
                 IReadOnlyList<Point>? found = null;
