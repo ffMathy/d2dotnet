@@ -127,6 +127,7 @@ public sealed class TownServicesTests
     [InlineData(2, 1, false)] // one left of two: with the next walk there
     [InlineData(2, 0, true)]
     [InlineData(4, 2, true)] // a boss ahead asks for four
+    [InlineData(4, 3, false)] // and three are left (run4578 08:45:03, 31 December 2026)
     [InlineData(4, 4, false)]
     [InlineData(0, 0, false)]
     public void A_second_seller_is_walked_to_only_for_what_has_run_out_or_a_boss_ahead_asks_for(int planned, int had, bool worth) =>

@@ -565,7 +565,7 @@ when the monsters are no danger to the character.
   the bag is short of room for loot. Any such build carries four more for an hour after it ran out of mana, and another four when it
   did twice and the bag has room. A column of antidotes takes the place of mana only once Andariel is the next quest, and one of
   thawing potions once Duriel is, or Mephisto or Anya's Frozen River while the character's cold resistance is under 50 %, or Travincal or Baal while it is
-  under nothing, for as long as any are carried. Ormus has none, nor antidotes or stamina potions, so in Kurast they are bought from Alkor, once a kind has run out or a boss ahead asks for more. One is drunk as the boss
+  under nothing, for as long as any are carried. Ormus has none, nor antidotes or stamina potions, so in Kurast they are bought from Alkor, once a kind has run out, or a boss ahead asks for more and half of that or less is left. One is drunk as the boss
   comes near, or as anyone that casts cold does while that resistance is under nothing, and whenever the character is chilled and losing life. Those potions are bought before the spare healing and mana potions, into the bag's last cells
   if need be, and an antidote is drunk again as soon as the character is poisoned anew by enough to matter.
   A character who goes on foot carries two stamina potions, and drinks one with under a quarter of their stamina left and nothing within 25 steps (or everything about blinded, and none of it beside them), so that they can still run when the next pack comes.

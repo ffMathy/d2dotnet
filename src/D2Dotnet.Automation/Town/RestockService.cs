@@ -477,11 +477,12 @@ public sealed partial class RestockService
     }
 
     /// <summary>
-    /// Whether a kind is worth the walk to a second seller: it has run out, or a boss ahead asks for more of it than any trip does. What else is short of
-    /// is bought there too, then.
+    /// Whether a kind is worth the walk to a second seller: it has run out, or a boss ahead asks for more of it than any trip does and half of that or less is
+    /// left. What else is short of is bought there too, then.
     /// </summary>
     // (11 s to Alkor and back for the second antidote and the second stamina potion, one of each in the bag: run4455 19:48:34-19:48:45, 29 December 2026.)
-    internal static bool WorthTheWalk(int planned, int had) => had < planned && (had == 0 || planned > ForLoot);
+    // (17 s to Alkor and back for the fourth thawing potion, three in the bag and the High Council's fight under way: run4578 08:45:03-08:45:20, 31 December 2026.)
+    internal static bool WorthTheWalk(int planned, int had) => had < planned && (had == 0 || planned > ForLoot && had * 2 <= planned);
 
     /// <summary>Who in the town always has <paramref name="kind"/> where the town's potion seller never does; null when that one has it, or nobody does.</summary>
     internal static MonsterId? AnotherSeller(ShopSupply supply, AreaId town, ItemId kind) =>
