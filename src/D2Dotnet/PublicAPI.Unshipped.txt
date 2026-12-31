@@ -65,3 +65,4 @@ D2Dotnet.Game.SkillPoints.Item.init -> void
 D2Dotnet.Game.SkillBinding.Item.get -> D2Dotnet.UnitId?
 D2Dotnet.Game.SkillBinding.Item.init -> void
 static D2Dotnet.Game.InventoryExtensions.IsRepairable(this D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Memory.GameReader.ReadBones() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!

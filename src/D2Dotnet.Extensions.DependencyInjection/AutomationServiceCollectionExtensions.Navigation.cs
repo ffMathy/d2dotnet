@@ -308,7 +308,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Push = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct),
             MercenaryLives = () => sp.Get<GameReader>().ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0),
-            Monsters = sp.Get<MonsterQueries>(), Bus = sp.Get<IMessageBus>() },
+            Monsters = sp.Get<MonsterQueries>(), Bus = sp.Get<IMessageBus>(), Clock = sp.Get<IGameClock>() },
         new GiveUpStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>()),
     ]);
 

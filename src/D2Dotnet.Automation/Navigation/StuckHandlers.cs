@@ -532,6 +532,39 @@ public sealed class SidestepStuckHandler : IStuckHandler
     /// <summary>Whether a living mercenary is with the character, who kills what the character does not hurt; null: taken for so.</summary>
     public Func<bool>? MercenaryLives { get; init; }
 
+    /// <summary>The game's clock, to wait for bones in the way to fall; null: they are gone round as anything else is.</summary>
+    public IGameClock? Clock { get; init; }
+
+    // How near the next steps a piece of bone stands that is what is in the way (a piece and the character take up three subtiles each).
+    private const int BoneInTheWay = 2;
+
+    // (A cap: bones stand 24 s (skills.txt), and the game does not count while nobody is in the level.)
+    private static readonly TimeSpan BonesStand = TimeSpan.FromSeconds(25);
+
+    // Bones conjured across the way fall of themselves: what is beyond them is fought over them, else they are waited for. No wall is marked, and the walk's failed steps do not count.
+    private async Task<bool> WaitForBonesAsync(StuckContext context, Point here, CancellationToken cancellationToken)
+    {
+        if (Monsters is not { } monsters || Clock is not { } clock)
+            return false;
+        List<Point> next = [here, .. context.Path.Take(4)];
+        bool Stand() => monsters.StandingBones(here, 10).Any(b => next.Exists(p => p.DistanceTo(b.Position) <= BoneInTheWay));
+        if (!Stand())
+            return false;
+        bool ToFight() => monsters.Enemies(here, FoughtWithin).Any(m => context.Grid.IsLineClear(here, m.Position) && !monsters.IsImmune(_player.Player(), m));
+        context.Session.Failures = 0;
+        if (Bus is { } bus && ToFight())
+        {
+            NavigationLog.Line(_logger, $"Bones stand in the way at {here}: those beyond are fought over them.");
+            await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
+        NavigationLog.Line(_logger, $"Bones stand in the way at {here}: waiting for them to fall.");
+        await _steps.MarkAsync("waiting for the bones in the way to fall", cancellationToken).ConfigureAwait(false);
+        await clock.UntilAsync(() => !Stand() || Bus is not null && ToFight(), BonesStand, "BonesFall", cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
 
@@ -561,6 +594,8 @@ public sealed class SidestepStuckHandler : IStuckHandler
             return StuckResolution.NotMine;
         var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
+        if (await WaitForBonesAsync(context, here, cancellationToken).ConfigureAwait(false))
+            return StuckResolution.Handled;
         // (A monster dies or moves on, a wall does not: one Scarab at 78 % life in a lane of the Maggot Lair was marked as a wall, no path was left, and all that was killed behind them
         // was given up for the way by the waypoint, to the same lane; run4428 12:50:54-12:51:29, 29 December 2026. A walk's tenth failed step still ends it.)
         // (At the first failed step, each a second pressed against them: looked for at every third only, 3 to 6 s each time, eight times in four minutes; run4430 13:30:00-13:33:56.)

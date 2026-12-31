@@ -363,6 +363,11 @@ public sealed class MonsterQueries
         _reader.ReadMonsters().Where(m => m.IsConjuredWall && m.GetStat(StatId.Life) > 0 && from.DistanceTo(m.Position) <= range)
             .OrderBy(m => from.DistanceTo(m.Position));
 
+    /// <summary>All bones that stand within <paramref name="range"/> of <paramref name="from"/>, a monster's (<see cref="ConjuredWalls"/>) and the character's own, nearest first.</summary>
+    internal IEnumerable<Monster> StandingBones(Point from, int range) =>
+        ConjuredWalls(from, range).Concat(_reader.ReadBones().Where(m => from.DistanceTo(m.Position) <= range)).DistinctBy(m => m.Id)
+            .OrderBy(m => from.DistanceTo(m.Position));
+
     /// <summary>
     /// The nearest piece of the Bone Prison that shuts in whoever stands at <paramref name="at"/> (all four of its pieces stand
     /// round it, whichever of them it stands by); null when none does, or a piece of it is broken.

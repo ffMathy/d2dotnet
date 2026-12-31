@@ -144,6 +144,33 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(cleared == 1, grid.IsWalkable(new Point(104, 100)));
     }
 
+    // (The character's own bones in a lane of the Maggot Lair, taken for a wall, and the way given up for the town three times; run4567 04:17:44-04:20:22, 31 December 2026.)
+    [Theory]
+    [InlineData(MonsterId.BoneWall, 103, false, true, 0)]
+    [InlineData(MonsterId.BonePrison, 103, false, true, 0)]
+    [InlineData(MonsterId.BoneWall, 103, true, true, 1)] // those beyond are fought over them
+    [InlineData(MonsterId.BoneWall, 112, false, false, 0)] // too far ahead to be what is in the way
+    public async Task Bones_in_the_way_are_waited_for_and_not_taken_for_a_wall(MonsterId bones, int x, bool enemy, bool waited, int fights)
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = bones, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        if (enemy)
+            f.Movement.More.Add(new Monster { Id = new UnitId(21), Class = MonsterId.Scarab, Position = new Point(108, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var fought = 0;
+        var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
+        {
+            Monsters = f.Movement.Queries(true), Clock = f.Clock,
+            Bus = RecordingBus.Of(command => fought += command is D2Dotnet.Automation.Combat.ClearAround ? 1 : 0),
+        };
+        var grid = WalkerTests.Corridor(99, 101);
+        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = 3 };
+        Assert.Equal(StuckResolution.Handled, await handler.TryAsync(new StuckContext(grid, session, PathAhead())));
+        Assert.Equal(waited, grid.IsWalkable(new Point(104, 100)));
+        Assert.Equal(waited ? 0 : 3, session.Failures);
+        Assert.Equal(fights, fought);
+    }
+
     // (Between two Jungle Hunters whom lightning does not hurt, "cleared from here" 40 times in 53 s; run4443 16:47:25-16:48:18, 29 December 2026.)
     [Theory]
     [InlineData(true, false, "pushed", 1, StuckResolution.Handled)]

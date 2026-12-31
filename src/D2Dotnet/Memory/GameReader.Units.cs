@@ -166,6 +166,19 @@ public sealed partial class GameReader
 
     private KeptRead<IReadOnlyList<Monster>>? _keptTraps;
 
+    /// <summary>
+    /// The standing bones of a Necromancer's Bone Wall or Bone Prison, left out of <see cref="ReadMonsters"/> as they are never fought: a wall to the
+    /// character too while they stand. Nearest to the player first.
+    /// </summary>
+    // (Both of a player's skills raise "bonewall" (skills.txt's summon column); a monster's prison is of boneprison1 to 4, which are read as monsters. Unread, the character's own bones
+    // in a lane of the Maggot Lair were taken for a wall the map does not show, and the way was given up for the town three times; run4567 04:17:44-04:20:22, 31 December 2026.)
+    public IReadOnlyList<Monster> ReadBones() =>
+        Source is not null ? [.. ReadMonsters().Where(m => m.Class == MonsterId.BoneWall)] : Kept(ref _keptBones, () => ReadUnitsOf(BoneMonsters));
+
+    private KeptRead<IReadOnlyList<Monster>>? _keptBones;
+
+    internal static readonly FrozenSet<MonsterId> BoneMonsters = new[] { MonsterId.BoneWall }.ToFrozenSet();
+
     // The units the Assassin's trap skills raise (skills.txt's summon column of the assassintrap pets).
     internal static readonly FrozenSet<MonsterId> TrapMonsters = new[]
     {

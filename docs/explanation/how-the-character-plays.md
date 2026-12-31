@@ -84,6 +84,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Their mercenary or one of the townsfolk in the way**, in a doorway for example: the character steps back for them to follow or walk on, then
   goes on. One of the townsfolk who stays there is given room to come in, the character well aside of the
   doorway; after three times the way is given up, and at last a new game has them elsewhere.
+- **Bones of a Bone Wall or a Bone Prison across the way**, the character's own too: monsters beyond them are fought over the bones, else the character waits
+  the few seconds until the bones fall.
 - **A rare rune is never left on the ground**: a Fal Rune or any above it is fetched from up to 60 steps off, before any other loot and with monsters about too, unless
   the character's life is in danger. With no room for it spare potions and things to sell give way, and else the character goes to town by portal, puts a
   charm into the stash and comes back for it. Driven off to town, they come back for it as soon as they are healed.

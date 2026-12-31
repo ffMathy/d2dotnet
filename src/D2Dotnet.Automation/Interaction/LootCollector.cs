@@ -527,7 +527,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private bool IsBehindBones(Item item)
     {
         var here = Player().Position;
-        if (here.DistanceTo(item.Position) <= 3 || !_monsters.ConjuredWalls(here, BonesAbout).Any())
+        if (here.DistanceTo(item.Position) <= 3 || !_monsters.StandingBones(here, BonesAbout).Any())
             return false;
         Log($"Bones stand between them and the {WantedGuard.NameOf(item)}: fetched once they have fallen.");
         return true;

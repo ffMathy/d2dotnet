@@ -1998,3 +1998,5 @@ D2Dotnet.Automation.Town.BeltStocker.HuntsGold.init -> void
 D2Dotnet.Automation.Items.RunewordPlanner.IsHunted(D2Dotnet.ItemId rune) -> bool
 D2Dotnet.Automation.Town.TownTripCheck.Hunted.get -> System.Func<D2Dotnet.ItemId, bool>?
 D2Dotnet.Automation.Town.TownTripCheck.Hunted.init -> void
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.Clock.get -> D2Dotnet.Automation.World.IGameClock?
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.Clock.init -> void
