@@ -391,6 +391,10 @@ public sealed class CouncilTactic : IBossTactic
             if (!CouncilNear())
                 await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             AskForMercenary(orb);
+            // (Between two rounds too: the way up is often among a pack. Geleb Flamefinger, whom only the blasts of the dead and a mercenary hurt, was fought for eight minutes with no body
+            // beside them, healed from 53 % to 99 %, and a trip home made without the mercenary, 103,725 gold there; run4559 01:28:25-01:37:50, 31 December 2026.)
+            if (!runUp && !until())
+                FetchMercenary();
             await HealedAsync(cancellationToken).ConfigureAwait(false);
             await PortalAlongAsync().ConfigureAwait(false);
             // The council members wander off the temple: the next one still standing (Next), the plain members too (the

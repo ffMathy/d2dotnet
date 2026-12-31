@@ -135,6 +135,28 @@ public sealed class Act3QuestsTests
     }
 
     [Fact]
+    public async Task The_mercenary_is_fetched_between_two_rounds_once_the_pack_about_is_dead()
+    {
+        var (bot, services, _) = World(AreaId.KurastDocks);
+        CouncilWorld(bot);
+        List<Monster> Zealots(int count) => [.. Enumerable.Range(0, count).Select(i => Unit(MonsterId.Zealot, new Point(1300 + i, 1300), MonsterType.Normal, id: 900u + (uint)i))];
+        var geleb = Unit(MonsterId.CouncilMember2, new Point(1310, 1310), MonsterType.SuperUnique, id: 21);
+        bot.Put("Monsters", new List<Monster>([geleb, .. Zealots(3)]));
+        var rounds = 0;
+        bot.OnFight = range =>
+        {
+            if (range >= 40 && ++rounds == 2)
+                bot.Put("Monsters", new List<Monster>([geleb]));
+        };
+        bot.BringBack = "their mercenary is dead";
+
+        var town = await Assert.ThrowsAsync<NeedTownException>(async () => await new KhalimsFlail(services, new CouncilTactic(services)).RunAsync(Context));
+
+        Assert.True(town.Errand);
+        Assert.Equal(2, rounds);
+    }
+
+    [Fact]
     public async Task The_council_s_members_are_followed_one_by_one_and_no_flail_is_stuck()
     {
         var (bot, services, _) = World(AreaId.Travincal);
