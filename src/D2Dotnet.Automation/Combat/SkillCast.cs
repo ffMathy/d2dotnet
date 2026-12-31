@@ -106,18 +106,6 @@ public sealed class SkillCast
         return true;
     }
 
-    /// <summary>Casts <paramref name="skill"/> on a unit of the character's own, for a skill the game takes only with that unit under the cursor (Unsummon); false when it could not be selected.</summary>
-    // (The click of AtUnitAsync, Shift held and sent the moment the unit is written in as hovered, was not taken: the character stood on with Unsummon in hand; run4595 14:09:43, 31 December 2026.)
-    internal async Task<bool> OnOwnUnitAsync(MainPlayer player, Monster own, SkillId skill, string why, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(own);
-        if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
-            return false;
-        await HandsFreeAsync(why, cancellationToken).ConfigureAwait(false);
-        return await _targeter.InteractAsync(new UnitRef(UnitType.Monster, own.Id, own.Position), MouseButton.Right, cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
-
     /// <summary>
     /// Makes <paramref name="skill"/> the right skill by its key, without a click (an aura, up while it is held there);
     /// false when it could not be selected. (Stage 44 of the architecture's migration.)

@@ -90,9 +90,7 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
     internal SkillId? LenderFor(MainPlayer player, SkillId skill)
     {
         bool Has(SkillId s) => player.Skills.TryGetValue(s, out var points) && points.Learned > 0;
-        // (Everyone's from the start, without a point; no build has a key for it.)
-        var everyones = skill == SkillId.Unsummon && player.Skills.ContainsKey(skill);
-        if (!Has(skill) && !everyones)
+        if (!Has(skill))
             return null;
         var profile = _profile();
         var quiet = profile.Summons.Where(s => !s.InFight).SelectMany(s => s.AllSkills).Where(s => s != skill && Has(s)).ToHashSet();
@@ -114,7 +112,7 @@ public sealed partial class SkillKeyBinder : IGameLifecycleHandler
         if (quiet.Count == 0)
             return null;
         var wanted = SkillTableAttack.SkillsToBind(profile, _movement().RequiredSkills, player);
-        return (everyones || wanted.Contains(skill)) && wanted.LastOrDefault(s => quiet.Contains(s) && IsOnKey(s)) is var lender && lender != default ? lender : null;
+        return wanted.Contains(skill) && wanted.LastOrDefault(s => quiet.Contains(s) && IsOnKey(s)) is var lender && lender != default ? lender : null;
     }
 
     private bool IsOnKey(SkillId skill) => _keys.Keys.Skills.Any(b => b.Skill == skill && b.Keys.VirtualKey() is not null);

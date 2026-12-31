@@ -39,3 +39,7 @@ reason.
   okay to depend on wolverines direct types." The library sends with Wolverine's `IMessageBus`; tests use the real bus.
 - **A service class whose action methods only send a command** (`TownHealer.HealInTownAsync` sending `HealInTown`): the
   command is the action; the class added nothing (the user, 18 December 2026: "What does it add?").
+- **Unsummon at the character's own Bone Wall or Bone Prison in the way** (the user's idea, built and tried live on 31 December 2026):
+  the game refuses it. Six casts at a piece of bone never began (the character stayed in mode 1), and the same click with the same
+  skill at the Clay Golem a second later cast at once and took it away (run4597 14:45:38). Unsummon takes only pets, and the bones
+  have no pet type in monstats.txt. They are walked round, fought over, or waited for.

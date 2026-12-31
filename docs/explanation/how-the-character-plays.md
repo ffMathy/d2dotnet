@@ -86,7 +86,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   goes on. One of the townsfolk who stays there is given room to come in, the character well aside of the
   doorway; after three times the way is given up, and at last a new game has them elsewhere.
 - **Bones of a Bone Wall or a Bone Prison across the way**, the character's own too: the character walks round them where there is room. Where there is none, monsters beyond them are
-  fought over the bones, as far off as a shot flies, else the pieces on the way are taken down with Unsummon, and where that does nothing, or at low life with a pack beyond, the character waits the few seconds until the bones fall, well back from them when a pack stands beyond.
+  fought over the bones, as far off as a shot flies, else the character waits the few seconds until the bones fall, well back from them when a pack stands beyond.
 - **A rare rune is never left on the ground**: a Fal Rune or any above it is fetched from up to 60 steps off, before any other loot and with monsters about too, unless
   the character's life is in danger. With no room for it spare potions and things to sell give way, and else the character goes to town by portal, puts a
   charm into the stash and comes back for it. Driven off to town, they come back for it as soon as they are healed.

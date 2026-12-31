@@ -79,9 +79,6 @@ public sealed class SkillKeyBinderTests
 
         // One the character has no point in, or that the build does not cast, is lent none; nor is any in a build with nothing that waits.
         Assert.Null(binder.LenderFor(player, SkillId.Firestorm));
-        // (Unsummon is everyone's, without a point in it.)
-        Assert.Null(binder.LenderFor(player, SkillId.Unsummon));
-        Assert.Equal(SkillId.SummonDireWolf, binder.LenderFor(player with { Skills = player.Skills.Append(new(SkillId.Unsummon, new SkillPoints(0, 0, 0))).ToFrozenDictionary() }, SkillId.Unsummon));
         Assert.Null(binder.LenderFor(player with { Skills = player.Skills.Where(s => s.Key != SkillId.SummonSpiritWolf).ToFrozenDictionary() }, SkillId.SummonSpiritWolf));
         Assert.Null(Make().Binder.LenderFor(player, SkillId.SummonSpiritWolf));
     }

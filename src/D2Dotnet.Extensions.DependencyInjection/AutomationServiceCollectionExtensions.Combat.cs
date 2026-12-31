@@ -172,13 +172,6 @@ public static partial class AutomationServiceCollectionExtensions
         // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Damage = sp.Get<SkillOnTarget>() });
-        // The character's own bones in the way, taken down.
-        services.TryAddSingleton(sp => new BonesTakenDown(sp.Get<SkillCast>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BonesTakenDown>())
-        {
-            Summoned = () => sp.Get<GameReader>() is var reader && reader.ReadMainPlayer() is { } me
-                ? reader.ReadMonsters().Where(m => m.IsPet && m.GetStat(StatId.Life) > 0 && sp.Get<ICharacterProfileProvider>().For(me).Summons.Any(s => s.Units.Contains(m.Class))
-                    && m.Position.DistanceTo(me.Position) <= 20).MinBy(m => m.Position.DistanceTo(me.Position)) : null,
-        });
         // The trap that blows up the dead: beside a trapper's others, and among the monsters those do not hurt.
         services.TryAddSingleton(sp => new DeathTraps(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<IPlayerGrid>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IGameClock>().Time, sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<DeathTraps>()));
