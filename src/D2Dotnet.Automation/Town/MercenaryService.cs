@@ -601,6 +601,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // later in the Durance of Hate, the bot started anew, and 107,769 gold were farmed for the next life with Mephisto to be gone to; run4364 17:39:54, 28 December 2026.)
     private static bool LivedShortOrUnseen((DateTime Back, DateTime? Died)? last) => last is not { } life || (life.Died is { } died && died - life.Back < WorthALife);
 
+    /// <summary>
+    /// Whether they are dead, dear, and no life of theirs is known that paid their price: nothing is hunted for them until they are cheap or one lives longer.
+    /// </summary>
+    public bool StaysDeadForNow() => KnownDead() && ResurrectionCostAtMost() > EarnedInALife && LivedShortOrUnseen(LastLife());
+
     // What farming earns in WorthALife, the potions drunk for it paid: some 1,000 a minute.
     private const int EarnedInALife = 10_000;
 

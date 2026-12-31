@@ -578,6 +578,9 @@ D2Dotnet.Automation.Navigation.TownErrandInterjection.Steps.init -> void
 D2Dotnet.Automation.Navigation.TownErrandInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Town.MercenaryService.BringBackOnTheWay() -> string?
 D2Dotnet.Automation.Town.MercenaryService.WorthATripOnTheWay() -> bool
+D2Dotnet.Automation.Town.MercenaryService.StaysDeadForNow() -> bool
+D2Dotnet.Automation.Items.RunewordPlanner.MercenaryStaysDead.get -> System.Func<bool>?
+D2Dotnet.Automation.Items.RunewordPlanner.MercenaryStaysDead.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.get -> System.Func<string?>?
 D2Dotnet.Automation.Town.TownTripCheck.BringBackMercenary.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.MercenaryTripAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

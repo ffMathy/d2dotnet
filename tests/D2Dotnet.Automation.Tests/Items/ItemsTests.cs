@@ -579,6 +579,20 @@ public sealed class ItemsTests
         Assert.Equal(made, planner.BestFor(Base("sbb", 4)) is { ForMercenary: true });
     }
 
+    // (Osmund's in Hell, 38,880 gold a life and dead within minutes, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void No_runes_are_hunted_for_a_mercenary_who_stays_dead(bool staysDead)
+    {
+        var (_, store, game) = Planner([.. InsightRunes.Where(r => r.Class != ItemId.SolRune)]);
+        game.Player = Character(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Monsters = [Guard];
+        var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
+        var planner = new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, new EverLater()) { MercenaryStaysDead = () => staysDead };
+        Assert.Equal(!staysDead, planner.CountessTarget(Difficulty.Hell, 30) is { Plan.ForMercenary: true });
+    }
+
     [GoldenFact]
     public void Their_Insight_goes_in_the_first_polearm_with_four_sockets_and_in_another_only_when_clearly_better()
     {

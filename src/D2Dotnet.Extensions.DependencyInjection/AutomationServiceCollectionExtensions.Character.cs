@@ -59,6 +59,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.ReadCharacter(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) 
         {
             Outfits = sp.Get<OutfitPlanner>(), Rewards = sp.Get<WaitingRewards>(),
+            MercenaryStaysDead = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().StaysDeadForNow(),
             PlannedMercenary = () => D2Dotnet.Automation.Town.MercenaryService.HirelingOf(sp.Get<ICharacterProfileProvider>().For(sp.ReadCharacter()().Class).Mercenary.For(sp.Get<GearEvaluator>().Difficulty)),
         });
         services.TryAddRole<ICountessTargets, RunewordPlanner>();

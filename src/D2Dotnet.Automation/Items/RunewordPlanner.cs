@@ -134,6 +134,10 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// <summary>The class of the mercenary their build's plan has here, so none is made for one who only stands in and whose place's next cannot use it; null: not asked.</summary>
     public Func<MonsterId?>? PlannedMercenary { get; init; }
 
+    /// <summary>Whether the mercenary is dead and stays so for now, so that no boss is run for the runes of a runeword of theirs (<see cref="CountessTarget"/>); null: never.</summary>
+    // (Six Countess runs in Hell for an Insight, for one who had died four times within minutes at 38,880 gold a life, and Hell's Forge waiting; run4591 13:00:20-13:11, 31 December 2026.)
+    public Func<bool>? MercenaryStaysDead { get; init; }
+
     // (A Rogue stands in until Act 2 is reached, and a bow made for them stays with nobody: their Insight would have taken the one Sol the Act 2 guard's
     // polearm needs, run4075 08:51:42, 25 December 2026.)
     private bool StaysOfUse(Item item) => PlannedMercenary?.Invoke() is not { } planned || _gear.MercenarySlotOf(item, planned) != GearSlot.None;
@@ -520,18 +524,19 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         // (The same answer while nothing it weighs changed: the runes the character owns, what the character and they wear and hold, their
         // levels. Weighing every runeword in every base took 521 ms, every 5 minutes, at the choice of the next activity,
         // standing them still; run3820 21:53:30, 21 December 2026.)
-        var key = string.Join(",", WithGems(owned).OrderBy(o => o.Key).Select(o => $"{o.Key}{o.Value}")) + $"|{difficulty}|{minGain}|{maxRuns}|{worn.Player.Level}|{level}|"
+        var staysDead = MercenaryStaysDead?.Invoke() == true;
+        var key = string.Join(",", WithGems(owned).OrderBy(o => o.Key).Select(o => $"{o.Key}{o.Value}")) + $"|{difficulty}|{minGain}|{maxRuns}|{worn.Player.Level}|{level}|{staysDead}|"
                   + string.Join(",", worn.Equipped.Concat(worn.Wears).Concat(worn.Hands).Select(i => i.Id.Value).Order());
         if (_target is { } known && known.Key == key)
             return known.Target;
-        var target = TargetFor(difficulty, minGain, maxRuns, owned, worn, level);
+        var target = TargetFor(difficulty, minGain, maxRuns, owned, worn, level, staysDead);
         _target = (key, target);
         return target;
     }
 
     private (string Key, CountessRunewordPlan? Target)? _target;
 
-    private CountessRunewordPlan? TargetFor(Difficulty difficulty, double minGain, double maxRuns, Dictionary<ItemId, int> owned, Worn worn, int level)
+    private CountessRunewordPlan? TargetFor(Difficulty difficulty, double minGain, double maxRuns, Dictionary<ItemId, int> owned, Worn worn, int level, bool staysDead)
     {
         CountessRunewordPlan? best = null;
         var kept = KeptRunes();
@@ -546,7 +551,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             if (runs > maxRuns)
                 continue;
             var plan = InBestKind(runeword, owned, worn, level);
-            if (plan is null || plan.Gain < minGain || (plan.ForMercenary ? HasMade(plan, worn) : WaitsReady(plan, worn, minGain)))
+            if (plan is null || plan.Gain < minGain || (plan.ForMercenary ? staysDead || HasMade(plan, worn) : WaitsReady(plan, worn, minGain)))
                 continue;
             var target = new CountessRunewordPlan(plan, missing, runs);
             if (target.GainPerHour < WorthAnHour)
