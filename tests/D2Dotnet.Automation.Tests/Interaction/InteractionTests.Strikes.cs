@@ -122,6 +122,19 @@ public sealed partial class InteractionTests
         Assert.True(over < TimeSpan.FromSeconds(1.5));
     }
 
+    // (A cellar door run at for four seconds from 7 off, bones between: run4570 05:09:52, 31 December 2026.)
+    [Theory]
+    [InlineData(0, true)] // on the spot
+    [InlineData(1, false)] // on a way round
+    public void From_farther_off_too_a_run_on_the_spot_is_in_vain(int step, bool inVain)
+    {
+        var door = new GameObject { Id = new UnitId(100), Class = ObjectId.WoodenGrateDoorRight, Position = new Point(108, 100) };
+        var began = new DateTime(2026, 12, 31, 5, 9, 48, DateTimeKind.Utc);
+        var nearing = new D2Dotnet.Automation.Interaction.ObjectInteractor.Nearing(door, 8, began);
+        var ended = Enumerable.Range(0, 40).Any(i => nearing.InVain(Character() with { Mode = 3, Position = new Point(100, 100 + i * step) }, began.AddMilliseconds(25 * i)));
+        Assert.Equal(inVain, ended);
+    }
+
     // Frozen Anya: clicked from 8 away, and the town portal opened at once in place of the walk up to them (run4010 15:41:05).
     [Fact]
     public async Task A_use_with_nothing_to_look_for_lasts_until_the_character_has_come_up_to_the_object()

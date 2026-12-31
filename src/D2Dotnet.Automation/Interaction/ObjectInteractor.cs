@@ -272,21 +272,29 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
     // Whether a character near an object already runs for it and comes no nearer: something stands between, and another side is tried.
     // (Rat's nests, clicked from 5 off and run at for the whole four seconds, twice in a row; run4274 20:12:32-20:12:40, 27 December 2026.)
-    private sealed class Nearing(GameObject target, double away, DateTime began)
+    // (From farther off too, where the character runs and stays on the spot: a cellar door clicked from 6 and 7 off, their own conjured bones between, was run at for four seconds twice;
+    // run4570 05:09:47-05:09:56, 31 December 2026.)
+    internal sealed class Nearing(GameObject target, double away, DateTime began)
     {
         private (double Away, DateTime At) _nearest = (away, began);
+        private (Point? Spot, DateTime At) _stays = (null, began);
 
         public bool InVain(MainPlayer player, DateTime now)
         {
             var off = player.Position.DistanceTo(target.Position);
             if (!OnTheirWay.Contains(player.Mode) || off <= AtHand || off < _nearest.Away - 0.5)
                 _nearest = (Math.Min(off, _nearest.Away), now);
-            return away <= UpTo + 1 && now - _nearest.At >= UseOver;
+            if (!OnTheirWay.Contains(player.Mode) || off <= AtHand || _stays.Spot is not { } spot || player.Position.DistanceTo(spot) > OnTheSpot)
+                _stays = (player.Position, now);
+            return away <= UpTo + 1 && now - _nearest.At >= UseOver || now - _stays.At >= UseOver;
         }
     }
 
     // As near as the game uses an object from without a step, and as near as the walk up to one ends (UpToAsync).
     private const int AtHand = 3, UpTo = 5;
+
+    // As far as one who runs against something is moved about by it.
+    private const double OnTheSpot = 1.5;
 
     // For a use that brings nothing to look for: until the character has come up to the object (null), or it is clear that they will not (why).
     // (The click alone was taken for the use: Anya, frozen, was clicked from 8 away and the town portal opened at once in place of the walk
