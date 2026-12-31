@@ -32,6 +32,9 @@ public sealed class WallThePack : IFightTactic
     /// <summary>From how near to how far a monster is walled in: nearer by the time the ring stands, it would hold the character too.</summary>
     public const int Nearest = 5, Farthest = 15;
 
+    // How far off one that runs up may be as the cast begins: what the character's shots reach.
+    private const int Seen = 22;
+
     /// <summary>How many of them make a pack to wall in.</summary>
     public const int Pack = 3;
 
@@ -75,7 +78,12 @@ public sealed class WallThePack : IFightTactic
     public int Order => 575;
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => WallAsync(context, 1, cancellationToken);
+
+    /// <summary>A ring while a whole pack (<see cref="Pack"/>) runs loose, for what else comes before the walls; <see cref="TacticResult.Pass"/> once fewer do.</summary>
+    internal ValueTask<TacticResult> WhilePackIsLooseAsync(FightContext context, CancellationToken cancellationToken) => WallAsync(context, Pack, cancellationToken);
+
+    private async ValueTask<TacticResult> WallAsync(FightContext context, int least, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
@@ -83,19 +91,26 @@ public sealed class WallThePack : IFightTactic
         if (_profiles.For(player).PackWall is not { } wall || now - _last < Every)
             return TacticResult.Pass;
         _rings.RemoveAll(r => now - r.When > Stands);
-        var pack = _monsters.Enemies(player.Position, Farthest).Where(m => Named(m) || Hard(m)).ToList();
         // (By the time the ring stands, not as the cast begins: round a Fallen 6 off, 2 off a second later, it closed round the character too, who walked against their own bones for 8 s
         // and left a rune and a potion lying outside them; run4562 02:17:17-02:17:42, 31 December 2026.)
         var cast = player.CastingFrames / 25.0;
+        double Off(Monster m) => m.Position.DistanceTo(player.Position);
+        // (One that runs up is walled in where it will be: the Infector of Souls' twelve, extra fast, were 17 to 24 off as they set out and at Osmund's side a second later, with no ring cast;
+        // run4596 14:26:04-14:26:12, 31 December 2026.)
+        double Runs(Monster m) => MonsterQueries.OnTheMove(m) ? Math.Min(_monsters.Comes(m, cast), Off(m)) : 0;
+        var pack = _monsters.Enemies(player.Position, Seen).Where(m => Off(m) - Runs(m) <= Farthest && (Named(m) || Hard(m))).ToList();
         // (Ordinary ones that strike hard are the pack to keep off as well: Venom Lords took more of Osmund's life than any other kind in Hell's Act IV, 3,500 in 54 minutes, and none was
         // walled in once, no named one leading them; run4584-4585, 31 December 2026.)
         bool Hard(Monster m) => _monsters.StrikesHard(player, m);
         // (And one in the midst of a blow or a breath stands till it is over: a Venom Lord crosses 11 in the time of a cast, but breathes its fire from 5 to 8 off.)
         // (One that breathes fire and comes up to swing all the same, as a Venom Lord does, is held off its blows; only those that stand off and shoot are left out.)
-        if (pack.Count < Pack && pack.Count(Hard) < HardOnes
-            || pack.Where(m => m.Position.DistanceTo(player.Position) - (MonsterQueries.MidBlow(m) ? 0 : _monsters.Comes(m, cast)) >= Nearest && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring)
-                    && !(Shooters?.Shoots(m, player.Area) == true && _monsters.StandsOff(m)) && context.Grid.IsLineClear(player.Position, m.Position))
-                .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } next
+        if (pack.Count < Pack && pack.Count(Hard) < HardOnes)
+            return TacticResult.Pass;
+        // (Nor one that flies: a Wraith was walled in six times in 26 s and flew on out of each ring; run4596 14:27:41-14:28:07, 31 December 2026.)
+        var loose = pack.Where(m => !_monsters.Flies(m) && !_rings.Any(r => r.At.DistanceTo(m.Position) <= Ring) && !(Shooters?.Shoots(m, player.Area) == true && _monsters.StandsOff(m))).ToList();
+        if (loose.Count < least
+            || loose.Where(m => Off(m) - (MonsterQueries.MidBlow(m) ? 0 : _monsters.Comes(m, cast)) >= Nearest && context.Grid.IsLineClear(player.Position, m.Position))
+                .MinBy(Off) is not { } next
             || !_mana.CanCast(player, wall) || !_cast.CanSelect(player, wall))
             return TacticResult.Pass;
         var name = SkillWords.Of(wall);
@@ -103,7 +118,9 @@ public sealed class WallThePack : IFightTactic
         if (!await _cast.AtUnitAsync(player, next, wall, "WallThePack", cancellationToken).ConfigureAwait(false))
             return TacticResult.Pass;
         _last = _time.GetUtcNow();
-        _rings.Add((next.Position, _last));
+        var (off, runs) = (Off(next), Runs(next));
+        _rings.Add((runs > 0 && off > 0 ? new Point(next.Position.X + (int)Math.Round((player.Position.X - next.Position.X) * runs / off),
+            next.Position.Y + (int)Math.Round((player.Position.Y - next.Position.Y) * runs / off)) : next.Position, _last));
         CombatLog.Line(_logger, $"{name} round {next.Class} {next.Id.Value}, {next.Position.DistanceTo(player.Position):0} off: {pack.Count} of its pack within {Farthest} (life {player.LifePercent}%).");
         return TacticResult.Handled;
     }

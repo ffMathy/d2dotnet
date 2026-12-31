@@ -675,6 +675,34 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(foe)));
     }
 
+    // (Twelve ran up through ten blasts and killed Osmund; run4596 14:26:01-14:26:13, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(4, 20, MonsterId.VenomLord, true)] // running up: where they will be
+    [InlineData(3, 10, MonsterId.VenomLord, false)] // beside the character by the time a ring stands
+    [InlineData(1, 20, MonsterId.VenomLord, false)] // one is no pack
+    [InlineData(4, 14, MonsterId.DoomKnight, true)]
+    [InlineData(4, 14, MonsterId.Wraith, false)] // these fly over bones
+    public async Task While_a_pack_runs_loose_a_ring_and_a_blast_take_turns(int foes, int off, MonsterId kind, bool walled)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.CorpseExplosion, 6), (SkillId.BonePrison, 20)) with { Class = CharacterClass.Necromancer };
+        var at = f.Roles.Character.Position;
+        for (var i = 0; i < foes; i++)
+            f.World.Monsters.Add(Foe((uint)(10 + i), new Point(at.X + off, at.Y + (i - foes / 2) * 5), kind, type: MonsterType.Minion, life: Monster.FullLife) with { Mode = 2 });
+        f.World.Corpses.Add(Foe(2, new Point(at.X + off, at.Y), MonsterId.VenomLord) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock);
+        var tactic = new CorpsesFirst(new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, cast), f.Clock)
+        {
+            Walls = new WallThePack(f.Monsters, f.Mana, cast, new CharacterProfileProvider([Profiles.Generic(CharacterClass.Necromancer) with { PackWall = SkillId.BonePrison }]), f.Clock,
+                new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines),
+        };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(walled ? 1 : 0, f.Lines.Lines.Count(l => l.Contains("Bone Prison round")));
+        if (walled) // the blast's turn
+            Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Equal(walled ? 1 : 0, f.Lines.Lines.Count(l => l.Contains("Bone Prison round")));
+    }
+
     // (Maggot young blown up twenty times among Urdars for next to nothing; run4593 13:26:02-13:26:20, 31 December 2026.)
     [GoldenTheory]
     [InlineData(1, MonsterId.WorldKillerYoung, null, null)] // a spear takes more

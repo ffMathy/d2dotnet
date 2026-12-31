@@ -331,6 +331,7 @@ public static partial class AutomationServiceCollectionExtensions
             Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
         var layTraps = new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles)
             { Steps = sp.Get<StepScope>(), Monsters = monsters, Character = player.Player, InFire = () => HazardService.InFire(player.Player().Position, hazards.GroundFire()) };
+        var walls = new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters };
         return
         [
             new BreakOut(monsters, attack, movement, reporter, clock, sp.Log<BreakOut>())
@@ -341,7 +342,7 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Steps = sp.Get<StepScope>(), NextCastKills = (me, m) => sp.Get<NearlyDead>().ByTheNextCast(me, m, sp.Get<ShotsInFlight>().Expected(me, m)),
                 Weighed = (me, m) => sp.Get<NearlyDead>().Weighed(me, m, sp.Get<ShotsInFlight>().Expected(me, m)) }, profiles, ForCombatKinds.RangedKinds),
-            new CorpsesFirst(sp.Get<CorpseExplosionFollowUp>(), clock),
+            new CorpsesFirst(sp.Get<CorpseExplosionFollowUp>(), clock) { Walls = walls },
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },
@@ -350,7 +351,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<BlindTheCrowd>(),
             sp.Get<StunTheCrowd>(),
             new ThrowTheStrongBack(monsters, sp.Get<PushAside>(), clock, sp.Log<ThrowTheStrongBack>()) { TrapsWork = traps.On },
-            new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters },
+            walls,
             new CurseFromTheSwap(sp.Get<CurseMarks>(), profiles, clock, sp.Get<StepScope>(), sp.Log<CurseFromTheSwap>())
             {
                 OnSwap = swap.OnSwap, OwnHands = swap.OwnHandsAsync, Cast = (m, curse, token) => swap.AtUnitAsync(m, curse, "CurseFromTheSwap", token),

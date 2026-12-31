@@ -116,6 +116,9 @@ public sealed class MonsterQueries
         return IsOfAKind(monster, might => might.StandsFirm);
     }
 
+    /// <summary>Whether <paramref name="monster"/> flies over what stands on the ground (<see cref="MonsterMight.Flies"/>).</summary>
+    internal bool Flies(Monster monster) => IsOfAKind(monster, might => might.Flies);
+
     // What the tables say of its kind; false without them.
     private bool IsOfAKind(Monster monster, Func<MonsterMight, bool> says)
     {

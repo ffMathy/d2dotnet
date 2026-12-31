@@ -82,6 +82,9 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     // in some 300 looks at them that day each has it.)
     public bool StandsFirm { get; init; }
 
+    /// <summary>Whether it flies over what stands on the ground (monstats.txt's <c>flying</c>): a Wraith, a Succubus. Bones do not hold it.</summary>
+    public bool Flies { get; init; }
+
     /// <summary>What its Amplify Damage or Decrepify takes off their physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
 
@@ -373,6 +376,7 @@ public sealed class MonsterStrength
             {
                 Walks = _monsters.GetInt32(row, "Velocity"),
                 StandsOff = standsOff,
+                Flies = _monsters.GetInt32(row, "flying") != 0,
                 StandsFirm = _firm.Contains(Text("MonStatsEx")),
                 Hurries = HurryOf(Text("AI")),
                 LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),

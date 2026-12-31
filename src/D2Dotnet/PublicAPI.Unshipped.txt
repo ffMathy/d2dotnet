@@ -67,3 +67,5 @@ D2Dotnet.Game.SkillBinding.Item.init -> void
 static D2Dotnet.Game.InventoryExtensions.IsRepairable(this D2Dotnet.Game.Item! item) -> bool
 D2Dotnet.Memory.GameReader.ReadBones() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Game.GameObject.LeadsTo.get -> D2Dotnet.AreaId?
+D2Dotnet.Data.MonsterMight.Flies.get -> bool
+D2Dotnet.Data.MonsterMight.Flies.init -> void
