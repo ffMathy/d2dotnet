@@ -140,9 +140,11 @@ public sealed partial class WeaponSwapCast
         return [.. bound.Where(s => s != lender), skill];
     }
 
-    // The weapon with the charges is in the hands the character fights with.
+    // The weapon with the charges is in the hands the character fights with, spent or not.
+    // (Only with charges left it counted: the wand's last one cast, it was no longer "in hand", so their sword and shield were not taken back, nor by any look at the hands after it,
+    // and Kessra fought the High Council on with an empty wand, 1,332 life for 1,398 and two levels less in every skill; run4557 01:01:23, 31 December 2026.)
     internal static bool InHands(IEnumerable<Item> items, SkillId skill) =>
-        items.Any(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i) && WeaponSkills.ChargesOf(i, skill) is { Charges: > 0 });
+        items.Any(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i) && WeaponSkills.ChargesOf(i, skill) is not null);
 
     // And another weapon, their own, is on the swap.
     internal static bool WrongHands(IReadOnlyList<Item> items, SkillId skill) =>

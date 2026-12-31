@@ -46,15 +46,16 @@ public sealed class WeaponSwapHandsTests
     }
 
     [Theory]
-    [InlineData(4, 11, true)] // the wand in hand, the sword on the swap
-    [InlineData(11, 4, false)]
-    [InlineData(4, 1, false)] // no other weapon to take
-    public void The_wand_in_their_hands_is_told_from_the_one_on_the_swap(int wand, int sword, bool wrong)
+    [InlineData(4, 11, 64, true)] // the wand in hand, the sword on the swap
+    [InlineData(4, 11, 0, true)] // and its last charge cast
+    [InlineData(11, 4, 64, false)]
+    [InlineData(4, 1, 64, false)] // no other weapon to take
+    public void The_wand_in_their_hands_is_told_from_the_one_on_the_swap(int wand, int sword, int charges, bool wrong)
     {
         Item[] items =
         [
             new() { Class = ItemId.BoneWand, Location = ItemLocation.Equipped, Position = new Point(wand, 0),
-                Stats = new StatList([new Stat(StatId.ItemChargedSkill, (67 << 8) + 64, ((int)SkillId.LowerResist << 6) + 1)]) },
+                Stats = new StatList([new Stat(StatId.ItemChargedSkill, (67 << 8) + charges, ((int)SkillId.LowerResist << 6) + 1)]) },
             new() { Class = ItemId.BattleSword, Location = ItemLocation.Equipped, Position = new Point(sword, 0) },
         ];
         Assert.Equal(wrong, WeaponSwapCast.WrongHands(items, SkillId.LowerResist));
