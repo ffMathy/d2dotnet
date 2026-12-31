@@ -64,7 +64,7 @@ public sealed class TakeCover : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
     private Point _spot;
-    private bool _healing, _fromOne;
+    private bool _healing, _fromOne, _beyond;
     private int _from = Shooters; // (how many in line with them the cover was taken from)
     private DateTime _until = DateTime.MinValue, _last = DateTime.MinValue;
 
@@ -168,7 +168,10 @@ public sealed class TakeCover : IFightTactic
         var hard = Lost(now, life) >= FallenHard;
         var many = hard ? FewWhenHurt : Shooters;
         var one = seeing.Count < many;
-        if (one && (now - _last < Between || !(trapsWork && seeing.Exists(m => _monsters.ShootsHard(player, m)))))
+        // (Or where the character's own spells do not reach it: no cast is missed, and it comes round after them. A Burning Soul 29 off, two bolts of 18 % each in a second, the Groper
+        // in reach shot at meanwhile, and out of the game; run4586 12:00:09-12:00:11, 31 December 2026.)
+        bool Beyond(Monster m) => m.Position.DistanceTo(player.Position) > context.Reach;
+        if (one && (now - _last < Between || !seeing.Exists(m => (trapsWork || Beyond(m)) && _monsters.ShootsHard(player, m))))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, Within + Clear).ToList();
         if (Profiles?.For(player).Style.FightsFromAfar == false
@@ -223,6 +226,7 @@ public sealed class TakeCover : IFightTactic
         }
 
         (_spot, _until, _last, _healing, _fromOne, _from) = (cover.At, now + Holds, now, false, one, one ? Shooters : many);
+        _beyond = one && !trapsWork;
         await Steps.MarkAsync($"behind a wall, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Took cover: {seeing.Count} shooting at them ({life}% life), to a spot {player.Position.DistanceTo(cover.At):F1} off "
@@ -260,7 +264,7 @@ public sealed class TakeCover : IFightTactic
         if (_monsters.Enemies(player.Position, Clear).Any())
             return TacticResult.Pass;
         // (From one alone the character hides while the traps shoot: with those spent, or the one's line to them clear again, there is nothing to stay for.)
-        if (_fromOne && (TrapsWork?.Invoke(player, context.Target) != true
+        if (_fromOne && (!_beyond && TrapsWork?.Invoke(player, context.Target) != true
                 || Shooting(player).Any(m => grid.IsLineClear(m.Position, player.Position) && _monsters.ShootsHard(player, m))))
         {
             _until = DateTime.MinValue;
@@ -320,8 +324,12 @@ public sealed class TakeCover : IFightTactic
 
     private int Lost(DateTime now, int life) => (Vitals?.HighestWithin(now, Over, life) ?? life) - life;
 
+    // How far off one that shoots is looked for: asked only while life goes, and a bolt flies farther than most shoot from (MonsterStrength.ShotReach). A Burning Soul's was seen in the
+    // air 22 off, and the soul 29 off: run4586 12:00:09, 31 December 2026.
+    private const int FarShots = 30;
+
     private IEnumerable<Monster> Shooting(MainPlayer player) =>
-        _monsters.Enemies(player.Position, MonsterStrength.ShotReach).Where(m => _shooters.Shoots(m, player.Area));
+        _monsters.Enemies(player.Position, FarShots).Where(m => _shooters.Shoots(m, player.Area));
 
     // The spot within a straight walk of Within that is farthest from the nearest of those shooting, at least Gain farther than here: their
     // shots fly at where the character stood. None with an enemy within Clear.

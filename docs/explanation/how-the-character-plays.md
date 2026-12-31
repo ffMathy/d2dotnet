@@ -366,7 +366,7 @@ when the monsters are no danger to the character.
   What goes off on the ground where it lands (a Fire Blast's bomb, a Shock Web) comes to nothing on ground that cannot be walked on, and seldom hurts what is beside it: a
   monster hovering on a ledge or over lava counts as unhurt by it until it is back over the floor.
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to them and their life
-  is going (15 points in three seconds, or below 60 %), or two that took 30 points in three seconds, the character takes a few steps to a spot behind a wall that at most one of
+  is going (15 points in three seconds, or below 60 %), or two that took 30 points in three seconds, or one that hits hard from beyond the reach of their own spells (a Burning Soul), the character takes a few steps to a spot behind a wall that at most one of
   them can see, waits there up to five seconds, and shoots those that come round it one by one; once as many of them see the character again it is no cover, and the fight goes on. A boss that cannot be shot from there waits for its guards: the nearest in sight is fought first. This is for every class, but one who
   fights at arm's length stays with two or more that strike beside them, as those would come along. With no such
   wall near, one who has Teleport hops out of their sight or range, drinks there until at 80 % life and goes back to them; one who has none runs round a corner up to

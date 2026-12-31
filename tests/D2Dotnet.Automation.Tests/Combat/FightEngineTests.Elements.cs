@@ -349,6 +349,24 @@ public sealed partial class FightEngineTests
         Assert.Equal(covers, f.Lines.Lines.Exists(l => l.Contains("Took cover", StringComparison.Ordinal)));
     }
 
+    // (A Burning Soul 29 off, two bolts of 18 % each in a second: run4586 12:00:09-12:00:11, 31 December 2026.)
+    [GoldenTheory] // (that it shoots, and how hard, is in the game's tables)
+    [InlineData(MonsterId.BurningSoul, 127, 110, true)]
+    [InlineData(MonsterId.BurningSoul, 115, 105, false)] // in reach: shot at
+    [InlineData(MonsterId.VenomLord, 127, 110, true)]
+    [InlineData(MonsterId.Corpulent, 127, 110, false)] // it does not shoot
+    public async Task Cover_is_taken_from_one_that_hits_hard_from_beyond_the_character_s_own_reach(MonsterId kind, int x, int y, bool covers)
+    {
+        var walls = Enumerable.Range(103, 3).SelectMany(at => Enumerable.Range(103, 5).Select(down => new Point(at, down))).ToList();
+        var f = new Fixture(GoldenGame.Install!.Data, Walled(walls));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 40), new Stat(StatId.MaxLife, 100)]) };
+        var shooter = Foe(1, new Point(x, y), kind);
+        f.World.Monsters.Add(shooter);
+        f.Monsters.HitHard(kind);
+        var tactic = new TakeCover(f.Monsters, new MonsterStrength(f.Data), f.Data, f.Roles, f.Movement, f.Clock, f.Reporter, f.Lines);
+        Assert.Equal(covers ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(shooter)));
+    }
+
     // (Two and three of a Dark Archer's pack in line, each arrow a fifth of the life, a wall and a doorway beside the character: run4562 02:32:47-02:32:52, 31 December 2026.)
     [GoldenTheory] // (that a Dark Archer shoots is in the game's tables)
     [InlineData(2, 92, true)]
