@@ -337,6 +337,8 @@ public static partial class AutomationServiceCollectionExtensions
                 Weighed = (me, m) => sp.Get<NearlyDead>().Weighed(me, m, sp.Get<ShotsInFlight>().Expected(me, m)) }, profiles, ForCombatKinds.RangedKinds),
             new ArmourFirst(sp.Get<FightBuffs>(), monsters),
             new CorpsesFirst(sp.Get<CorpseExplosionFollowUp>(), clock) { Walls = walls },
+            new FirstCorpse(sp.Get<CorpseExplosionFollowUp>(), attack, (me, m) => !sp.Get<ShotsInFlight>().Enough(me, m) && sp.Get<NearlyDead>().ByTheNextCast(me, m, sp.Get<ShotsInFlight>().Expected(me, m)) == true,
+                clock, sp.Get<StepScope>()),
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },

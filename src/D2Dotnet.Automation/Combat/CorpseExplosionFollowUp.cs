@@ -207,6 +207,31 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         return [.. _reader.ReadCorpses().Where(c => c.Mode == DeadMode && !used.Contains(c.Id) && !c.IsPet && !c.IsMercenary).Select(c => c.Position)];
     }
 
+    /// <summary>
+    /// The monster whose corpse would take the most off those about it, of those <paramref name="kills"/> says the next shot kills; null when the character cannot blow it up now, none has
+    /// others within a blast of it, or none of the blasts takes more than a shot.
+    /// </summary>
+    internal Monster? NextCorpse(MainPlayer player, Func<Monster, bool> kills)
+    {
+        if (Damage is null || Usable(player) is not { } skill)
+            return null;
+        var radius = Radius(player.Skills.TryGetValue(skill, out var points) ? points.Level : 1);
+        var range = _profiles.For(player).Style.CastRange;
+        var about = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(radius)).Where(m => !MonsterQueries.InTheWall(m)).ToList();
+        (Monster Next, double Takes)? best = null;
+        foreach (var next in about.Where(kills))
+        {
+            var caught = about.Where(m => m.Id != next.Id && m.Position.DistanceTo(next.Position) <= radius).ToList();
+            if (caught.Count == 0)
+                continue;
+            var takes = caught.Sum(m => Damage.BlastOf(player, skill, next, m) ?? 0);
+            if (takes > caught.Max(m => ShotAt(Damage, player, m)) && takes > (best?.Takes ?? 0))
+                best = (next, takes);
+        }
+
+        return best?.Next;
+    }
+
     private SkillId? Usable(MainPlayer player) =>
         _profiles.For(player).CorpseFollowUp is { } skill && HasPoints(player, skill) && _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill)
             ? skill

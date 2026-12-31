@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Combat;
 
 /// <summary>One rule of the fight loop.</summary>
 /// <remarks>
-/// Defaults, in Bot.Fight's order: <c>BreakOut</c> (50), <c>LightningDodge</c> (100), <c>ArmourFirst</c> (155), <c>CorpsesFirst</c> (160), <c>FireStep</c> (200), <c>ImmuneTarget</c> (300),
+/// Defaults, in Bot.Fight's order: <c>BreakOut</c> (50), <c>LightningDodge</c> (100), <c>ArmourFirst</c> (155), <c>CorpsesFirst</c> (160), <c>FirstCorpse</c> (165), <c>FireStep</c> (200), <c>ImmuneTarget</c> (300),
 /// <c>CurseEvasion</c> (400), <c>BeltRunsDry</c> (450), <c>PotionsWhileClear</c> (455), <c>SummonerPriority</c> (500), <c>DiabloBeamDodge</c> (540), <c>LureUnderTheBlast</c> (590), <c>CurseFromTheSwap</c> (595), <c>ShareOfABossFirst</c> (545), <c>OutOfThePack</c> (550), <c>BlindTheCrowd</c> (552), <c>StunTheCrowd</c> (555), <c>ThrowTheStrongBack</c> (556), <c>MercenaryRescue</c> (560), <c>WayOutKeptNear</c> (570), <c>WallThePack</c> (575), <c>BossKite</c> (600),
 /// <c>AvoidRetaliation</c> (800); stage 36's split of the rest of the old loop: <c>PressingAttacker</c> (900),
 /// <c>DoorOnLine</c> (1000), <c>LineOfSight</c> (1100), <c>Approach</c> (1200), <c>BackToTheWall</c> (1290), <c>Kite</c> (1300), <c>ShareOfLifeCast</c> (1325),
@@ -196,6 +196,9 @@ public sealed class FightSession
 
     /// <summary>Moves for a shot since the last attack.</summary>
     public int MovesWithoutAttack { get; set; }
+
+    /// <summary>Shots at one nearly dead for the sake of its corpse (<see cref="FirstCorpse"/>).</summary>
+    public int ShotsForACorpse { get; set; }
 
     /// <summary>Steps off a monster that throws lightning when hit.</summary>
     public int ShockSteps { get; set; }

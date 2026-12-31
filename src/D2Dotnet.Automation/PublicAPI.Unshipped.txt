@@ -2043,6 +2043,12 @@ D2Dotnet.Automation.Goals.GameWorthKeeping.SomeOfThemFell.init -> void
 static D2Dotnet.Automation.Quests.Act3.CouncilTactic.SomeFell(D2Dotnet.Automation.World.TargetBlacklist! killed, D2Dotnet.Automation.World.MonsterSightings! sightings) -> bool
 D2Dotnet.Automation.Combat.CorpsesFirst.Walls.get -> D2Dotnet.Automation.Combat.WallThePack?
 D2Dotnet.Automation.Combat.CorpsesFirst.Walls.init -> void
+D2Dotnet.Automation.Combat.FightSession.ShotsForACorpse.get -> int
+D2Dotnet.Automation.Combat.FightSession.ShotsForACorpse.set -> void
+D2Dotnet.Automation.Combat.FirstCorpse
+D2Dotnet.Automation.Combat.FirstCorpse.FirstCorpse(D2Dotnet.Automation.Combat.CorpseExplosionFollowUp! spell, D2Dotnet.Automation.Combat.IAttackStrategy! attack, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>! kills, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Routines.StepScope! steps) -> void
+D2Dotnet.Automation.Combat.FirstCorpse.Order.get -> int
+D2Dotnet.Automation.Combat.FirstCorpse.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 D2Dotnet.Automation.Combat.ArmourFirst
 D2Dotnet.Automation.Combat.ArmourFirst.ArmourFirst(D2Dotnet.Automation.Combat.FightBuffs! buffs, D2Dotnet.Automation.World.MonsterQueries! monsters) -> void
 D2Dotnet.Automation.Combat.ArmourFirst.Order.get -> int

@@ -776,6 +776,32 @@ public sealed partial class FightEngineTests
         Assert.Equal(blown is null ? 0 : 1, f.Lines.Lines.Count(l => l.Contains($"on a dead {blown}:", StringComparison.Ordinal)));
     }
 
+    // (An Infidel one Bone Spear from dead at arm's length among ten more, and walls, armour and the golem cast instead; run4604 17:07:33-17:07:38, 31 December 2026.)
+    [GoldenTheory]
+    [InlineData(1, 3, 100, true)]
+    [InlineData(60, 3, 100, false)] // no shot kills it
+    [InlineData(1, 12, 100, false)] // nobody within its blast
+    [InlineData(1, 3, 30, false)] // hurt: first out of what burns
+    public async Task One_the_next_shot_kills_is_shot_first_for_its_corpse(int left, int apart, int life, bool shot)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.BoneSpear, 20), (SkillId.CorpseExplosion, 6)) with { Class = CharacterClass.Necromancer, Area = AreaId.CrystallinePassage };
+        f.Roles.Character = f.Roles.Character with
+        {
+            Stats = new StatList([.. f.Roles.Character.Stats.Where(s => s.Id is not (StatId.Life or StatId.MaxLife)), new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]),
+        };
+        var at = f.Roles.Character.Position;
+        var whole = Foe(10, new Point(at.X + 8, at.Y + apart), MonsterId.Infel2, life: Monster.FullLife);
+        f.World.Monsters.AddRange([whole, Foe(11, new Point(at.X + 8, at.Y), MonsterId.Infel2, life: Monster.FullLife * left / 100)]);
+        var damage = new SkillOnTarget(f.Data, f.Monsters, () => Difficulty.Hell);
+        var nearly = new NearlyDead(damage, f.Mana, CharacterProfileProvider.Default, f.Clock);
+        var spell = new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock)) { Damage = damage };
+        var attack = new KeptAttack();
+        var tactic = new FirstCorpse(spell, attack, (me, m) => nearly.ByTheNextCast(me, m, 0) == true, f.Clock, new StepScope(f.Reporter));
+        Assert.Equal(shot ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(f.Context(whole)));
+        Assert.Equal(shot ? 1 : 0, attack.Attacks.Count);
+    }
+
     // Kept for a boss whom nothing but their blasts hurts: none is laid by dead that lie away from it, whoever stands about them.
     // (The Grand Vizier at 60 % with no dead left, ten guards blown up mostly far from the boss: run4512 11:55:51, 30 December 2026.)
     [GoldenTheory]
