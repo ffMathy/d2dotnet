@@ -463,7 +463,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // nobody stood 77 s; 29 December 2026.)
     // (So too with a ring of them at it: among so many the game is lost, and a new one runs the same way past the same places. Fourteen Death Clans and their like round the portal in the
     // Frozen Tundra, come back among 100 % to 31 % of Kessra's life in a second, and out of the game; run4529 17:49:29, 30 December 2026.)
-    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && (!_tracker.WasRunPast(area) || beset >= Ring || _roles.NothingBetween(area))) && beset > 0 && !_tracker.IsBehindABoss(area) && (_roles.Clearing() || _roles.WaypointNear(area));
+    // (And from however far, with a ring of them at it: seven Ghosts round the portal by the Countess, five levels from a waypoint; out of it 3 steps from them twice, home again after three
+    // seconds and dead after thirty, the levels between long empty; run4570 05:36:42-05:38:06, 31 December 2026.)
+    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && (!_tracker.WasRunPast(area) || beset >= Ring || _roles.NothingBetween(area))) && beset > 0 && !_tracker.IsBehindABoss(area) && (beset >= Ring || _roles.Clearing() || _roles.WaypointNear(area));
 
     // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
     // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395

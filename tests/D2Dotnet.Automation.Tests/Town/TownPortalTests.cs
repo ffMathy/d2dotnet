@@ -355,6 +355,23 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? AreaId.RiverOfFlame : null, service.Tracker.Area);
     }
 
+    // (Seven Ghosts by the Countess: back among them twice, and dead; run4570 05:36:42-05:38:06, 31 December 2026.)
+    [Theory]
+    [InlineData(7, 65, false)]
+    [InlineData(6, 55, true)]
+    [InlineData(7, 90, true)]
+    public async Task A_ring_that_hurt_them_closes_the_portal_with_no_waypoint_near(int pack, int life, bool remembered)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.TowerCellarLevel5, life);
+        game.WaypointNear = false;
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(remembered ? AreaId.TowerCellarLevel5 : null, service.Tracker.Area);
+    }
+
     // (The River of Flame's waypoint 6 from the portal, and 63 % to 22 % among the same four on coming by it: run4480 01:59:41, 30 December 2026.)
     [Theory]
     [InlineData(6, 44, 4, 4)]
