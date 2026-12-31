@@ -50,7 +50,7 @@ public sealed class BonesTakenDown
             return false;
         var player = _player.Player();
         var before = Standing(piece).Count;
-        if (!await _cast.AtUnitAsync(player, piece, SkillId.Unsummon, "BonesTakenDown", cancellationToken).ConfigureAwait(false))
+        if (!await _cast.OnOwnUnitAsync(player, piece, SkillId.Unsummon, "BonesTakenDown", cancellationToken).ConfigureAwait(false))
         {
             _vain++;
             CombatLog.Line(_logger, $"No Unsummon at the bones in the way: {(player.Skills.ContainsKey(SkillId.Unsummon) ? "no key for it" : "not among the character's skills")}.");
