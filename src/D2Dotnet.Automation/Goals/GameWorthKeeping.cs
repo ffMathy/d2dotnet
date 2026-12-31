@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Goals;
 public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retreat, ChaosSanctuaryProgress chaos)
 {
     /// <summary>True while a town portal of the character's stands where a boss is fought by coming back to it (<see cref="RetreatOptions.HitAndRunAreas"/>) or behind one, or while <see cref="HurtBossLeft"/> or <see cref="WavesUnderWay"/>.</summary>
-    public bool BossWaits => portal.Area is { } there && (retreat.HitAndRunAreas.Contains(there) || portal.BossLevel == there || portal.IsBehindABoss(there)) || FightUnderWay;
+    public bool BossWaits => portal.Area is { } there && (retreat.HitAndRunAreas.Contains(there) || portal.BossLevel == there || portal.IsBehindABoss(there)) || FightUnderWay || SomeOfThemFell?.Invoke() == true;
 
     /// <summary>True while a quest's boss was left worn down in this game, or some of Baal's waves were beaten: what a new game would have whole again.</summary>
     public bool FightUnderWay => HurtBossLeft?.Invoke() == true || WavesUnderWay?.Invoke() == true;
@@ -26,6 +26,13 @@ public sealed class GameWorthKeeping(PortalTracker portal, RetreatOptions retrea
     // (Four of the second wave's five that raise the dead killed, the portal given up for the way over the ground as five stood round it, and off to the tombs of
     // Nightmare for gold with 8,175 left and a full belt: every wave whole again; run4286 00:21:39-00:21:43, 28 December 2026.)
     public Func<bool>? WavesUnderWay { get; init; }
+
+    /// <summary>
+    /// Whether some of a quest's bosses who stand together (the High Council) were killed in this game and others still live, with potions or the gold for them at hand
+    /// (null: not known, taken for no). Not a fight a new draw of their enchantments is never worth, as <see cref="FightUnderWay"/> is.
+    /// </summary>
+    // (All but two of the Council dead, Ismail Vilehand at 13 %, and off to the Jail for gold and from there to the Countess, a new game after her: run4582 09:48:27-09:54:02, 31 December 2026.)
+    public Func<bool>? SomeOfThemFell { get; init; }
 
     /// <summary>Whether a quest's boss, wherever they are fought, was left in this game with half of their life or less (null: not known, taken for no).</summary>
     public Func<bool>? HurtBossLeft { get; init; }

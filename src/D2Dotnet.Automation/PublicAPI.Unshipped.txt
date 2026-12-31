@@ -2021,3 +2021,6 @@ D2Dotnet.Automation.Combat.CasterMeleeGiveUp.CastsLeft.get -> System.Func<D2Dotn
 D2Dotnet.Automation.Combat.CasterMeleeGiveUp.CastsLeft.init -> void
 D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Clock.get -> D2Dotnet.Automation.World.IGameClock?
 D2Dotnet.Automation.Combat.CasterMeleeGiveUp.Clock.init -> void
+D2Dotnet.Automation.Goals.GameWorthKeeping.SomeOfThemFell.get -> System.Func<bool>?
+D2Dotnet.Automation.Goals.GameWorthKeeping.SomeOfThemFell.init -> void
+static D2Dotnet.Automation.Quests.Act3.CouncilTactic.SomeFell(D2Dotnet.Automation.World.TargetBlacklist! killed, D2Dotnet.Automation.World.MonsterSightings! sightings) -> bool

@@ -1054,6 +1054,25 @@ public sealed partial class Act4QuestsTests
         Assert.Equal((waves, waves, waves), (worth.Now, worth.BossWaits, worth.BossBeforeGold(onlyMercenaryHurts: true)));
     }
 
+    // (Off for gold and then to the Countess with all but two of the High Council dead: run4582 09:48:27-09:54:02, 31 December 2026.)
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)] // none of them dead: a new game loses nothing
+    [InlineData(true, false, false)] // nobody left
+    public void The_game_is_kept_while_some_of_the_High_Council_are_dead_and_others_live(bool fell, bool lives, bool kept)
+    {
+        var (killed, sightings) = (new D2Dotnet.Automation.World.TargetBlacklist(new FakeQuestBot(AreaId.Travincal).Clock), new D2Dotnet.Automation.World.MonsterSightings());
+        if (fell)
+            killed.NoteKilled(AreaId.Travincal, MonsterId.CouncilMember2);
+        if (lives)
+            sightings.Read([new Monster { Id = new UnitId(7), Class = MonsterId.CouncilMember, Position = new Point(100, 100), Stats = new StatList([new Stat(StatId.Life, 1000)]) }]);
+        var worth = new D2Dotnet.Automation.Goals.GameWorthKeeping(new D2Dotnet.Automation.Town.PortalTracker(), new D2Dotnet.Automation.Survival.RetreatOptions(),
+            new ChaosSanctuaryProgress()) { SomeOfThemFell = () => D2Dotnet.Automation.Quests.Act3.CouncilTactic.SomeFell(killed, sightings) };
+        Assert.Equal((kept, kept, kept, false), (worth.Now, worth.BossWaits, worth.BossBeforeGold(onlyMercenaryHurts: false), worth.BossBeforeGold(onlyMercenaryHurts: true)));
+        // (A fight in which none falls any more may still be drawn anew.)
+        Assert.False(worth.FightUnderWay);
+    }
+
     // (Off to Normal's shops with Andariel at 56 % and the portal to it open; run4076 09:11:11, 25 December 2026.)
     [Theory]
     [InlineData(AreaId.CatacombsLevel4, true)]

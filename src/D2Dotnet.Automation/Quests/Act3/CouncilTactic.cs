@@ -72,6 +72,17 @@ public sealed class CouncilTactic : IBossTactic
     private static bool IsCouncilClass(MonsterId kind) =>
         kind is MonsterId.CouncilMember or MonsterId.CouncilMember2 or MonsterId.CouncilMember3;
 
+    /// <summary>Whether some of the High Council were killed at Travincal in this game while others were last seen alive.</summary>
+    /// <param name="killed">What was killed in this game.</param>
+    /// <param name="sightings">Where each monster was last seen alive.</param>
+    public static bool SomeFell(TargetBlacklist killed, MonsterSightings sightings)
+    {
+        ArgumentNullException.ThrowIfNull(killed);
+        ArgumentNullException.ThrowIfNull(sightings);
+        return (killed.WasKilled(AreaId.Travincal, MonsterId.CouncilMember) || killed.WasKilled(AreaId.Travincal, MonsterId.CouncilMember2)
+            || killed.WasKilled(AreaId.Travincal, MonsterId.CouncilMember3)) && sightings.Of(IsCouncil).Count > 0;
+    }
+
     // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
     private const int SeenFrom = 40;
 

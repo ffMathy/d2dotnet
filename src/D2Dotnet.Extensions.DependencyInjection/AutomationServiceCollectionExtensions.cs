@@ -183,8 +183,9 @@ public static partial class AutomationServiceCollectionExtensions
             MephistoDead = () => sp.Get<TargetBlacklist>().WasKilled(AreaId.DuranceOfHateLevel3, MonsterId.Mephisto),
             HurtBossLeft = () => sp.Get<D2Dotnet.Automation.Quests.OwedLoot>().HurtBossWaits(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),
             // (Not without a potion to go back with, nor the gold for a column of healing potions: then gold comes first.)
-            WavesUnderWay = () => sp.Get<D2Dotnet.Automation.Quests.QuestServices>().BaalWaves.BegunAt is not null
-                && sp.Get<GameReader>().ReadInventory() is var held && (held.Belt.Items.Count >= held.Belt.Rows * 2 || held.Gold + held.StashGold.Sum() >= 2_000),
+            WavesUnderWay = () => sp.Get<D2Dotnet.Automation.Quests.QuestServices>().BaalWaves.BegunAt is not null && CanGoBack(sp),
+            SomeOfThemFell = () => D2Dotnet.Automation.Quests.Act3.CouncilTactic.SomeFell(sp.Get<TargetBlacklist>(), sp.Get<MonsterSightings>())
+                && sp.Get<GameReader>().ReadQuests().GetValueOrDefault(QuestId.Act3TheBlackenedTemple).IsGoalMet() is false && CanGoBack(sp),
             PandemoniumFortressReached = () => sp.Get<IWaypointRegistry>().HasBeenInAct(ActId.Act4, sp.Get<IActMap>().Act.Act),
         });
 
@@ -349,6 +350,10 @@ public static partial class AutomationServiceCollectionExtensions
         where TRole : class
         where T : class, TRole =>
         services.TryAddSingleton<TRole>(sp => sp.GetRequiredService<T>());
+
+    // Whether the character has what a boss's fight is gone back to with: half a belt of potions, or the gold for them.
+    private static bool CanGoBack(IServiceProvider sp) =>
+        sp.Get<GameReader>().ReadInventory() is var held && (held.Belt.Items.Count >= held.Belt.Rows * 2 || held.Gold + held.StashGold.Sum() >= 2_000);
 
     private static T Get<T>(this IServiceProvider services)
         where T : notnull => services.GetRequiredService<T>();
