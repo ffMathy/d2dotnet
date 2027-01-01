@@ -879,15 +879,16 @@ public sealed partial class FightEngineTests
 
     // (Achmel raised the same mage every 5 s from 17 off: run4618 19:22:30, 1 January 2027.)
     [GoldenTheory]
-    [InlineData(MonsterId.BaalSubjectMummy, true, true)]
-    [InlineData(MonsterId.BaalSubjectMummy, false, false)] // the character's own shots kill it
-    [InlineData(MonsterId.DoomKnight3, true, false)] // raises none
-    public async Task A_corpse_is_blown_up_before_one_nothing_hurts_raises_it_again(MonsterId kind, bool immune, bool blownUp)
+    [InlineData(MonsterId.BaalSubjectMummy, 17, true, true)]
+    [InlineData(MonsterId.BaalSubjectMummy, 45, true, false)] // too far off to raise it
+    [InlineData(MonsterId.BaalSubjectMummy, 17, false, false)] // the character's own shots kill it
+    [InlineData(MonsterId.DoomKnight3, 17, true, false)] // raises none
+    public async Task A_corpse_is_blown_up_before_one_nothing_hurts_raises_it_again(MonsterId kind, int off, bool immune, bool blownUp)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Character = With(f, (SkillId.CorpseExplosion, 6)) with { Class = CharacterClass.Necromancer };
         var at = f.Roles.Character.Position;
-        f.World.Monsters.Add(Foe(1, new Point(at.X + 29, at.Y), kind, type: MonsterType.SuperUnique));
+        f.World.Monsters.Add(Foe(1, new Point(at.X + 12 + off, at.Y), kind, type: MonsterType.SuperUnique));
         if (immune)
             f.Roles.Unhurt.Add(new UnitId(1));
         f.World.Corpses.Add(Foe(2, new Point(at.X + 12, at.Y), MonsterId.BaalColdMage) with { Mode = CorpseExplosionFollowUp.DeadMode });

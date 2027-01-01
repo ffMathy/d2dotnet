@@ -118,6 +118,10 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     // How far off a monster is looked for that was raised from a corpse taken before: as far as the game shows any.
     internal const int Raised = 60;
 
+    // No corpse farther than this from one that raises the dead is denied it. (A cap: the tables do not say which of the AI's parameters is how far it looks for the dead; 31 is the mummies'
+    // largest that can be a distance, the shamans' 30, and Achmel raised from 17. Black Souls 47 and 53 from a Horadrim Ancient were blown up; run4621 19:44:54, 1 January 2027.)
+    internal const int RaisedFrom = 31;
+
     // In a fight one is enough: the blast is most of the dead one's life, more than a shot takes.
     private const int WorthACast = 1;
 
@@ -204,11 +208,12 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     {
         ArgumentNullException.ThrowIfNull(player);
         if (KeptFor is not null || Usable(player) is not { } skill
-            || _monsters.Enemies(player.Position, Raised).FirstOrDefault(m => _monsters.RaisesTheDead(m) && _monsters.IsImmune(player, m)) is not { } raiser)
+            || _monsters.Enemies(player.Position, Raised).Where(m => _monsters.RaisesTheDead(m) && _monsters.IsImmune(player, m)).MinBy(m => m.Position.DistanceTo(player.Position)) is not { } raiser)
             return false;
         SeenAgain(player);
         var range = _profiles.For(player).Style.CastRange;
-        if (_reader.ReadCorpses().Where(c => c.Mode == DeadMode && !_used.Contains(c.Id) && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(player.Position) <= range)
+        if (_reader.ReadCorpses().Where(c => c.Mode == DeadMode && !_used.Contains(c.Id) && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(player.Position) <= range
+                    && c.Position.DistanceTo(raiser.Position) <= RaisedFrom)
                 .MinBy(c => c.Position.DistanceTo(raiser.Position)) is not { } corpse
             || !await CastAtAsync(player, skill, corpse, "blowing up the dead before they are raised again", cancellationToken).ConfigureAwait(false))
             return false;
