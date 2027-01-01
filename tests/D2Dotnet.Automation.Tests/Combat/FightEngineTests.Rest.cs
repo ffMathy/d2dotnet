@@ -180,7 +180,7 @@ public sealed partial class FightEngineTests
 
     // (29 hammers past the one beside them, a Horadrim Ancient further off the target: run3960 22:55:13, 23 December 2026.)
     [Fact]
-    public async Task The_fight_turns_once_to_one_beside_them_the_hammers_would_pass_by()
+    public async Task The_fight_turns_to_one_beside_them_the_hammers_would_pass_by_and_again_after_an_attack_at_it()
     {
         var f = new Fixture();
         var phase = Profiles.Hammerdin.Phases[^1];
@@ -195,6 +195,9 @@ public sealed partial class FightEngineTests
         Assert.Equal(new UnitId(2), context.Session.Another?.Id);
         Assert.Empty(attack.Attacks);
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Equal(["attack 2"], attack.Attacks);
+        // (The sword swung at a Devilkin beside them for 5 s, no step round it: run4630 22:57:52, 1 January 2027.)
+        Assert.Equal(TacticVerdict.End, (await tactic.TryAsync(context)).Verdict);
         Assert.Equal(["attack 2"], attack.Attacks);
     }
 

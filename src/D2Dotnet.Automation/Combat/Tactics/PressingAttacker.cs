@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Combat;
 
@@ -64,6 +65,9 @@ public sealed class PressingAttacker : IFightTactic
     // their life and out of the Gidbinn's fight; run4210 02:59:12-16, 27 December 2026.)
     public Func<MainPlayer, Monster, bool>? ComesTooLate { get; init; }
 
+    /// <summary>Where it is written why no hammer is thrown with a pack about, once a fight (null: nowhere).</summary>
+    public ILogger? Logger { get; init; }
+
     /// <inheritdoc/>
     public int Order => 900;
 
@@ -112,6 +116,15 @@ public sealed class PressingAttacker : IFightTactic
             return TacticResult.Handled;
         }
 
+        // (One hammer in 5 s at nine round them beside a wall of the Countess's: run4630 23:01:36-23:01:41, 1 January 2027.)
+        if (hammers && Logger is not null && !session.SaidNoHammer
+            && _monsters.Enemies(player.Position, PackComesFrom).Where(m => !_monsters.IsImmune(player, m)).ToList() is { Count: >= CrowdAbout } unhurt)
+        {
+            session.SaidNoHammer = true;
+            CombatLog.Line(Logger, $"No hammer at the {unhurt.Count} about from {player.Position.X},{player.Position.Y}: {(HammerPositioning.IsOpen(player.Position, context.Grid) ? "in the open" : "a wall beside them")}, "
+                + $"{unhurt.Count(m => context.Grid.IsLineClear(player.Position, m.Position))} in sight, {unhurt.Count(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid))} on the hammers' way, {unhurt.Count(m => m.Mode is 2 or 15)} walking, {session.ThrownAhead} thrown ahead.");
+        }
+
         // Hit at arm's length by another (a pack pinning them in a doorway while the character moved for a shot at a shaman
         // behind it, their mana full and their life going): the one beside them first, before any walking for the target.
         if (player.Position.DistanceTo(monster.Position) > 3
@@ -139,8 +152,9 @@ public sealed class PressingAttacker : IFightTactic
             }
 
             // One the hammers pass by from here becomes the target, for the step onto their way (MoveIntoReach): cast where the character stood
-            // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. Once each: one that
-            // cannot be stepped round is cast at all the same.
+            // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. One that cannot be
+            // stepped round is attacked all the same, once, and then stepped round again. (Once in the whole fight, and the sword swung at a Devilkin beside
+            // them for 5 s, 13 % to hit, not a hammer thrown: run4630 22:57:52-22:57:57, 1 January 2027.)
             if (hammers && !Hammers.HasShot(player, pressing, context.Grid)
                 && session.HandedOverTo.Add(pressing.Id))
             {
@@ -149,6 +163,8 @@ public sealed class PressingAttacker : IFightTactic
             }
 
             await AttackAsync(session, player, pressing, cancellationToken).ConfigureAwait(false);
+            if (hammers)
+                session.HandedOverTo.Remove(pressing.Id);
             return TacticResult.Handled;
         }
 

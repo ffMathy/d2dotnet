@@ -383,7 +383,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>(), Portal = p => PortalOnFoot(sp, p) }, profiles, ForCombatKinds.RangedKinds),
             new PressingAttacker(monsters, attack, clock)
             {
-                Profiles = profiles, TrapsWork = traps.On, TrapsHurt = layTraps.Hurts,
+                Profiles = profiles, TrapsWork = traps.On, TrapsHurt = layTraps.Hurts, Logger = sp.Log<PressingAttacker>(),
                 ComesTooLate = (me, m) => ForCombatKinds.RangedKinds.Contains(profiles.For(me).Style.Kind) && attack.Choose(me, m) is { } skill
                     && (SkillCooldowns.FallOf(skill) > TimeSpan.Zero || sp.Get<SkillCooldowns>().Cooling(skill)),
             },

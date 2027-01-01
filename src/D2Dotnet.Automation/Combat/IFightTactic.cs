@@ -133,11 +133,14 @@ public sealed class FightSession
     /// <summary>Whether this is a fight with one in range while the one it is part of has a target out of reach.</summary>
     internal bool Aside { get; init; }
 
-    /// <summary>Those beside them the fight was handed over to from this one (PressingAttacker): each once.</summary>
+    /// <summary>Those beside them the fight was handed over to from this one (PressingAttacker): each once, for the hammers again after an attack at it.</summary>
     internal HashSet<UnitId> HandedOverTo { get; } = [];
 
     /// <summary>Hammers thrown in this fight at a pack round them or on its way, none of it on their first turn yet (PressingAttacker).</summary>
     internal int ThrownAhead { get; set; }
+
+    /// <summary>Whether it is written already why no hammer was thrown with a pack about (PressingAttacker).</summary>
+    internal bool SaidNoHammer { get; set; }
 
     /// <summary>Where <see cref="KillFirst"/> is asked (the fight's monster queries); null: 0.</summary>
     public Func<int>? KillFirstOf { get; init; }

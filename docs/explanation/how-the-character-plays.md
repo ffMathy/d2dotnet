@@ -549,7 +549,8 @@ when the monsters are no danger to the character.
   A place whose way is blocked is not walked to twice: another is taken.
   With three or more about them the character does not step at all while the hammers hit even one of them from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns. The weapon is swung at one the hammers
-  pass by only without such a pack, or with a wall beside the character that ends every hammer.
+  pass by only without such a pack, or with a wall beside the character that ends every hammer. After such a swing the character
+  steps round it again.
   While monsters that blow up as they die run up, hammers are thrown without a step or a wait, so that they are in the air before the monsters are near.
   Once such a blast has hurt them and no monster is near, a character on foot heals up from the belt to 90 % of their life before going on, keeping two healing potions.
   With a wall in the way of every hammer and others about, another monster is fought for two seconds, then this one again.

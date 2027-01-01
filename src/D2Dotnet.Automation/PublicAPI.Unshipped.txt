@@ -2078,3 +2078,5 @@ D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.HasOne(D2Dotnet.Game.MainPlay
 D2Dotnet.Automation.Quests.ActQuestRoles.BlastReady.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Quests.ActQuestRoles.BlastReady.init -> void
 D2Dotnet.Automation.Town.MercenaryService.ComesBeforeTheQuest.get -> bool
+D2Dotnet.Automation.Combat.PressingAttacker.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+D2Dotnet.Automation.Combat.PressingAttacker.Logger.init -> void
