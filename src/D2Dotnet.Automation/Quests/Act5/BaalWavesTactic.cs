@@ -119,6 +119,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     private const int MostNewRooms = 5;
     private int _newRooms;
 
+    // How near a monster stands for the wait for a wave to be a fight: one outside the room is fought from as far off as it holds up that wait.
+    // (A Pit Lord 25 off, just outside the room, held it up and was no one's to fight: 8 s without a move; run4617 18:17:45-18:17:53, 1 January 2027.)
+    private const int About = 30;
+
+    /// <summary>Whether a monster outside the throne room stands near enough to be fought from <paramref name="here"/>.</summary>
+    internal static bool StandsBy(Point here, Point monster) => monster.DistanceTo(here) <= About;
+
     /// <summary>Whether a new game is asked for its other monsters: so many <paramref name="immune"/> in the room, after <paramref name="tried"/> games left for it.</summary>
     internal static bool WantsOtherMonsters(int immune, int tried) => immune > MostImmune && tried < MostNewRooms;
 
@@ -305,7 +312,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool InSight() => afar && bot.Player().Position is var here && StopsOnTheWayIn(afar, here, _services.Enemies(here, StopsAt).Where(InTheRoom).Select(m => m.Position));
         // The room's own, and before the waves those beside a character who fights from afar too: they came after it.
         // (A wave drawn down the aisle is out of the room too.)
-        Func<Monster, bool> Theirs() => (afar || wavesBegun) && bot.Player().Position is var here ? m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && m.Position.DistanceTo(here) <= Followed : InTheRoom;
+        Func<Monster, bool> Theirs() => (afar || wavesBegun) && bot.Player().Position is var here ? m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && StandsBy(here, m.Position) : InTheRoom;
         if (afar && !wavesBegun && bot.Player() is { ManaPercent: < LittleMana } low && throne is { } seat0 && low.Position.DistanceTo(seat0) > ThroneRoom + StopsAt)
             await _services.TopUpManaAsync(ManaForTheRoom, cancellationToken).ConfigureAwait(false);
         // (Levelling too, their portal open: the waves were beaten before the character came, in the same game kept over a restart.)
@@ -407,7 +414,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 await bot.WalkAsync(seat, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 throneSeen ??= seat;
             }
-            if (!_services.Enemies(bot.Player().Position, 30).Any())
+            if (!_services.Enemies(bot.Player().Position, About).Any())
             {
                 // (Said, not left to the last walk: the panel read "walking to a Super Mana Potion on the ground" as the character
                 // stood waiting, run2873, 16 December 2026.)
@@ -470,7 +477,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
             else if (Now() - lastFight > TimeSpan.FromSeconds(8)
                      // (Not one the character cannot hurt: walking up to it put them among Doom Knights, run2879 08:58; the clearer gets them clear of those.)
-                     && bot.Player() is var now && _services.Enemies(now.Position, 30).Where(m => m.Class != MonsterId.BaalThrone && !_services.Acts.Monsters.IsImmune(now, m))
+                     && bot.Player() is var now && _services.Enemies(now.Position, About).Where(m => m.Class != MonsterId.BaalThrone && !_services.Acts.Monsters.IsImmune(now, m))
                          .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
                          .ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
             {

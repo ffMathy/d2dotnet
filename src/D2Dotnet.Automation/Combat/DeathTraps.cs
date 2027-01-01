@@ -129,10 +129,15 @@ public sealed class DeathTraps
 
     private void InThisLevel(MainPlayer player)
     {
-        if (player.Area == _usedIn)
-            return;
-        ForgetGame();
-        _usedIn = player.Area;
+        if (player.Area != _usedIn)
+        {
+            ForgetGame();
+            _usedIn = player.Area;
+        }
+
+        // (One raised since is a new corpse when it dies again, as for the spell.)
+        if (_used.Count > 0)
+            _used.ExceptWith(_monsters.Enemies(player.Position, CorpseExplosionFollowUp.Raised).Select(m => m.Id));
     }
 
     private async ValueTask<bool> LayAsync(MainPlayer player, UnitId? beside, CancellationToken cancellationToken)

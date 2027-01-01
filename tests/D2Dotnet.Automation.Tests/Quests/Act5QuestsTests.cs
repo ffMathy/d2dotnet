@@ -470,6 +470,13 @@ public sealed class Act5QuestsTests
     public void Another_game_is_asked_for_other_monsters_in_the_throne_room_a_few_times(int immune, int tried, bool asked) =>
         Assert.Equal(asked, BaalWavesTactic.WantsOtherMonsters(immune, tried));
 
+    // (A Pit Lord 25 off, outside the room, neither fought nor left alone: run4617 18:17:45, 1 January 2027.)
+    [Theory]
+    [InlineData(25, true)]
+    [InlineData(31, false)]
+    public void One_outside_the_throne_room_is_fought_from_as_far_off_as_it_holds_up_the_wait_for_a_wave(int off, bool fought) =>
+        Assert.Equal(fought, BaalWavesTactic.StandsBy(new Point(15092, 5041), new Point(15092, 5041 + off)));
+
     // (Into the middle of the room past the corridor's Blood Lords: run4297 02:10:12-02:10:19, 28 December 2026.)
     [Theory]
     [InlineData(true, 5085, true)] // at the doorway, the room's first 30 off

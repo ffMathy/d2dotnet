@@ -826,6 +826,34 @@ public sealed partial class FightEngineTests
         Assert.Equal(shot ? 1 : 0, attack.Attacks.Count);
     }
 
+    // (The two mages Achmel's mummies raised again and again: run4617 18:20:29-18:21:56, 1 January 2027.)
+    [GoldenTheory]
+    [InlineData(SkillId.CorpseExplosion, CharacterClass.Necromancer)]
+    [InlineData(SkillId.DeathSentry, CharacterClass.Assassin)]
+    public async Task One_raised_from_the_dead_is_blown_up_again_when_it_dies_again(SkillId skill, CharacterClass character)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (skill, 6)) with { Class = character };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(at.X + 9, at.Y)));
+        var mage = Foe(2, new Point(at.X + 7, at.Y), MonsterId.BaalColdMage);
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock);
+        var spell = new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, cast);
+        var traps = new DeathTraps(f.Reader, f.Monsters, f.Roles, f.Mana, cast, f.Clock.Time, CharacterProfileProvider.Default, new StepScope(f.Reporter), f.Lines);
+        Task<bool> BlownUp() => skill == SkillId.DeathSentry ? traps.LayAsync(f.Roles.Character).AsTask() : spell.BeforeAttackAsync(f.Roles.Character);
+
+        f.World.Corpses.Add(mage with { Mode = CorpseExplosionFollowUp.DeadMode });
+        Assert.True(await BlownUp());
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(30));
+        Assert.False(await BlownUp());
+        f.World.Corpses.Clear();
+        f.World.Monsters.Add(mage);
+        await BlownUp();
+        f.World.Monsters.Remove(mage);
+        f.World.Corpses.Add(mage with { Mode = CorpseExplosionFollowUp.DeadMode });
+        Assert.True(await BlownUp());
+    }
+
     // (Achmel's mummies, immune to magic, the mercenary dead: run4616 18:01:26, 1 January 2027.)
     [GoldenTheory]
     [InlineData(true, true)]

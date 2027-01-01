@@ -115,6 +115,9 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         return best;
     }
 
+    // How far off a monster is looked for that was raised from a corpse taken before: as far as the game shows any.
+    internal const int Raised = 60;
+
     // In a fight one is enough: the blast is most of the dead one's life, more than a shot takes.
     private const int WorthACast = 1;
 
@@ -261,6 +264,10 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
             _usedIn = player.Area;
         }
 
+        // (One seen alive again was raised, and lies there whole when it dies anew. Achmel's mummies raised the same two mages of Baal's second wave before the blast at each took, and ten more
+        // deaths of theirs, among the mummies, were left lying; run4617 18:20:29-18:21:56, 1 January 2027.)
+        if (_used.Count > 0)
+            _used.ExceptWith(_monsters.Enemies(player.Position, Raised).Select(m => m.Id));
         var corpses = _reader.ReadCorpses();
         if (corpses.Count == 0)
             return null;
