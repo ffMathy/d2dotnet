@@ -186,11 +186,16 @@ public sealed class RunPast
         if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null || Threats is null)
             return [];
         var me = _player.Player();
-        var near = Monsters.Enemies(me.Position, Ahead).Where(m => !fought.Contains(m.Id) && BlowsUp?.Invoke(m) != true && SeesNothing?.Invoke(me, m) != true).ToList();
-        if (near.Count < Pack)
-            return [];
+        var about = Monsters.Enemies(me.Position, Ahead).ToList();
+        var near = about.Where(m => !fought.Contains(m.Id) && BlowsUp?.Invoke(m) != true && SeesNothing?.Invoke(me, m) != true).ToList();
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(me.Position));
         var ahead = way.Skip(at).Take(Ahead).ToList();
+        if (near.Count < Pack)
+        {
+            TellOfMany(about, [], ahead, near.Count);
+            return [];
+        }
+
         // (Those on the move as far beside it as they come meanwhile: a pack of Tainted on the way as a door opened, the way round it a little more than these 5 off, and stopped for
         // only once it was 3 off with 22 about: 758 life gone twice over in 2 s and no portal; run4564 03:01:17-03:01:22, 31 December 2026.)
         var filling = near.Where(m => (Beside + (MonsterQueries.OnTheMove(m) ? Monsters.Comes(m, RunningIn) : 0)) is var beside && ahead.Any(p => p.DistanceTo(m.Position) <= beside)).ToList();
@@ -200,7 +205,11 @@ public sealed class RunPast
         // run4440 15:59:52-15:59:54, the same day.)
         var unhurt = filling.Count(m => Unhurt(me, m));
         if (filling.Count < Pack)
+        {
+            TellOfMany(about, filling, ahead, near.Count);
             return [];
+        }
+
         var on = 2 * unhurt >= filling.Count && (unhurt > Combat.AreaClearer.MostForTheMercenary || MercenaryLives?.Invoke() == false) ? $"{unhurt} of them take no harm"
             : blinds && BlindedSoon?.Invoke(me, filling) == true ? "they are blinded first"
             : Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? null : "no danger";
@@ -209,6 +218,17 @@ public sealed class RunPast
         TellOn(near, filling, ahead, on);
         return [];
     }
+
+    // (Two packs of Fiends and one of Frenzied Ice Spawn closing in, 18 about, 100 % life to 30 % in 2 s, and nothing told as fewer than a pack of those counted were on the way;
+    // run4614 17:01:36-17:01:43, 1 January 2027.)
+    private void TellOfMany(List<Monster> about, List<Monster> filling, List<Point> ahead, int counted)
+    {
+        if (about.Count >= Many)
+            TellOn(about, filling, ahead, $"{counted} counted, the others blow up as they die, were fought or are blinded");
+    }
+
+    // So many about are told of though few of them are on the way.
+    private const int Many = 6;
 
     // Why the run goes on with a pack on the way, every few seconds at the most. (Into three champion Blood Lords and eight Zealots in the Worldstone Keep, 100 % life to 31 % in
     // 2 s, nothing told of why they were not stopped for; run4611 16:03:39-16:03:41, 1 January 2027.)
