@@ -269,10 +269,14 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 await Steps.MarkAsync(attempt == 0 ? $"going up to {npc}" : $"coming at {npc} from another side", cancellationToken).ConfigureAwait(false);
                 var tried = attempt;
                 var way = grid.FindPathTo(here, p =>
-                    p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
+                    p.DistanceTo(who.Position) is var d && d <= ComeUp && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
                 var (to, within) = way is { Count: > 0 } ? (way[^1], 1) : (who.Position, 4);
-                await _bus.InvokeAsync(new Navigation.WalkTo(grid, to, within, Fight: false, What: npc.ToString()), cancellationToken).ConfigureAwait(false);
+                // (Or till they have come up themselves: Atma had walked to meet them, was taken for one in the way to where Atma had stood, and
+                // was stepped back from and gone round for 7 s, 2 away all the while; run4633 00:02:55, 2 January 2027.)
+                bool CameUp() => tried == 0 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) is { } now && now.Position != who.Position
+                    && Player().Position is var at && at.DistanceTo(now.Position) <= ComeUp && grid.IsLineClear(at, now.Position);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, to, within, Fight: false, Until: CameUp, What: npc.ToString()), cancellationToken).ConfigureAwait(false);
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
@@ -432,6 +436,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     // (The second was 4 before: clicked from 4,1 away, Fara after two speeches of theirs, a click not taken was waited on for the whole 4 s; run4439 15:28:00-15:28:04,
     // 29 December 2026.)
     private const double Beside = 5;
+
+    // How near the character walks up to them, in subtiles.
+    private const double ComeUp = 4;
 
     // A click on an NPC not taken: the character has neither moved nor got the menu after this. In reach the menu comes a server
     // frame after the click (single player: the client's packet read the next frame, the answer the one after), out of

@@ -1343,6 +1343,32 @@ public sealed partial class InteractionTests
 
     // ---- The NPCs (NpcInteractor) ----
 
+    // (Atma came to meet them and was stepped back from and gone round for 7 s, as one in the way to where Atma had stood; run4633 00:02:55, 2 January 2027.)
+    [Fact]
+    public async Task The_walk_up_to_a_townsperson_is_over_once_they_have_come_up_themselves()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        Monster Akara(int x) => new() { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(x, 100) };
+        f.Scene.Monsters.Add(Akara(120));
+        List<bool> over = [];
+        var npcs = new NpcInteractor(f.Movement.Heart, f.Movement, f.Navigation, f.Navigation, f.Navigation.Proof, RecordingBus.Of(command =>
+        {
+            var until = ((WalkTo)command).Until!;
+            over.Add(until());
+            f.Scene.Monsters[0] = Akara(103);
+            over.Add(until());
+        }), new Traveler(f.Movement.Heart, f.Navigation, []), f.Scene.Reader, f.Input, f.Clock, f.Reporter!, f.NpcLines);
+        f.Navigation.OnClick = _ =>
+        {
+            f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+            return true;
+        };
+        f.Input.OnKey = _ => f.Scene.Menus = default;
+        Assert.True(await npcs.TalkToAsync(MonsterId.Akara));
+        Assert.Equal([false, true], over);
+    }
+
     [Fact]
     public async Task A_dialog_opens_on_the_click_and_closes_with_escape()
     {
