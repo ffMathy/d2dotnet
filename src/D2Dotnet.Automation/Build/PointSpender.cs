@@ -170,6 +170,11 @@ public sealed partial class PointSpender : IPointSpender
             && (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= (player.BaseStats.GetValue(build.RestOfTheStats) ?? 0))
             return StatId.Strength;
 
+        // Towards three blows in four blocked, with a shield on, one point there for each in the rest at the most.
+        if (_act.Act.Difficulty >= build.FullBlockFrom && Blocking.ChanceOf(_data, player) < Blocking.Most && player.GetStat(StatId.ChanceToBlock) is > 0
+            && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) <= (player.BaseStats.GetValue(build.RestOfTheStats) ?? 0))
+            return StatId.Dexterity;
+
         return build.RestOfTheStats;
     }
 

@@ -1,10 +1,21 @@
 using System.Collections.Concurrent;
+using D2Dotnet.Game;
 
 namespace D2Dotnet.Data;
 
 // What the item types are kinds of (itemtypes.txt).
 public sealed partial class GameDatabase
 {
+    /// <summary>The chance to block a class has of its own with any shield, in percent: charstats.txt's <c>BlockFactor</c>, added to the shield's; 0 when unknown.</summary>
+    /// <param name="characterClass">The class.</param>
+    public int BlockFactorOf(CharacterClass characterClass)
+    {
+        if (GetTable("charstats") is not { } table || !table.HasColumn("BlockFactor"))
+            return 0;
+        var row = Enumerable.Range(0, table.RowCount).FirstOrDefault(r => string.Equals(table.GetString(r, 0), characterClass.ToString(), StringComparison.OrdinalIgnoreCase), -1);
+        return row < 0 ? 0 : table.GetInt32(row, "BlockFactor");
+    }
+
     /// <summary>
     /// True when item type <paramref name="type"/> is <paramref name="ancestor"/> or one of its kinds: the
     /// <c>Equiv1</c> and <c>Equiv2</c> columns of itemtypes.txt, followed up (a staff is a weapon, a circlet a helm and

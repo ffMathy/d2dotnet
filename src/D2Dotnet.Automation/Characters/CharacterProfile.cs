@@ -227,6 +227,12 @@ public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfThe
     /// <summary>The most Strength the gear is given (the most a guide asks of the build).</summary>
     public int GearStrengthCap { get; init; } = 156;
 
+    /// <summary>
+    /// The difficulty from which Dexterity is raised until the shield stops three blows in four, the most the game allows (none: Dexterity for
+    /// their gear alone).
+    /// </summary>
+    public Difficulty? FullBlockFrom { get; init; }
+
     /// <summary>The reset of points the build asks for, or none.</summary>
     public RespecTrigger? Respec { get; init; }
 

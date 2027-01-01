@@ -637,7 +637,7 @@ public sealed class ItemsTests
     [Theory]
     [InlineData(CharacterClass.Sorceress, MercenaryKind.Act2Defensive)]
     [InlineData(CharacterClass.Necromancer, MercenaryKind.Act2Defensive)]
-    [InlineData(CharacterClass.Paladin, MercenaryKind.Act2Offensive)]
+    [InlineData(CharacterClass.Paladin, MercenaryKind.Act2Defensive)]
     [InlineData(CharacterClass.Amazon, MercenaryKind.Act2Offensive)]
     public void A_caster_takes_the_defensive_guard_and_the_others_the_offensive_one(CharacterClass characterClass, MercenaryKind kind) =>
         Assert.All(new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell },

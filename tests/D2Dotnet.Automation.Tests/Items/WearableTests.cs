@@ -171,6 +171,25 @@ public sealed class WearableTests
         Assert.Equal(StatId.Vitality, Next(60, 10));
     }
 
+    // (Aldren, a Paladin of 63 with 20 Dexterity, blocked two blows in a hundred in Hell; run4636, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(20, 33, StatId.Dexterity)]
+    [InlineData(172, 33, StatId.Dexterity)]
+    [InlineData(173, 33, StatId.Vitality)]
+    [InlineData(20, 0, StatId.Vitality)]
+    public void A_build_that_lives_by_its_shield_raises_dexterity_until_three_blows_in_four_are_blocked(int dexterity, int shield, StatId next)
+    {
+        var bank = new Bank(CharacterClass.Paladin, []);
+        var player = Character(CharacterClass.Paladin, 90, dexterity) with
+        {
+            Stats = new StatList([new Stat(StatId.Level, 66), new Stat(StatId.Dexterity, dexterity), new Stat(StatId.ChanceToBlock, shield)]),
+            BaseStats = new StatList([new Stat(StatId.Level, 66), new Stat(StatId.Dexterity, dexterity), new Stat(StatId.Vitality, 200)]),
+        };
+        var plan = new CharacterBuild([], StatId.Vitality, []) { FullBlockFrom = Difficulty.Normal };
+        Assert.Equal(next, bank.Get<PointSpender>().NextStat(plan, player, default));
+        Assert.Equal(StatId.Vitality, bank.Get<PointSpender>().NextStat(plan with { FullBlockFrom = null }, player, default));
+    }
+
     [GoldenFact]
     public void Points_to_come_are_not_counted_for_Strength_and_for_Dexterity_both()
     {

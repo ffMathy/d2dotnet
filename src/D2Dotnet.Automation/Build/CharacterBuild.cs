@@ -37,6 +37,9 @@ public sealed record CharacterBuild(
     /// <summary>Whether the points wait for each step of <see cref="Skills"/> while it cannot take one (none: no step waits).</summary>
     public IReadOnlyList<bool> SavePoints { get; init; } = [];
 
+    /// <summary>The difficulty from which Dexterity is raised until the shield stops three blows in four, or null for never.</summary>
+    public Difficulty? FullBlockFrom { get; init; }
+
     /// <summary>The builds per class: those of the built-in profiles with a plan.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } =
         Profiles.Builtin.Values.Where(p => p.Plan is not null).ToFrozenDictionary(p => p.Class, p => From(p.Plan!));
@@ -53,6 +56,7 @@ public sealed record CharacterBuild(
             plan.GearStrengthCap)
         {
             StatsFromLevel = [.. plan.Stats.Select(s => s.FromLevel)],
+            FullBlockFrom = plan.FullBlockFrom,
             SavePoints = [.. plan.Skills.Select(s => s.SavePoints)],
         };
     }

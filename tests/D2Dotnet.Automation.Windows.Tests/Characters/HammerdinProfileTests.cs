@@ -148,12 +148,12 @@ public sealed class HammerdinProfileTests
     }
 
     [Fact]
-    public void The_character_lives_on_mana_takes_the_might_mercenary_and_leaves_magic_immunes_to_them()
+    public void The_character_lives_on_mana_takes_the_holy_freeze_mercenary_and_leaves_magic_immunes_to_them()
     {
         Assert.True(Hammerdin.UsesMana);
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Hammerdin.Belt.Columns());
         foreach (var difficulty in Enum.GetValues<Difficulty>())
-            Assert.Equal(MercenaryKind.Act2Offensive, Hammerdin.Mercenary.For(difficulty));
+            Assert.Equal(MercenaryKind.Act2Defensive, Hammerdin.Mercenary.For(difficulty));
         Assert.Equal(AreaId.LutGholein, Hammerdin.Mercenary.HireIn);
         Assert.Equal(new ImmunityFallback(Mercenary: true), Hammerdin.Immunity);
         Assert.Empty(Hammerdin.MobilityManaReserve);

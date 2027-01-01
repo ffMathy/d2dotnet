@@ -2086,3 +2086,7 @@ D2Dotnet.Automation.Combat.OutOfTheCorner.Order.get -> int
 D2Dotnet.Automation.Combat.OutOfTheCorner.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Combat.OutOfTheCorner.Steps.init -> void
 D2Dotnet.Automation.Combat.OutOfTheCorner.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Characters.BuildPlan.FullBlockFrom.get -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Characters.BuildPlan.FullBlockFrom.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.FullBlockFrom.get -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Build.CharacterBuild.FullBlockFrom.init -> void

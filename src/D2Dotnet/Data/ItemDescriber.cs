@@ -144,13 +144,7 @@ public sealed class ItemDescriber
     private static bool HasDefense(Item item) =>
         item.BaseStats.GetValue(StatId.Defense) is > 0 || (item.Info is null or { Kind: ItemKind.Armor } && item.GetStat(StatId.Defense) is > 0);
 
-    private int BlockOf(CharacterClass? characterClass)
-    {
-        if (characterClass is not { } of || _data.GetTable("charstats") is not { } table || !table.HasColumn("BlockFactor"))
-            return 0;
-        var row = Enumerable.Range(0, table.RowCount).FirstOrDefault(r => string.Equals(table.GetString(r, 0), of.ToString(), StringComparison.OrdinalIgnoreCase), -1);
-        return row < 0 ? 0 : table.GetInt32(row, "BlockFactor");
-    }
+    private int BlockOf(CharacterClass? characterClass) => characterClass is { } of ? _data.BlockFactorOf(of) : 0;
 
     private List<ItemRequirement> RequirementsOf(Item item, ItemReader reader, IReadOnlyList<ItemSocket> fillings, bool known)
     {

@@ -202,7 +202,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         var areaLevel = _data.Levels.Find(character.Area)?.MonsterLevelIn(difficulty) ?? 0;
         // (Those who curse curse first: what they leave of their resistances is what all the others hit.)
         var cursers = monsters.Where(m => spot.DistanceTo(m.Position) <= MonsterStrength.ShotReach).Select(m => _strength.Of(m.Class, difficulty, areaLevel, m.Type)).OfType<MonsterMight>().ToList();
-        var target = new Target(character, difficulty, cursers.Select(c => c.LowersResistances).DefaultIfEmpty(0).Max(), cursers.Select(c => c.LowersPhysical).DefaultIfEmpty(0).Max());
+        var target = new Target(character, Blocking.ChanceOf(_data, character) / 100, difficulty, cursers.Select(c => c.LowersResistances).DefaultIfEmpty(0).Max(), cursers.Select(c => c.LowersPhysical).DefaultIfEmpty(0).Max());
         // (A leader's curse, aura or strength is its pack's: the strongest of them counts for all.)
         var mods = monsters.SelectMany(m => m.Mods).Distinct().Select(m => (Mod: (MonsterMod)m, Factor: _options.Mods.GetValueOrDefault((MonsterMod)m, 1))).ToList();
         var pack = mods.Count == 0 ? 1 : mods.Aggregate(1.0, (all, m) => all * m.Factor);
@@ -544,13 +544,13 @@ public sealed partial class ThreatAssessment : IThreatAssessment
 
         private readonly int _cursed, _amplified;
 
-        public Target(MainPlayer character, Difficulty difficulty, int cursed, int amplified)
+        public Target(MainPlayer character, double block, Difficulty difficulty, int cursed, int amplified)
         {
             (_them, _difficulty, _cursed, _amplified) = (character, difficulty, cursed, amplified);
             var dexterity = Stat(StatId.Dexterity);
             Level = Math.Max(1, character.Level);
             _defense = Math.Max(0, Stat(StatId.Defense) + dexterity / 4.0);
-            _block = Stat(StatId.ChanceToBlock) is > 0 and var chance ? Math.Clamp(chance * (dexterity - 15) / (2.0 * Level), 0, 75) / 100 : 0;
+            _block = block;
             MaxLife = Math.Max(1, Stat(StatId.MaxLife) is > 0 and var most ? most : 40 + 2 * Level);
             Life = Stat(StatId.Life) is > 0 and var life ? life : MaxLife;
         }

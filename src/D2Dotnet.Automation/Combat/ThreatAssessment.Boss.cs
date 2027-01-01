@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -39,7 +40,7 @@ public sealed partial class ThreatAssessment
         var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
         if (_strength.Of(boss, difficulty, 0, MonsterType.Normal) is not { } might)
             return ThreatReport.None;
-        var target = new Target(character, difficulty, might.LowersResistances, might.LowersPhysical);
+        var target = new Target(character, Blocking.ChanceOf(_data, character) / 100, difficulty, might.LowersResistances, might.LowersPhysical);
         var them = new Monster { Id = new UnitId(1), Class = boss, Type = MonsterType.Normal, Position = new Point(character.Position.X + OpensAt(character), character.Position.Y) };
         var afar = FromAfar(character);
 

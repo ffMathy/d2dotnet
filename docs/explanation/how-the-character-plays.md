@@ -805,7 +805,7 @@ when the monsters are no danger to the character.
   points once, and they go into Blizzard and Glacial Spike, and from level 57 on into Meteor for what is immune to cold, as the levelling guides have it.
   A reset still offered is kept once the points lie as the build's later plan has them.
 - Stat points: Strength and Dexterity only for what their gear needs, their gear's own Strength counted; the rest Vitality,
-  as the guides have it. Of two better outfits that wait for points, the one that gains most for each point comes first.
+  as the guides have it. A Paladin in Hell raises Dexterity until their shield stops three blows in four, Holy Shield counted. Of two better outfits that wait for points, the one that gains most for each point comes first.
   A level gained in the field, or a quest's point, has its points spent there, as soon as no monster is near.
   Skill points go first, as they say which weapon the attack needs, and no point goes to a weapon it cannot be cast with. With all points to
   spend again, after Akara's reset, the build's own Strength and Dexterity come first, and more only for the outfit worth most beyond its price.

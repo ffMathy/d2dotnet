@@ -79,21 +79,24 @@ public static partial class Profiles
                     new(SkillId.ResistLightning, 20),
                 ])
             {
-                // The Strength their gear asks at their stage of the game: the Sorceress's ramps from 43 (the same shields
-                // and armour, a Spirit Monarch's 156 at the end, which the guides give the Hammerdin too).
+                // The Strength their gear asks at their stage of the game, to the 90 a Sacred Targe (86) is worn with: Maxroll's shield for
+                // them, for its low needs (Blessed Hammer Paladin, read 2 January 2027). Gear worth more may still ask for more.
                 StrengthGoal =
                 [
                     new StrengthRamp(Difficulty.Normal, 43, 50, 19, 40),
                     new StrengthRamp(Difficulty.Nightmare, 50, 90, 40, 65),
-                    new StrengthRamp(Difficulty.Hell, 90, 156, 65, 80),
+                    new StrengthRamp(Difficulty.Hell, 90, 90, 65, 80),
                 ],
                 GearStrengthCap = 156,
+                // "Maintain 75% Chance to Block with Holy Shield active" (the same guide). From Hell on: its starter's points go to Vitality.
+                FullBlockFrom = Difficulty.Hell,
             },
         },
         // Magic immunes (the hammers' damage is magic) left to the mercenary.
         Immunity = new ImmunityFallback(Mercenary: true),
-        // The Act 2 Might mercenary (offensive: Might in Nightmare), as today's KindFor gave a Paladin.
-        Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
+        // Act 2's guard with Defiance in Normal and Holy Freeze after: the character stands in the pack, and the cold slows its blows (Maxroll's
+        // starter and standard builds; PureDiablo's Hammerdin has Defiance first too; read 2 January 2027). Their hammers are magic: Might gave them nothing.
+        Mercenary = new MercenaryPlan(MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, AreaId.LutGholein),
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
         // Their own runewords, from the guides (read 2026-12-16): Maxroll's Paladin leveling guide (Steel, Stealth, Lore, Spirit
