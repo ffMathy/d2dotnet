@@ -486,6 +486,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     private int UpkeepKept() => Upkeep?.Invoke() ?? 0;
 
+    // Their price and what the potions take: a dear one's with the visit under way and the next, a cheap one's with one.
+    internal static int WithPotionsPaid(int price, int visit) => price + (price > EarnedInALife ? 2 : 1) * visit;
+
     // (Nightmare, level 64, 2026-12-14: 30,720 gold for a life of 15, 52, 15 and then 2 minutes, where the character earned some 3,000
     // a minute: ten minutes pay for them. At 12:23 the two minutes left their 27,000, too little for their own weapon.)
     private static readonly TimeSpan WorthALife = TimeSpan.FromMinutes(10), ForgottenAfter = TimeSpan.FromHours(1);
@@ -534,7 +537,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             return "their last death is an hour ago";
         // (A short life with nothing in their hands says nothing of the next one: they are given a weapon in the same visit, GearShopper.
         // Ysmira's stayed dead twice for it, run3983 08:34:31 and 08:37:31, 24 December 2026.)
-        if (State.MissedOnTheWay && gold >= ResurrectionCostAtMost() + UpkeepKept() && !NoHelpHere(life))
+        // (With what this visit buys as well as what the next one needs, no more asked where they are cheap: 41,070 gold paid with some 52,000 there, the belt filled from the rest, and the 8,225 left
+        // were under a visit's 9,000: off to the Jail for gold from the Worldstone Keep nine seconds later; run4613 16:39:41-16:39:48, 1 January 2027.)
+        if (State.MissedOnTheWay && gold >= WithPotionsPaid(ResurrectionCostAtMost(), UpkeepKept()) && !NoHelpHere(life))
             return "missed on a try that drove the character out";
         if (DiedUnarmed() && gold >= ResurrectionCostAtMost() + ForPotions)
             return "they died without a weapon";

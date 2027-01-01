@@ -305,6 +305,13 @@ public sealed class ResurrectionTests
         Assert.False(town.Service.WorthBringingBack(price - 1));
     }
 
+    // (41,070 gold paid with some 52,000 there, the belt filled from the rest, and off to the Jail for gold nine seconds later: run4613 16:39:41-16:39:48, 1 January 2027.)
+    [Theory]
+    [InlineData(42_180, 9_000, 60_180)]
+    [InlineData(2_430, 9_000, 11_430)] // cheap
+    public void A_dear_one_is_brought_back_with_this_visit_s_potions_and_the_next_s_paid_for(int price, int visit, int gold) =>
+        Assert.Equal(gold, MercenaryService.WithPotionsPaid(price, visit));
+
     // (Paid for before Lord De Seis, dead 6 s into that fight, the Grand Vizier still to come: run4053 02:38:44, 25 December 2026.)
     [Fact]
     public void Their_price_is_kept_for_a_boss_ahead_that_only_they_can_hurt()
