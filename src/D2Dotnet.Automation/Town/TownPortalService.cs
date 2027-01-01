@@ -849,7 +849,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
-        Log(_logger, $"Their portal brought along: the last one {behind}.");
+        Log(_logger, $"Their portal brought along: the last one {behind}{(hops ? "" : $"; for {ForWhom(player)}")}.");
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
@@ -907,6 +907,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     private bool WorthAWayOut(MainPlayer player, IReadOnlyCollection<Monster> inSight, int pack) =>
         inSight.Count >= pack || inSight.Any(m => m.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique || _roles.Monsters.StrikesHard(player, m));
+
+    // Those a portal is opened for, nearest first: their kind, how far off, and what makes one alone enough.
+    private string ForWhom(MainPlayer player) => string.Join(", ", _roles.Monsters.Enemies(player.Position, FoughtHere).OrderBy(m => m.Position.DistanceTo(player.Position)).Take(5)
+        .Select(m => $"{m.Class} {m.Position.DistanceTo(player.Position):F0} off{(m.Type == MonsterType.Normal ? "" : $" ({m.Type})")}{(_roles.Monsters.StrikesHard(player, m) ? " that strikes hard" : "")}"));
 
     // Whether they are ordinary ones that a whole fight with takes no more than a scratch: nobody flees from those. (One that strikes hard is never among them.)
     private bool NextToNothing(MainPlayer player, List<Monster> inSight) =>
