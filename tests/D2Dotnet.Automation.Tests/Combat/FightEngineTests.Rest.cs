@@ -978,6 +978,12 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, await tactic.TryAsync(beside));
         Assert.Equal(3, beside.Session.BlockedSpots.Count);
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(Foe(2, new Point(x - 2, y - 1)))));
+        // One a step further off: another spot the second time too, not the same one behind the pack again (run4629 22:46:20-34).
+        var further = f.Context(Foe(3, new Point(x + 6, y)));
+        await tactic.TryAsync(further);
+        await tactic.TryAsync(further);
+        Assert.Equal(2, further.Session.BlockedSpots.Count);
+        Assert.True(further.Session.BlockedSpots.First().DistanceTo(further.Session.BlockedSpots.Last()) >= 2);
     }
 
     // (run3894 07:53:10, 23 December 2026: one Hungry Dead kept a Necromancer with no mana from Blood Raven, whom the wand hurt.)

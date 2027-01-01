@@ -546,6 +546,7 @@ when the monsters are no danger to the character.
 - **Standing where the hammers pass**: a Blessed Hammer flies the same spiral every time, whatever it is cast at: close by on the west
   side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
   through it, with no wall in their way, and casts there. One that keeps moving is not danced round: after two walks they cast all the same.
+  A place whose way is blocked is not walked to twice: another is taken.
   With three or more about them the character does not step at all while the hammers hit even one of them from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns. The weapon is swung at one the hammers
   pass by only without such a pack, or with a wall beside the character that ends every hammer.

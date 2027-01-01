@@ -91,7 +91,12 @@ public sealed class MoveIntoReach : IFightTactic
             return TacticResult.Pass;
         }
 
-        if ((hammersSpot ?? positioning.SpotToAttackFrom(player, target, context.Grid)) is not { } spot || spot == player.Position)
+        // (Nor is a spot walked to again whose way was blocked, for one a step further off: the same spot behind a pack of Vile Hunters clicked for half
+        // a second a time, 14 s of the fight round it, and hardly a hammer thrown; run4629 22:46:20-22:46:34, 1 January 2027.)
+        var place = hammersSpot ?? (positioning is HammerPositioning
+            ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots)
+            : positioning.SpotToAttackFrom(player, target, context.Grid));
+        if (place is not { } spot || spot == player.Position)
         {
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: no place in reach of it to stand ({player.Position.DistanceTo(target.Position):F0} away): giving it up.");
             return TacticResult.End("no shot");
@@ -117,6 +122,9 @@ public sealed class MoveIntoReach : IFightTactic
             session.MovesWithoutAttack++;
             return TacticResult.Handled;
         }
+
+        if (positioning is HammerPositioning && _player.Player().Position.DistanceTo(before) < 1)
+            session.BlockedSpots.Add(spot);
 
         // Not a step nearer, twice: given up (as Approach does).
         if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures == 2)
