@@ -236,7 +236,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
     private void MercenaryMissed()
     {
         if (Mercenary is { MercenaryDead: true } alone)
-            alone.MissedOnTheWay = true;
+            alone.TriesMissed++;
     }
 
     private Monster? ActBossNear(MainPlayer player) => _reader.ReadMonsters()

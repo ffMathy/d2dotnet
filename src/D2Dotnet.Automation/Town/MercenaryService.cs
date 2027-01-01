@@ -95,7 +95,10 @@ public class MercenaryState
     // Whether the character was driven out of a quest with them dead: brought back for the next try, once their price and the town's upkeep are there, however
     // short their last life was. (The Durance of Hate walked into alone with 45,083 and 49,819 gold and their 13,860, "they lived less than 10 minutes the last
     // time": run4082 11:07:08 and 11:10:22, 25 December 2026.) Cleared once they are back.
-    internal bool MissedOnTheWay { get; set; }
+    internal bool MissedOnTheWay => TriesMissed > 0;
+
+    /// <summary>How many tries in a row drove the character out with them dead. Cleared once they are back.</summary>
+    internal int TriesMissed { get; set; }
 
     /// <summary>
     /// Whether a boss is still ahead that nothing but the mercenary hurts: until it is next (<see cref="NeededAgainstImmunes"/>) a dead one is brought back for
@@ -533,8 +536,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             && gold >= ResurrectionCostAtMost() + SwapGold())
             return KnownKind() == false ? "of the wrong kind, their gear wanted for the next" : "in gear, their kind not seen yet";
         // (With the gold for two of them there, 99,029, one more was bought for the walk, and a gold hunt of eight minutes gone with it: run4471 23:26:01, 29 December 2026.)
+        // (But one life goes to a way that is not won alone, the other kept for the boss: 47 of 55 ways into the Worldstone Keep's second level ended in a flight without them, most within
+        // seconds of the waypoint, the last of them with 99,000 to 110,000 gold in the stash; run4560 to run4624 20:32:03, 1 January 2027.)
         if (DiesOnTheWay())
-            return gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() ? "their price is small change" : null;
+            return gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() ? "their price is small change"
+                : State.TriesMissed >= NotWonAlone && gold >= 2 * ResurrectionCostAtMost() && !NoHelpHere(life) ? $"missed on {State.TriesMissed} tries that drove the character out, and there is gold for two of them" : null;
         // (Nor is a dear one bought blind with the gold the potions need, their last life not seen as the bot started since: 42,180 of 50,000 gold twice in a quarter of
         // an hour, for lives of 98 and 146 seconds by the Hellforge, and the potions farmed for; run4475 00:43:36 and run4477 00:59:51, 30 December 2026.)
         if (life is not { Died: { } died } last)
@@ -801,6 +807,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // pay, Ysmira went on alone into Tal Rasha's Tomb, 100% to 43% life in 2 s, and was driven out 9 s after the mercenary's death; run3985 09:27:05,
     // 24 December 2026.)
     private const int SmallChange = 3;
+
+    // So many tries in a row that drove the character out without them say that the way is not won alone: one or two may be a bad moment.
+    private const int NotWonAlone = 3;
 
     /// <summary>
     /// Why the character goes to town for their dead mercenary with the only way on held by what none of their skills hurts; null when they live or wait for gold. However lately

@@ -243,18 +243,20 @@ public sealed class ResurrectionTests
     // (41,070 gold a time for a boss three levels off, dead within two and a half minutes on the way each time: run4468 22:52:52-22:57:54, run4469 23:07:08-23:08:37, 29 December 2026;
     // and 16 s into the boss's own level, run4480 01:55:08, the day after.)
     [Theory]
-    [InlineData(75, 35_000, false)]
-    [InlineData(75, 60_000, false)] // twice their price: run4471 23:26:01
-    [InlineData(75, 1_000_000, true)] // gold to spare
-    [InlineData(12, 35_000, true)] // cheap
-    public void Who_dies_on_the_way_is_not_brought_back_in_town_for_the_boss_at_its_end(int level, int stash, bool back)
+    [InlineData(75, 35_000, 1, false)]
+    [InlineData(75, 60_000, 1, false)] // twice their price: run4471 23:26:01
+    [InlineData(75, 60_000, 3, true)] // and a way not won alone: run4624 20:32:03, 1 January 2027
+    [InlineData(75, 45_000, 3, false)] // none left for the boss (22,690 for one of the character's level, 55)
+    [InlineData(75, 1_000_000, 1, true)] // gold to spare
+    [InlineData(12, 35_000, 1, true)] // cheap
+    public void Who_dies_on_the_way_is_not_brought_back_in_town_for_the_boss_at_its_end(int level, int stash, int missed, bool back)
     {
         var town = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1) { TheirGear = true, Stash = stash };
         var record = town.Service.Deaths!;
         var now = town.Clock.Time.GetUtcNow().UtcDateTime;
         record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-9));
         record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-6));
-        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.MissedOnTheWay) = (true, true, level, true);
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.TriesMissed) = (true, true, level, missed);
         town.Service.BossNext(AreaId.RiverOfFlame);
         Assert.Equal(back, town.Service.State.NeededForBoss || town.Service.WorthBringingBack(stash));
         // At its door they are, with the gold there.
@@ -332,7 +334,7 @@ public sealed class ResurrectionTests
         await town.Service.AfterEnteringAsync(null!);
         var price = town.Service.ResurrectionCostAtMost();
         Assert.False(town.Service.WorthBringingBack(2 * price - 1));
-        town.Service.State.MissedOnTheWay = true;
+        town.Service.State.TriesMissed = 1;
         Assert.True(town.Service.WorthBringingBack(2 * price - 1));
         Assert.False(town.Service.WorthBringingBack(price - 1));
     }
