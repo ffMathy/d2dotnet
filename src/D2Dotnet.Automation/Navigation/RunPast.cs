@@ -199,8 +199,9 @@ public sealed class RunPast
         // (Nor for more of them than a mercenary gets rid of: six Fetishes "fought from here", left to the mercenary, and 41 monsters round them two seconds later;
         // run4440 15:59:52-15:59:54, the same day.)
         var unhurt = filling.Count(m => Unhurt(me, m));
-        var on = filling.Count < Pack ? "too few of them on the way"
-            : 2 * unhurt >= filling.Count && (unhurt > Combat.AreaClearer.MostForTheMercenary || MercenaryLives?.Invoke() == false) ? $"{unhurt} of them take no harm"
+        if (filling.Count < Pack)
+            return [];
+        var on = 2 * unhurt >= filling.Count && (unhurt > Combat.AreaClearer.MostForTheMercenary || MercenaryLives?.Invoke() == false) ? $"{unhurt} of them take no harm"
             : blinds && BlindedSoon?.Invoke(me, filling) == true ? "they are blinded first"
             : Threats.Assess(me, me.Position, filling, ThreatStay.Working).IsDanger ? null : "no danger";
         if (on is null)
@@ -209,20 +210,20 @@ public sealed class RunPast
         return [];
     }
 
-    // Why the run goes on with a pack so near, each time there are others or another reason. (Into three champion Blood Lords and eight Zealots in the Worldstone Keep, 100 % life to 31 % in
+    // Why the run goes on with a pack on the way, every few seconds at the most. (Into three champion Blood Lords and eight Zealots in the Worldstone Keep, 100 % life to 31 % in
     // 2 s, nothing told of why they were not stopped for; run4611 16:03:39-16:03:41, 1 January 2027.)
     private void TellOn(List<Monster> near, List<Monster> filling, List<Point> ahead, string why)
     {
-        var told = $"{near.Count} {filling.Count} {why}";
-        if (told == _told)
+        var now = Time.GetUtcNow();
+        if (now - _told < ToldEvery)
             return;
-        _told = told;
+        _told = now;
         NavigationLog.Line(_logger, $"The run goes on with {near.Count} about, {filling.Count} of them on the way: {why} ({string.Join(", ", near.Take(6).Select(m =>
             $"{m.Class} {m.Position.DistanceTo(_player.Player().Position):0} off, {ahead.Min(p => p.DistanceTo(m.Position)):0} beside the way"))}).");
     }
 
-    // What was last told of it, so that it is not told again every moment.
-    private string? _told;
+    private static readonly TimeSpan ToldEvery = TimeSpan.FromSeconds(3);
+    private DateTimeOffset _told = DateTimeOffset.MinValue;
 
     /// <summary>Whether the character hops past what stands about anyway, and never runs; null: they walk.</summary>
     public Func<bool>? Hops { get; init; }
