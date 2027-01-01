@@ -139,12 +139,14 @@ public sealed class HammerPositioning : IPositioning
     }
 
     /// <summary>True when every subtile within <see cref="OpenRadius"/> of <paramref name="at"/> is walkable.</summary>
-    public static bool IsOpen(Point at, MapGrid grid)
+    public static bool IsOpen(Point at, MapGrid grid) => IsOpen(at, grid, OpenRadius);
+
+    internal static bool IsOpen(Point at, MapGrid grid, int within)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        for (var dy = -OpenRadius; dy <= OpenRadius; dy++)
-            for (var dx = -OpenRadius; dx <= OpenRadius; dx++)
-                if (dx * dx + dy * dy <= OpenRadius * OpenRadius && !grid.IsWalkable(new Point(at.X + dx, at.Y + dy)))
+        for (var dy = -within; dy <= within; dy++)
+            for (var dx = -within; dx <= within; dx++)
+                if (dx * dx + dy * dy <= within * within && !grid.IsWalkable(new Point(at.X + dx, at.Y + dy)))
                     return false;
         return true;
     }

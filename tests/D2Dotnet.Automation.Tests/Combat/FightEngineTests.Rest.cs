@@ -233,6 +233,29 @@ public sealed partial class FightEngineTests
             .TryAsync(new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid)));
     }
 
+    // (A tunnel of the Maggot Lair, 31 about and no hammer thrown for two and a half minutes: run4635 00:21:16, 2 January 2027.)
+    [Theory]
+    [InlineData(25, true)] // a room behind them
+    [InlineData(60, false)] // none so near
+    public async Task In_a_tunnel_a_hammer_thrower_goes_back_to_open_ground_for_the_pack_to_follow(int room, bool goes)
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var cells = new ushort[200 * 200];
+        for (var at = 0; at < cells.Length; at++)
+            if (at % 200 > x - room && (at / 200 < y - 1 || at / 200 > y + 2))
+                cells[at] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.World.Monsters.AddRange(Enumerable.Range(0, 4).Select(i => Foe((uint)(i + 1), new Point(x + 4 + 2 * i, y))));
+        var context = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers);
+        Assert.Equal(goes ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+        if (goes)
+            Assert.True(context.Session.BlockedSpots.Single().X <= x - room - 3);
+    }
+
     // (Ten Venom Lords about them, 5.3 s of steps for a shot at one and not a hammer thrown: run3965 00:02:50, 24 December 2026.)
     [Fact]
     public async Task With_several_on_the_hammers_way_they_are_thrown_from_there_whoever_the_target_is()
