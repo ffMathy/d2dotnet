@@ -35,6 +35,9 @@ public sealed class OutOfTheCorner : IFightTactic
     // neither: six subtiles take less.
     private static readonly TimeSpan MostOfTheWay = TimeSpan.FromMilliseconds(400);
 
+    // How near a step of the way one stands whose body is in it, in subtiles.
+    private const double BodyWithin = 1.5;
+
     // No place is taken at arm's length of one of them.
     private const double ArmsLength = 2;
 
@@ -80,7 +83,9 @@ public sealed class OutOfTheCorner : IFightTactic
         // (One the hammers come to from here all the same is thrown at.)
         if (pack.Count < HammerPositioning.CrowdAbout || pack.Exists(m => HammerPositioning.Passes(player.Position, m.Position, grid))
             || grid.FindPathTo(player.Position, p => HammerPositioning.IsOpen(p, grid) && !session.BlockedSpots.Contains(p)
-                && !pack.Exists(m => m.Position.DistanceTo(p) < ArmsLength), maxLength: StepsAway) is not { Count: > 0 } way)
+                && !pack.Exists(m => m.Position.DistanceTo(p) < ArmsLength), maxLength: StepsAway) is not { Count: > 0 } way
+            // (Nor is one walked through: ten Burning Dead round a Paladin, two steps into them, 2 s and no hammer thrown; run4633 23:56:44, 1 January 2027.)
+            || way.Any(p => p != player.Position && _monsters.Enemies(player.Position, PackWithin).Any(m => m.Position.DistanceTo(p) < BodyWithin)))
             return TacticResult.Pass;
         session.StepsOutOfTheCorner++;
         session.BlockedSpots.Add(way[^1]);
@@ -88,7 +93,11 @@ public sealed class OutOfTheCorner : IFightTactic
         await _movement.MoveAsync(new MoveRequest(way[^1]) { OnFootFirst = true, Quick = true, Straight = true }, cancellationToken).ConfigureAwait(false);
         // (Seen beside the wall still, a tick later, and the second step of the fight spent on it: run4632 23:37:29, 1 January 2027.)
         await _clock.UntilAsync(() => _player.Player() is var now && (HammerPositioning.IsOpen(now.Position, grid) || now.Mode is not (2 or 3 or 6)), MostOfTheWay, "OutOfTheCorner.There", cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {player.Position.DistanceTo(way[^1]):F1} off, {(HammerPositioning.IsOpen(_player.Player().Position, grid) ? "there" : "not there")}.");
+        var there = HammerPositioning.IsOpen(_player.Player().Position, grid);
+        // (Something the map does not show is in the way: not pressed against a second time.)
+        if (!there)
+            session.StepsOutOfTheCorner = MostSteps;
+        CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
         return TacticResult.Handled;
     }
 }
