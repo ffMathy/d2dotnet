@@ -80,6 +80,9 @@ public sealed class BlastBossFight
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>The curse that makes the half of a blast that is plain force count for more; null: none is laid.</summary>
+    public WeakenTheImmune? Curse { get; init; }
+
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get; init; }
 
@@ -171,6 +174,10 @@ public sealed class BlastBossFight
                 Log($"{name}: {boss.LifePercent}% life left, nothing but the blasts of the dead hurts it: {dead.Count} dead about, {dead.Count(d => d.DistanceTo(boss.Position) <= radius)} of them beside it, "
                     + $"the character {me.Position.DistanceTo(boss.Position):F0} from it at {me.LifePercent}% life.");
             }
+
+            // (Only with something to blow up beside it: the curse alone takes nothing.)
+            if (Curse is { } curse && dead.Any(d => d.DistanceTo(boss.Position) <= radius) && await curse.CastAsync(me, [boss], cancellationToken).ConfigureAwait(false))
+                continue;
 
             if (now - lessAt > NoProgress)
             {

@@ -251,6 +251,30 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await Fight(MonsterType.Unique, MonsterId.Zombie));
     }
 
+    // (Achmel's mummies in Hell, immune to magic, left to the mercenary uncursed: run4616 17:52:11, 1 January 2027.)
+    [GoldenTheory]
+    [InlineData(SkillId.AmplifyDamage, StateId.AmplifyDamage, true)]
+    [InlineData(SkillId.Decrepify, StateId.Decrepify, true)]
+    [InlineData(SkillId.LowerResist, StateId.LowerResist, false)] // (nothing to a mercenary's blows)
+    public async Task What_is_left_to_the_mercenary_is_cursed_with_what_weakens_it_to_their_blows(SkillId curse, StateId lies, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (curse, 1));
+        var build = Profiles.Generic(f.Roles.Character.Class) with { Immunity = new ImmunityFallback(Curses: [curse], Mercenary: true) };
+        var weaken = new WeakenTheImmune(f.Data, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock),
+            new CharacterProfileProvider([build]), f.Clock, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter), f.Lines);
+        var mummy = Foe(1, new Point(110, 100), MonsterId.BaalSubjectMummy);
+        Assert.False(await weaken.CastAsync(f.Roles.Character, [mummy with { States = [lies] }]));
+        Assert.False(await weaken.CastAsync(f.Roles.Character, [mummy with { Position = new Point(190, 100) }]));
+        Assert.Equal(cast, await weaken.CastAsync(f.Roles.Character, [mummy]));
+        // (One that takes no curse is not cast at again and again; another beside it is.)
+        Assert.False(await weaken.CastAsync(f.Roles.Character, [mummy]));
+        Assert.Equal(cast, await weaken.CastAsync(f.Roles.Character, [mummy, Foe(2, new Point(112, 100), MonsterId.BaalSubjectMummy)]));
+        // (And again once it has run out: 8 s at its first level, Decrepify 4.)
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(9));
+        Assert.Equal(cast, await weaken.CastAsync(f.Roles.Character, [mummy]));
+    }
+
     [Theory]
     [InlineData(true, 143, false, 1)] // an Ancient of Hell
     [InlineData(true, 4, false, 0)] // dead before it is worth the cast

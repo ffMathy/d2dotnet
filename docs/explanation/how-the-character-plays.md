@@ -634,6 +634,8 @@ when the monsters are no danger to the character.
   the character is away again, so the hop is not followed by one straight back.
 - **Off what only the mercenary can fight**: while the mercenary fights one that resists every skill of the character's, the character keeps in sight
   but clear of its pack, and steps up for a Static Field only when fewer than three such monsters stand there.
+  A build with a curse that weakens monsters to plain blows (a Necromancer's Amplify Damage) keeps it on them, the one at the mercenary first, and blows up the dead
+  that lie among them: both the mercenary's blows and the blasts then take far more. A boss left to the mercenary or to those blasts is cursed the same way.
   One who can hop leads such a pack off the boss first and is back at it before them, so that the mercenary and the Static Field get at it.
   With both of them well, that one hops straight back to the boss through its pack, and stays right beside it with the mercenary for as long as it loses life and neither of them has lost much.
 - **A boss that loses life is fought on**: hops out of its pack end no fight for as long as its life keeps falling.

@@ -128,6 +128,19 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>The trap that blows up the dead among the monsters their attacks do not hurt (null: not laid).</summary>
     public DeathTraps? ByTheDead { get; init; }
 
+    /// <summary>The spell that blows up a corpse among what nothing else of theirs hurts; null: not cast there.</summary>
+    public CorpseExplosionFollowUp? Blasts { get; init; }
+
+    /// <summary>The curse that makes the mercenary's blows and the blasts of the dead count for more on what is left to them; null: none is laid.</summary>
+    public WeakenTheImmune? Curse { get; init; }
+
+    private async Task<bool> BlowUpTheDeadAsync(MainPlayer player, CancellationToken cancellationToken) =>
+        ByTheDead is { } dead && await dead.LayAsync(player, cancellationToken).ConfigureAwait(false)
+        || Blasts is { } blasts && await blasts.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
+
+    // The one the mercenary strikes first.
+    private IEnumerable<Monster> ByTheMercenary(List<Monster> left) => MercenaryAt is { } them ? left.OrderBy(m => m.Position.DistanceTo(them)) : left;
+
     // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, the character went
     // back to Akara and in again eight times. Their mercenary kills them while the character stands clear; given up on when none of them
     // loses life for this long, or at all after the longest.)
@@ -223,8 +236,15 @@ public sealed class AreaClearer : INearbyFight
                 await _bus.InvokeAsync<int>(new Survival.RefillBelt { Most = 3 }, cancellationToken).ConfigureAwait(false);
             }
 
+            // (No progress by itself: cast anew every few seconds, it would keep the character by a mercenary who gets nowhere.)
+            if (Curse is { } curse && await curse.CastAsync(_player.Player(), ByTheMercenary(left), cancellationToken).ConfigureAwait(false))
+            {
+                left = Left();
+                continue;
+            }
+
             if (await ShareTheirLifeAsync(left, cancellationToken).ConfigureAwait(false)
-                || ByTheDead is { } dead && await dead.LayAsync(_player.Player(), cancellationToken).ConfigureAwait(false))
+                || await BlowUpTheDeadAsync(_player.Player(), cancellationToken).ConfigureAwait(false))
             {
                 // (Theirs is progress too: what is left of them is less for their mercenary.)
                 progress = clock.Time.GetUtcNow();
@@ -399,8 +419,7 @@ public sealed class AreaClearer : INearbyFight
             return false;
         // (The dead among them blown up first, also with no mercenary to leave them to: a Death Sentry shoots on while the character gets clear.
         // A Sand Maggot Young lay among five Scarabs, and none was laid; run4423 11:52:42, 29 December 2026.)
-        if (ByTheDead is { } dead)
-            await dead.LayAsync(player, cancellationToken).ConfigureAwait(false);
+        await BlowUpTheDeadAsync(player, cancellationToken).ConfigureAwait(false);
         // (Said only with such a one near: the panel said it over Fetishes a Fire Ball had just killed, each time a fight was over.)
         await Steps.MarkAsync("getting clear of monsters their skills cannot hurt", cancellationToken).ConfigureAwait(false);
         var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).ToList();

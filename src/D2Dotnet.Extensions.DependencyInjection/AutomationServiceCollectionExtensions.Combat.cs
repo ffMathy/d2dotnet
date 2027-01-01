@@ -147,7 +147,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new Shooters(sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), sp.Get<IActMap>()));
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Logger = sp.Log<SummonersFirstSelector>(), Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>(), Beyond = sp.Get<IThreatAssessment>().IsBeyond, SecondsToKill = sp.Get<IThreatAssessment>() is ThreatAssessment threats ? threats.SecondsToKill : null });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
-            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), Reader = sp.Get<GameReader>(), Way = () => sp.Get<WalkMobility>().Route, ByTheDead = sp.Get<DeathTraps>(), ShutDoor = (from, to) => sp.Get<DoorService>().ClosedDoorOnLine(from, to) is not null, Vitals = sp.Get<VitalsHistory>(), Leave = sp.Get<FightLeave>(), Raisers = sp.Get<RaiserReach>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), BringBack = () => sp.Get<MercenaryService>().BringBackAgainstImmunes(), LedOffHere = () => sp.Get<HeartbeatPlayer>().Player().Area == AreaId.ChaosSanctuary && sp.Get<LeadOff>().Knows, Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>(), Share = sp.Get<LifeShare>(), BeltDry = () => BeltRunsDry.NeedsRefill(sp.Get<GameReader>().ReadInventory()) });
+            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<IActivityReporter>()) { Steps = sp.Get<StepScope>(), Reader = sp.Get<GameReader>(), Way = () => sp.Get<WalkMobility>().Route, ByTheDead = sp.Get<DeathTraps>(), Blasts = sp.Get<CorpseExplosionFollowUp>(), Curse = sp.Get<WeakenTheImmune>(), ShutDoor = (from, to) => sp.Get<DoorService>().ClosedDoorOnLine(from, to) is not null, Vitals = sp.Get<VitalsHistory>(), Leave = sp.Get<FightLeave>(), Raisers = sp.Get<RaiserReach>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), BringBack = () => sp.Get<MercenaryService>().BringBackAgainstImmunes(), LedOffHere = () => sp.Get<HeartbeatPlayer>().Player().Area == AreaId.ChaosSanctuary && sp.Get<LeadOff>().Knows, Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>(), Share = sp.Get<LifeShare>(), BeltDry = () => BeltRunsDry.NeedsRefill(sp.Get<GameReader>().ReadInventory()) });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
         // One cast at themselves, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
@@ -174,6 +174,9 @@ public static partial class AutomationServiceCollectionExtensions
         // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Damage = sp.Get<SkillOnTarget>() });
+        // The curse on what only the mercenary or the blasts of the dead can hurt.
+        services.TryAddSingleton(sp => new WeakenTheImmune(sp.Get<GameDatabase>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IGameClock>(), sp.Get<StepScope>(),
+            sp.Log<WeakenTheImmune>()) { Reach = sp.Get<CastReach>() });
         // The trap that blows up the dead: beside a trapper's others, and among the monsters those do not hurt.
         services.TryAddSingleton(sp => new DeathTraps(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<IPlayerGrid>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<IGameClock>().Time, sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<DeathTraps>()));
@@ -265,11 +268,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LeadOff(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(), sp.Get<IActivityReporter>(),
             sp.Get<IGameClock>(), sp.Log<LeadOff>()) { Steps = sp.Get<StepScope>(), Casts = sp.Get<TeleportPlanner>(), Walked = sp.Get<WalkedGround>() });
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
-            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Kept = sp.Get<D2Dotnet.Automation.Town.MercenaryState>(), Share = sp.Get<LifeShare>(), Lead = sp.Get<LeadOff>(), Blacklist = sp.Get<TargetBlacklist>() });
+            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Kept = sp.Get<D2Dotnet.Automation.Town.MercenaryState>(), Share = sp.Get<LifeShare>(), Curse = sp.Get<WeakenTheImmune>(), Lead = sp.Get<LeadOff>(), Blacklist = sp.Get<TargetBlacklist>() });
         // A boss nothing else of theirs hurts, with the blasts of the dead.
         services.TryAddSingleton(sp => new BlastBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<DeathTraps>(), sp.Get<CorpseExplosionFollowUp>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<StepScope>(), sp.Get<IGameClock>(),
-            sp.Log<BlastBossFight>()) { Blacklist = sp.Get<TargetBlacklist>() });
+            sp.Log<BlastBossFight>()) { Curse = sp.Get<WeakenTheImmune>(), Blacklist = sp.Get<TargetBlacklist>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),

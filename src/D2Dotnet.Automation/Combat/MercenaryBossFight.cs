@@ -30,6 +30,9 @@ public sealed class MercenaryBossFight
     /// <summary>What the character takes a share of its life with from where the character stands (Static Field: no fire immune is immune to it), or none.</summary>
     public LifeShare? Share { get; init; }
 
+    /// <summary>The curse that makes the mercenary's blows count for more; null: none is laid.</summary>
+    public WeakenTheImmune? Curse { get; init; }
+
     /// <summary>Leads the boss's guards that nothing of the character's hurts off it, for one who can hop; null: they are only kept clear of.</summary>
     public LeadOff? Lead { get; init; }
 
@@ -209,6 +212,8 @@ public sealed class MercenaryBossFight
                 // twelve, the last lead-off 4 s ago; run4064 05:58:48-05:58:52, 25 December 2026.)
                 if (beside && me.LifePercent < CharacterStands)
                     led = DateTime.MinValue;
+                if (mercenary is not null && Curse is { } curse && !OnCharacter(me, about, Close) && await curse.CastAsync(me, [boss], cancellationToken).ConfigureAwait(false))
+                    continue;
                 if (beside && mercenary?.LifePercent >= MercenaryStands && me.LifePercent >= CharacterStands && now - (lessAt > met ? lessAt : met) < Strikes)
                 {
                     if (!await ShareAsync(me, boss, about).ConfigureAwait(false))
