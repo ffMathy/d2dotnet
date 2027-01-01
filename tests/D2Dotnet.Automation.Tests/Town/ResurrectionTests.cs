@@ -265,6 +265,7 @@ public sealed class ResurrectionTests
     // (Osmund at Baal's throne, the potions taking the gold below their price twice: 18:14:55 and 19:54:52, 1 January 2027.)
     [GoldenTheory]
     [InlineData(AreaId.RiverOfFlame, 10, true)]
+    [InlineData(AreaId.RiverOfFlame, 30_000, true)] // the gold for two, one of them for the guards
     [InlineData(AreaId.OuterSteppes, 10, false)] // the boss a walk off still
     [InlineData(AreaId.RiverOfFlame, -10, false)] // not paid for
     public void With_a_portal_by_the_boss_the_last_of_the_gold_goes_to_the_mercenary(AreaId portal, int over, bool back)

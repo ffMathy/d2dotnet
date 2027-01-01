@@ -726,9 +726,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             return;
         // (At its door already, a portal standing there, with just the gold for them: the potions of the next trips home would have it. 50,808 gold at 18:14:55 and 46,791 at 19:54:52, 1 January 2027, and
         // under their price both times by the next wave of Baal's.)
-        if (where is { } door && PortalIn?.Invoke() == door && _shops.Purse() is var purse && purse >= ResurrectionCostAtMost() && purse < ResurrectionCostAtMost() + UpkeepKept() && WorthForBoss())
+        // (And with the gold for two: one for the boss's guards, one for the boss. Driven out of Baal's throne room eight times and dead once in eighteen minutes, alone with 92,000 to 110,000 gold;
+        // run4622 to run4623 20:00:27-20:18:01, 1 January 2027.)
+        if (where is { } door && PortalIn?.Invoke() == door && _shops.Purse() is var purse && ResurrectionCostAtMost() is var price && purse >= price
+            && (purse < price + UpkeepKept() || purse >= 2 * price) && WorthForBoss())
         {
-            Log(_logger, $"The mercenary is brought back now: the portal stands by the boss, and the potions would take the gold below their {ResurrectionCostAtMost():N0}, of {purse:N0}.");
+            Log(_logger, $"The mercenary is brought back now: the portal stands by the boss, and {(purse >= 2 * price ? "there is gold for two of them" : "the potions would take the gold below their price")} ({price:N0}, of {purse:N0}).");
             (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
             return;
         }
