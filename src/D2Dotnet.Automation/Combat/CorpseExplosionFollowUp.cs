@@ -210,6 +210,10 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         if (KeptFor is not null || Usable(player) is not { } skill
             || _monsters.Enemies(player.Position, Raised).Where(m => _monsters.RaisesTheDead(m) && _monsters.IsImmune(player, m)).MinBy(m => m.Position.DistanceTo(player.Position)) is not { } raiser)
             return false;
+        // (Not while one is alive that the character can kill: the dead are then kept for a blast among the raisers. One of Baal's first wave, 8 from a mummy, was spent on nobody as the second
+        // came out; run4624 20:43:15, 1 January 2027.)
+        if (_monsters.Enemies(player.Position, Raised).Any(m => m.Class != MonsterId.BaalThrone && !MonsterQueries.InTheWall(m) && !_monsters.IsImmune(player, m)))
+            return false;
         SeenAgain(player);
         var range = _profiles.For(player).Style.CastRange;
         if (_reader.ReadCorpses().Where(c => c.Mode == DeadMode && !_used.Contains(c.Id) && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(player.Position) <= range
@@ -248,8 +252,10 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     }
 
     /// <summary>Whether a corpse lies ready that <see cref="BeforeAttackAsync"/> would blow up now.</summary>
-    internal bool HasOne(MainPlayer player)
+    /// <param name="player">The character.</param>
+    public bool HasOne(MainPlayer player)
     {
+        ArgumentNullException.ThrowIfNull(player);
         if (Usable(player) is not { } skill)
             return false;
         var kept = KeptFor is { } one ? _monsters.Enemies(player.Position, 60).FirstOrDefault(m => m.Id == one) : null;

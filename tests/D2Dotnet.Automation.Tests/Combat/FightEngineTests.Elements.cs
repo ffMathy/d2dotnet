@@ -894,6 +894,10 @@ public sealed partial class FightEngineTests
         f.World.Corpses.Add(Foe(2, new Point(at.X + 12, at.Y), MonsterId.BaalColdMage) with { Mode = CorpseExplosionFollowUp.DeadMode });
         var spell = new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock));
         Assert.False(await spell.BeforeAttackAsync(f.Roles.Character));
+        // Not while one is about that the character can kill.
+        f.World.Monsters.Add(Foe(5, new Point(at.X - 30, at.Y), MonsterId.BaalColdMage));
+        Assert.False(await spell.DenyTheRaisersAsync(f.Roles.Character));
+        f.World.Monsters.RemoveAll(m => m.Id == new UnitId(5));
         Assert.Equal(blownUp, await spell.DenyTheRaisersAsync(f.Roles.Character));
         Assert.False(await spell.DenyTheRaisersAsync(f.Roles.Character));
     }

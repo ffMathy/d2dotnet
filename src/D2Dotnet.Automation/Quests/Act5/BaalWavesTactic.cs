@@ -75,10 +75,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 
     /// <summary>
     /// Whether the character falls back down the aisle before a wave: where Baal's curse reaches, and none of <paramref name="wave"/> on them yet. One who waits near goes as the
-    /// wave is <paramref name="called"/>; one who <paramref name="fromAfar"/> lays their area skill on it first, and goes once it is out.
+    /// wave is <paramref name="called"/>; one who <paramref name="fromAfar"/> lays their area skill on it first, and goes once it is out. With a corpse of the last wave
+    /// <paramref name="blastReady"/> among them, that is blown up first.
     /// </summary>
-    internal static bool FallsBack(Point throne, Point character, bool fromAfar, bool called, IReadOnlyCollection<Point> wave) =>
-        character.DistanceTo(throne) <= CursedWithin && (wave.Count > 0 || called && !fromAfar) && !wave.Any(m => m.DistanceTo(character) <= UponThem);
+    // (Achmel's six mummies and eight mages came out among the dead of the first wave: three curses and four blasts in the first five seconds, each on five or six of the mummies, and three of them
+    // were dead a minute later, run4618 19:19:04-19:19:09; 85 minutes on the character went down the aisle at once, the dead left behind, and lost to six unhurt mummies, run4624 20:43:14-20:45:59,
+    // 1 January 2027.)
+    internal static bool FallsBack(Point throne, Point character, bool fromAfar, bool called, IReadOnlyCollection<Point> wave, bool blastReady = false) =>
+        !blastReady && character.DistanceTo(throne) <= CursedWithin && (wave.Count > 0 || called && !fromAfar) && !wave.Any(m => m.DistanceTo(character) <= UponThem);
 
     /// <summary>
     /// Whether the <paramref name="wave"/> stays where it came out, held there by the character's own (<paramref name="ours"/>: the mercenary, a summon) with none of it down the
@@ -398,7 +402,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             if (OtherMonstersWanted())
                 AskForOtherMonsters();
             if (wavesBegun && !(Now() - fellBack <= OnceIn) && bot.UnitOf(MonsterId.BaalThrone) is { } sits && bot.Player().Position is var stands0
-                && FallsBack(sits, stands0, afar, WaveComing(), [.. _services.Enemies(stands0, 80).Where(InTheRoom).Select(m => m.Position)])
+                && FallsBack(sits, stands0, afar, WaveComing(), [.. _services.Enemies(stands0, 80).Where(InTheRoom).Select(m => m.Position)],
+                    _services.Acts.BlastReady?.Invoke(bot.Player()) == true)
                 && _services.NearestWalkable(new Point(sits.X, sits.Y + FallsBackTo), 10) is { } aisle)
             {
                 Log("Eve of Destruction: back down the aisle, out of Baal's curse; the wave is fought there.");

@@ -909,6 +909,16 @@ public sealed class Act5QuestsTests
         Assert.Equal(back, BaalWavesTactic.FallsBack(throne, new Point(throne.X, throne.Y + south), fromAfar, called, wave is { } off ? [new Point(throne.X, throne.Y + off)] : []));
     }
 
+    // (Three curses and four blasts on Achmel's mummies as they came out among the dead, run4618 19:19:04; the dead left behind, run4624 20:43:14, 1 January 2027.)
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void The_dead_among_a_wave_are_blown_up_before_it_is_drawn_away(bool ready, bool back)
+    {
+        var throne = new Point(15090, 5011);
+        Assert.Equal(back, BaalWavesTactic.FallsBack(throne, new Point(throne.X, throne.Y + 32), true, false, [new Point(throne.X, throne.Y + 13)], ready));
+    }
+
     // (The mercenary held Lister's eight at the throne while the character waited down the aisle; run4553 00:13:04, 31 December 2026.)
     [Theory]
     [InlineData(12, 14, true)]

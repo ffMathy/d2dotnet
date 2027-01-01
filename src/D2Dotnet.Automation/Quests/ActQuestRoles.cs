@@ -206,6 +206,9 @@ public sealed class ActQuestRoles
     /// <summary>What a fight with these takes of the character by what their kinds took before, in points of life (<see cref="FoughtKinds.Expected"/>); null: not known.</summary>
     public Func<IEnumerable<Monster>, double>? ExpectedToTake { get; init; }
 
+    /// <summary>Whether a corpse lies among the monsters about that the character would blow up now (<see cref="CorpseExplosionFollowUp.HasOne"/>); null without the skill.</summary>
+    public Func<MainPlayer, bool>? BlastReady { get; init; }
+
     /// <summary>Their belt refilled from their bag while the character stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 

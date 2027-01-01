@@ -2074,3 +2074,6 @@ D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Curse.get -> D2Dotnet.Automat
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Curse.init -> void
 D2Dotnet.Automation.Town.MercenaryService.PortalIn.get -> System.Func<D2Dotnet.AreaId?>?
 D2Dotnet.Automation.Town.MercenaryService.PortalIn.init -> void
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.HasOne(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Quests.ActQuestRoles.BlastReady.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Quests.ActQuestRoles.BlastReady.init -> void
