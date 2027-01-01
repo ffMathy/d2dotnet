@@ -125,6 +125,8 @@ public static partial class AutomationServiceCollectionExtensions
             Casts = sp.Get<TeleportPlanner>(),
             ComesClose = p => sp.Get<CastReach>().ComesClose(p),
             Portal = p => PortalOnFoot(sp, p),
+            // (Only while the walk is under way, and by the stride it takes now: each lasts 2.5 s at the most.)
+            Way = () => sp.Get<Walker>().WalkingTo is not null && sp.Get<WalkMobility>() is var walk && sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime - walk.RouteAt < TimeSpan.FromSeconds(2.5) ? walk.Route : [],
         });
         // How far the character casts: the reach of the skill the character would use, from the game's tables (the attack asked late: it is made after the fight's parts).
         services.TryAddSingleton(sp =>

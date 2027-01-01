@@ -23,7 +23,7 @@ public sealed class FireStep : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
-        if (session.FireSteps < 30 && (await _hazards.StepOutOfFireAsync(context.Player, cancellationToken: cancellationToken).ConfigureAwait(false)))
+        if (session.FireSteps < 30 && (await _hazards.StepOutAsync(context.Player, fighting: true, cancellationToken).ConfigureAwait(false)))
         {
             session.FireSteps++;
             return TacticResult.Handled;

@@ -276,6 +276,21 @@ public sealed partial class CombatTests
         Assert.True(Assert.Single(f.Movement.Escapes).DistanceTo(portal) < f.Player.Position.DistanceTo(portal));
     }
 
+    // (Three steps aside in seven seconds on a run, and eighteen monsters about them: run4611 16:07:38-16:07:45, 1 January 2027.)
+    [Theory]
+    [InlineData(true, 1, false, false)] // on along a way that leads out of it
+    [InlineData(true, 1, true, true)] // not in a fight's round
+    [InlineData(false, 1, false, true)] // one who teleports is out of it at once
+    [InlineData(true, 0, false, true)] // a way that ends in it
+    public async Task Walking_on_out_of_a_fire_no_step_aside_is_made(bool onFoot, int step, bool fighting, bool aside)
+    {
+        var f = new Fixture { Way = [.. Enumerable.Range(0, 20).Select(i => new Point(100 + i * step, 100))] };
+        f.Movement.OnFoot = onFoot;
+        f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        Assert.Equal(aside, await f.Hazards.StepOutAsync(f.Player, fighting, CancellationToken.None));
+        Assert.Equal(aside ? 1 : 0, f.Movement.Escapes.Count);
+    }
+
     [Fact]
     public async Task Lightning_is_dodged_off_a_boss_line_at_most_every_six_tenths_of_a_second()
     {
@@ -1130,12 +1145,15 @@ public sealed partial class CombatTests
             Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
             Threats = new ThreatTracker(Monsters, Blacklist, Roles.Heart, Roles, Roles, Clock, RangedPositioning.MissileHalfWidth);
-            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters, HopIsDear = _ => DearHop, Portal = _ => Home };
+            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters, HopIsDear = _ => DearHop, Portal = _ => Home, Way = () => Way };
             Positioning = new RangedPositioning(Hazards, Roles.Heart, Roles);
             Roles.OnFight = (id, _) => World.Monsters.RemoveAll(m => m.Id == id);
         }
 
         public FakeClock Clock { get; } = new();
+
+        // The way the character walks at this moment.
+        public IReadOnlyList<Point> Way { get; set; } = [];
 
         public Roles Roles { get; }
 
@@ -1181,7 +1199,9 @@ public sealed partial class CombatTests
 
         public bool Can(MobilityKind kind) => true;
 
-        public bool Can(MobilityKind kind, MoveContext context) => true;
+        public bool OnFoot { get; set; }
+
+        public bool Can(MobilityKind kind, MoveContext context) => !OnFoot || kind != MobilityKind.Blink;
 
         public bool Has(MobilityKind kind) => true;
 

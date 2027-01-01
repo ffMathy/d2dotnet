@@ -91,6 +91,9 @@ public sealed partial class HazardService
     /// <summary>Where their own town portal stands here, for one on foot (null: none known): a step out of fire or lightning stays by it where it can.</summary>
     public Func<MainPlayer, Point?>? Portal { get; init; }
 
+    /// <summary>The way the character walks at this moment (<see cref="WalkMobility.Route"/>), empty when they walk none: one that leads out of dangerous ground soon is kept to. Null: never looked at.</summary>
+    public Func<IReadOnlyList<Point>>? Way { get; init; }
+
     /// <summary>Where a cast of Teleport reaches in the window; null: anywhere.</summary>
     public TeleportPlanner? Casts { get; init; }
 
@@ -233,7 +236,10 @@ public sealed partial class HazardService
     /// Asked at each step of everything the character does in the field (<see cref="Survival.FieldUpkeep"/>: a cast of a burst, a walk's
     /// step, a pick-up, a wait), not only between a fight's rounds. Never within its own move out.
     /// </remarks>
-    public async Task<bool> StepOutOfFireAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    public Task<bool> StepOutOfFireAsync(MainPlayer player, CancellationToken cancellationToken = default) => StepOutAsync(player, fighting: false, cancellationToken);
+
+    // (In a fight's round the way walked before it is no way out.)
+    internal async Task<bool> StepOutAsync(MainPlayer player, bool fighting, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (_stepping)
@@ -310,6 +316,15 @@ public sealed partial class HazardService
             return false;
         }
 
+        if (!fighting && !player.IsInAction && Way?.Invoke() is { Count: > 1 } ahead && !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
+            && LeadsOutIn(ahead, player.Position, fire) is { } steps && steps <= (grid.FindPath(player.Position, to)?.Count ?? 0) + AsSoon)
+        {
+            if (_onAlong != under.At)
+                Log($"In {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: on along the way, out of it in {steps} steps.");
+            _onAlong = under.At;
+            return false;
+        }
+
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
         // (A hop out of a pack is never run instead: the way leads through it.)
         var runs = HopIsDear?.Invoke(player) == true && !InThePack(player) && grid.FindPath(player.Position, to) is { } way
@@ -339,6 +354,29 @@ public sealed partial class HazardService
         var after = _player.Player();
         NoteStanding(after, Hazards(after).FirstOrDefault(h => h.Burns(after.Position)));
         return true;
+    }
+
+    // So many steps more out of it along the way the character walks are no reason to turn aside: a third of a second's run, and the way back to it is saved.
+    // (Three steps aside out of blizzards in seven seconds on a run through the Worldstone Keep, each said to take 7 % of their life, 18 steps got on in all, and then eighteen monsters
+    // about them: 88 % to 30 % in 2 s and out of the game; run4611 16:07:38-16:07:45, 1 January 2027.)
+    private const int AsSoon = 5;
+
+    // The patch last gone on through along the way, told once.
+    private Point? _onAlong;
+
+    // How near the way the character has to be to be on it.
+    private const int OnTheWay = 4;
+
+    // After how many steps along the way it is well clear of all that burns; null when it never is, or the character is not on it.
+    internal static int? LeadsOutIn(IReadOnlyList<Point> way, Point at, IReadOnlyList<Point> fire)
+    {
+        var here = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(at));
+        if (way[here].DistanceTo(at) > OnTheWay)
+            return null;
+        for (var i = here; i < way.Count; i++)
+            if (fire.All(f => way[i].DistanceTo(f) >= 5))
+                return i - here;
+        return null;
     }
 
     /// <summary>
