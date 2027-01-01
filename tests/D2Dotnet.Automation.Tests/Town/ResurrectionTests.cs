@@ -460,6 +460,20 @@ public sealed class ResurrectionTests
         Assert.Equal(asked, town.Funds.Open is not null);
     }
 
+    // (Seven tries at the Worldstone Keep alone, the gold going down all the while: run4625 20:47:01-20:54:02, 1 January 2027.)
+    [Theory]
+    [InlineData(2, AreaId.RiverOfFlame, false)]
+    [InlineData(3, AreaId.RiverOfFlame, true)]
+    [InlineData(3, null, false)] // no boss ahead
+    public async Task Gold_is_farmed_for_who_was_missed_on_three_ways_to_a_boss(int missed, AreaId? boss, bool asked)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 30_000 };
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.TriesMissed) = (true, true, 55, missed);
+        town.Service.BossNext(boss);
+        await town.HireAsync();
+        Assert.Equal(asked, town.Funds.Open is not null);
+    }
+
     // (Osmund's trip from Kurast to Greiz for the same list, a restart after the one before: run4112 19:16:41, 25 December 2026.)
     [Fact]
     public async Task A_hire_list_without_the_kind_wanted_is_kept_in_mind_for_hours()

@@ -133,7 +133,11 @@ public sealed partial class MercenaryService
                 Log(_logger, $"The mercenary stays dead for now: their price ({ResurrectionCostAtMost():N0} gold at most, of {total:N0}) is kept for a boss that only they can hurt.");
             else
                 Log(_logger, $"The mercenary stays dead for now: {(LastLife() is { Died: not null } ? "they lived less than" : "no life of theirs is known of")} {WorthALife.TotalMinutes:0} minutes{(LastLife() is { Died: not null } ? " the last time" : "")}, and bringing them back costs up to {ResurrectionCostAtMost():N0} of the character's {total:N0} gold.");
-            return _askedForBoss;
+            if (ForTwo() is not { } two || total >= two)
+                return _askedForBoss;
+            Log(_logger, $"The way to the boss was not won without the mercenary in {State.TriesMissed} tries: {two:N0} gold is farmed for, one life of theirs for the way and one for the boss.");
+            _funds.Request(two, ForResurrection);
+            return true;
         }
 
         // (One who died is brought back for their own price, at level 6 some 270 gold, not for a new one's: Osmund, with 573 gold,

@@ -479,6 +479,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // With the upkeep always (repairs and a belt of potions): paid for them without it, the character is farmed for it at once.
     private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + KeptForGear();
 
+    // What two lives of theirs take, with a boss ahead and its way not won alone (null: not so, or they fell at once here the last time).
+    // (Seven tries at the Worldstone Keep alone in seven minutes, the gold from 24,280 down to 12,182 by the potions; run4625 20:47:01-20:54:02, 1 January 2027. The Jail of Hell gave Osmund
+    // 66,113 gold in 5 minutes and 89,372 in 11 that day, runs 4615 and 4618: a life is paid for in a few minutes there, not in the hour and a half of Nightmare's tombs.)
+    private int? ForTwo() => State.TriesMissed >= NotWonAlone && DiesOnTheWay() && !NoHelpHere(LastLife()) ? 2 * ResurrectionCostAtMost() + UpkeepKept() : null;
+
     // (Nor when none of the character's skills hurts what is in the way: with De Seis's seal open and 27,518 gold, 6,642 of it kept for a shield, the
     // character went farming for their 15,870; run4028 21:52:27, 24 December 2026.)
     // (Only for gear that costs less than they do: a mercenary of 2,430 gold waited for a dearer base with 10,665 there, and the
