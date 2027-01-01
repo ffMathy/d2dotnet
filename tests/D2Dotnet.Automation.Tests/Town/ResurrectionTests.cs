@@ -262,6 +262,37 @@ public sealed class ResurrectionTests
         Assert.True(town.Service.WorthBringingBack(stash));
     }
 
+    // (Osmund at Baal's throne, the potions taking the gold below their price twice: 18:14:55 and 19:54:52, 1 January 2027.)
+    [GoldenTheory]
+    [InlineData(AreaId.RiverOfFlame, 10, true)]
+    [InlineData(AreaId.OuterSteppes, 10, false)] // the boss a walk off still
+    [InlineData(AreaId.RiverOfFlame, -10, false)] // not paid for
+    public void With_a_portal_by_the_boss_the_last_of_the_gold_goes_to_the_mercenary(AreaId portal, int over, bool back)
+    {
+        var town = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, GoldenGame.Install!.Data) { TheirGear = true };
+        var record = town.Service.Deaths!;
+        var now = town.Clock.Time.GetUtcNow().UtcDateTime;
+        record.BroughtBack("Ayla", Difficulty.Normal, now.AddMinutes(-29));
+        record.Died("Ayla", Difficulty.Normal, now.AddMinutes(-26));
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel) = (true, true, 55);
+        town.Portal.Remember(portal);
+        town.Stash = town.Service.ResurrectionCostAtMost() + over - 2_000;
+        town.Service.BossNext(AreaId.RiverOfFlame);
+        Assert.Equal(back, town.Service.State.NeededForBoss);
+    }
+
+    // (A level 76 priced as the character's 79 by a bot started since: 46,800 for 43,320 gold, run4621 19:54:52, 1 January 2027.)
+    [GoldenFact]
+    public void The_dead_cost_by_the_level_the_save_tells()
+    {
+        var save = new SavedMercenary(0, 1_000_000, true);
+        var data = GoldenGame.Install!.Data;
+        var level = new D2Dotnet.Data.Hirelings(data).Of(save)!.Level;
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1, data) { SavedDead = true };
+        Assert.InRange(level, 2, 54);
+        Assert.Equal(MercenaryService.ResurrectionCostAtMost(level), town.Service.ResurrectionCostAtMost());
+    }
+
     // (29,983 gold before the sale, 43,002 more from it, and to Mephisto alone: run4353 14:20:25-14:20:36, 28 December 2026.)
     [Theory]
     [InlineData(true)]
@@ -470,11 +501,13 @@ public sealed class ResurrectionTests
             var host = TestHost.Over(_game, services => (data is null ? services : services.AddSingleton(data).AddSingleton(_game.ReaderOver(data))).AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
                 .AddSingleton<IObjectUse>(this).AddSingleton<ITraveler>(this).AddSingleton<IActMap>(this)
                 .AddSingleton<IWaypointRegistry>(new Everywhere()));
-            (Service, Funds) = (host.GetRequiredService<MercenaryService>(), host.GetRequiredService<D2Dotnet.Automation.Farming.FundsRequests>());
+            (Portal, Service, Funds) = (host.GetRequiredService<PortalTracker>(), host.GetRequiredService<MercenaryService>(), host.GetRequiredService<D2Dotnet.Automation.Farming.FundsRequests>());
             Clock.Fake.Advance(TimeSpan.FromMinutes(5)); // (the game that long under way: a death before it was in another)
         }
 
         public FakeClock Clock { get; } = new();
+
+        public PortalTracker Portal { get; }
 
         public MercenaryService Service { get; }
 

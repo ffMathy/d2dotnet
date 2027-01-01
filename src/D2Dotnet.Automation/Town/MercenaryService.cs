@@ -446,8 +446,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // Their level when last seen, one more for what they may have gained since; theirs (the most they reach) when never seen.
         // (By theirs, 17, their price was taken for 2,160 and gold farming chosen for it; Greiz brought their level-3 Rogue back for
         // 90, run3749 23:50:36-23:51:14, 20 December 2026.)
+        // (Dead, the save tells their level, which grows no more: a bot started since took its own 79 for it, 46,800 gold for the 43,320 of a level 76, and Osmund went back to Baal's throne without
+        // them with 46,791; run4621 19:54:52, 1 January 2027.)
         var character = _roles.Player.Player().Level;
-        var level = State.LastLevel > 0 ? Math.Min(character, State.LastLevel + 1) : character;
+        var level = Saved() is { IsDead: true } saved && (_hirelings ??= new Hirelings(_reader.Database)).Of(saved) is { } them ? Math.Clamp(them.Level, State.LastLevel, Math.Max(character, State.LastLevel))
+            : State.LastLevel > 0 ? Math.Min(character, State.LastLevel + 1) : character;
         // (The game's own numbers, from hireling.txt; the hand-typed ones only when the table is not there.)
         return (_hirelings ??= new Hirelings(_reader.Database)).ResurrectionCostAtMost(level) ?? ResurrectionCostAtMost(level);
     }
@@ -721,6 +724,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         (_askedForBoss, _bossIn) = (false, where);
         if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired())
             return;
+        // (At its door already, a portal standing there, with just the gold for them: the potions of the next trips home would have it. 50,808 gold at 18:14:55 and 46,791 at 19:54:52, 1 January 2027, and
+        // under their price both times by the next wave of Baal's.)
+        if (where is { } door && PortalIn?.Invoke() == door && _shops.Purse() is var purse && purse >= ResurrectionCostAtMost() && purse < ResurrectionCostAtMost() + UpkeepKept() && WorthForBoss())
+        {
+            Log(_logger, $"The mercenary is brought back now: the portal stands by the boss, and the potions would take the gold below their {ResurrectionCostAtMost():N0}, of {purse:N0}.");
+            (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
+            return;
+        }
+
         if (DiesOnTheWay())
         {
             Log(_logger, $"No life of {WorthALife.TotalMinutes:0} minutes of the mercenary's is known in this act, and they are dear: brought back at the boss's door, not for the way to it.");
@@ -737,6 +749,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
         (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
     }
+
+    /// <summary>The level the character's own portal stands open to (null: none stands, or not known).</summary>
+    public Func<AreaId?>? PortalIn { get; init; }
 
     private AreaId? _bossIn;
 
