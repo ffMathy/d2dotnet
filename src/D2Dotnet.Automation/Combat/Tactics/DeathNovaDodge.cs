@@ -153,7 +153,11 @@ public sealed class DeathNovaDodge : IFightTactic
         // the way are to be killed. A walk along the paths pushed on among nine monsters of the Frozen River for 32, 6 and 23 s, not a spear
         // cast at full mana and five rejuvenation potions drunk; run3933 17:12:05-17:13:13, 23 December 2026.)
         if (await _movement.MoveAsync(new MoveRequest(spot) { Quick = true, Straight = true }, cancellationToken).ConfigureAwait(false) is not null)
+        {
+            CombatLog.Line(_logger, $"Stepped out for the nova of {name} {danger.Id.Value}: {(_monsters.OffNow(danger.Id) is { } off ? $"now {off:0} off{(off <= reach ? ", still within its reach" : "")}{(!blinks && _monsters.KeepsUp(danger, context.Player) ? ", as fast as the character" : "")}" : "dead or out of sight by now")}.");
             return TacticResult.Handled;
+        }
+
         CombatLog.Line(_logger, $"The way out of the nova's reach is blocked: {name} {danger.Id.Value} is fought from here.");
         context.Session.DeathNovaSteps = MostSteps;
         return TacticResult.Pass;

@@ -364,6 +364,10 @@ public sealed class MonsterQueries
     /// <summary>Every monster the game holds, the dead too.</summary>
     internal IReadOnlyList<Monster> Read() => [.. _reader.ReadMonsters()];
 
+    /// <summary>How far <paramref name="monster"/> is from the character now, both read anew; null once it is dead or out of sight.</summary>
+    internal double? OffNow(UnitId monster) =>
+        _reader.ReadMainPlayer() is { } me && Enemies(me.Position, 60).FirstOrDefault(m => m.Id == monster) is { } it ? me.Position.DistanceTo(it.Position) : null;
+
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
     public IEnumerable<Monster> Enemies(Point from, int range)
     {
