@@ -547,6 +547,10 @@ public sealed class AreaClearer : INearbyFight
                     && _monsters.Enemies(player.Position, range).Any(m => !MonsterQueries.InTheWall(m) && _monsters.IsImmuneAnywhere(player, m) && worth?.Invoke(m) != false))
                     them.NeededAgainstImmunes = true;
 
+                // One of them that raises the dead gets nothing to raise.
+                if (Blasts is { } deny && await deny.DenyTheRaisersAsync(player, cancellationToken).ConfigureAwait(false))
+                    continue;
+
                 // And not stood among them: they hit them while nothing of theirs hurts them.
                 // (In the way again and again, and their mercenary dead: to town for them. Witch Doctor Endugu's pack, fire enchanted,
                 // stood at Khalim's Brain; Thornwyn, all of whose skills are fire, got clear of them 20 times in 70 s, was stuck

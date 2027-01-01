@@ -877,6 +877,26 @@ public sealed partial class FightEngineTests
         Assert.False(await spell.BeforeAttackAsync(f.Roles.Character));
     }
 
+    // (Achmel raised the same mage every 5 s from 17 off: run4618 19:22:30, 1 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BaalSubjectMummy, true, true)]
+    [InlineData(MonsterId.BaalSubjectMummy, false, false)] // the character's own shots kill it
+    [InlineData(MonsterId.DoomKnight3, true, false)] // raises none
+    public async Task A_corpse_is_blown_up_before_one_nothing_hurts_raises_it_again(MonsterId kind, bool immune, bool blownUp)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.CorpseExplosion, 6)) with { Class = CharacterClass.Necromancer };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(at.X + 29, at.Y), kind, type: MonsterType.SuperUnique));
+        if (immune)
+            f.Roles.Unhurt.Add(new UnitId(1));
+        f.World.Corpses.Add(Foe(2, new Point(at.X + 12, at.Y), MonsterId.BaalColdMage) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var spell = new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock));
+        Assert.False(await spell.BeforeAttackAsync(f.Roles.Character));
+        Assert.Equal(blownUp, await spell.DenyTheRaisersAsync(f.Roles.Character));
+        Assert.False(await spell.DenyTheRaisersAsync(f.Roles.Character));
+    }
+
     // Kept for a boss whom nothing but their blasts hurts: none is laid by dead that lie away from it, whoever stands about them.
     // (The Grand Vizier at 60 % with no dead left, ten guards blown up mostly far from the boss: run4512 11:55:51, 30 December 2026.)
     [GoldenTheory]

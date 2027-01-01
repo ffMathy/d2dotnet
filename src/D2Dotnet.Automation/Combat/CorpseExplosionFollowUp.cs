@@ -180,14 +180,39 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         // magic, the mercenary dead and too dear to bring back, and the game given up with two of them left; run4616 18:01:26, 1 January 2027.)
         if (Curse is { } curse && await curse.CastAsync(player, pick.Caught.Where(m => _monsters.IsImmune(player, m)), cancellationToken).ConfigureAwait(false))
             return true;
-        _used.Add(pick.Corpse.Id);
-        var cast = false;
-        await Steps.StepAsync($"a {SkillWords.Of(skill)} among the monsters",
-            async ct => cast = await _cast.AtUnitAsync(player, pick.Corpse, skill, "CorpseExplosionFollowUp", ct).ConfigureAwait(false),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!cast)
+        if (!await CastAtAsync(player, skill, pick.Corpse, $"a {SkillWords.Of(skill)} among the monsters", cancellationToken).ConfigureAwait(false))
             return false;
         CombatLog.Line(_logger, $"{SkillWords.Of(skill)} on a dead {pick.Corpse.Class}: {string.Join(", ", pick.Caught.Select(m => m.Class))} round it.");
+        return true;
+    }
+
+    private async Task<bool> CastAtAsync(MainPlayer player, SkillId skill, Monster corpse, string step, CancellationToken cancellationToken)
+    {
+        _used.Add(corpse.Id);
+        var cast = false;
+        await Steps.StepAsync(step, async ct => cast = await _cast.AtUnitAsync(player, corpse, skill, "CorpseExplosionFollowUp", ct).ConfigureAwait(false),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        return cast;
+    }
+
+    /// <summary>
+    /// Blows up a corpse that one the character cannot hurt would raise again, though nothing stands in its blast: for when nothing else is left to fight. False when there is none.
+    /// </summary>
+    // (Achmel, the last of Baal's second wave, raised the same mage every 5 s from 17 off, out of the blast's reach, and it was shot each time, until the user saw the character stuck;
+    // run4618 19:22:30-19:25, 1 January 2027.)
+    internal async Task<bool> DenyTheRaisersAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (KeptFor is not null || Usable(player) is not { } skill
+            || _monsters.Enemies(player.Position, Raised).FirstOrDefault(m => _monsters.RaisesTheDead(m) && _monsters.IsImmune(player, m)) is not { } raiser)
+            return false;
+        SeenAgain(player);
+        var range = _profiles.For(player).Style.CastRange;
+        if (_reader.ReadCorpses().Where(c => c.Mode == DeadMode && !_used.Contains(c.Id) && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(player.Position) <= range)
+                .MinBy(c => c.Position.DistanceTo(raiser.Position)) is not { } corpse
+            || !await CastAtAsync(player, skill, corpse, "blowing up the dead before they are raised again", cancellationToken).ConfigureAwait(false))
+            return false;
+        CombatLog.Line(_logger, $"{SkillWords.Of(skill)} on a dead {corpse.Class}, so that the {raiser.Class} {corpse.Position.DistanceTo(raiser.Position):F0} from it, which none of their skills hurts, does not raise it again.");
         return true;
     }
 
@@ -256,7 +281,8 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
             ? skill
             : null;
 
-    private (Monster Corpse, IReadOnlyList<Monster> Caught)? PickFor(MainPlayer player, SkillId skill, Monster? near)
+    // The corpses taken are the area's, less those seen alive again.
+    private void SeenAgain(MainPlayer player)
     {
         if (player.Area != _usedIn)
         {
@@ -268,6 +294,11 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         // deaths of theirs, among the mummies, were left lying; run4617 18:20:29-18:21:56, 1 January 2027.)
         if (_used.Count > 0)
             _used.ExceptWith(_monsters.Enemies(player.Position, Raised).Select(m => m.Id));
+    }
+
+    private (Monster Corpse, IReadOnlyList<Monster> Caught)? PickFor(MainPlayer player, SkillId skill, Monster? near)
+    {
+        SeenAgain(player);
         var corpses = _reader.ReadCorpses();
         if (corpses.Count == 0)
             return null;
