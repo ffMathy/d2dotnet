@@ -3,7 +3,7 @@
 `D2Dotnet.Overlay` lays a window over the game and draws on it: what the bot does and why, the monsters near
 them, the act's quests, and the level's map with the ways the character takes. The window lets every click through, and the game is not touched.
 
-![The Rogue Encampment with the overlay: the act's quests along the top, what the character does and why, the map with the way they walk, their skills, their gear and their bag](images/town.webp)
+![Harrogath with the overlay: the act's quests along the top, what the character does and why, the bot's hotkeys, the map with the smith beside the character, their skills, their gear and their bag](images/town.webp)
 
 What the character is at, the quest and its tree of tasks, is a card of its own at the top of the screen's middle, under the name of
 the monster the character aims at; their figures and what is worn are on the left, and stay put while tasks begin and end; the wishlist is on the right, under the bag.
@@ -20,7 +20,7 @@ While the game loads, from the first moment of its loading screen, and between t
 
 Up close:
 
-![The overlay's panels: what the character does and why, their figures and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](images/panels.webp)
+![The overlay's panels: what the character does and why, their figures and resistances, the bot's hotkeys, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](images/panels.webp)
 
 ## The hotkeys
 
@@ -38,7 +38,7 @@ ends with the bot. The power button and a closed lid still put the computer to s
 
 ## The minimap
 
-![A fight in the Den of Evil, the minimap in the top right corner: the way ahead as large as it goes, the character at one end of it and the destination at the other, the monsters with their names, a shrine and the portal left standing](images/minimap.webp)
+![The Jail, the minimap in the top right corner: the way ahead with the character at one end of it and the destination at the other, the monsters with their names, a champion among them, and the portal left standing](images/minimap.webp)
 
 The minimap is in the top right corner of the game, see-through, with the skills, the bag and the wishlist under it. It makes way while a panel of
 the game's own, such as the inventory, is open there.
