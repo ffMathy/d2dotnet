@@ -115,6 +115,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   with no monster near and 500 gold at hand, the character goes to town by portal for more and back through the same one; after a trip that brought too few, not again for three minutes.
   In a fight, a boss's too, the character goes once at most one potion is left and no monster is within twelve steps.
   The belt is refilled from the bag in a fight too, but not while four or more monsters are about to be upon the character, unless no healing potion is left in it.
+  A character that fights from afar does it while no boss is near enough to strike meanwhile; one without Teleport, who cannot get clear first, while none is within reach of them.
 - **Runes for the cube's sockets**: a rune the socket recipe lacks is made in the cube first, of three of the one below it (three Ort for a Thul), as long as no
   runeword within reach needs them. The character goes shopping for plain armour only with the recipe's gem and runes had or makeable.
 - **A dead mercenary's gear is still worked on**: what they lack (a runeword, the plain armour for it) is wished for, bought and picked up while they are dead, also after the bot was

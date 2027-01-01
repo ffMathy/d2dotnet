@@ -342,7 +342,7 @@ public static partial class AutomationServiceCollectionExtensions
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() },
-            new BeltRunsDry(sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(), clock) { Profiles = profiles, Monsters = sp.Get<MonsterQueries>() },
+            new BeltRunsDry(sp.Get<GameReader>(), sp.Get<Wolverine.IMessageBus>(), clock) { Profiles = profiles, Monsters = sp.Get<MonsterQueries>(), Movement = movement },
             new PotionsWhileClear(monsters, () => sp.Get<TownTripCheck>().OutOfPotions(), ct => sp.Get<TownTripCheck>().PotionTripAsync(ct)),
             sp.Get<BlindTheCrowd>(),
             sp.Get<StunTheCrowd>(),

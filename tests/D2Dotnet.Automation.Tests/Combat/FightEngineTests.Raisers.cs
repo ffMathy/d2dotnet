@@ -321,6 +321,37 @@ public sealed partial class FightEngineTests
         Assert.Equal(fills ? 1 : 0, filled);
     }
 
+    // (Twelve Super Healing Potions left in Osmund's bag, an Ancient 10 steps off for twenty seconds; run4610 15:42:58, 1 January 2027.)
+    [GoldenTheory]
+    [InlineData(false, 10, true)] // on foot, no better moment comes
+    [InlineData(false, 4, false)] // within its reach
+    [InlineData(true, 10, false)] // the hop away comes first
+    [InlineData(true, 30, true)]
+    public async Task An_empty_belt_is_filled_on_foot_with_a_boss_near_but_not_in_reach(bool hops, int away, bool fills)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Movement.Blink = hops;
+        var boss = Foe(1, new Point(100 + away, 100), kind: MonsterId.AncientBarbarian2, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(boss);
+        f.World.Inventory = new Inventory
+        {
+            Items =
+            [
+                new Item
+                {
+                    Id = new UnitId(2050), Class = ItemId.SuperHealingPotion, Location = ItemLocation.Inventory, Position = new Point(0, 0),
+                    Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
+                },
+            ],
+            Belt = new Belt { Equipped = ItemId.PlatedBelt },
+        };
+        var filled = 0;
+        var bus = RecordingBus.Of((object command) => command is D2Dotnet.Automation.Survival.RefillBelt ? (object?)++filled : null);
+        var profiles = new CharacterProfileProvider([Profiles.BoneNecro with { Class = f.Roles.Heart.Player().Class }]);
+        await new BeltRunsDry(f.Reader, bus, f.Clock) { Monsters = f.Monsters, Profiles = profiles, Movement = f.Movement }.TryAsync(f.Context(boss));
+        Assert.Equal(fills ? 1 : 0, filled);
+    }
+
     // (Osmund with the bag open as some thirty ran up, and dead three seconds later; run4569 04:31:35, 31 December 2026.)
     [GoldenTheory]
     [InlineData(1, 3, true)]

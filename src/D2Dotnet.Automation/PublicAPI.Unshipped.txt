@@ -415,6 +415,8 @@ D2Dotnet.Automation.Combat.BeltRunsDry.Monsters.get -> D2Dotnet.Automation.World
 D2Dotnet.Automation.Combat.BeltRunsDry.Monsters.init -> void
 D2Dotnet.Automation.Combat.BeltRunsDry.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
 D2Dotnet.Automation.Combat.BeltRunsDry.Profiles.init -> void
+D2Dotnet.Automation.Combat.BeltRunsDry.Movement.get -> D2Dotnet.Automation.Movement.IMovement?
+D2Dotnet.Automation.Combat.BeltRunsDry.Movement.init -> void
 D2Dotnet.Automation.Survival.BeltRefiller.CloseShop.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Survival.BeltRefiller.CloseShop.init -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.TinyPoolCasts = 12 -> int

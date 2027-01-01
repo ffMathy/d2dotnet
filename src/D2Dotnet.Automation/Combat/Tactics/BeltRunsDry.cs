@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -55,6 +56,14 @@ public sealed class BeltRunsDry : IFightTactic
     // 05:19:23, 27 December 2026.)
     public MonsterQueries? Monsters { get; init; }
 
+    /// <summary>
+    /// Whether the character can hop clear first (null: taken as able to). On foot no better moment comes: the character stands to cast with the same monster as
+    /// near, so only one in reach of them now puts the refill off.
+    /// </summary>
+    // (Osmund out of the game at 44 % with the belt empty of healing and twelve Super Healing Potions in the bag, Korlic dead and Madawc at 19 %: one Ancient 10 steps off for
+    // twenty seconds, which comes 11.7 a second, had put off every refill, while the character stood and cast at it; run4610 15:42:04-15:42:58, 1 January 2027.)
+    public IMovement? Movement { get; init; }
+
     // How far every monster still is once a refill is over, for one made before the belt is out of them.
     // (Out of healing potions among the Ancients, the refill refused as Talic was upon them, and the game left with three Super Healing Potions and a full rejuvenation in the
     // bag; the ten seconds before, four hops had each landed 32 to 37 clear of all three; run4272 18:58:46-18:59:00, 27 December 2026.)
@@ -89,7 +98,8 @@ public sealed class BeltRunsDry : IFightTactic
         var low = RunsLow(context.Player, inventory);
         if (!low && !NeedsRefill(inventory) && !BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Rejuvenation) && !(Profiles?.For(context.Player).UsesMana == true && BeltNeeds.RefillsFrom(inventory.Belt, Bag(inventory), PotionType.Mana)))
             return TacticResult.Pass;
-        if (Monsters is { } monsters && Profiles?.For(context.Player).Style.FightsFromAfar == true && monsters.HeavyBlowWithin(context.Player, RefillTakes))
+        if (Monsters is { } monsters && Profiles?.For(context.Player).Style.FightsFromAfar == true
+            && monsters.HeavyBlowWithin(context.Player, Movement?.Can(MobilityKind.Blink, new MoveContext(context.Player)) == false ? 0 : RefillTakes))
             return TacticResult.Pass;
         if (!NeedsRefill(inventory) && ThrongComes(context.Player))
             return TacticResult.Pass;
