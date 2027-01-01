@@ -153,6 +153,9 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
             _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Learned : 0)
                 .Where(s => damage.CooldownOf(s) == TimeSpan.Zero && _mana.CanCast(player, s, false)).Select(s => damage.DamageTo(player, s, monster)).DefaultIfEmpty(0).Max());
 
+    /// <summary>The curse laid first on what a blast catches that nothing else of theirs hurts; null: none is laid.</summary>
+    public WeakenTheImmune? Curse { get; init; }
+
     // The one the dead are kept for, whom nothing but their blasts hurts: only those beside it are blown up (null: whoever stands about them).
     internal UnitId? KeptFor { get; set; }
 
@@ -170,6 +173,10 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         var kept = KeptFor is { } one ? _monsters.Enemies(player.Position, 60).FirstOrDefault(m => m.Id == one) : null;
         if (KeptFor is not null && kept is null || PickFor(player, skill, kept) is not { } pick)
             return false;
+        // (Nothing but the blasts hurts those, so each is to count: the half that is plain force takes far more off one that is cursed. Baal's second wave in Hell, its mummies immune to
+        // magic, the mercenary dead and too dear to bring back, and the game given up with two of them left; run4616 18:01:26, 1 January 2027.)
+        if (Curse is { } curse && await curse.CastAsync(player, pick.Caught.Where(m => _monsters.IsImmune(player, m)), cancellationToken).ConfigureAwait(false))
+            return true;
         _used.Add(pick.Corpse.Id);
         var cast = false;
         await Steps.StepAsync($"a {SkillWords.Of(skill)} among the monsters",

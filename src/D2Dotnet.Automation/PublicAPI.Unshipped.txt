@@ -2070,3 +2070,5 @@ D2Dotnet.Automation.Combat.WeakenTheImmune.WeakenTheImmune(D2Dotnet.Data.GameDat
 D2Dotnet.Automation.Combat.WeakenTheImmune.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
 D2Dotnet.Automation.Combat.WeakenTheImmune.Reach.init -> void
 D2Dotnet.Automation.Combat.WeakenTheImmune.CastAsync(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! immune, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Curse.get -> D2Dotnet.Automation.Combat.WeakenTheImmune?
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Curse.init -> void

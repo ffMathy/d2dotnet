@@ -826,6 +826,29 @@ public sealed partial class FightEngineTests
         Assert.Equal(shot ? 1 : 0, attack.Attacks.Count);
     }
 
+    // (Achmel's mummies, immune to magic, the mercenary dead: run4616 18:01:26, 1 January 2027.)
+    [GoldenTheory]
+    [InlineData(true, true)]
+    [InlineData(false, false)] // what the character's own spells hurt is blown up at once
+    public async Task What_only_a_blast_hurts_is_cursed_before_it(bool immune, bool cursed)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Character = With(f, (SkillId.CorpseExplosion, 6), (SkillId.AmplifyDamage, 1)) with { Class = CharacterClass.Necromancer };
+        var at = f.Roles.Character.Position;
+        f.World.Monsters.Add(Foe(1, new Point(at.X + 9, at.Y), MonsterId.BaalSubjectMummy, type: MonsterType.Unique));
+        if (immune)
+            f.Roles.Unhurt.Add(new UnitId(1));
+        f.World.Corpses.Add(Foe(2, new Point(at.X + 7, at.Y), MonsterId.BaalColdMage) with { Mode = CorpseExplosionFollowUp.DeadMode });
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock);
+        var spell = new CorpseExplosionFollowUp(f.Reader, f.Monsters, f.Mana, cast)
+            { Curse = new WeakenTheImmune(f.Data, f.Mana, cast, CharacterProfileProvider.Default, f.Clock, new StepScope(f.Reporter), f.Lines) };
+        Assert.True(await spell.BeforeAttackAsync(f.Roles.Character));
+        Assert.Equal(cursed, f.Lines.Lines.Any(l => l.Contains("Amplify Damage cast on", StringComparison.Ordinal)));
+        // (The corpse is still there for the blast after the curse, and for one blast only.)
+        Assert.Equal(cursed, await spell.BeforeAttackAsync(f.Roles.Character));
+        Assert.False(await spell.BeforeAttackAsync(f.Roles.Character));
+    }
+
     // Kept for a boss whom nothing but their blasts hurts: none is laid by dead that lie away from it, whoever stands about them.
     // (The Grand Vizier at 60 % with no dead left, ten guards blown up mostly far from the boss: run4512 11:55:51, 30 December 2026.)
     [GoldenTheory]

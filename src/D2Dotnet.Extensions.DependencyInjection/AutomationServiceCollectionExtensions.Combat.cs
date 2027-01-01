@@ -173,7 +173,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), EachShotCounts = sp.Get<MonsterQueries>().BlastRunsUp });
         // A corpse among the monsters blown up before an attack, and beside one their attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
-            sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Damage = sp.Get<SkillOnTarget>() });
+            sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Damage = sp.Get<SkillOnTarget>(), Curse = sp.Get<WeakenTheImmune>() });
         // The curse on what only the mercenary or the blasts of the dead can hurt.
         services.TryAddSingleton(sp => new WeakenTheImmune(sp.Get<GameDatabase>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IGameClock>(), sp.Get<StepScope>(),
             sp.Log<WeakenTheImmune>()) { Reach = sp.Get<CastReach>() });
