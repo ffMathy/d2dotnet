@@ -31,11 +31,17 @@ public sealed class OutOfTheCorner : IFightTactic
     // A fight's steps out: where the first ended beside a wall again, or was blocked, one more.
     private const int MostSteps = 2;
 
+    // The walk is over when it has begun (the game walks on to the spot): waited for till they stand in the open or stand still. The cap is for a game that answers
+    // neither: six subtiles take less.
+    private static readonly TimeSpan MostOfTheWay = TimeSpan.FromMilliseconds(400);
+
     // No place is taken at arm's length of one of them.
     private const double ArmsLength = 2;
 
     private readonly MonsterQueries _monsters;
     private readonly IMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IGameClock _clock;
     private readonly IActivityReporter _reporter;
     private readonly ICharacterProfileProvider _profiles;
     private readonly ILogger _logger;
@@ -43,16 +49,20 @@ public sealed class OutOfTheCorner : IFightTactic
     /// <summary>Takes the steps through <paramref name="movement"/>.</summary>
     /// <param name="monsters">The enemies about them.</param>
     /// <param name="movement">The few steps.</param>
+    /// <param name="player">Where they have got to.</param>
+    /// <param name="clock">The wait till they are there.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="profiles">Whether their attack goes round them.</param>
     /// <param name="logger">The log lines.</param>
-    public OutOfTheCorner(MonsterQueries monsters, IMovement movement, IActivityReporter reporter, ICharacterProfileProvider profiles, ILogger? logger = null)
+    public OutOfTheCorner(MonsterQueries monsters, IMovement movement, HeartbeatPlayer player, IGameClock clock, IActivityReporter reporter, ICharacterProfileProvider profiles, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(profiles);
-        (_monsters, _movement, _reporter, _profiles) = (monsters, movement, reporter, profiles);
+        (_monsters, _movement, _player, _clock, _reporter, _profiles) = (monsters, movement, player, clock, reporter, profiles);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -76,7 +86,9 @@ public sealed class OutOfTheCorner : IFightTactic
         session.BlockedSpots.Add(way[^1]);
         await Steps.MarkAsync($"into the open, for the hammers at {pack.Count} about", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(way[^1]) { OnFootFirst = true, Quick = true, Straight = true }, cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {player.Position.DistanceTo(way[^1]):F1} off.");
+        // (Seen beside the wall still, a tick later, and the second step of the fight spent on it: run4632 23:37:29, 1 January 2027.)
+        await _clock.UntilAsync(() => _player.Player() is var now && (HammerPositioning.IsOpen(now.Position, grid) || now.Mode is not (2 or 3 or 6)), MostOfTheWay, "OutOfTheCorner.There", cancellationToken).ConfigureAwait(false);
+        CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {player.Position.DistanceTo(way[^1]):F1} off, {(HammerPositioning.IsOpen(_player.Player().Position, grid) ? "there" : "not there")}.");
         return TacticResult.Handled;
     }
 }

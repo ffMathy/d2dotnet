@@ -218,7 +218,7 @@ public sealed partial class FightEngineTests
         var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
         f.World.Monsters.AddRange(Enumerable.Range(0, pack).Select(i => Foe((uint)(i + 1), new Point(x + 8, y + 2 * i))));
         var context = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
-        var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Reporter, hammers);
+        var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers);
         Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
         if (!steps)
             return;
@@ -226,7 +226,7 @@ public sealed partial class FightEngineTests
         // (Only twice a fight, and for no other build.)
         await tactic.TryAsync(context);
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
-        Assert.Equal(TacticResult.Pass, await new OutOfTheCorner(f.Monsters, f.Movement, f.Reporter, CharacterProfileProvider.Default)
+        Assert.Equal(TacticResult.Pass, await new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, CharacterProfileProvider.Default)
             .TryAsync(new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid)));
     }
 
