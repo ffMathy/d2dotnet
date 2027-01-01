@@ -471,7 +471,8 @@ public sealed class ResurrectionTests
         (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.TriesMissed) = (true, true, 55, missed);
         town.Service.BossNext(boss);
         await town.HireAsync();
-        Assert.Equal(asked, town.Funds.Open is not null);
+        // (And before the quest broken off on that way is gone back to.)
+        Assert.Equal((asked, asked), (town.Funds.Open is not null, town.Service.ComesBeforeTheQuest));
     }
 
     // (Osmund's trip from Kurast to Greiz for the same list, a restart after the one before: run4112 19:16:41, 25 December 2026.)

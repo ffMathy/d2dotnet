@@ -48,11 +48,11 @@ internal static class SampleBotServices
                     || sp.GetRequiredService<GameWorthKeeping>().SomeOfThemFell?.Invoke() == true
                     || sp.GetRequiredService<D2Dotnet.Automation.Quests.QuestServices>().BaalWaves.BegunAt is not null,
                 Hurries = () => sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().HurtBossWaits(sp.GetRequiredService<IGameClock>().Time.GetUtcNow().UtcDateTime),
-                BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryState>() is { BossNeedsThem: true, MercenaryDead: true } is var onlyMercenaryHurts
-                    && (sp.GetRequiredService<GameWorthKeeping>().BossBeforeGold(onlyMercenaryHurts)
+                BossWaits = () => sp.GetRequiredService<D2Dotnet.Automation.Town.MercenaryService>().ComesBeforeTheQuest is var theyComeFirst
+                    && (sp.GetRequiredService<GameWorthKeeping>().BossBeforeGold(theyComeFirst)
                         // (Nor with seals open, the portal to them gone: four open and two of their bosses dead, the mercenary back, and the character
                         // farmed on for a Long Sword; run4007 14:48:13, 24 December 2026.)
-                        || (sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().UnderWay && !onlyMercenaryHurts)) }))
+                        || (sp.GetRequiredService<D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress>().UnderWay && !theyComeFirst)) }))
                     // (Not a boss only their dead mercenary can hurt: the gold for them comes first, or the character stands before the Grand Vizier of
                     // Chaos without them, again and again; run4004 13:58:42-14:00:23, 24 December 2026.)
         .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyWeapons>(), a => a is RespecActivity))

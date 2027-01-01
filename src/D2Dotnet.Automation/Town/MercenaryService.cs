@@ -479,6 +479,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // With the upkeep always (repairs and a belt of potions): paid for them without it, the character is farmed for it at once.
     private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + KeptForGear();
 
+    /// <summary>
+    /// Whether they are dead and the gold for them comes before a quest broken off for town is gone back to: only they can hurt what is left of a boss, or the way to
+    /// the boss was not won without them in three tries.
+    /// </summary>
+    // (Asked for after the third way lost, and back to the Worldstone Keep alone 18 s later, the quest broken off there waiting: twice more out of it within a minute;
+    // run4627 21:14:48-21:15:32, 1 January 2027.)
+    public bool ComesBeforeTheQuest => State.MercenaryDead == true && (State.BossNeedsThem || ForTwo() is not null);
+
     // What two lives of theirs take, with a boss ahead and its way not won alone (null: not so, or they fell at once here the last time).
     // (Seven tries at the Worldstone Keep alone in seven minutes, the gold from 24,280 down to 12,182 by the potions; run4625 20:47:01-20:54:02, 1 January 2027. The Jail of Hell gave Osmund
     // 66,113 gold in 5 minutes and 89,372 in 11 that day, runs 4615 and 4618: a life is paid for in a few minutes there, not in the hour and a half of Nightmare's tombs.)
