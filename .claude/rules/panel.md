@@ -11,6 +11,10 @@ What the user has decided about what it shows (28 December 2026):
 - The belt's potions are right over the game's own belt, in line with its columns, not among the cards at the side.
 - No list of the last events (kills, loot, potions): it was removed to make room, and is not brought back.
 
+And on 1 January 2027:
+
+- The bot's hotkeys are shown, each with what it does, and on or off for one that switches (End, Insert). A new hotkey is an `IHotkey`, so the card has it.
+
 And on 29 December 2026:
 
 - The cards on the left stay at the left edge: with an ally present they go one row down, under the game's portraits, and never

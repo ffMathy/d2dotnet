@@ -197,6 +197,7 @@ public sealed class OverlayLayoutTests
                     new(4, SkillId.BattleOrders, 0, "From items", 3)],
             },
             Items = OverlayItems.Model, Wishes = OverlayItems.Wishes,
+            Hotkeys = [new("End", "Stop the bot", null), new("Insert", "Keep PC and screen awake", true)],
         };
     }
 }

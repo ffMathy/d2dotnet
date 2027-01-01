@@ -82,6 +82,7 @@ public sealed partial class OverlayRenderer : IDisposable
         DrawStrip(g, layout, scene, gold);
         DrawTasks(g, layout, scene, gold);
         DrawChip(g, layout, scene, gold);
+        DrawHotkeys(g, layout, scene, gold);
         DrawMap(g, layout, scene, gold);
         DrawSkills(g, layout, scene, gold);
         // (Last: they take what room the others leave.)
@@ -237,6 +238,50 @@ public sealed partial class OverlayRenderer : IDisposable
                 g.DrawString(text, _small, ink, x, y);
                 x += Math.Max(68, g.MeasureString(text, _small).Width + 8);
             }
+        }
+    }
+
+    // The keys that tell the bot something, under the character's facts: each in a small frame as a key is, what it does, and on or off for one that switches.
+    private void DrawHotkeys(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
+    {
+        const int pad = 12, row = 21, heading = 22;
+        if (scene.Hotkeys.Count == 0)
+            return;
+        var height = pad + heading + scene.Hotkeys.Count * row + pad - 4;
+        if (layout.Place(OverlaySide.Left, height, height) is not { } box)
+            return;
+        Panel(g, box, gold);
+        using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        using var title = new SolidBrush(gold);
+        using var dim = new SolidBrush(Color.FromArgb(160, 150, 130));
+        using var ink = new SolidBrush(Color.FromArgb(235, 230, 215));
+        using var on = new SolidBrush(Color.FromArgb(120, 220, 100));
+        using var cap = new SolidBrush(Color.FromArgb(60, 255, 255, 255));
+        using var edge = new Pen(Color.FromArgb(150, 200, 160, 90));
+        var y = box.Y + pad - 2;
+        g.DrawString("Hotkeys", _title, title, box.X + pad, y);
+        const string when = "click the game first";
+        g.DrawString(when, _small, dim, box.Right - pad - g.MeasureString(when, _small).Width, y + 2);
+        y += heading;
+        var keys = scene.Hotkeys.Max(k => (int)Math.Ceiling(g.MeasureString(k.Key, _small).Width)) + 6;
+        foreach (var (key, does, isOn) in scene.Hotkeys)
+        {
+            var wide = g.MeasureString(key, _small).Width;
+            var frame = new Rectangle(box.X + pad, y + 1, keys, row - 4);
+            g.FillRectangle(cap, frame);
+            g.DrawRectangle(edge, frame);
+            g.DrawString(key, _small, ink, frame.X + (keys - wide) / 2, y + 1);
+            var room = box.Right - pad - frame.Right - 8;
+            if (isOn is { } state)
+            {
+                var said = state ? "On" : "Off";
+                var width = (int)Math.Ceiling(g.MeasureString(said, _small).Width);
+                g.DrawString(said, _small, state ? on : dim, box.Right - pad - width, y + 1);
+                room -= width + 4;
+            }
+
+            g.DrawString(does, _small, ink, new RectangleF(frame.Right + 8, y + 1, room, row), format);
+            y += row;
         }
     }
 

@@ -22,6 +22,20 @@ Up close:
 
 ![The overlay's panels: what the character does and why, their figures and resistances, their skills, what they and the mercenary wear, their bag, the belt with the rows the game does not show, the wishlist, and the map](images/panels.webp)
 
+## The hotkeys
+
+A card under the character's figures lists the keys that tell the bot something. They are read while the game's window is the one in front,
+so click the game first; typing in another program does nothing.
+
+| Key | Does |
+| --- | --- |
+| End | Stops the bot. |
+| Insert | Switches whether the computer is kept from sleeping and its screen from turning off. The card says whether it is on. |
+
+The second is [`KeepAwake`](xref:D2Dotnet.Automation.Windows.KeepAwake), added with `AddKeepAwake`. It is on from the start unless told otherwise, and
+ends with the bot. The power button and a closed lid still put the computer to sleep. A key of your own is one more
+[`IHotkey`](xref:D2Dotnet.Automation.Windows.IHotkey) in the container.
+
 ## The minimap
 
 ![A fight in the Den of Evil, the minimap in the top right corner: the way ahead as large as it goes, the character at one end of it and the destination at the other, the monsters with their names, a shrine and the portal left standing](images/minimap.webp)
@@ -75,11 +89,12 @@ Without fonts given, it uses one of the system's; the SampleBot gives it the gam
 
 | Part | Filled by |
 | --- | --- |
-| `Quest`, `Step`, `Why`, `Rewards`, `Vitals`, `Character` | [`CharacterPanel`](xref:D2Dotnet.Overlay.Contributors.CharacterPanel) |
+| `Quest`, `Step`, `Why`, `Rewards`, `Character` | [`CharacterPanel`](xref:D2Dotnet.Overlay.Contributors.CharacterPanel) |
 | `Items` | [`Possessions`](xref:D2Dotnet.Overlay.Contributors.Possessions) |
 | `Me`, `Enemies` | [`WorldMarkers`](xref:D2Dotnet.Overlay.Contributors.WorldMarkers) |
 | `Wishes` | [`Wishes`](xref:D2Dotnet.Overlay.Contributors.Wishes) |
 | `Targets` | [`TargetLines`](xref:D2Dotnet.Overlay.Contributors.TargetLines): where the character aimed their last bolt, blow and area skill, from the [`AttackAimed`](xref:D2Dotnet.Automation.Diagnostics.AttackAimed) events, each drawn as a line from them with the skill's icon from the game ([`SkillArt`](xref:D2Dotnet.Data.SkillArt)) |
 | `ActQuests` | [`ActQuests`](xref:D2Dotnet.Overlay.Contributors.ActQuests) |
+| `Hotkeys` | [`Hotkeys`](xref:D2Dotnet.Overlay.Contributors.Hotkeys): the stop key, and every [`IHotkey`](xref:D2Dotnet.Automation.Windows.IHotkey) registered |
 
 The [renderer](xref:D2Dotnet.Overlay.OverlayRenderer) draws these parts and no others.

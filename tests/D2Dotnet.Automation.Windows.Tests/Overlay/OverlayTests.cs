@@ -300,12 +300,33 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void AddOverlay_registers_the_seven_contributors_and_the_host()
+    public void AddOverlay_registers_the_eight_contributors_and_the_host()
     {
         var services = new ServiceCollection().AddOverlay();
-        Assert.Equal(7, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
+        Assert.Equal(8, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayHost));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayImageStore));
+    }
+
+    [Fact]
+    public void The_hotkeys_are_listed_with_what_they_switch_and_a_switch_draws_the_overlay_again()
+    {
+        var key = new Switch();
+        var hotkeys = new Hotkeys([new EndKey(), key]);
+        var on = Compose(hotkeys, new OverlayFakeState());
+        Assert.Equal([new HotkeyLine("End", "Stop the bot", null), new HotkeyLine("Insert", "Keep PC and screen awake", true)], on.Hotkeys);
+        Assert.True(on.SameAs(Compose(hotkeys, new OverlayFakeState())));
+        key.IsOn = false;
+        Assert.False(on.SameAs(Compose(hotkeys, new OverlayFakeState())));
+    }
+
+    private sealed class Switch : IHotkey
+    {
+        public string Key => "Insert";
+
+        public string Does => "Keep PC and screen awake";
+
+        public bool? IsOn { get; set; } = true;
     }
 
     private static Monster Alive(MonsterId id, int x, int y) =>

@@ -46,6 +46,9 @@ public sealed class OverlayScene
     /// <summary>What the character is after (the runewords, the gear), the one worth most first.</summary>
     public IReadOnlyList<WishGoal> Wishes { get; set; } = [];
 
+    /// <summary>The keys that tell the bot something, and whether what each switches is on.</summary>
+    public IReadOnlyList<HotkeyLine> Hotkeys { get; set; } = [];
+
     /// <summary>The game's panels open now: the cards keep clear of them.</summary>
     public Game.OpenMenus Menus { get; set; }
 
@@ -71,10 +74,16 @@ public sealed class OverlayScene
     public bool SameAs(OverlayScene? other) =>
         other is not null && Loading == other.Loading && Companions == other.Companions
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
-        && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
+        && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Hotkeys.SequenceEqual(other.Hotkeys) && Menus == other.Menus
         && Targets.SequenceEqual(other.Targets) && Me == other.Me
         && (Map?.SameAs(other.Map) ?? other.Map is null) && Enemies.SequenceEqual(other.Enemies) && Equals(ActQuests, other.ActQuests);
 }
+
+/// <summary>A key that tells the bot something.</summary>
+/// <param name="Key">The key, as it is written on the keyboard.</param>
+/// <param name="Does">What pressing it does, in a few words.</param>
+/// <param name="IsOn">Whether what it switches is on; null for a key that switches nothing.</param>
+public sealed record HotkeyLine(string Key, string Does, bool? IsOn);
 
 /// <summary>The act the character is in and its quests in order (by <see cref="QuestId"/>), done or not.</summary>
 /// <param name="Act">The act, in words ("Act 3").</param>

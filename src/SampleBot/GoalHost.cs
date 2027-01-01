@@ -80,8 +80,10 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             .AddGameWatchers()
             .AddProofTrail(o => (o.Enabled, o.Seconds) = (options.Trail, options.TrailSeconds))
             .AddGameRecording(o => o.Enabled = options.Trail)
+            .AddKeepAwake(startsOn: !options.AllowSleep)
             .AddOverlay()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        provider.GetRequiredService<KeepAwake>(); // (From here on, not from the overlay's first frame.)
         await provider.StartCommandsAsync(cancellationToken);
         if (await provider.GetRequiredService<GameEntrance>().EnterAsync(cancellationToken) is not { } context)
             return 1;

@@ -2,7 +2,7 @@
 // difficulty in turn (.claude/rules/design.md). Usage: dotnet run [-- [<flag>] [<D2R folder>]]; the flags are BotOptions'.
 // The clicks and keys are sent to the game window, so the game can be in the background and unfocused, and the game is
 // told the aim and Shift by hooks of GetCursorPos and GetKeyState in it: the mouse pointer is never moved.
-// Press End to stop the bot (Ctrl+C stops the host, and the run with it). The exit codes: 0 done, 1 not started or
+// Press End to stop the bot, Insert to let the computer and its screen sleep or not (Ctrl+C stops the host, and the run with it). The exit codes: 0 done, 1 not started or
 // stopped by the host, 2 stopped or fled, 4 hung. Here it is only put together: BotOptions, GoalHost, SampleBotServices.
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,8 +17,7 @@ if (args is ["--help" or "-h" or "help", ..])
     return 0;
 }
 
-// The timer at 1 ms and no system sleep while the character plays (section 8.1), made here on the main thread, which lives as long
-// as the process: the system's state is its thread's, and the run goes on pool threads.
+// The timer at 1 ms and this process before the others while the character plays.
 using var tuning = new ProcessTuning();
 
 // No raw arguments to the host: AddCommandLine alone would take the word after a flag as its value (BotOptions.Arguments).

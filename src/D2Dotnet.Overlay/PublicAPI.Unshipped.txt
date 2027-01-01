@@ -227,3 +227,24 @@ static D2Dotnet.Overlay.OverlayText.Task(string! task) -> string!
 *REMOVED*~override D2Dotnet.Overlay.OverlayVitals.Equals(object obj) -> bool
 *REMOVED*~override D2Dotnet.Overlay.OverlayVitals.ToString() -> string
 *REMOVED*D2Dotnet.Overlay.OverlayScene.Vitals.set -> void
+D2Dotnet.Overlay.Contributors.Hotkeys
+D2Dotnet.Overlay.Contributors.Hotkeys.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.Hotkeys.Hotkeys(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Windows.IHotkey!>! keys) -> void
+D2Dotnet.Overlay.OverlayScene.Hotkeys.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.HotkeyLine!>!
+D2Dotnet.Overlay.OverlayScene.Hotkeys.set -> void
+D2Dotnet.Overlay.HotkeyLine
+D2Dotnet.Overlay.HotkeyLine.HotkeyLine(string! Key, string! Does, bool? IsOn) -> void
+D2Dotnet.Overlay.HotkeyLine.Key.get -> string!
+D2Dotnet.Overlay.HotkeyLine.Key.init -> void
+D2Dotnet.Overlay.HotkeyLine.Does.get -> string!
+D2Dotnet.Overlay.HotkeyLine.Does.init -> void
+D2Dotnet.Overlay.HotkeyLine.IsOn.get -> bool?
+D2Dotnet.Overlay.HotkeyLine.IsOn.init -> void
+D2Dotnet.Overlay.HotkeyLine.<Clone>$() -> D2Dotnet.Overlay.HotkeyLine!
+D2Dotnet.Overlay.HotkeyLine.Deconstruct(out string! Key, out string! Does, out bool? IsOn) -> void
+D2Dotnet.Overlay.HotkeyLine.Equals(D2Dotnet.Overlay.HotkeyLine? other) -> bool
+override D2Dotnet.Overlay.HotkeyLine.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.HotkeyLine.GetHashCode() -> int
+override D2Dotnet.Overlay.HotkeyLine.ToString() -> string!
+static D2Dotnet.Overlay.HotkeyLine.operator !=(D2Dotnet.Overlay.HotkeyLine? left, D2Dotnet.Overlay.HotkeyLine? right) -> bool
+static D2Dotnet.Overlay.HotkeyLine.operator ==(D2Dotnet.Overlay.HotkeyLine? left, D2Dotnet.Overlay.HotkeyLine? right) -> bool

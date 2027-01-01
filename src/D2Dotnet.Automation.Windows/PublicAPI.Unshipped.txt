@@ -42,3 +42,17 @@ D2Dotnet.Automation.Windows.MemoryUnitTargeter.Holds.get -> bool
 D2Dotnet.Automation.Windows.ScreenSearchTargeter.ScreenSearchTargeter(D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.HoveredUnit?>! readHover, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Learned.LearnedClicks! learned, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.ScreenSearchTargeter!>? logger = null) -> void
 D2Dotnet.Automation.Windows.UnitClicks.UnitClicks(D2Dotnet.Automation.Steps.IUnitTargeter! targeter, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.HoveredUnit?>! readHover, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Learned.LearnedClicks! learned, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.ScreenSearchTargeter!>? searchLogger = null) -> void
 static D2Dotnet.Automation.Windows.GameAttachment.Attach(D2Dotnet.Automation.Windows.GameAttachmentOptions! options, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Diagnostics.DataFolder! folder, D2Dotnet.Automation.Diagnostics.ActivityLog! log, Microsoft.Extensions.Logging.ILoggerFactory! logs) -> D2Dotnet.Automation.Windows.GameAttachment?
+D2Dotnet.Automation.Windows.IHotkey
+D2Dotnet.Automation.Windows.IHotkey.Does.get -> string!
+D2Dotnet.Automation.Windows.IHotkey.IsOn.get -> bool?
+D2Dotnet.Automation.Windows.IHotkey.Key.get -> string!
+D2Dotnet.Automation.Windows.KeepAwake
+D2Dotnet.Automation.Windows.KeepAwake.Dispose() -> void
+D2Dotnet.Automation.Windows.KeepAwake.Does.get -> string!
+D2Dotnet.Automation.Windows.KeepAwake.IsOn.get -> bool?
+D2Dotnet.Automation.Windows.KeepAwake.Key.get -> string!
+D2Dotnet.Automation.Windows.KeepAwake.KeepAwake(D2Dotnet.Automation.Windows.GameWindow! window, bool startsOn = true, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.KeepAwake!>? logger = null) -> void
+D2Dotnet.Automation.Windows.KeepAwakeServiceCollectionExtensions
+static D2Dotnet.Automation.Windows.KeepAwakeServiceCollectionExtensions.AddKeepAwake(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, bool startsOn = true) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+const D2Dotnet.Automation.Windows.Interop.EsDisplayRequired = 2 -> uint
+const D2Dotnet.Automation.Windows.Interop.VkInsert = 45 -> int

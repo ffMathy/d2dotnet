@@ -10,7 +10,9 @@ for their mercenary, and the Countess for a runeword's runes. What it does and w
 ```
 dotnet run -c Release --project src/SampleBot [-- [<flag>] [<the game's folder>]]
 
-  (no flag)        plays; the End key stops it
+  (no flag)        plays; with the game's window in front, the End key stops it, and Insert switches
+                   whether the computer and its screen are kept from sleeping (on from the start)
+  --allow-sleep    starts with that switched off: they sleep as Windows is set to, until Insert is pressed
   --plan           only lists the quests and their state, and sends no input
   --trail          plays, with a screenshot every three seconds and at each key moment, and a recording of
                    the last ten seconds written out at each death and when asked

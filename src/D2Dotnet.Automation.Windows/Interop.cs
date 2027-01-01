@@ -12,6 +12,7 @@ public static partial class Interop
 {
     public const int VkShift = 0x10;
     public const int VkEnd = 0x23;
+    public const int VkInsert = 0x2D;
     public const int VkEscape = 0x1B;
     public const int VkSpace = 0x20;
     public const int VkReturn = 0x0D;
@@ -40,13 +41,13 @@ public static partial class Interop
     public static partial uint timeEndPeriod(uint milliseconds);
 
     /// <summary>
-    /// Tells Windows what this process needs kept on (<see cref="EsContinuous"/> with <see cref="EsSystemRequired"/>: no
-    /// sleep while it runs; the screen may still turn off). Ends with the process.
+    /// Tells Windows what the calling thread needs kept on (<see cref="EsContinuous"/> with <see cref="EsSystemRequired"/>: no
+    /// sleep; with <see cref="EsDisplayRequired"/>: the screen stays on). Ends with the thread.
     /// </summary>
     [LibraryImport("kernel32.dll")]
     public static partial uint SetThreadExecutionState(uint flags);
 
-    public const uint EsContinuous = 0x80000000, EsSystemRequired = 0x00000001;
+    public const uint EsContinuous = 0x80000000, EsSystemRequired = 0x00000001, EsDisplayRequired = 0x00000002;
 
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
