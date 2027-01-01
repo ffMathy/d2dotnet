@@ -123,6 +123,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // (A Pit Lord 25 off, just outside the room, held it up and was no one's to fight: 8 s without a move; run4617 18:17:45-18:17:53, 1 January 2027.)
     private const int About = 30;
 
+    /// <summary>Whether all that is left of a wave is immune to the character (<paramref name="immune"/>, one each), with no <paramref name="mercenary"/> to kill it.</summary>
+    internal static bool OnlyTheUnhurt(IReadOnlyCollection<bool> immune, bool mercenary) => !mercenary && immune.Count > 0 && immune.All(i => i);
+
     /// <summary>Whether a monster outside the throne room stands near enough to be fought from <paramref name="here"/>.</summary>
     internal static bool StandsBy(Point here, Point monster) => monster.DistanceTo(here) <= About;
 
@@ -494,6 +497,16 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             else if (Now() - lastFight > TimeSpan.FromSeconds(8) && !wavesBegun && _newRooms < MostNewRooms && Unwanted().Count > 0)
             {
                 AskForOtherMonsters();
+            }
+            // (Begun, the same: with the mercenary dead and no dead left to blow up, the next wave never comes. Achmel's four mummies and a Necromancer standing by them for minutes, until the quest's
+            // own 12 were over; run4617 18:29:43-18:33:01, 1 January 2027.)
+            else if (Now() - lastFight > TimeSpan.FromSeconds(8) && wavesBegun && bot.Player() is var stuck
+                     && OnlyTheUnhurt([.. _services.Enemies(stuck.Position, 80).Where(InTheRoom).Select(m => _services.Acts.Monsters.IsImmune(stuck, m))],
+                         bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0)))
+            {
+                if (_services.Acts.BringBackMercenary?.Invoke() is { } why)
+                    throw new NeedTownException($"{why}; what is left of the wave none of the character's skills hurts") { Errand = true };
+                throw new TooDangerousException("What is left of Baal's wave none of the character's skills hurts, the mercenary is dead and no corpse lies by it to blow up: a new game.");
             }
 
             // (A look between rounds, ended the moment the waves are over, or one is about to come out.)

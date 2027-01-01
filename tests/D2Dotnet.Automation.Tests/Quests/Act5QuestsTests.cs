@@ -470,6 +470,15 @@ public sealed class Act5QuestsTests
     public void Another_game_is_asked_for_other_monsters_in_the_throne_room_a_few_times(int immune, int tried, bool asked) =>
         Assert.Equal(asked, BaalWavesTactic.WantsOtherMonsters(immune, tried));
 
+    // (Achmel's four mummies, the mercenary dead: run4617 18:29:43, 1 January 2027.)
+    [Theory]
+    [InlineData(4, 0, false, true)]
+    [InlineData(4, 0, true, false)] // the mercenary's to kill
+    [InlineData(4, 1, false, false)] // a mage left to fight
+    [InlineData(0, 0, false, false)] // none left: the next wave comes
+    public void A_wave_of_which_only_the_immune_are_left_with_no_mercenary_is_given_up(int immune, int others, bool mercenary, bool givenUp) =>
+        Assert.Equal(givenUp, BaalWavesTactic.OnlyTheUnhurt([.. Enumerable.Repeat(true, immune), .. Enumerable.Repeat(false, others)], mercenary));
+
     // (A Pit Lord 25 off, outside the room, neither fought nor left alone: run4617 18:17:45, 1 January 2027.)
     [Theory]
     [InlineData(25, true)]
