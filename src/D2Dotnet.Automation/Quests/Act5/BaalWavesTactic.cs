@@ -123,6 +123,11 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // (A Pit Lord 25 off, just outside the room, held it up and was no one's to fight: 8 s without a move; run4617 18:17:45-18:17:53, 1 January 2027.)
     private const int About = 30;
 
+    /// <summary>How long the character stands by a monster <paramref name="off"/> away that it does not fight, before it goes up to it.</summary>
+    // (One that stepped out of a cast's reach is left alone until it comes back: the last mage of a wave, 23 off, healed from 53 % to all its life in the 8 s; run4617 18:26:08, 1 January 2027, and
+    // a Dark Lord 29 off the same day.)
+    internal static TimeSpan StandsAtMost(bool fromAfar, double off) => TimeSpan.FromSeconds(fromAfar && off > RangedPositioning.CastRange ? 1 : 8);
+
     /// <summary>Whether all that is left of a wave is immune to the character (<paramref name="immune"/>, one each), with no <paramref name="mercenary"/> to kill it.</summary>
     internal static bool OnlyTheUnhurt(IReadOnlyCollection<bool> immune, bool mercenary) => !mercenary && immune.Count > 0 && immune.All(i => i);
 
@@ -478,17 +483,19 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 lastInputs = _services.InputCount;
                 lastFight = Now();
             }
-            else if (Now() - lastFight > TimeSpan.FromSeconds(8)
+            else if (Now() - lastFight is var stood
                      // (Not one the character cannot hurt: walking up to it put them among Doom Knights, run2879 08:58; the clearer gets them clear of those.)
                      && bot.Player() is var now && _services.Enemies(now.Position, About).Where(m => m.Class != MonsterId.BaalThrone && !_services.Acts.Monsters.IsImmune(now, m))
                          .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
-                         .ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
+                         .ThenBy(m => now.Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched
+                     // (A wave is let come for a while after falling back from it.)
+                     && stood > StandsAtMost(afar && !JustFellBack(), now.Position.DistanceTo(untouched.Position)))
             {
                 // (Why the fight passed it by, told: a Doom Knight stood on them for 8 s, never fought, run2875, 07:13:36.)
                 var me = bot.Player();
-                Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position} ({me.Position.DistanceTo(untouched.Position):F0} from them, "
+                Log($"Eve of Destruction: no input for {stood.TotalSeconds:F0} s beside {untouched.Class} at {untouched.Position} ({me.Position.DistanceTo(untouched.Position):F0} from them, "
                     + $"{(InTheRoom(untouched) ? "in" : "out of")} the throne room, {(_services.Acts.Monsters.IsImmune(me, untouched) ? "immune to their skills" : "not immune")}, life {untouched.LifePercent}%); up to it.");
-                await bot.WalkAsync(untouched.Position, arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(untouched.Position, arriveWithin: afar && me.Position.DistanceTo(untouched.Position) > RangedPositioning.CastRange ? RangedPositioning.CastRange - 4 : 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _services.FightNearbyAsync(20, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                 lastFight = Now();
             }

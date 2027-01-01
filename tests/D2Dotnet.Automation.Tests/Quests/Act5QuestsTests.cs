@@ -470,6 +470,14 @@ public sealed class Act5QuestsTests
     public void Another_game_is_asked_for_other_monsters_in_the_throne_room_a_few_times(int immune, int tried, bool asked) =>
         Assert.Equal(asked, BaalWavesTactic.WantsOtherMonsters(immune, tried));
 
+    // (A wave's last mage, 23 off: run4617 18:26:08, 1 January 2027.)
+    [Theory]
+    [InlineData(true, 23, 1)]
+    [InlineData(true, 12, 8)] // within a cast: the fight's own business for a while
+    [InlineData(false, 23, 8)]
+    public void One_that_stepped_out_of_reach_is_gone_up_to_soon_by_who_fights_from_afar(bool fromAfar, int off, int seconds) =>
+        Assert.Equal(TimeSpan.FromSeconds(seconds), BaalWavesTactic.StandsAtMost(fromAfar, off));
+
     // (Achmel's four mummies, the mercenary dead: run4617 18:29:43, 1 January 2027.)
     [Theory]
     [InlineData(4, 0, false, true)]
