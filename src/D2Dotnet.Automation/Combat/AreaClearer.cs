@@ -533,8 +533,13 @@ public sealed class AreaClearer : INearbyFight
                 // stood at Khalim's Brain; Thornwyn, all of whose skills are fire, got clear of them 20 times in 70 s, was stuck
                 // three times and left the game, run3863 18:25:06-18:26:15, 22 December 2026.)
                 if (await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false) && !ledOff && InTheWayAgain()
-                    && Mercenary is { MercenaryDead: true } && BringBack?.Invoke() is { } why)
-                    throw new NeedTownException($"{why}; none of their skills hurts what is in the way");
+                    && Mercenary is { MercenaryDead: true } fallen)
+                {
+                    fallen.HoldsTheWay = true;
+                    if (BringBack?.Invoke() is { } why)
+                        throw new NeedTownException($"{why}; none of their skills hurts what is in the way");
+                }
+
                 // And left to their mercenary to kill, not walked away from (a level to clear is never cleared so).
                 // (Nor waited for where they are led off: 40 s for one Doom Knight, at 90 % at the end, run4049 01:45:52-01:46:32, 25 December 2026.)
                 if (!ledOff && await LeaveImmunesToOwnMercenary(range, worth, skipped, cancellationToken).ConfigureAwait(false))

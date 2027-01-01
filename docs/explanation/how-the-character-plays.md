@@ -123,6 +123,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **Monsters none of their skills hurts**, standing in the way with the mercenary dead: the character goes to town and brings the
   mercenary back, once in ten minutes at most and when the gold is there, and leaves those monsters to them. Not in the Chaos Sanctuary for one who
   can hop: they are led off the seals there, the mercenary is not waited for to kill them, and is brought back only for a seal boss that nothing else hurts.
+  A few such monsters passed on the way through a level are no reason to pay a high price: then it is paid only with the potions of this visit and the next paid for too.
 - **Rejuvenation potions from the Horadric Cube** are made only of potions beyond the trip's own: the belt and the spares in the
   bag are filled first, and the cheapest that are left go into the cube. While fewer than four are carried and there are gems, the potions
   for them are bought for a third of the gold at most, and not with what the next visit to town needs unless a boss waits, with charms parked in the stash for the while when the bag has no room.

@@ -71,9 +71,12 @@ public class MercenaryState
 
     /// <summary>
     /// Whether, with them dead, the character has had to leave a monster that none of their skills hurt: they are worth bringing back however
-    /// short their last life was. Cleared once they are back.
+    /// short their last life was, a dear one with the potions paid for as well unless a boss needs them or that monster holds the only way on. Cleared once they are back.
     /// </summary>
     public bool NeededAgainstImmunes { get; set; }
+
+    // Whether what none of their skills hurt holds the only way on, or came into the way again and again: brought back at any price the gold covers. Cleared once they are back, and with the game.
+    internal bool HoldsTheWay { get; set; }
 
     /// <summary>
     /// Whether, with them dead, what is left of a boss fight is only for them to hurt: their gold is farmed before the character goes back to it. Not so for just any
@@ -209,7 +212,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public void ForgetGame()
     {
         _refusedByMercenary.Clear();
-        (State.KeptForImmune, State.NextPricedToo) = (false, false);
+        (State.KeptForImmune, State.NextPricedToo, State.HoldsTheWay) = (false, false, false);
         // (A monster nothing of theirs hurts stays with its game; a boss only the mercenary can hurt is there in the next one too.)
         State.NeededAgainstImmunes &= State.BossNeedsThem;
         (_enteredAt, _noneFollows, _seenThisGame) = (UtcNow, false, false);
@@ -513,7 +516,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private string? WhyWorthTheirPrice(int gold)
     {
         var life = LastLife();
-        if (State.NeededAgainstImmunes)
+        // (One ordinary Horadrim Ancient among 21 monsters left behind on the way through the Worldstone Keep: 42,045 of some 56,000 gold paid, for a life of 2 min 39 s;
+        // run4615 17:20:01-17:23:02, 1 January 2027.)
+        if (State.NeededAgainstImmunes && (State.BossNeedsThem || State.HoldsTheWay || gold >= WithPotionsPaid(ResurrectionCostAtMost(), UpkeepKept())))
             return "needed against what nothing else hurts";
         if (State.NeededForBoss && !NoHelpHere(life))
             return "a boss is next";
@@ -789,7 +794,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     {
         if (BringBack("on", however: true) is not { } why)
             return null;
-        State.NeededAgainstImmunes = true;
+        (State.NeededAgainstImmunes, State.HoldsTheWay) = (true, true);
         return why;
     }
 

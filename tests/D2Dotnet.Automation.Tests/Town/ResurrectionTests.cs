@@ -328,6 +328,24 @@ public sealed class ResurrectionTests
         Assert.True(town.Service.WorthBringingBack(price));
     }
 
+    // (One ordinary Horadrim Ancient left behind on the way through a level, and nearly all the gold paid: run4615 17:20:23, 1 January 2027.)
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public async Task A_dear_one_is_brought_back_at_any_price_for_a_boss_or_what_holds_the_way_and_not_for_one_met_in_passing(bool boss, bool holdsTheWay, bool worth)
+    {
+        var town = new Fortress(AreaId.Harrogath, MonsterId.QualKehk, resurrectRow: 1) { TheirGear = true };
+        var state = town.Service.State;
+        (state.MercenaryDead, state.RightMercenaryKind, state.LastLevel) = (true, true, 78);
+        (state.NeededAgainstImmunes, state.BossNeedsThem, state.HoldsTheWay) = (true, boss, holdsTheWay);
+        var price = town.Service.ResurrectionCostAtMost();
+        Assert.True(town.Service.WorthBringingBack(MercenaryService.WithPotionsPaid(price, 0)));
+        Assert.Equal(worth, town.Service.WorthBringingBack(price - 1));
+        await town.Service.AfterEnteringAsync(null!); // a new game
+        Assert.False(state.HoldsTheWay);
+    }
+
     // (Bought with the last of the gold, dead half a minute into the fight, and the boss's life back when the next was paid for: run4060 04:53-05:02, 25 December 2026.)
     [Theory]
     [InlineData(true, 3_000, true)]
