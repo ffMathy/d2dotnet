@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Combat;
 /// <remarks>
 /// Defaults, in Bot.Fight's order: <c>BreakOut</c> (50), <c>LightningDodge</c> (100), <c>ArmourFirst</c> (155), <c>CorpsesFirst</c> (160), <c>FirstCorpse</c> (165), <c>FireStep</c> (200), <c>ImmuneTarget</c> (300),
 /// <c>CurseEvasion</c> (400), <c>BeltRunsDry</c> (450), <c>PotionsWhileClear</c> (455), <c>SummonerPriority</c> (500), <c>DiabloBeamDodge</c> (540), <c>LureUnderTheBlast</c> (590), <c>CurseFromTheSwap</c> (595), <c>ShareOfABossFirst</c> (545), <c>OutOfThePack</c> (550), <c>BlindTheCrowd</c> (552), <c>StunTheCrowd</c> (555), <c>ThrowTheStrongBack</c> (556), <c>MercenaryRescue</c> (560), <c>WayOutKeptNear</c> (570), <c>WallThePack</c> (575), <c>BossKite</c> (600),
-/// <c>AvoidRetaliation</c> (800); stage 36's split of the rest of the old loop: <c>PressingAttacker</c> (900),
+/// <c>AvoidRetaliation</c> (800); <c>OutOfTheCorner</c> (890); stage 36's split of the rest of the old loop: <c>PressingAttacker</c> (900),
 /// <c>DoorOnLine</c> (1000), <c>LineOfSight</c> (1100), <c>Approach</c> (1200), <c>BackToTheWall</c> (1290), <c>Kite</c> (1300), <c>ShareOfLifeCast</c> (1325),
 /// <c>ArmsLengthAttacker</c> (1350), <c>ClearLine</c> (1400), <c>NoDamageReposition</c> (1500), <c>CasterMeleeGiveUp</c>
 /// (1600), and last the attack on the target, <c>AttackTarget</c> (1700).
@@ -138,6 +138,9 @@ public sealed class FightSession
 
     /// <summary>Hammers thrown in this fight at a pack round them or on its way, none of it on their first turn yet (PressingAttacker).</summary>
     internal int ThrownAhead { get; set; }
+
+    /// <summary>The steps taken in this fight from beside a wall into the open (OutOfTheCorner).</summary>
+    internal int StepsOutOfTheCorner { get; set; }
 
     /// <summary>Whether it is written already why no hammer was thrown with a pack about (PressingAttacker).</summary>
     internal bool SaidNoHammer { get; set; }

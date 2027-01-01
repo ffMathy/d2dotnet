@@ -201,6 +201,35 @@ public sealed partial class FightEngineTests
         Assert.Equal(["attack 2"], attack.Attacks);
     }
 
+    // (Five to seven Dark Archers in sight, a wall beside them and not a hammer that came to one: run4631 23:18:37, 23:21:56, 23:23:13, 1 January 2027.)
+    [Theory]
+    [InlineData(true, 3, true)]
+    [InlineData(false, 3, false)] // in the open already
+    [InlineData(true, 2, false)] // no pack
+    public async Task One_whose_hammers_a_wall_ends_steps_into_the_open_with_a_pack_in_sight(bool wall, int pack, bool steps)
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var cells = new ushort[200 * 200];
+        for (var row = 0; wall && row < 200; row++)
+            cells[row * 200 + x - 1] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.World.Monsters.AddRange(Enumerable.Range(0, pack).Select(i => Foe((uint)(i + 1), new Point(x + 8, y + 2 * i))));
+        var context = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Reporter, hammers);
+        Assert.Equal(steps ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+        if (!steps)
+            return;
+        Assert.True(HammerPositioning.IsOpen(context.Session.BlockedSpots.Single(), grid));
+        // (Only twice a fight, and for no other build.)
+        await tactic.TryAsync(context);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        Assert.Equal(TacticResult.Pass, await new OutOfTheCorner(f.Monsters, f.Movement, f.Reporter, CharacterProfileProvider.Default)
+            .TryAsync(new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid)));
+    }
+
     // (Ten Venom Lords about them, 5.3 s of steps for a shot at one and not a hammer thrown: run3965 00:02:50, 24 December 2026.)
     [Fact]
     public async Task With_several_on_the_hammers_way_they_are_thrown_from_there_whoever_the_target_is()
