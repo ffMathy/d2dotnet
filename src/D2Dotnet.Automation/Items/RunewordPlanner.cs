@@ -566,13 +566,16 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         return best;
     }
 
-    /// <summary>True when the item is a base worth keeping: a runeword the runes owned make in it would be a clear upgrade.</summary>
+    /// <summary>
+    /// True when the item is a base worth keeping: a runeword the runes owned make in it would be a clear upgrade, or the one whose missing runes the
+    /// Countess is run for.
+    /// </summary>
     public bool IsWorthyBase(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (!IsPlain(item) || Sockets(item) is not { } sockets)
             return false;
-        var plan = BestFor(item);
+        var plan = WantedIn(item);
         if (item.Location == ItemLocation.Ground && (sockets > 0 || plan is not null))
             LogSeen(item, plan, "On the ground");
         return plan is not null;

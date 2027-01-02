@@ -137,6 +137,22 @@ public sealed class RunewordsMadeTests
     }
 
     [GoldenTheory]
+    [InlineData(true, 4, true)]
+    [InlineData(true, 3, false)] // (not the sockets Insight takes)
+    [InlineData(false, 4, false)] // (no runs are made for it)
+    public void A_base_is_kept_for_the_runeword_whose_last_rune_is_hunted(bool hunted, int sockets, bool kept)
+    {
+        var (planner, game) = Planner(Character(CharacterClass.Sorceress, 65, 50), [ItemId.RalRune, ItemId.TirRune, ItemId.TalRune]);
+        game.Monsters = [Guard];
+        if (hunted)
+            Assert.Equal("Insight", planner.CountessTarget(Difficulty.Nightmare, 30)?.Plan.Runeword.Name);
+        var halberd = Base("hal", sockets) with { Location = ItemLocation.Ground };
+        Assert.Null(planner.BestFor(halberd)); // (nothing is made in it yet)
+        Assert.Equal(kept, planner.IsWorthyBase(halberd));
+        Assert.Equal(kept, planner.WantedIn(halberd) is { ForMercenary: true, Runeword.Name: "Insight" });
+    }
+
+    [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Warlock)]
     public void A_rune_the_cube_makes_of_the_others_is_made_and_not_farmed(CharacterClass characterClass)

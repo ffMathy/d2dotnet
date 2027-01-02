@@ -316,15 +316,18 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     // The best base for each runeword, for them and for the mercenary: one is enough (two where the cube's roll decides).
     private Wish? BaseWish(Item item, Now now)
     {
-        if (!RunewordPlanner.IsPlain(item) || !_of.Runewords.IsWorthyBase(item) || _of.Runewords.BestFor(item) is not { } plan)
+        if (!RunewordPlanner.IsPlain(item) || !_of.Runewords.IsWorthyBase(item) || _of.Runewords.WantedIn(item) is not { } plan)
             return null;
-        _ownBases ??= _of.Runewords.BestFor(now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
-            && RunewordPlanner.IsPlain(i) && i.Info?.MaxSockets > 0));
+        _ownBases ??= OwnBases(now);
         var own = now.Items.Any(i => i.Id == item.Id && i.Location is not (ItemLocation.Ground or ItemLocation.Vendor));
         var better = _ownBases.Where(p => p.Base.Id != item.Id && p.Runeword.Key == plan.Runeword.Key && p.ForMercenary == plan.ForMercenary
             && (p.Gain > plan.Gain || (p.Gain >= plan.Gain && (!own || p.Base.Id.Value < item.Id.Value))));
         return better.Sum(p => p.Chance) >= 1 ? null : new Wish(WishKind.Base, $"a base for {Whose(plan)}");
     }
+
+    private List<RunewordPlan> OwnBases(Now now) =>
+        [.. now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
+            && RunewordPlanner.IsPlain(i) && i.Info?.MaxSockets > 0).Select(_of.Runewords.WantedIn).OfType<RunewordPlan>()];
 
     private static string Whose(RunewordPlan plan) => $"{(plan.ForMercenary ? "the mercenary's" : "their")} {plan.Runeword.Name}";
 
@@ -437,9 +440,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         _of.Crafts?.Refresh();
         _aimed = [.. plans.Where(p => !p.ForMercenary).Take(1).Concat(plans.Where(p => p.ForMercenary).Take(1))];
         var open = new List<OpenWish>();
-        _ownBases = _of.Runewords.BestFor(now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
-            && RunewordPlanner.IsPlain(i) && i.Info?.MaxSockets > 0));
-        foreach (var plan in _aimed.Where(p => !_ownBases.Any(b => b.Runeword.Key == p.Runeword.Key && b.ForMercenary == p.ForMercenary)))
+        _ownBases = OwnBases(now);
+        // (Of the runeword whose runes are hunted too: one without the other makes nothing.)
+        foreach (var plan in _aimed.Concat(_of.Runewords.AimedAt is { } hunted ? [hunted.Plan] : []).DistinctBy(p => (p.Runeword.Key, p.ForMercenary)).Where(p => !_ownBases.Any(b => b.Runeword.Key == p.Runeword.Key && b.ForMercenary == p.ForMercenary)))
             open.Add(new OpenWish(WishKind.Base, $"a {plan.Base.Info?.Name ?? plan.Base.Class.ToString()} with {plan.Runeword.Runes.Count} sockets, or the like", $"for {Whose(plan)}"));
         if (_of.Runewords.AimedAt is { } countess)
         {

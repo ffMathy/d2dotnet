@@ -739,7 +739,8 @@ when the monsters are no danger to the character.
   the first runs low and it holds at least twice as many (at once, in a fight too, when the last one is thrown), and with fewer throws left than a pack takes the character goes to the smith once it is quiet, or at once when none is left.
 - Runes and gems stack in the stash, 99 of a kind at most. One whose stack is full is left lying, and one still carried is sold; a rune from Fal up is always taken.
 - Runewords from the runes the character has, with bases bought or hunted (a plain one that Larzuk gives exactly the sockets is picked up too,
-  and taken to them in a short game when their reward still waits in an easier difficulty). When every shop of the difficulty has only magic gear, a plain base for the
+  and taken to them in a short game when their reward still waits in an easier difficulty; one with the sockets for the runeword whose last runes the Countess
+  is run for is kept until they are there). When every shop of the difficulty has only magic gear, a plain base for the
   character's or the mercenary's best runeword is bought in the nearest easier difficulty that sells plain gear, Normal for a character in Hell, and given its sockets there:
   by Larzuk, or in the Horadric Cube with two runes and a perfect gem when that gives the right number at least every second time. At a shop the bag is laid out for the biggest thing it can take. The guides' picks for their build first (Stealth, Lore,
   Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster), and none in a weapon their attack cannot be used with (a wand for a javelin Amazon). Runes a better runeword needs are kept for it, none go into a
