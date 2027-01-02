@@ -21,8 +21,16 @@ public static class GameLauncher
     // How long the app may take from the command to the game's process (2 s once signed in; the app tells no one outside it).
     private static readonly TimeSpan AskAgain = TimeSpan.FromSeconds(15);
 
-    private static void Launch(string battleNet) =>
-        Process.Start(new ProcessStartInfo(battleNet, $"--exec=\"launch {ProductCode}\"") { UseShellExecute = false })?.Dispose();
+    private static void Launch(string battleNet) => Process.Start(OnItsOwn(battleNet, $"--exec=\"launch {ProductCode}\""))?.Dispose();
+
+    // The program started through a command window that is gone at once, so that it is no child of this process: what ends a process with all it started (a debugger's stop, a shell's
+    // kill) would end the game with the bot. (A swap of the bot closed the game and the Battle.net app with it: 14:12:45, 2 January 2027.)
+    internal static ProcessStartInfo OnItsOwn(string program, string arguments) =>
+        new(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c start \"\" /d \"{Path.GetDirectoryName(program)}\" \"{program}\" {arguments}".TrimEnd())
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
 
     /// <summary>True when a game process runs.</summary>
     public static bool IsRunning()
@@ -49,7 +57,7 @@ public static class GameLauncher
         if (battleNet is not null)
             Launch(battleNet);
         else if (game is not null)
-            Process.Start(new ProcessStartInfo(game) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(game)! })?.Dispose();
+            Process.Start(OnItsOwn(game, ""))?.Dispose();
         else
             throw new InvalidOperationException("Neither the Battle.net app nor Diablo II: Resurrected is installed.");
 
