@@ -554,7 +554,7 @@ when the monsters are no danger to the character.
   steps round it again.
   Beside a wall that ends the hammers, with three or more in sight, the character first takes a few steps into the open.
   In a tunnel with no such place near, they go back to the nearest wide ground, or round a corner from where those who follow
-  walk straight into the hammers, and let the monsters come to them there.
+  walk straight into the hammers, or a few steps into a passage in which whoever comes up to them from the south is hit as they get there, and let the monsters come to them there.
   One monster alone is drawn back like that too, once a step to its side has brought no hammer to it or there is no room for one.
   They wait there until the mercenary is back beside them, as those the mercenary held come only then. Where nobody follows even so, the character goes on fighting from there instead of going back again.
   While monsters that blow up as they die run up, hammers are thrown without a step or a wait, so that they are in the air before the monsters are near.

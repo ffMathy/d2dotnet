@@ -153,6 +153,12 @@ public sealed class HammerPositioning : IPositioning
     // So many subtiles of the way behind them lie on the hammers' first turn: whoever follows walks through it, wherever in the passage they walk.
     private const int OfTheWay = 3;
 
+    // So many steps straight on behind them tell where those who follow come from, and so much further than their bodies touch they may stand.
+    // (A tunnel due north behind them, 45 long, and a unique Sand Maggot with its brood ten deep to the east: 100 s and not one of them hit, from 75 % to 35 % life. Who follows into it
+    // comes from the south, where a hammer's first step goes; run4642 01:58:20-02:00:08, 2 January 2027.)
+    private const int Straight = 4;
+    private const double Touching = 0.75;
+
     // This near one of them, in subtiles, a tunnel is not wide enough to get past it.
     private const double PastOne = 3.5;
 
@@ -166,9 +172,12 @@ public sealed class HammerPositioning : IPositioning
     /// <param name="room">How far round a place the ground is open for it to be a room, in subtiles.</param>
     /// <param name="pack">Where those stand who follow: no step of the way is nearer to them than the character stands, so none leads past them.</param>
     /// <param name="refused">A place not to go to: one that could not be got to.</param>
+    /// <param name="within">How near the middle of those who follow a hammer hits them.</param>
+    /// <param name="body">How near them the character stands when they touch; 0: not known.</param>
     // (A tunnel of the Maggot Lair four wide, no room within 40 steps, a pack to the east where no hammer comes: 50 s and not one thrown, 40 % of their life left. Round the
     // corner 14 steps back it runs south, and who follows comes from the north, onto the hammers' way; run4636 00:47:13-00:48:03, 2 January 2027.)
-    internal static IReadOnlyList<Point>? WayWhereTheyFollow(Point from, MapGrid grid, int steps, int room, IReadOnlyList<Point> pack, Func<Point, bool> refused)
+    internal static IReadOnlyList<Point>? WayWhereTheyFollow(Point from, MapGrid grid, int steps, int room, IReadOnlyList<Point> pack, Func<Point, bool> refused,
+        double within = HitWithin, double body = 0)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(pack);
@@ -180,7 +189,7 @@ public sealed class HammerPositioning : IPositioning
         while (open.TryDequeue(out var at))
         {
             var (_, walked) = cameFrom[at];
-            if (at != from && !refused(at) && Nearest(at) > near + 1 && (IsOpen(at, grid, room) || Behind(at).Take(HitRange + 1).Count(p => Passes(at, p, grid)) >= OfTheWay))
+            if (at != from && !refused(at) && Nearest(at) > near + 1 && (IsOpen(at, grid, room) || Behind(at).Take(HitRange + 1).Count(p => Passes(at, p, grid)) >= OfTheWay || HitsWhoTouch(at)))
                 return [.. Behind(at).Reverse(), at];
             if (walked >= steps)
                 continue;
@@ -199,6 +208,18 @@ public sealed class HammerPositioning : IPositioning
         }
 
         return null;
+
+        // Whether the hammers hit whoever has come along the way up to the character, wherever in the passage they then stand.
+        bool HitsWhoTouch(Point place)
+        {
+            if (body <= 0 || Behind(place).Take(Straight).ToList() is not { Count: Straight } way)
+                return false;
+            var (dx, dy) = (way[^1].X - place.X, way[^1].Y - place.Y);
+            var touching = Enumerable.Range(-3, 7).SelectMany(x => Enumerable.Range(-3, 7).Select(y => new Point(place.X + x, place.Y + y)))
+                .Where(p => p.DistanceTo(place) is var off && off >= body && off < body + Touching && (p.X - place.X) * dx + (p.Y - place.Y) * dy > 0
+                    && grid.IsWalkable(p) && grid.IsLineClear(place, p)).ToList();
+            return touching.Count > 0 && touching.Count(p => Passes(place, p, grid, within)) * 3 >= touching.Count * 2;
+        }
 
         double Nearest(Point p) => pack.Count == 0 ? double.PositiveInfinity : pack.Min(m => m.DistanceTo(p));
 

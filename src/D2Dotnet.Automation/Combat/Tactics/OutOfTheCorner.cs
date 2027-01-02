@@ -129,7 +129,7 @@ public sealed class OutOfTheCorner : IFightTactic
         if (near is null && _nobodyCame is { } last && last.Area == player.Area && last.From.DistanceTo(player.Position) <= PackWithin && _clock.Time.GetUtcNow() - last.At < NotAgainFor)
             return TacticResult.Pass;
         if ((near ?? HammerPositioning.WayWhereTheyFollow(player.Position, grid, StepsBack, RoomWithin, [.. pack.Select(m => m.Position)],
-                session.BlockedSpots.Contains)) is not { } way)
+                session.BlockedSpots.Contains, pack.Min(_monsters.HitWithin), pack.Max(_monsters.RoomBeside))) is not { } way)
             return TacticResult.Pass;
         var back = near is null;
         session.StepsOutOfTheCorner++;

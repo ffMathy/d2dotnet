@@ -261,6 +261,33 @@ public sealed partial class FightEngineTests
         }
     }
 
+    // (A unique Sand Maggot's brood ten deep to the east, and the tunnel behind them 45 long due north, no corner near enough; run4642 01:58:20, 2 January 2027.)
+    [Theory]
+    [InlineData(1, 1, true)] // who follows north comes from the south, where a hammer's first step goes
+    [InlineData(1.5, 2.2, true)]
+    [InlineData(0.5, 1, true)]
+    [InlineData(1, 4, false)] // they stop too far off for it
+    public void Back_into_a_tunnel_due_north_the_hammers_meet_whoever_comes_up_to_the_character(double within, double body, bool goes)
+    {
+        var cells = new ushort[200 * 200];
+        for (var at = 0; at < cells.Length; at++)
+        {
+            var (x, y) = (at % 200, at / 200);
+            if (!(x is >= 100 and <= 103 && y <= 103 || x >= 100 && y is >= 100 and <= 103))
+                cells[at] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        }
+
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var way = HammerPositioning.WayWhereTheyFollow(new Point(104, 102), grid, 40, 4, [.. Enumerable.Range(0, 5).Select(i => new Point(107 + 2 * i, 101))], _ => false, within, body);
+        Assert.Equal(goes, way is not null);
+        if (way is null)
+            return;
+        var place = way[^1];
+        Assert.True(place.X is >= 100 and <= 103 && place.Y < 100, $"{place}");
+        Assert.True(way.Count <= 15, $"{way.Count} steps");
+        Assert.Null(HammerPositioning.WayWhereTheyFollow(new Point(104, 102), grid, 40, 4, [new Point(107, 101)], _ => false));
+    }
+
     // (A Sand Warrior in the way back, fought from within the walk, which stepped back again: fifteen fights deep, 75 s without a hammer; run4639 01:28:29, 2 January 2027.)
     [Fact]
     public async Task A_fight_on_the_way_back_through_a_tunnel_takes_no_step_back_of_its_own()
