@@ -77,6 +77,20 @@ public sealed class QuestRewardsTests
         Assert.Equal([$"MakeRoom {size}", $"Park for {size}", $"TalkTo {name} 5"], bot.Calls);
     }
 
+    // (Two Grand Charms parked, the free cells apart from each other; run4666 10:57:30.)
+    [Fact]
+    public async Task What_stays_in_the_bag_is_moved_together_after_the_parking()
+    {
+        var (bot, services, _) = World();
+        bot.FillBag();
+        bot.OnPark = () => { };
+        bot.OnVisit = () => bot.OnPark = bot.EmptyBag; // (the visit took the parked back: parked once more, right before the talk)
+
+        await services.Rewards.TalkAsync(MonsterId.Drehya);
+
+        Assert.Equal(["MakeRoom 2x4", "Park for 2x4", "MakeRoom 2x4", "Visit selling", "MakeRoom 2x4", "Park for 2x4", "TalkTo Drehya 5"], bot.Calls);
+    }
+
     [Fact]
     public async Task An_item_that_falls_to_the_ground_all_the_same_is_picked_up()
     {
