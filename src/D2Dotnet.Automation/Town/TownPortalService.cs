@@ -492,7 +492,6 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     // (Nor where that way leads past a boss, alive again or alive still: seven of fifteen Maulers and dolls dead by the Durance's second level, the portal given up for the way "from the
     // waypoint", which is Travincal's, past the High Council; run4363 17:31:50, 28 December 2026.)
-    // (Nor where they were run past, unless those at the portal drove the character out again the moment they came back: see PortalTracker.WasRunPast.)
     // (Where they were run past, but the way back crosses no other level, it is taken: back out of the portal in the Outer Steppes among the eleven that had driven the character home at
     // 46 %, and home again ten seconds later; run4468 22:55:31-22:56:02. In that day's runs 42 ways back among a pack lasted 20 s in the middle, 17 of them under 15 s, and 68 where
     // nobody stood 77 s; 29 December 2026.)
@@ -500,7 +499,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Frozen Tundra, come back among 100 % to 31 % of Kessra's life in a second, and out of the game; run4529 17:49:29, 30 December 2026.)
     // (And from however far, with a ring of them at it: seven Ghosts round the portal by the Countess, five levels from a waypoint; out of it 3 steps from them twice, home again after three
     // seconds and dead after thirty, the levels between long empty; run4570 05:36:42-05:38:06, 31 December 2026.)
-    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => (straightOut || beaten && (!_tracker.WasRunPast(area) || beset >= Ring || _roles.NothingBetween(area))) && beset > 0 && !_tracker.IsBehindABoss(area) && (beset >= Ring || _roles.Clearing() || _roles.WaypointNear(area));
+    // (With a level or more between, and fewer than a ring: back through it. After 91 flights from five or six come back from over the ground 9 games were lost within a minute and 11 levels
+    // never reached again; after 65 come back from through the portal 3 and 9, and sooner there; runs 4600 to 4712. From four Burning Souls and two Horadrim Ancients in Baal's throne room two
+    // levels of the Worldstone Keep were walked anew, to the same six and out of the game; run4712 20:08:43-20:09:54, 2 January 2027.)
+    private bool ClosedBy(AreaId area, int beset, bool beaten, bool straightOut) => beset > 0 && (straightOut || beaten) && !_tracker.IsBehindABoss(area)
+        && (beset >= Ring || (straightOut ? _roles.WaypointNear(area) : _roles.NothingBetween(area)));
 
     // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
     // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395
@@ -557,8 +560,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public int NoWayBackAmong() => Player() is var here && (here.LifePercent ?? 100) < _options.WayBackClosedUnder && AtAWaypoint(here.Position, RunUnderALoad)
         ? BesetAt(here.Position, told: false, least: APack) : 0;
 
-    /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character, and has hurt them, stands round it.</summary>
-    public bool WayBackClosedHere() => Player() is var here && BesetAt(here.Position, told: false) is var beset && ClosedBy(here.Area, beset, Beaten(here, beset), straightOut: false);
+    /// <summary>Whether a portal opened here now would stand among a pack that is a danger to the character and has hurt them: one who can hop opens it clear of them.</summary>
+    public bool WayBackClosedHere() => Player() is var here && BesetAt(here.Position, told: false) is > 0 and var beset && Beaten(here, beset) && !_tracker.IsBehindABoss(here.Area)
+        && (beset >= Ring || _roles.WaypointNear(here.Area));
 
     /// <summary>Whether a pack that is a danger to the character stands round them here: no moment to open a portal for an errand, whether it would be come back through or not.</summary>
     // (As many as would close the portal behind them, LeftAmong: four stood round it in the Frigid Highlands, too few for this and enough for that, and the way back from the sale of
@@ -949,6 +953,53 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
+
+    /// <summary>
+    /// On a walk through a hit-and-run level, on foot: a pack that strikes hard comes at the character, and their portal stands a short run behind, clear of it: back there first, so that the
+    /// fight is beside the way out. True when the character went.
+    /// </summary>
+    /// <param name="cancellationToken">Ends the run early.</param>
+    // (Of the 41 games left or lost in runs 4695 to 4712, 14 had a portal opened within the ten seconds before, for that very pack, and 13 to 60 steps behind by then: opened with Doom Knights
+    // and two unique ones' packs 22 off, the character went on for a shrine, met nineteen of them 21 steps past it, and a cleared way through two levels was lost; run4712 19:59:15-19:59:22,
+    // 2 January 2027.)
+    public async Task<bool> MeetAtPortalAsync(CancellationToken cancellationToken = default)
+    {
+        var player = Player();
+        if (Now() < _notBackBefore || _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area)
+            || OwnPortalHere(player, BackAtMost) is not { Position: var portal } || player.Position.DistanceTo(portal) is var off && off <= SoonerThanAnother)
+            return false;
+        var hard = _roles.Monsters.Enemies(player.Position, SeenComing).Where(m => _roles.Monsters.StrikesHard(player, m)).ToList();
+        if (hard.Count < APack || !hard.Exists(MonsterQueries.OnTheMove) || !StandsBehind(off, [.. _roles.Monsters.Enemies(portal, BackAtMost + SeenComing).Select(m => m.Position.DistanceTo(portal))]))
+            return false;
+        // (Once for a pack: one that does not follow there is met where it stands.)
+        _notBackBefore = Now() + OnceForAPack;
+        await Steps.MarkAsync("back to their portal, to fight beside it", cancellationToken).ConfigureAwait(false);
+        Log(_logger, $"Back to their portal {off:F0} behind, to fight beside it: {ForWhom(player)}.");
+        var grid = _roles.Grid.GridHere();
+        for (var left = off; left > BesideIt;)
+        {
+            var path = grid.FindPathTo(player.Position, p => p.DistanceTo(portal) <= BesideIt - 1, maxLength: _options.MaxPath);
+            if (path is not { Count: > 1 })
+                break;
+            await _movement.MoveAsync(new MoveRequest(path[Math.Min(path.Count - 1, _options.WalkSteps)]) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken).ConfigureAwait(false);
+            player = Player();
+            // (Held up: whoever holds the character there is fought there.)
+            if (player.Position.DistanceTo(portal) is var now && now > left - 2)
+                break;
+            left = now;
+        }
+
+        Log(_logger, $"Beside their portal, {player.Position.DistanceTo(portal):F0} off it: life {player.LifePercent}%, the nearest {_roles.Monsters.Enemies(player.Position, FoughtHere).Select(m => m.Position.DistanceTo(player.Position)).DefaultIfEmpty(FoughtHere).Min():F0} off.");
+        return true;
+    }
+
+    // Whether a portal so far off is behind the character, seen from every monster: each farther from it (theirs) than the character is, by a few steps.
+    internal static bool StandsBehind(double off, IReadOnlyCollection<double> theirs) => theirs.All(t => t >= off + 2);
+
+    // From how far off a pack is seen to come, how far back the character goes to meet it, how near the portal is beside it, and for how long it is not done again.
+    private const int SeenComing = 22, BackAtMost = 32, BesideIt = 5;
+    private static readonly TimeSpan OnceForAPack = TimeSpan.FromSeconds(15);
+    private DateTime _notBackBefore;
 
     /// <summary>
     /// In a fight of a hit-and-run level, on foot, with the character's own portal more than a second's run off: another opened where they stand, the monsters about them or not. False when none

@@ -94,9 +94,6 @@ public sealed class TownPortalRoles
     /// <summary>The failures and the moments, pictured.</summary>
     public ProofTrail Proof { get; }
 
-    /// <summary>True while the level the character is in is cleared from its entrance on (the FieldMode's Clearing); never when not given.</summary>
-    public Func<bool> Clearing { get; init; } = static () => false;
-
     /// <summary>How many levels from a waypoint of theirs a level may be for the way back to it over the ground to be short.</summary>
     // (Two: the Throne of Destruction is two from the Worldstone Keep's. Six of the last wave's stood round the portal there, 85 % and
     // 282 % of their life at once by their own reckoning, and the character went back in among them twice, struck out within 3 s each time

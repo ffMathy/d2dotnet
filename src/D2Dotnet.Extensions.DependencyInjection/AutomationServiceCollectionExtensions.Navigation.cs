@@ -113,8 +113,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new Walker(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<PanelCloser>(), sp.Get<GameReader>(),
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
             new InterjectionRunner([
-                new PortalAlongInterjection(area => sp.Get<PortalTracker>().ComesAlong(area), ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct),
-                    sp.Get<HeartbeatPlayer>(), sp.Get<IWalkState>()),
+                new PortalAlongInterjection(area => sp.Get<PortalTracker>().ComesAlong(area), async ct =>
+                    {
+                        await sp.Get<TownPortalService>().BringPortalAlongAsync(ct).ConfigureAwait(false);
+                        await sp.Get<TownPortalService>().MeetAtPortalAsync(ct).ConfigureAwait(false);
+                    }, sp.Get<HeartbeatPlayer>(), sp.Get<IWalkState>()),
                 new TrapsAheadInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<ICharacterProfileProvider>(),
                     sp.Get<IPlayerGrid>(), sp.Get<IGameClock>(), sp.Get<PortalTracker>().ComesAlong, sp.Log<TrapsAheadInterjection>())
                     { Steps = sp.Get<StepScope>(), Reach = trap => TrapPlacement.Reach(sp.Get<GameDatabase>(), trap),

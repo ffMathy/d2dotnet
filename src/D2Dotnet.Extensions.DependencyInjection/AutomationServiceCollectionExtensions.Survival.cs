@@ -106,7 +106,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<IActivityReporter>(), sp.Get<PortalTracker>(), sp.Get<ArrivalOptions>(), sp.Get<Retreat>(), sp.Get<IMovement>(),
             new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
                 sp.Get<PanelCloser>(), sp.Get<MonsterQueries>(), sp.Get<IPlayerGrid>(), sp.Get<HazardService>(), sp.Late<TeleportMobility>(),
-                sp.Get<IScreenAim>(), sp.Get<ProofTrail>()) { Bus = sp.Get<IMessageBus>(), Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
+                sp.Get<IScreenAim>(), sp.Get<ProofTrail>()) { Bus = sp.Get<IMessageBus>(), Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Threats = sp.Get<IThreatAssessment>(),
                     ReachOf = m => sp.Get<IActMap>().KnownAct?.Difficulty is var known && sp.Get<D2Dotnet.Data.GameDatabase>() is var data
                         && sp.Get<D2Dotnet.Data.MonsterStrength>().Of(m.Class, known ?? Difficulty.Normal, data.Levels.Find(sp.Get<HeartbeatPlayer>().Player().Area)?.MonsterLevelIn(known ?? Difficulty.Normal) ?? 0, m.Type) is { } might ? might.Reach : 0,
                     FightsBesideBosses = () => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(sp.Get<HeartbeatPlayer>().Player().Class).AsPlayed(sp.Get<HeartbeatPlayer>().Player()).Style.Kind is D2Dotnet.Automation.Characters.CombatKind.Melee or D2Dotnet.Automation.Characters.CombatKind.Stationary,

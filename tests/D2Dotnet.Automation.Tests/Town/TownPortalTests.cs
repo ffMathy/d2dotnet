@@ -251,28 +251,29 @@ public sealed class TownPortalTests
     }
 
     [Theory]
-    [InlineData(true, false, 5, MonsterId.Zombie, 50, false)]
-    [InlineData(true, false, 4, MonsterId.Zombie, 50, true)]
+    [InlineData(true, true, 5, MonsterId.Zombie, 50, false)]
+    [InlineData(true, true, 2, MonsterId.Zombie, 50, true)]
     [InlineData(false, false, 5, MonsterId.Zombie, 50, true)]
-    [InlineData(false, true, 5, MonsterId.Zombie, 50, false)]
-    [InlineData(false, true, 5, MonsterId.Diablo, 50, true)]
+    [InlineData(false, true, 5, MonsterId.Zombie, 50, true)] // (two levels walked anew from the throne room, and the game lost: run4712 20:08:43-20:09:54, 2 January 2027)
+    [InlineData(false, true, 7, MonsterId.Zombie, 50, false)]
+    [InlineData(true, true, 5, MonsterId.Diablo, 50, true)]
     // (Five that had taken next to nothing closed the way back from a sale: run4336 10:37:44, 28 December 2026.)
     [InlineData(true, true, 5, MonsterId.Zombie, 87, true)]
     // (Three that none of their skills hurts are a pack: run4426 12:30:51, 29 December 2026.)
-    [InlineData(false, true, 3, MonsterId.Zombie, 50, false, true)]
-    [InlineData(false, true, 2, MonsterId.Zombie, 50, true, true)]
-    public async Task A_portal_with_a_pack_round_it_that_hurt_them_is_not_taken_back_to_in_a_level_being_cleared_or_a_waypoint_away(bool clearing, bool waypointNear, int pack, MonsterId who, int life, bool remembered, bool immune = false)
+    [InlineData(true, true, 3, MonsterId.Zombie, 50, false, true)]
+    [InlineData(true, true, 2, MonsterId.Zombie, 50, true, true)]
+    public async Task A_portal_with_a_pack_round_it_that_hurt_them_is_not_taken_back_to_with_a_waypoint_in_the_level(bool nothingBetween, bool waypointNear, int pack, MonsterId who, int life, bool remembered, bool immune = false)
     {
         var (service, legacy, game) = Make();
         game.Player = FakeGame.Alive(AreaId.ChaosSanctuary, life);
-        game.Clearing = clearing;
+        game.NothingBetween = nothingBetween;
         game.WaypointNear = waypointNear;
         legacy.Unhurt = immune;
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
         // (No errand is begun among them whether the way back would be taken or not: Coldworm's chamber left for a bow, run4330 09:23:49, 28 December 2026.)
-        Assert.Equal(pack >= (immune ? 3 : 5) && who != MonsterId.Diablo, service.BesetHere());
+        Assert.Equal(pack >= (immune || nothingBetween ? 3 : 5) && who != MonsterId.Diablo, service.BesetHere());
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
         // (Where in town it stands is kept too: Duriel's was not found again from the shops, run3906 09:55:22, 23 December 2026.)
@@ -425,7 +426,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make(data: GoldenGame.Install!.Data);
         game.Player = FakeGame.Alive(AreaId.WorldstoneKeepLevel2, 50);
-        game.WaypointNear = true;
+        (game.WaypointNear, game.NothingBetween) = (true, true);
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = new Point(game.Player.Position.X + off, game.Player.Position.Y) }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.Harrogath);
@@ -498,7 +499,7 @@ public sealed class TownPortalTests
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.KurastDocks);
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
-        Assert.Equal(!back && (nextGame || nothingBetween || pack > 6) ? null : AreaId.GreatMarsh, service.Tracker.Area);
+        Assert.Equal(!back && (nothingBetween || pack > 6) ? null : AreaId.GreatMarsh, service.Tracker.Area);
     }
 
     // (The Durance of Hate behind the High Council, whose nearest waypoint is Travincal's; run4363 17:31:50, 28 December 2026.)
@@ -507,7 +508,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make();
         game.Player = FakeGame.Alive(AreaId.DuranceOfHateLevel2, 50);
-        (game.Clearing, game.WaypointNear) = (true, true);
+        (game.NothingBetween, game.WaypointNear) = (true, true);
         service.Tracker.BehindABoss(AreaId.DuranceOfHateLevel2);
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, 8).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
@@ -536,7 +537,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make(new Combat.EngagementTests.Says(() => grade, metAtOnce));
         game.Player = FakeGame.Alive(AreaId.DisusedReliquary, life: 50); // (hurt by them: else no pack closes it)
-        game.WaypointNear = true;
+        (game.WaypointNear, game.NothingBetween) = (true, true);
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
@@ -742,6 +743,36 @@ public sealed class TownPortalTests
         game.Monsters = [.. Enumerable.Range(1, about).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + off, at.Y) })];
         await service.BringPortalAlongAsync();
         Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
+    }
+
+    // (Nineteen met 21 steps past the portal just opened for them; run4712 19:59:15, 2 January 2027.)
+    [Theory]
+    [InlineData(20, 3, true, true, 12, false, true)]
+    [InlineData(20, 3, false, true, 12, false, false)] // these do not strike hard
+    [InlineData(20, 2, true, true, 12, false, false)] // no pack
+    [InlineData(20, 3, true, false, 12, false, false)] // standing: they have not seen the character
+    [InlineData(6, 3, true, true, 12, false, false)] // beside it already
+    [InlineData(20, 3, true, true, -12, false, false)] // on the way to it
+    [InlineData(20, 3, true, true, 12, true, false)] // one who hops opens it clear of them
+    public async Task A_walker_meets_a_pack_that_strikes_hard_beside_the_portal_behind_them(int behind, int about, bool hard, bool coming, int off, bool hops, bool back)
+    {
+        var stepping = new Stepping();
+        var (service, legacy, game) = Make(new Taking(0.2), hops: hops ? new Hopping() : stepping);
+        if (hard)
+            legacy.Queries!.HitHard(MonsterId.Zombie);
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        stepping.OnMove = to => game.Player = game.Player with { Position = to };
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.ChaosSanctuary, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
+        game.Monsters = [.. Enumerable.Range(1, about).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + off, at.Y + n), Mode = coming ? 2u : 1u })];
+
+        Assert.Equal(back, await service.MeetAtPortalAsync());
+        if (back)
+            Assert.InRange(game.Player.Position.DistanceTo(new Point(at.X - behind, at.Y)), 0, 5);
+        else if (!hops)
+            Assert.Equal(at, game.Player.Position);
+        Assert.False(await service.MeetAtPortalAsync()); // once for a pack
     }
 
     // (A dozen dead in one fight, and out of the game with their portal 27 steps off; run4407 06:11:57, 29 December 2026.)
@@ -1187,7 +1218,7 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), legacy, new Lazy<IHurtCheck>(() => legacy)), legacy,
             new HazardService(reader, heart, legacy, movement ?? new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { TrapsFirst = (_, _) => game.TrapsFirst, BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, Rejuvenated = () => game.Rejuvenated, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { TrapsFirst = (_, _) => game.TrapsFirst, BlindCrowd = legacy.BlindCrowd, StunCrowd = legacy.StunCrowd, Bus = RecordingBus.Over(new PortalInSight(game), legacy), WaypointNear = _ => game.WaypointNear, NothingBetween = _ => game.NothingBetween, Rejuvenated = () => game.Rejuvenated, LeftByWaypoint = area => game.LeftByWaypoint + (area == game.OneBefore ? -1 : 0), FightsBesideBosses = () => game.FightsBesideBosses, Threats = threats, ReachOf = _ => reach, Reaches = (from, to) => from.DistanceTo(to) <= 25 };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, hops ?? new NoMovement(), roles);
         (legacy.Queries, legacy.Clock) = (roles.Monsters, clock);
@@ -1216,8 +1247,6 @@ public sealed class TownPortalTests
         public int CastsStruckShort { get; set; }
 
         public Func<List<Missile>> Missiles { get; set; } = static () => [];
-
-        public bool Clearing { get; set; }
 
         /// <summary>The portals opened with the tome's key, and how far from the character each rises.</summary>
         public int PortalsOpened { get; set; }

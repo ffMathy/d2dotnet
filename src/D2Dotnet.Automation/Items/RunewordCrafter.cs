@@ -233,6 +233,10 @@ public sealed partial class RunewordCrafter
             fromStash.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == group.Key).Take(Math.Max(0, missing)));
         }
 
+        // (Room for them all first. A Studded Leather bought in Normal for the cube's sockets, no cell left for two runes and a gem in a bag of potions and charms, and both trips between
+        // the difficulties for nothing; run4712 20:01:00, 2 January 2027.)
+        if (fromStash.Count > 0 && !InventoryRoom.FitsLaidOut(Bag(), fromStash))
+            await _bus.InvokeAsync<bool>(new ParkInStash(fromStash, Bag().Where(i => i.IsSocketed || RunewordPlanner.IsPlain(i) || wanted.Contains(i.Class)).Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false);
         if (fromStash.Count == 0 || await _bus.InvokeAsync<bool>(new TakeFromStash(fromStash, why), cancellationToken).ConfigureAwait(false))
             return true;
         _roles.Proof.Failure($"Runeword: could not take the {string.Join(", ", fromStash.Select(i => i.Class))} {why} from the stash.");
