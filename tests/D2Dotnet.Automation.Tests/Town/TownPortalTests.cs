@@ -770,6 +770,47 @@ public sealed class TownPortalTests
         Assert.Equal(opened, await service.BringPortalIntoFightAsync());
     }
 
+    // (13 of 29 opened in sight of Black Souls were followed by a loss of 15 % of the character's life or more within 6 s: runs 4650 to 4693, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BlackSoul2, false, 0, false)] // in their line, no wall near: not yet
+    [InlineData(MonsterId.BlackSoul2, false, 6, true)] // never out of it: not waited for any longer
+    [InlineData(MonsterId.BlackSoul2, true, 0, true)] // behind the wall, and opened there
+    [InlineData(MonsterId.Zombie, false, 0, true)] // these do not shoot
+    public async Task No_way_out_is_opened_in_the_line_of_those_whose_shots_hit_hard(MonsterId who, bool wall, int waited, bool opened)
+    {
+        var movement = new Stepping();
+        var (service, legacy, game) = Make(hops: movement, data: GoldenGame.Install!.Data,
+            lairs: new RetreatOptions { HitAndRunAreas = new HashSet<AreaId> { AreaId.WorldstoneKeepLevel2 } });
+        game.Player = FakeGame.Alive(AreaId.WorldstoneKeepLevel2);
+        var at = game.Player.Position;
+        var cells = new ushort[200 * 200];
+        for (var y = at.Y + 3; wall && y < at.Y + 20; y++)
+            cells[y * 200 + at.X + 3] = CollisionMap.BlockWalking | CollisionMap.MissileFlight;
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.WorldstoneKeepLevel2, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        movement.OnMove = to =>
+        {
+            game.Player = game.Player with { Position = to };
+            legacy.Clock!.Fake.Advance(TimeSpan.FromSeconds(0.5)); // (a walk takes a while)
+        };
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.Monsters = [.. Enumerable.Range(1, 3).Select(n => Monster(n, who, MonsterType.Normal) with { Position = new Point(at.X + 24, at.Y) })];
+        if (waited > 0)
+        {
+            await service.BringPortalAlongAsync();
+            Assert.Empty(game.Objects);
+            legacy.Clock!.Fake.Advance(TimeSpan.FromSeconds(waited));
+        }
+
+        await service.BringPortalAlongAsync();
+
+        Assert.Equal(opened, game.Objects.Count > 0);
+        Assert.Equal(!wall, game.Player.Position == at);
+    }
+
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
     [Theory]
     [InlineData(true, 43, true)]
@@ -1317,6 +1358,8 @@ public sealed class TownPortalTests
 
         public Action? OnEscape { get; set; }
 
+        public Action<Point>? OnMove { get; set; }
+
         public bool Can(MobilityKind kind) => false;
 
         public bool Can(MobilityKind kind, MoveContext context) => false;
@@ -1334,7 +1377,11 @@ public sealed class TownPortalTests
             return Task.FromResult(true);
         }
 
-        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult<MobilityKind?>(null);
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
+        {
+            OnMove?.Invoke(request.To);
+            return Task.FromResult<MobilityKind?>(null);
+        }
     }
 
     // (A character who teleports: the hops, noted.)

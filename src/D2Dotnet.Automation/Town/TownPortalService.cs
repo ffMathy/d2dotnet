@@ -887,6 +887,23 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // traps: WayOutKeptNear.)
         if (!hops && _roles.TrapsFirst is { } first && _roles.Monsters.Enemies(player.Position, FoughtHere).Any(m => MonsterQueries.OnTheMove(m) && first(player, m)))
             return;
+        // (Nor in the line of one whose shots hit hard, who hits whoever stands still for the cast: of 29 opened in sight of Black Souls, 13 were followed by a loss of 15 % of their life
+        // or more within 6 s, of 1,082 others 129; runs 4650 to 4693, 2 January 2027. Behind a wall first; with none near, on until out of the line, a few seconds at most.)
+        if (!hops && HardShotsInLine(player) is { Count: > 0 } shooters)
+        {
+            if (Combat.TakeCover.Spot(_roles.Grid.GridHere(), player.Position, shooters, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)]) is { Seen: 0 } cover)
+            {
+                await Steps.MarkAsync("behind a wall, before opening the way out", cancellationToken).ConfigureAwait(false);
+                await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken).ConfigureAwait(false);
+                player = Player();
+                Log(_logger, $"Behind a wall from {shooters.Count} whose shots hit hard, before the way out is opened: {HardShotsInLine(player).Count} see the character there.");
+            }
+
+            if (WaitsForRoom())
+                return;
+        }
+
+        _heldSince = null;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
         var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
         Log(_logger, $"Their portal brought along: the last one {behind}{(hops ? "" : $"; for {ForWhom(player)}")}.");
@@ -926,11 +943,21 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public bool WaitsForRoom()
     {
         var player = Player();
-        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m)))
+        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m)) && HardShotsInLine(player).Count == 0)
             return false;
         if (_heldSince is not { } since || Now() - since > 2 * LongestHeld)
             _heldSince = since = Now();
         return Now() - since < LongestHeld;
+    }
+
+    // Those whose shots hit hard, as far off as such a shot flies, with nothing between them and the character.
+    private List<Monster> HardShotsInLine(MainPlayer player)
+    {
+        var shooters = _roles.Monsters.Enemies(player.Position, HardShotFlies).Where(m => _roles.Monsters.ShootsHard(player, m)).ToList();
+        if (shooters.Count == 0)
+            return shooters;
+        var grid = _roles.Grid.GridHere();
+        return [.. shooters.Where(m => grid.IsLineClear(m.Position, player.Position))];
     }
 
     // As near as every step back in a fight keeps to it. (At 25 steps, 35 of 58 games left in a night had their portal more than 14 off, over a second's run: hemmed in by three
