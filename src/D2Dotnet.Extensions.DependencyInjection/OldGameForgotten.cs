@@ -60,6 +60,7 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<BaseHunter>().ForgetGame();
         services.GetRequiredService<RestockService>().ForgetGame();
         services.GetRequiredService<DrainersInTheWay>().ForgetGame();
+        services.GetRequiredService<D2Dotnet.Automation.Combat.StandInVain>().ForgetGame();
         services.GetRequiredService<StuckWatchdog>().ForgetGame();
         return default;
     }

@@ -2093,3 +2093,14 @@ D2Dotnet.Automation.Characters.BuildPlan.FullBlockFrom.init -> void
 D2Dotnet.Automation.Build.CharacterBuild.FullBlockFrom.get -> D2Dotnet.Difficulty?
 D2Dotnet.Automation.Build.CharacterBuild.FullBlockFrom.init -> void
 D2Dotnet.Automation.Combat.MoveIntoReach.Monsters.init -> void
+D2Dotnet.Automation.Combat.StandInVain
+D2Dotnet.Automation.Combat.StandInVain.StandInVain() -> void
+D2Dotnet.Automation.Combat.StandInVain.KeepsGame.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.StandInVain.KeepsGame.init -> void
+D2Dotnet.Automation.Combat.StandInVain.Why.get -> string?
+D2Dotnet.Automation.Combat.StandInVain.Look(System.DateTimeOffset now, uint experience, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! beside) -> bool
+D2Dotnet.Automation.Combat.StandInVain.ForgetGame() -> void
+D2Dotnet.Automation.Combat.AreaClearer.Vain.get -> D2Dotnet.Automation.Combat.StandInVain?
+D2Dotnet.Automation.Combat.AreaClearer.Vain.init -> void
+D2Dotnet.Automation.Goals.DrainersInTheWay.InVain.get -> System.Func<string?>?
+D2Dotnet.Automation.Goals.DrainersInTheWay.InVain.init -> void

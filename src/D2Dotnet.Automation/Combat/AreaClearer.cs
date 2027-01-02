@@ -76,6 +76,9 @@ public sealed class AreaClearer : INearbyFight
     // December 2026.)
     public FightLeave? Leave { get; init; }
 
+    /// <summary>How long the character has stood beside monsters with no harm done to any: then to town, and out of the game (null: not counted).</summary>
+    public StandInVain? Vain { get; init; }
+
     /// <summary>The hunt for gold its fights are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
@@ -526,6 +529,9 @@ public sealed class AreaClearer : INearbyFight
                 && (off <= range || off <= firstFrom && (Raisers is null || ShotAt(m)));
             var read = _monsters.Enemies(player.Position, Math.Max(firstFrom, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0)).ToList();
             Lap($"{read.Count} read");
+            if (Vain is { } vain && Clock is { } timed && !player.Area.IsTown()
+                && vain.Look(timed.Time.GetUtcNow(), player.Experience, read.Where(m => m.Position.DistanceTo(player.Position) <= StandInVain.Beside && !_monsters.IsImmune(player, m)).ToList()))
+                throw new NeedTownException(vain.Why!) { ForOwnLife = true };
             var inRange = read.Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && (player.Position.DistanceTo(m.Position) <= range || coming.Contains(m.Id)
                 || GoesFirst(m))).ToList();
             Lap($"{inRange.Count} in range");

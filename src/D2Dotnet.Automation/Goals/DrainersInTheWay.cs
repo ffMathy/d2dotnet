@@ -66,6 +66,9 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     /// </summary>
     public Func<bool>? FightUnderWay { get; init; }
 
+    /// <summary>Why the character stands in vain in this game (<see cref="Combat.StandInVain.Why"/>); null: they do not.</summary>
+    public Func<string?>? InVain { get; init; }
+
     /// <summary>Whether a boss is under way in this game, which is kept for it then (<see cref="GameWorthKeeping.BossWaits"/>); null: none ever is.</summary>
     public Func<bool>? BossWaits { get; init; }
 
@@ -77,6 +80,8 @@ public sealed class DrainersInTheWay(HeartbeatPlayer player, MonsterQueries mons
     {
         if (acts.KnownAct is not { } act || player.Player() is not { } me || me.Area.IsTown())
             return null;
+        if (InVain?.Invoke() is { } vain)
+            return vain;
         // (Or whom they only scratch: a Fire Blast took a hundredth of an Abyss Knight's life, run4479 01:26:51-01:27:04, 30 December 2026.)
         var unhurt = monsters.Enemies(me.Position, About).Where(m => HardlyTouched(m) && (monsters.IsImmune(me, m) || threats.IsBeyond(me, m))).ToList();
         var drainers = unhurt.Where(monsters.DrainsMana).ToList();

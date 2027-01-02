@@ -314,7 +314,7 @@ when the monsters are no danger to the character.
   the waypoint would only lead to the same passage, or the mercenary fell to monsters there that nothing else of theirs hurts and there is gold to bring them back, the character goes to town, is healed there, has the mercenary brought back and comes back by their own portal, so what they killed stays dead.
 - **Two ways on**: which of them is freer is told by every monster met on the walk, also those out of sight again, so the character does not turn from one to the other.
 - **A way held for good**: when only monsters none of the character's skills hurts stand in a narrow passage, with no living mercenary, and three
-  tries kill none of them, the character starts a new game, where other monsters stand there. Where a way round them
+  tries kill none of them, the character starts a new game, where other monsters stand there. So it does after forty seconds beside monsters of which none is hurt or dies, whatever the character tries. Where a way round them
   is known, they take that instead.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, each time they are woken, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
