@@ -589,10 +589,13 @@ public sealed class SidestepStuckHandler : IStuckHandler
     // How far from bones the character waits for them to fall, in how many steps at most the character goes there, and how near the bones a pack is waited for so.
     private const int WellBack = 16, BackSteps = 4, PackBeyond = 25;
 
-    /// <summary>The spot farthest from <paramref name="bones"/> the character walks straight to from <paramref name="here"/>, ten steps at most; null where none is farther.</summary>
+    /// <summary>The spot farthest from <paramref name="bones"/> the character walks straight to from <paramref name="here"/>, ten steps at most and never past them; null where none is farther.</summary>
+    // (A Rock Worm Young at the character's north-east in a lane of the Maggot Lair that turns north four steps behind them: farthest in a straight line was ten east, past the worm, and the
+    // character pressed against it, "10 back" twice and not a step made; run4646 02:41:24-02:41:27, 2 January 2027.)
     internal static Point? BackFrom(MapGrid grid, Point here, Point bones) =>
         Enumerable.Range(-10, 21).SelectMany(x => Enumerable.Range(-10, 21).Select(y => new Point(here.X + x, here.Y + y)))
-            .Where(p => p.DistanceTo(here) is >= 3 and <= 10 && p.DistanceTo(bones) >= here.DistanceTo(bones) + 2 && grid.HasRoomToStand(p) && grid.IsWalkClear(here, p))
+            .Where(p => p.DistanceTo(here) is >= 3 and <= 10 && p.DistanceTo(bones) >= here.DistanceTo(bones) + 2
+                && (p.X - here.X) * (bones.X - here.X) + (p.Y - here.Y) * (bones.Y - here.Y) <= 0 && grid.HasRoomToStand(p) && grid.IsWalkClear(here, p))
             .OrderByDescending(p => p.DistanceTo(bones)).Select(p => (Point?)p).FirstOrDefault();
 
     // So often those in the only way on are fought with none of them hurt, and then so many steps are taken back from them; and so deep a fight for the way is fought within another.

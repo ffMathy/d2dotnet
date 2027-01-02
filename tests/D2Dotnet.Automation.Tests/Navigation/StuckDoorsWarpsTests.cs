@@ -240,6 +240,8 @@ public sealed class StuckDoorsWarpsTests
         Assert.NotNull(back);
         Assert.InRange(back.Value.DistanceTo(new Point(103, 100)), 10, 14);
         Assert.Null(SidestepStuckHandler.BackFrom(Corridor(), new Point(98, 100), new Point(103, 100)));
+        // (Little room behind and much beyond them: the little is taken. Run4646 02:41:24, 2 January 2027.)
+        Assert.InRange(SidestepStuckHandler.BackFrom(lane, new Point(6, 100), new Point(7, 99))!.Value.X, 0, 3);
     }
 
     // (Between two Jungle Hunters whom lightning does not hurt, "cleared from here" 40 times in 53 s; run4443 16:47:25-16:48:18, 29 December 2026.)
