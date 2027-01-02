@@ -83,6 +83,12 @@ public sealed class HammerPositioning : IPositioning
     internal const double StaysGood = 2;
     private const double StartOfAWalk = 0.15, RunSpeed = 9, MuchBetter = 0.5;
 
+    // How much the spot itself counts, each beside it in a straight line counting 1.
+    // (Of 16 steps to a spot, 6 ended on it, the others 1 to 1.4 beside it; runs 4695 to 4697, 2 January 2027.)
+    private const double OnIt = 4;
+
+    private static ImmutableArray<(int X, int Y)> Around { get; } = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)];
+
     /// <summary>
     /// The place a few steps off from which hammers come to most of <paramref name="pack"/> soonest, the walk there counted in; null when none is clearly better than where the
     /// character stands.
@@ -97,6 +103,24 @@ public sealed class HammerPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(pack);
         ArgumentNullException.ThrowIfNull(refused);
         var (hitHere, worthHere) = WorthOf(from, grid, pack);
+        Dictionary<Point, (int Hit, double Worth)> weighed = [];
+        (int Hit, double Worth) Weighed(Point at) => weighed.TryGetValue(at, out var known) ? known : weighed[at] = WorthOf(at, grid, pack);
+        // (A step ends on its spot or a subtile beside it, as often the one as the other, and those about move meanwhile: a place counts with those beside it.)
+        double WithThoseBeside(Point at)
+        {
+            var (sum, weight) = (OnIt * Weighed(at).Worth, OnIt);
+            foreach (var (dx, dy) in Around)
+            {
+                var beside = new Point(at.X + dx, at.Y + dy);
+                if (!grid.IsWalkable(beside))
+                    continue;
+                var share = dx != 0 && dy != 0 ? 0.5 : 1;
+                (sum, weight) = (sum + share * Weighed(beside).Worth, weight + share);
+            }
+
+            return sum / weight;
+        }
+
         var cameFrom = new Dictionary<Point, (Point Before, int Steps, double Length)> { [from] = (from, 0, 0) };
         var open = new Queue<Point>([from]);
         (Point At, int Hit, double Worth, double Counted)? best = null;
@@ -105,15 +129,15 @@ public sealed class HammerPositioning : IPositioning
             var (_, steps, length) = cameFrom[at];
             if (at != from && !refused(at))
             {
-                var (hit, worth) = WorthOf(at, grid, pack);
-                var counted = worth * (1 - (StartOfAWalk + length / RunSpeed) / StaysGood);
+                var (hit, worth) = Weighed(at);
+                var counted = WithThoseBeside(at) * (1 - (StartOfAWalk + length / RunSpeed) / StaysGood);
                 if (counted >= worthHere + MuchBetter && (best is not { } b || counted > b.Counted))
                     best = (at, hit, worth, counted);
             }
 
             if (steps >= StepsLooked)
                 continue;
-            foreach (var (dx, dy) in (ReadOnlySpan<(int, int)>)[(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)])
+            foreach (var (dx, dy) in Around)
             {
                 var next = new Point(at.X + dx, at.Y + dy);
                 if (!cameFrom.ContainsKey(next) && grid.IsWalkable(next) && grid.IsWalkable(new Point(next.X, at.Y)) && grid.IsWalkable(new Point(at.X, next.Y))
@@ -333,7 +357,7 @@ public sealed class HammerPositioning : IPositioning
             if (walked >= steps)
                 continue;
             // (The straight steps before the slanted ones, so that the way bends no more than it must.)
-            foreach (var (dx, dy) in (ReadOnlySpan<(int, int)>)[(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)])
+            foreach (var (dx, dy) in Around)
             {
                 var next = new Point(at.X + dx, at.Y + dy);
                 if (!cameFrom.ContainsKey(next) && grid.IsWalkable(next) && grid.IsWalkable(new Point(next.X, at.Y)) && grid.IsWalkable(new Point(at.X, next.Y))

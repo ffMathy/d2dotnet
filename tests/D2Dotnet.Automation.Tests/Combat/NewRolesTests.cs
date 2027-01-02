@@ -170,6 +170,9 @@ public sealed class NewRolesTests
         Assert.Equal((1, 3), (place.HitHere, place.Hit));
         Assert.True(place.Worth > place.WorthHere + 0.5);
         Assert.All(place.Way.Skip(1), p => Assert.All(pack, m => Assert.True(m.Position.DistanceTo(p) >= 2)));
+        // (A step may end a subtile beside its spot: still better there than where the character stood.)
+        Assert.All([new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1)], (Point off) =>
+            Assert.True(hammers.WorthOf(new Point(place.Way[^1].X + off.X, place.Way[^1].Y + off.Y), Open(), pack).Worth > place.WorthHere));
         // From there no other is clearly better; nor is one looked for where the hammers come to all at once already.
         Assert.Null(hammers.BetterPlace(place.Way[^1], Open(), pack, _ => false));
         Assert.Null(hammers.BetterPlace(Character, Open(), [Foe(1, new Point(98, 100)), Foe(2, new Point(98, 98))], _ => false));

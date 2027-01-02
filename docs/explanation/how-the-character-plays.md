@@ -555,7 +555,7 @@ when the monsters are no danger to the character.
   through it, with no wall in their way, and casts there. A big one is hit from more places than a small one. One that keeps moving is not danced round: after two walks they cast all the same.
   A place whose way is blocked is not walked to twice: another is taken, as it is when four attacks in a row from one place take nothing off the monster.
   With two or more about, the character weighs every place a few steps off by the hammer's whole flight, some two and a half turns in near five seconds: how many of the monsters it
-  comes to there before a wall ends it, and how soon, those who walk up counted on the side they come from, the walk there counted against it. Where a place is clearly better than the one they
+  comes to there before a wall ends it, and how soon, those who walk up counted on the side they come from, the walk there counted against it, and the places right beside it counted in, as a step may end on one of them. Where a place is clearly better than the one they
   stand on, they take the few steps, and throw from there for two seconds before they look for another. Where none is, they throw from where they stand as long as even one monster is hit from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns;
   in a chamber too small for those turns, only one that walks up. The weapon is swung at one the hammers

@@ -153,7 +153,7 @@ public sealed class MoveIntoReach : IFightTactic
             _steppedForMore = time.GetUtcNow();
             var got = _player.Player().Position;
             CombatLog.Line(_logger, $"To where the hammers come to {more.Hit} of those about, and sooner, instead of {more.HitHere} (worth {more.Worth:F1}, here {more.WorthHere:F1}): "
-                + $"{more.Way.Count - 1} steps, {got.DistanceTo(more.Way[^1]):F1} from it now.");
+                + $"{more.Way.Count - 1} steps, {got.DistanceTo(more.Way[^1]):F1} from it now ({from.X},{from.Y} to {more.Way[^1].X},{more.Way[^1].Y}, at {got.X},{got.Y}).");
             if (got.DistanceTo(from) < 1)
                 session.BlockedSpots.Add(more.Way[^1]);
             session.MovesWithoutAttack++;
