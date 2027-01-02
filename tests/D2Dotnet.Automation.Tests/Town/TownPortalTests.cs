@@ -1063,7 +1063,11 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(50, new Point(at.X + 5, at.Y), game.Player.Name) with { Mode = 2 });
         game.Monsters = [Monster(1, MonsterId.Duriel, type) with { Position = new Point(at.X - 4, at.Y) }];
         legacy.ClicksLost = 3;
+        // (And it is no quick way out meanwhile, but for a boss alone: dead 5 off it, run4708 19:24:22, 2 January 2027.)
+        var kept = false;
+        legacy.OnInteract = () => kept |= service.KeptFromPortal;
         Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(type == MonsterType.Normal, kept);
         Assert.Equal(fights, legacy.Calls.Contains("fight"));
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }

@@ -418,6 +418,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return Caged(player);
     }
 
+    // How far off the portal the clicks on it took the character no nearer for the monsters about, on the way in now; null: on their way to it.
+    private double? _keptOff;
+
+    /// <summary>Whether monsters keep the character from the portal they are on their way into, so that it is no quick way out.</summary>
+    // (Of 43 flights held up so in runs 4560 to 4709 five ended with the character dead, of all 989 fifteen. The portal 5 off and eighteen Soul Killers between, the game not left at 33 %
+    // as the portal was so near, dead two seconds later; run4708 19:24:20, 2 January 2027.)
+    internal bool KeptFromPortal => _keptOff is not null;
+
     // The portal opened between the bars of the prison the character was last shut in by.
     private UnitId? _withinBars;
 
@@ -656,6 +664,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         Point? goal = null;
         DateTime? open = null, leaving = null, held = null;
         var hopped = false;
+        _keptOff = null;
         // On this side of it still: a portal leads into town or out of it, so a step over the border of two levels on the way to it is none.
         // (Opened on the edge of the Kurast Bazaar and Upper Kurast, "in after 0.7 s", and 10 s waited for town beside it, three monsters
         // about; run3993 10:49:41-10:49:52, 24 December 2026.)
@@ -733,6 +742,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             var distance = me.Position.DistanceTo(portal.Position);
             var noNearer = clicks >= 2 && distance > 3 && distance >= lastDistance - 1;
             held = noNearer ? held ?? Now() : null;
+            // (A lone boss's blows only lose the clicks: nothing stands in the way.)
+            if (noNearer && _roles.Monsters.Enemies(me.Position, 12).ToList() is { Count: > 0 } between && between is not [{ Type: MonsterType.Unique or MonsterType.SuperUnique }])
+                _keptOff ??= distance;
+            else if (distance <= 3 || distance <= _keptOff - 2)
+                _keptOff = null;
             // (Shut in among them, and a staff that teleports on their weapon swap: onto the portal.)
             if (noNearer && !hopped && portal.Mode != 1 && _roles.HopWithStaff is { } hop && _roles.Monsters.Enemies(me.Position, 12).Any())
             {
