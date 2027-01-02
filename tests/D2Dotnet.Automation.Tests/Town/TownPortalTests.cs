@@ -717,6 +717,30 @@ public sealed class TownPortalTests
         Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
     }
 
+    // (Four Soul Killers met with the last portal 27 behind, within 25 as they came in sight; run4704 18:19:49, 2 January 2027.)
+    [Theory]
+    [InlineData(20, 3, true, true)]
+    [InlineData(20, 3, false, false)] // these do not strike hard
+    [InlineData(20, 2, true, false)] // no pack
+    [InlineData(14, 3, true, false)] // near enough to flee to
+    public async Task Before_a_pack_that_strikes_hard_another_portal_is_opened_sooner(int behind, int about, bool hard, bool opened)
+    {
+        var (service, legacy, game) = Make(new Taking(0.2));
+        if (hard)
+            legacy.Queries!.HitHard(MonsterId.Zombie);
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
+        game.Monsters = [.. Enumerable.Range(1, about).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + 24, at.Y) })];
+        await service.BringPortalAlongAsync();
+        Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
+    }
+
     // (A dozen dead in one fight, and out of the game with their portal 27 steps off; run4407 06:11:57, 29 December 2026.)
     [Theory]
     [InlineData(false, 27, 2, 10, true)]

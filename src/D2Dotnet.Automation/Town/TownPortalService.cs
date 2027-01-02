@@ -864,7 +864,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (On foot it is a way out only a run away: within what the survival policy counts as close, 40.)
         var hops = _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
         var within = hops ? BroughtWithin : OnFootWithin;
-        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, within)
+        // (Before a pack that strikes hard as near as in a fight: of 337 flights on foot to a portal within 15 steps five were lost, of two to one 16 off with a crowd about both; runs 4640 to
+        // 4704. Seven dead in Baal's throne room, and four Soul Killers met 27 steps on, no other opened on the way as the last was within 25: the game left; run4704 18:19:47-18:19:51,
+        // 2 January 2027.)
+        if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore
+            || StandsWithin(player, within) && (hops || StandsWithin(player, ByOwnPortalInAFight) || _roles.Monsters.Enemies(player.Position, FoughtHere).Count(m => _roles.Monsters.StrikesHard(player, m)) < APack)
             || ScrollsCarried() <= ScrollsKept)
             return;
         // (On foot as near as in a fight, StruckWithin: of 34 games left in runs 4690 to 4702, three came within 6 s of a portal not opened for the nearest 12 or 13 off, the last one far
