@@ -309,6 +309,36 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(does, done);
     }
 
+    // (A hundred seconds at one bend, each monster losing a per cent at a time and none dying: run4653 04:19:48-04:21:36, 2 January 2027.)
+    [Fact]
+    public async Task With_a_hop_at_hand_those_in_the_way_are_fought_only_while_some_die()
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.JungleHunter, Position = new Point(104, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var (worth, hops) = (new List<bool>(), 0);
+        var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
+        {
+            Monsters = f.Movement.Queries(true), HopReady = () => true, Clock = f.Clock,
+            Bus = RecordingBus.Of(command =>
+            {
+                if (command is not D2Dotnet.Automation.Combat.ClearAround { Worth: { } still })
+                    return;
+                worth.Add(still(f.Movement.More[^1]));
+                f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+                worth.Add(still(f.Movement.More[^1]));
+            }),
+            Hop = (_, _) => Task.FromResult(++hops > 0),
+        };
+        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = 1 };
+        Point[] path = [.. Enumerable.Range(101, 40).Select(x => new Point(x, 100))];
+        await handler.TryAsync(new StuckContext(WalkerTests.Corridor(99, 101), session, path));
+        Assert.Equal([true, false], worth);
+        Assert.Equal(0, hops);
+        await handler.TryAsync(new StuckContext(WalkerTests.Corridor(99, 101), session, path));
+        Assert.Equal(1, hops);
+    }
+
     [Fact]
     public async Task Without_the_mana_for_a_teleport_no_wall_is_hopped_and_something_unseen_is_gone_round()
     {

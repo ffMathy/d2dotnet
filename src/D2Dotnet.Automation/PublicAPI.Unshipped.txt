@@ -2117,3 +2117,4 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.LeftAlone.get -> System.Func
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.LeftAlone.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.HopWithStaff.get -> System.Func<D2Dotnet.Point, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Town.TownPortalRoles.HopWithStaff.init -> void
+D2Dotnet.Automation.Combat.StandInVain.GotPast() -> void

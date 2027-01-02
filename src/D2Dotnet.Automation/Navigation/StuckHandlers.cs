@@ -709,10 +709,11 @@ public sealed class SidestepStuckHandler : IStuckHandler
 
             NavigationLog.Line(_logger, $"{those}: cleared from here.");
             var lives = there.ToDictionary(m => m.Id, m => m.LifePercent);
+            var (hops, before) = (Hop is not null && HopReady?.Invoke() == true, _player.Player().Experience);
             _clearing++;
             try
             {
-                await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
+                await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin, hops ? WhileSomeDie(before) : null), cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -720,11 +721,29 @@ public sealed class SidestepStuckHandler : IStuckHandler
             }
 
             var still = monsters.Enemies(here, 2 * FoughtWithin).Where(m => lives.ContainsKey(m.Id)).ToList();
-            session.ClearedInVain = still.Count == lives.Count && still.TrueForAll(m => m.LifePercent >= lives[m.Id]) ? session.ClearedInVain + 1 : 0;
+            session.ClearedInVain = (hops ? _player.Player().Experience == before : still.Count == lives.Count && still.TrueForAll(m => m.LifePercent >= lives[m.Id])) ? session.ClearedInVain + 1 : 0;
             return StuckResolution.Handled;
         }
 
         return await AsideAsync(context, here, ahead, cancellationToken).ConfigureAwait(false);
+    }
+
+    // With a hop past them at hand, they are fought only while one dies every few seconds: no longer worth it, the fight ends and the next failed step is a hop.
+    // (At a bend of the Maggot Lair young maggots and locusts no hammer reached, struck at with a staff that hit one time in eight, a per cent of life at a time: a hundred seconds on one
+    // spot, as each bit of life lost said that the clearing was not in vain; run4653 04:19:48-04:21:36, 2 January 2027.)
+    private static readonly TimeSpan NoneDies = TimeSpan.FromSeconds(4);
+
+    private Func<Monster, bool>? WhileSomeDie(uint experience)
+    {
+        if (Clock is not { } clock)
+            return null;
+        var since = clock.Time.GetUtcNow();
+        return _ =>
+        {
+            if (_player.Player().Experience is var now && now != experience)
+                (experience, since) = (now, clock.Time.GetUtcNow());
+            return clock.Time.GetUtcNow() - since < NoneDies;
+        };
     }
 
     private async Task<StuckResolution> AsideAsync(StuckContext context, Point here, Point ahead, CancellationToken cancellationToken)

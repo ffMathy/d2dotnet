@@ -39,6 +39,15 @@ public sealed class StandInVainTests
         Assert.False(Stands(new StandInVain { KeepsGame = () => true }, 60, _ => [Foe(1, 100)]));
     }
 
+    [Fact]
+    public void A_hop_past_them_begins_the_count_anew()
+    {
+        var vain = new StandInVain();
+        Assert.False(Stands(vain, 19, _ => [Foe(1, 100)]));
+        vain.GotPast();
+        Assert.False(Stands(vain, 19, _ => [Foe(1, 100)], from: 19));
+    }
+
     // (Home and back to the same ones, three times: run4642 02:04:11-02:05:34, 2 January 2027.)
     [Fact]
     public void A_trip_to_town_does_not_begin_the_count_again()

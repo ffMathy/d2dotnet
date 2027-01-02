@@ -64,10 +64,14 @@ public sealed class StandInVain
         return true;
     }
 
-    /// <summary>Forgets the stand of the game before.</summary>
-    public void ForgetGame()
+    /// <summary>The character got past them: a stand from here on is another.</summary>
+    // (Three hops past those in the way in ten seconds, and home for a new game in the middle of them: run4653 04:17:44-04:17:56, 2 January 2027.)
+    public void GotPast()
     {
         _lives.Clear();
         (_stood, _looked, Why) = (TimeSpan.Zero, null, null);
     }
+
+    /// <summary>Forgets the stand of the game before.</summary>
+    public void ForgetGame() => GotPast();
 }

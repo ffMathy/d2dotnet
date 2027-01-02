@@ -321,8 +321,14 @@ public static partial class AutomationServiceCollectionExtensions
 
     // A hop with the charges of a staff on the weapon swap; false without one.
     private static Func<Point, CancellationToken, Task<bool>> HopWithStaff(IServiceProvider sp) => async (to, cancellationToken) =>
-        sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>() is var swap && swap.OnSwap(SkillId.Teleport)
-        && await swap.WithAsync(SkillId.Teleport, token => sp.Get<TeleportMobility>().TeleportToAsync(to, quick: true, fleeing: true, cancellationToken: token), cancellationToken).ConfigureAwait(false);
+    {
+        var swap = sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>();
+        if (!swap.OnSwap(SkillId.Teleport)
+            || !await swap.WithAsync(SkillId.Teleport, token => sp.Get<TeleportMobility>().TeleportToAsync(to, quick: true, fleeing: true, cancellationToken: token), cancellationToken).ConfigureAwait(false))
+            return false;
+        sp.Get<D2Dotnet.Automation.Combat.StandInVain>().GotPast();
+        return true;
+    };
 
     // Before a blink: a blast at its landing first when those chasing them will be there as it comes down (the CrowdBlast's).
     private static Func<Point, CancellationToken, Task> BlastAhead(IServiceProvider sp) =>
