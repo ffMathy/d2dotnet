@@ -287,7 +287,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         var there = character with { Area = area };
         // (A pack of each kind, as the game places them: those that reach them first before the rest of them.)
         var packs = _strength.MonstersOf(area, _acts.KnownAct?.Difficulty ?? Difficulty.Normal)
-            .Select(kind => Assess(there, character.Position, PackOf(character, kind), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
+            .Select(kind => Assess(there, character.Position, PackOf(character, kind), ThreatStay.Fighting)).ToList();
         var certain = _strength.CertainIn(_data, area);
         var fights = CertainMonsters.StandTogether(area)
             ? [[.. certain.Where(c => c.Type == MonsterType.SuperUnique)], .. certain.Where(c => c.Type != MonsterType.SuperUnique).Select(c => new[] { c })]
@@ -307,7 +307,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             var report = Assess(there, character.Position, all, ThreatStay.Fighting);
             return report with { Reason = $"{string.Join(", ", fight.Select(c => c.Name))}: {report.Reason}" };
         }).MaxBy(r => r.LifeShare);
-        return new AreaThreat(packs ?? ThreatReport.None, encounter ?? ThreatReport.None);
+        return new AreaThreat(packs.MaxBy(r => r.LifeShare) ?? ThreatReport.None, encounter ?? ThreatReport.None) { Kinds = packs };
     }
 
     /// <inheritdoc/>

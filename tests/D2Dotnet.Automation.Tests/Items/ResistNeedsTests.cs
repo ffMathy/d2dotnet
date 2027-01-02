@@ -52,6 +52,22 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
         Assert.True(strong.Fire > weak.Fire);
     }
 
+    // (Lightning counted 0.65 and fire 2.17 in Act 5 of Hell, where two Black Souls took 1,387 life in 1.7 s: run4687, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Paladin)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void Every_kind_of_an_act_counts_not_the_worst_pack_of_each_area_alone(CharacterClass characterClass)
+    {
+        var character = ThreatAssessmentTests.Barbarian65(AreaId.Harrogath) with { Class = characterClass, BaseStats = new StatList([new Stat(StatId.MaxLife, 1387)]) };
+        var threat = ThreatAssessmentTests.Threat(Difficulty.Hell);
+        var worth = new ResistNeeds(Data, threat, new ThreatAssessmentTests.Acts(Difficulty.Hell)) { Scheduler = new BesideOwnPlay() }.For(character);
+        output.WriteLine($"{characterClass}: {worth}");
+        // (80 of lightning and 50 of fire below the cap, for a step of faster casts, 60 life and a level or two: the trade of 14:52:44 was +16 by the old worth, 0.63 and 2.24.)
+        Assert.True(80 * worth.Lightning + 50 * worth.Fire > 80 * 0.63 + 50 * 2.24 + 2 * 16);
+        var keep = threat.AssessArea(character, AreaId.WorldstoneKeepLevel2);
+        Assert.True(keep.Kinds.Count > 5 && keep.Kinds.Max(k => k.LifePerSecond) >= keep.Packs.LifePerSecond);
+    }
+
     // (The crafted amulet changed in Nightmare, on a hunt for Hell's gold, for one of 81 life, and sold: run4306 04:12:29, 28 December 2026.)
     [GoldenFact]
     public void Gear_is_weighed_for_the_difficulty_the_character_goes_back_to()

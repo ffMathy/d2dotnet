@@ -119,7 +119,7 @@ internal sealed class DefenseNeeds
         if (_blows.TryGetValue((act, difficulty), out var known))
             return known;
         var blows = new List<Blow>();
-        foreach (var area in _data.Levels.Where(l => (act is null || l.Act == act) && l.MonsterLevelIn(difficulty) > 0))
+        foreach (var area in _data.Levels.Where(l => (act is null || l.Act == act) && l.MonsterLevelIn(difficulty) > 0 && !KeyedAreas.Holds(l.Id)))
         {
             var kinds = _strength.MonstersOf(area.Id, difficulty);
             foreach (var pack in kinds.Select(_strength.PackOf))

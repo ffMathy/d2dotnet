@@ -132,8 +132,11 @@ public sealed class ResistNeeds
 
     private ResistWorth Work(MainPlayer player, ActId act, Difficulty difficulty)
     {
-        var areas = _data.Levels.Where(l => l.Act == act && l.MonsterLevelIn(difficulty) > 0).Select(l => l.Id).ToList();
-        double Taken(StatId? with) => areas.Select(a => _threats.AssessArea(With(player, difficulty, with), a)).Sum(t => t.Packs.LifePerSecond + t.Encounter.LifePerSecond);
+        var areas = _data.Levels.Where(l => l.Act == act && l.MonsterLevelIn(difficulty) > 0 && !KeyedAreas.Holds(l.Id)).Select(l => l.Id).ToList();
+        // (Every kind of an area counts, not its worst pack alone: that one is a fire or a poison in most of Act 5, and the lightning of the Black Souls in the Worldstone Keep
+        // was seen nowhere. A point of it counted 0.65 against 2.17 of fire, and 110 of it were given up for faster casts; run4685 14:52:44 and run4687 15:16:21, 2 January 2027.)
+        double Taken(StatId? with) => areas.Select(a => _threats.AssessArea(With(player, difficulty, with), a))
+            .Sum(t => (t.Kinds.Count == 0 ? 0 : t.Kinds.Average(k => k.LifePerSecond)) + t.Encounter.LifePerSecond);
         var without = Taken(null);
         double Spared(StatId stat) => Math.Max(0, without - Taken(stat));
         var (fire, cold, lightning, poison) = (Spared(StatId.FireResist), Spared(StatId.ColdResist), Spared(StatId.LightningResist), Spared(StatId.PoisonResist));

@@ -91,6 +91,9 @@ public sealed record ThreatParts(int AtOnce, double HitsPerSecond, double KillSe
 /// </param>
 public sealed record AreaThreat(ThreatReport Packs, ThreatReport Encounter)
 {
+    /// <summary>A pack of each kind that stands there: what the area does to them on the whole, where <see cref="Packs"/> is the worst of it. That one alone unless told otherwise.</summary>
+    public IReadOnlyList<ThreatReport> Kinds { get; init; } = [Packs];
+
     /// <summary>The worse of the two.</summary>
     public ThreatReport Worst => Encounter.LifeShare > Packs.LifeShare ? Encounter : Packs;
 }
