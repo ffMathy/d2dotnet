@@ -153,6 +153,9 @@ public sealed class SkillMana
             return true;
         if (!player.Skills.TryGetValue(skill, out var points))
             return false;
+        // (An item's charge costs a charge, and no mana.)
+        if (points.Charges > 0)
+            return true;
         var mana = player.GetStat(StatId.Mana) ?? 0;
         var reserve = !fleeing && _mobilities().Any(m => m.RequiredSkills.Contains(skill))
             ? _profileOf(player).MobilityManaReserve.Sum(s => ManaCostOf(player, s))

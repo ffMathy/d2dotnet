@@ -13,6 +13,13 @@ public sealed partial class BaseHunter
     /// </summary>
     internal const int CurseWandCosts = 72_000;
 
+    // A Staff of Teleportation: the skill alone adds 16,000, the rest goes by its level and the staff.
+    private const int TeleportStaffCosts = 26_000;
+
+    private static int CostsOf(SkillId skill) => skill == SkillId.Teleport ? TeleportStaffCosts : CurseWandCosts;
+
+    private static string WeaponWith(SkillId skill) => skill == SkillId.Teleport ? "staff" : "wand";
+
     /// <summary>How many rounds for it, one a game, before an hour without. (About 40 magic wands in the five shops that have them, one in 118 with it: three rounds, on the average.)</summary>
     internal const int CurseRounds = 10;
 
@@ -25,10 +32,10 @@ public sealed partial class BaseHunter
         // (Not with their portal standing: what it leads to is lost by a round or a hunt for gold, the Arreat Summit before the Ancients; run4540 20:05:12, 30 December 2026.)
         if (_askedForCurse || _roles.Field.Farming || PortalStands?.Invoke() == true || _rules.Difficulty != Difficulty.Hell || MissingCurse() is not { } curse)
             return false;
-        var why = $"a wand of {Combat.SkillWords.Of(curse)} for their weapon swap";
-        if (gold < CurseWandCosts + Kept)
+        var why = $"a {WeaponWith(curse)} of {Combat.SkillWords.Of(curse)} for their weapon swap";
+        if (gold < CostsOf(curse) + Kept)
         {
-            Funds?.Request(CurseWandCosts + Kept, why);
+            Funds?.Request(CostsOf(curse) + Kept, why);
             return false;
         }
 
@@ -41,7 +48,7 @@ public sealed partial class BaseHunter
         _curseRounds[key] = rounds >= CurseRounds ? (0, UtcNow.AddHours(1)) : (rounds, default);
         var home = _roles.Town;
         var towns = TownNpcs.All.Where(t => (t.Town != home || LookedOverIn != _roles.Act.Act.Seed) && (t.Town == home || _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act)))
-            .Select(t => (t.Town, Vendors: t.GearShops.Where(Trades).Where(SellsWands).ToList())).Where(t => t.Vendors.Count > 0).OrderByDescending(t => t.Town == home).ToList();
+            .Select(t => (t.Town, Vendors: t.GearShops.Where(Trades).Where(v => SellsFor(v, curse)).ToList())).Where(t => t.Vendors.Count > 0).OrderByDescending(t => t.Town == home).ToList();
         Log(_logger, $"Round {rounds} for {why}: {string.Join(", ", towns.SelectMany(t => t.Vendors))}.");
         var bought = false;
         foreach (var (town, vendors) in towns)
@@ -71,5 +78,5 @@ public sealed partial class BaseHunter
         return SwapCurses.Missing(profiles.For(player), player, _rules.Difficulty, _reader.ReadInventory().Items).Select(c => (SkillId?)c).FirstOrDefault();
     }
 
-    private bool SellsWands(MonsterId vendor) => _data.ShopSupply.SoldBy(vendor, _rules.Difficulty).Any(k => _data.IsItemType(k.Type, "wand"));
+    private bool SellsFor(MonsterId vendor, SkillId skill) => _data.ShopSupply.SoldBy(vendor, _rules.Difficulty).Any(k => _data.IsItemType(k.Type, skill == SkillId.Teleport ? "staf" : "wand"));
 }

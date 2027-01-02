@@ -78,12 +78,27 @@ public sealed partial class WeaponSwapCast
     public async Task<int?> AtUnitAsync(Monster target, SkillId skill, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(target);
+        int? level = null;
+        return await WithAsync(skill, async token =>
+        {
+            level = Level(_player.Player(), skill);
+            return await _cast.AtUnitAsync(_player.Player(), target, skill, why, token).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false) ? level : null;
+    }
+
+    /// <summary>
+    /// <paramref name="cast"/> done with the weapon swap in hand and <paramref name="skill"/> of its charges on a key (a hop with a Staff of Teleportation); false when it was not, or
+    /// the swap showed no such skill. Their own hands are back either way.
+    /// </summary>
+    public async Task<bool> WithAsync(SkillId skill, Func<CancellationToken, Task<bool>> cast, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(cast);
         // (By which hands the weapon is in, not by a press each way: one press lost in the midst of a cast, the one meant to undo it put the wand in Kessra's hands, and the
         // character fought on without sword and shield; run4541 20:14:53, 30 December 2026.)
         if (!await HandsAsync(() => InHands(_reader.ReadInventory().Items, skill), cancellationToken).ConfigureAwait(false))
         {
             LogNotTaken(_logger, SkillWords.Of(skill));
-            return null;
+            return false;
         }
 
         try
@@ -91,15 +106,14 @@ public sealed partial class WeaponSwapCast
             if (!await WaitForAsync(p => Level(p, skill) > 0, cancellationToken).ConfigureAwait(false))
             {
                 LogNoSkill(_logger, SkillWords.Of(skill));
-                return null;
+                return false;
             }
 
-            var swapped = _player.Player();
             var bound = Bound(_reader.ReadKeyBindings());
             await _hotkeys.EnsureBoundAsync(WithKeyFor(skill, bound), cancellationToken).ConfigureAwait(false);
             try
             {
-                return await _cast.AtUnitAsync(_player.Player(), target, skill, why, cancellationToken).ConfigureAwait(false) ? Level(swapped, skill) : null;
+                return await cast(cancellationToken).ConfigureAwait(false);
             }
             finally
             {

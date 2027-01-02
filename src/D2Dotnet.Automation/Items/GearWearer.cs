@@ -108,7 +108,7 @@ public sealed partial class GearWearer
         if (OwnHands is { } own)
         {
             var player = _roles.Player.Player();
-            foreach (var curse in SwapCurses.Wanted(_profiles.For(player), player, _rules.Difficulty))
+            foreach (var curse in SwapCurses.WantedCharges(_profiles.For(player), player, _rules.Difficulty))
                 await own(curse, cancellationToken).ConfigureAwait(false);
         }
 
@@ -360,7 +360,7 @@ public sealed partial class GearWearer
         ArgumentNullException.ThrowIfNull(ui);
         var player = _roles.Player.Player();
         var profile = _profiles.For(player);
-        foreach (var curse in SwapCurses.Wanted(profile, player, _rules.Difficulty))
+        foreach (var curse in SwapCurses.WantedCharges(profile, player, _rules.Difficulty))
         {
             if (SwapCurses.ToWear(_data, _reader.ReadInventory().Items, curse, i => _rules.CanWear(player, i)) is not { } wand)
                 continue;

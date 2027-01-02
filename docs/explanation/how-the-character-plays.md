@@ -728,6 +728,8 @@ when the monsters are no danger to the character.
   and carried, before any other charm, and stay in the bag as long as the outfit stands on them.
 - **What gear from the shops may cost**: small gains and the mercenary's pieces share 35% of all the gold, at most 25,000 a look. What makes the character's own outfit clearly better, and is worth its price, may
   take everything beyond the money for repairs; when even that does not reach, the character farms gold for one like it, up to 100,000.
+- **A staff with charges of Teleport**: in Hell, a build on foot whose attack only goes round the character, such as a Paladin's hammers, farms some 26,000 gold for one and looks for it
+  in the towns as for a wand. It stays on the weapon swap. One charge at a time takes the character past monsters that fill the only way on and that no attack of theirs reaches.
 - **A wand of Lower Resistance**: in Hell, a build that wants one farms the gold for it, some 72,000, then goes once a game round the towns whose vendors sell magic wands until one has it.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.

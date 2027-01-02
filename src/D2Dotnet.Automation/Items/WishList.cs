@@ -367,7 +367,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         if (WeaponSkills.Keeps(_of.Data, now.Items, item))
             return new Wish(WishKind.Gear, "the ammunition their weapon shoots");
         if (SwapCurses.Keeps(_of.Profiles.For(now.Character), now.Character, item))
-            return new Wish(WishKind.Gear, "its curse, for their weapon swap");
+            return new Wish(WishKind.Gear, "its charges, for their weapon swap");
         // (With no mercenary there to ask, a runeword the character could wear waits for them.)
         if (item.IsRuneword && gear.SlotOf(item) != GearSlot.None && !TownSeller.RunewordOfNoUse(gear.CanWear(now.Character, item), upgrade: false, now.Mercenary is null ? null : forThem))
             return new Wish(WishKind.MercenaryGear, "a runeword the next mercenary may wear");

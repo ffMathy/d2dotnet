@@ -16,7 +16,7 @@ public sealed partial class GearWearer
     private async Task OffTheSwapAsync(GameUi ui, CancellationToken cancellationToken)
     {
         var player = _roles.Player.Player();
-        var curses = SwapCurses.Wanted(_profiles.For(player), player, _rules.Difficulty);
+        var curses = SwapCurses.WantedCharges(_profiles.For(player), player, _rules.Difficulty);
         var left = Equipped().Where(i => WeaponSkills.IsOnSwap(i) && !curses.Any(c => WeaponSkills.ChargesOf(i, c) is { Charges: > 0 })).ToList();
         if (left.Count == 0 || !await MakeRoomAsync(ui, left, [], () => Fits(Carried(), left), cancellationToken).ConfigureAwait(false))
             return;

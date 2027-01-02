@@ -7,6 +7,29 @@ namespace D2Dotnet.Automation.Tests.Items;
 /// <summary>The wand whose curse is wanted on the weapon swap: which one is still missing.</summary>
 public sealed class SwapCursesTests
 {
+    [Fact]
+    public void One_on_foot_whose_attack_only_goes_round_them_wants_Teleport_from_a_staff_and_others_do_not()
+    {
+        static MainPlayer Of(CharacterProfile build, int level, params SkillId[] learned) => new()
+        {
+            Class = build.Class, Stats = new StatList([new Stat(StatId.Level, level)]), Skills = learned.ToDictionary(s => s, _ => new SkillPoints(1, 0, 0)),
+        };
+        var hammers = Profiles.Hammerdin with { Style = Profiles.Hammerdin.Phases[^1].Style };
+        Assert.Equal([SkillId.Teleport], SwapCurses.WantedCharges(hammers, Of(hammers, 65), Difficulty.Hell));
+        Assert.Empty(SwapCurses.WantedCharges(hammers, Of(hammers, 65), Difficulty.Normal));
+        Assert.Empty(SwapCurses.WantedCharges(hammers, Of(hammers, 65, SkillId.Teleport), Difficulty.Hell)); // (An Enigma's.)
+        Assert.Equal([SkillId.LowerResist], SwapCurses.WantedCharges(Profiles.Trapsin, Of(Profiles.Trapsin, 81), Difficulty.Hell));
+        Assert.DoesNotContain(SkillId.Teleport, SwapCurses.WantedCharges(Profiles.BoneNecro, Of(Profiles.BoneNecro, 80), Difficulty.Hell));
+        var staff = new Item
+        {
+            Class = ItemId.GnarledStaff, Location = ItemLocation.Equipped, Position = new Point(WeaponSkills.SwapWeaponHand, 0),
+            Stats = new StatList([new Stat(StatId.ItemChargedSkill, (30 << 8) + 12, ((int)SkillId.Teleport << 6) + 3)]),
+        };
+        Assert.Empty(SwapCurses.Missing(hammers, Of(hammers, 65), Difficulty.Hell, [staff]));
+        Assert.True(SwapCurses.Keeps(hammers, Of(hammers, 65), staff));
+        Assert.False(SwapCurses.Keeps(Profiles.BoneNecro, Of(Profiles.BoneNecro, 80), staff));
+    }
+
     [Theory]
     [InlineData(ItemLocation.Equipped, 64, false)] // on the swap
     [InlineData(ItemLocation.Inventory, 64, false)]

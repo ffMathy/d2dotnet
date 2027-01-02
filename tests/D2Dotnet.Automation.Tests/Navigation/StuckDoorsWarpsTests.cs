@@ -244,6 +244,18 @@ public sealed class StuckDoorsWarpsTests
         Assert.InRange(SidestepStuckHandler.BackFrom(lane, new Point(6, 100), new Point(7, 99))!.Value.X, 0, 3);
     }
 
+    // (A queue in a tunnel that no hammer reaches: 55 steps back for nothing in five runs; runs 4642 to 4646, 2 January 2027.)
+    [Fact]
+    public void A_hop_past_those_in_the_way_ends_on_the_way_beyond_them_and_clear_of_the_rest()
+    {
+        var grid = WalkerTests.Corridor(98, 102);
+        Point[] path = [.. Enumerable.Range(101, 60).Select(x => new Point(x, 100))];
+        var (here, one) = (new Point(100, 100), new Point(103, 100));
+        Assert.Equal(new Point(118, 100), SidestepStuckHandler.Beyond(grid, path, here, [one], [one]));
+        Assert.Equal(new Point(111, 100), SidestepStuckHandler.Beyond(grid, path, here, [one], [one, new Point(115, 100)]));
+        Assert.Null(SidestepStuckHandler.Beyond(grid, path, here, [one], [one, new Point(108, 100), new Point(113, 100), new Point(118, 100)]));
+    }
+
     // (Between two Jungle Hunters whom lightning does not hurt, "cleared from here" 40 times in 53 s; run4443 16:47:25-16:48:18, 29 December 2026.)
     [Theory]
     [InlineData(true, false, "pushed", 1, StuckResolution.Handled)]

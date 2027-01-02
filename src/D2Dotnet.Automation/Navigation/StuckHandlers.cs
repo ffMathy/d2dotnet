@@ -529,6 +529,26 @@ public sealed class SidestepStuckHandler : IStuckHandler
     /// <summary>Throws one back who stands in the way and whom nothing of the character's hurts (<see cref="Combat.PushAside"/>), false when it cannot; null: never.</summary>
     public Func<Monster, CancellationToken, Task<bool>>? Push { get; init; }
 
+    /// <summary>Hops to a spot with a charge from the weapon swap, past those nothing of the character's reaches (<see cref="HopReady"/>); null: never.</summary>
+    public Func<Point, CancellationToken, Task<bool>>? Hop { get; init; }
+
+    /// <summary>Whether <see cref="Hop"/> has a charge left; null: no.</summary>
+    public Func<bool>? HopReady { get; init; }
+
+    // As far as a hop is cast, and as far from any of them as it ends.
+    private const int HopReach = 18, HopClearOf = 4;
+
+    /// <summary>The farthest spot of <paramref name="path"/> a hop reaches beyond the last of <paramref name="inTheWay"/>, none of <paramref name="about"/> near it; null where there is none.</summary>
+    internal static Point? Beyond(MapGrid grid, IReadOnlyList<Point> path, Point here, IReadOnlyList<Point> inTheWay, IReadOnlyList<Point> about)
+    {
+        var last = -1;
+        for (var i = 0; i < path.Count; i++)
+            if (inTheWay.Any(m => m.DistanceTo(path[i]) <= BoneInTheWay))
+                last = i;
+        return last < 0 ? null : path.Skip(last + 1).TakeWhile(p => p.DistanceTo(here) <= HopReach).Where(p => grid.HasRoomToStand(p) && about.All(m => m.DistanceTo(p) >= HopClearOf))
+            .Select(p => (Point?)p).LastOrDefault();
+    }
+
     /// <summary>Whether a living mercenary is with the character, who kills what the character does not hurt; null: taken for so.</summary>
     public Func<bool>? MercenaryLives { get; init; }
 
@@ -657,6 +677,20 @@ public sealed class SidestepStuckHandler : IStuckHandler
 
             var those = $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}";
             var session = context.Session;
+            // (Fought for once and none of them hurt: past them, before any more blows are taken beside them.)
+            if (session.ClearedInVain > 0 && Hop is { } hop && HopReady?.Invoke() == true
+                && Beyond(grid, path, here, [.. there.Select(m => m.Position)], [.. monsters.Enemies(here, 2 * HopReach).Select(m => m.Position)]) is { } beyond)
+            {
+                await _steps.MarkAsync("teleporting past those in the way, with their staff", cancellationToken).ConfigureAwait(false);
+                var over = await hop(beyond, cancellationToken).ConfigureAwait(false);
+                NavigationLog.Line(_logger, $"{those}, and none of them hurt from here: a hop past them with their staff, {beyond.DistanceTo(here):F0} off, {(over ? "made" : "not made")}.");
+                if (over)
+                {
+                    session.ClearedInVain = 0;
+                    return StuckResolution.Handled;
+                }
+            }
+
             if (_clearing >= ClearsWithin || session.ClearedInVain >= VainClears)
             {
                 if ((session.ClearedInVain = Math.Max(session.ClearedInVain, VainClears) + 1) > VainClears + StepsBackFromThem)
