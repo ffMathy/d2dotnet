@@ -25,7 +25,9 @@ public sealed partial class WeaponSwapCast
     // Caps the wait for the other hands after one press: they show within a few frames, or the press was not taken.
     // (Half of all presses are not, 60 of 126 in 63 curses, and none that was showed later than 200 ms after it; with 400 here a curse took close to half a second longer than
     // it need. The second press at 536 ms had the hands changed at 566; run4553 23:55:05, 30 December 2026.)
-    private static readonly TimeSpan PressTaken = TimeSpan.FromMilliseconds(200);
+    // (And with 200 a hop past a pack with the staff stood that long beside it each time: the press as the cast ends is lost, the next one shows after 33 ms in the middle, 42 in nine
+    // of ten, and 63 once, with one reading of 283, in 30 swaps of two presses each; 2 January 2027.)
+    private static readonly TimeSpan PressTaken = TimeSpan.FromMilliseconds(100);
 
     // Presses until the hands wanted are in use, the last look deciding.
     private const int Presses = 8;
