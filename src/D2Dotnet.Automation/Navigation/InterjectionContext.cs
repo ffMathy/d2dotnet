@@ -30,4 +30,7 @@ public sealed class InterjectionContext
     /// shrines and the belt go by the same answer, as they did in one if/else.
     /// </summary>
     public bool TravellingByTeleport => _byTeleport ??= _travellingByTeleport();
+
+    /// <summary>Keeps the character running along the way walked while each errand is asked whether it is wanted; null: nothing does (by hops, or outside a walk).</summary>
+    internal Action? RunOn { get; init; }
 }

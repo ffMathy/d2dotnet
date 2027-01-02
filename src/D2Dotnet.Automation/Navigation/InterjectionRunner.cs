@@ -41,6 +41,10 @@ public sealed class InterjectionRunner
         ArgumentNullException.ThrowIfNull(context);
         foreach (var interjection in _interjections)
         {
+            // (Once it is settled that nothing is fought here: asked after items, chests and the belt one by one, with no key pressed, the character stood for 250 to 750 ms, seven times in
+            // ten minutes; run4701 17:50:21-17:57:48, 2 January 2027.)
+            if (interjection.Priority > OncomingThreatInterjection.Order)
+                context.RunOn?.Invoke();
             if (_running.Contains(interjection) || !interjection.Wants(context))
                 continue;
             _running.Add(interjection);

@@ -416,7 +416,10 @@ public sealed partial class Walker : IWalker
                     using var aside = hopper?.Aside("pick-ups, chests and fights on the way");
                     var before = Player().Position;
                     // (Their marks are the walk's: the tree shows the errand under the walk.)
-                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
+                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player()))
+                    {
+                        RunOn = TeleportTravel(Player()) ? null : () => _walk.RunOn(target),
+                    }, cancellationToken).ConfigureAwait(false);
                     session.ToAndFro.Errand(before, Player().Position);
                 }
 

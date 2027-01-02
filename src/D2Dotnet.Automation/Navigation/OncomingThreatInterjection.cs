@@ -63,7 +63,10 @@ public sealed class OncomingThreatInterjection : IInterjection
     }
 
     /// <inheritdoc/>
-    public int Priority => 100;
+    public int Priority => Order;
+
+    /// <summary>What comes after this is asked once nothing is fought here.</summary>
+    internal const int Order = 100;
 
     /// <summary>
     /// Which monsters are worth stopping for (null: those worth their experience, and all of them when four hem them in).

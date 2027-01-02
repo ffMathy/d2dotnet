@@ -67,6 +67,16 @@ public sealed class WalkerTests
     }
 
     [Fact]
+    public async Task The_character_runs_on_while_what_comes_after_the_fight_is_asked_after()
+    {
+        var log = new List<string>();
+        var runner = new InterjectionRunner([new Errand("traps", 90, log), new Errand("oncoming", 100, log), new Errand("loot", 200, log), new Errand("belt", 400, log) { Wanted = false }]);
+        var (walker, _, _, _, _) = Make();
+        await runner.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false) { RunOn = () => log.Add("on") });
+        Assert.Equal(["traps", "oncoming", "on", "loot", "on"], log);
+    }
+
+    [Fact]
     public async Task One_not_wanted_is_skipped_and_the_rest_run()
     {
         var log = new List<string>();
