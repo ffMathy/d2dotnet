@@ -20,7 +20,7 @@ public sealed partial class BaseHunter
 
     private static string WeaponWith(SkillId skill) => skill == SkillId.Teleport ? "staff" : "wand";
 
-    /// <summary>How many rounds for it before an hour without, one after the other as long as the shops have new goods. (About 40 magic wands in the five shops that have them, one in 118 with it: three rounds, on the average.)</summary>
+    /// <summary>How many rounds for it before an hour without, one after the other in a new game when the shops have none that are new. (About 40 magic wands in the five shops that have them, one in 118 with it: three rounds, on the average.)</summary>
     internal const int CurseRounds = 10;
 
     // (One magic staff in 270 has it, and Akara and Drognan show about 18 between them: with two towns to go to, each round after the first is one of them.)
@@ -36,6 +36,16 @@ public sealed partial class BaseHunter
     // What each vendor showed at the last look: the same again, and there is nothing new to go round for.
     private readonly Dictionary<MonsterId, string> _shown = [];
     private bool _newGoods;
+
+    // Seen once to show the same goods when a town is come back to: from then on a round a game.
+    // (Drognan's the same 20 s after Akara's in another act; run4650 03:41:02-03:41:22, 2 January 2027.)
+    private bool _sameAllGame;
+
+    /// <summary>Starts a new game, whose shops have new goods; null: a round is made again in the next game they get to.</summary>
+    public Func<CancellationToken, Task>? NewGame { get; init; }
+
+    /// <summary>Whether this game has something a new one would lose (a portal at a boss, a boss hurt); null: no.</summary>
+    public Func<bool>? KeepsGame { get; init; }
 
     private void Showed(MonsterId vendor, IEnumerable<Item> goods)
     {
@@ -73,12 +83,27 @@ public sealed partial class BaseHunter
             _newGoods = false;
             bought |= await GoRoundAsync(ui, curse, why, rounds, home, cancellationToken).ConfigureAwait(false);
         }
-        while (MissingCurse() == curse && _newGoods && rounds < RoundsFor(curse) && _shops.Purse() >= CostsOf(curse) + Kept && PortalStands?.Invoke() != true);
+        while (MissingCurse() == curse && rounds < RoundsFor(curse) && _shops.Purse() >= CostsOf(curse) + Kept && PortalStands?.Invoke() != true
+            && await NewGoodsAsync(why, rounds, cancellationToken).ConfigureAwait(false));
         if (MissingCurse() == curse)
-            Log(_logger, $"No {why} after round {rounds}: {(_newGoods ? "enough for now" : "the shops show what they did, so not again in this game")}.");
+            Log(_logger, $"After round {rounds} still without {why}.");
         if (_roles.Town != home && PortalStands?.Invoke() != false)
             await _roles.Bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
         return bought;
+    }
+
+    // Whether another round finds other goods: in this game, or in a new one begun for it.
+    private async Task<bool> NewGoodsAsync(string why, int round, CancellationToken cancellationToken)
+    {
+        _sameAllGame |= !_newGoods;
+        if (!_sameAllGame)
+            return true;
+        if (NewGame is not { } begin || KeepsGame?.Invoke() == true)
+            return false;
+        Log(_logger, $"Not {why} in round {round}: the shops have other goods in a new game.");
+        await begin(cancellationToken).ConfigureAwait(false);
+        _askedForCurse = true;
+        return true;
     }
 
     // Every town once whose vendors can have it, this one first.

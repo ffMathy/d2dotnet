@@ -280,6 +280,9 @@ public sealed class FightSession
     /// <summary>The spots to attack it from that a walk to was blocked: another is looked for.</summary>
     public HashSet<Point> BlockedSpots { get; } = [];
 
+    // Where the hammers were thrown from again and again and took nothing off it.
+    internal HashSet<Point> VainSpots { get; } = [];
+
     /// <summary>How many of the game's frames the target was let come into range, in this fight.</summary>
     public int LetComeFrames { get; set; }
 

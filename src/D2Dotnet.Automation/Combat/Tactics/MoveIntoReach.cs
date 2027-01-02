@@ -73,6 +73,11 @@ public sealed class MoveIntoReach : IFightTactic
     // How often a build that has to stand just so walks round one target before an attack.
     private const int WalksRoundIt = 2;
 
+    // So many attacks in a row from one place, two or three hammers each, and nothing off its life: another place is taken.
+    // (A Rock Worm Egg two west and two north, on the hammers' way by the map and by the hammers followed in the game's memory: 45 of them in 23 s and not one hurt it, while fifteen came
+    // up; run4649 03:30:15-03:30:38. A Sand Maggot Egg at the same side, 14 hammers, then dead in 5 s from another; run4646 02:54:32-02:54:50, 2 January 2027.)
+    private const int InVain = 4;
+
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
@@ -80,7 +85,15 @@ public sealed class MoveIntoReach : IFightTactic
         if (PositioningFor(_profiles.For(context.Player).Style.Kind) is not { } positioning)
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
-        if (positioning.HasShot(player, target, context.Grid))
+        if (positioning is HammerPositioning && session.CastsWithoutDamage >= InVain && session.VainSpots.Add(player.Position))
+        {
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {session.CastsWithoutDamage} attacks from {player.Position} took nothing off it, {target.Position.X - player.Position.X},{target.Position.Y - player.Position.Y} from them: another place.");
+            session.BlockedSpots.Add(player.Position);
+            (session.CastsWithoutDamage, session.MovesWithoutAttack) = (0, 0);
+        }
+
+        var vain = session.VainSpots.Contains(player.Position);
+        if (!vain && positioning.HasShot(player, target, context.Grid))
             return TacticResult.Pass;
         // A target near them that moves as they do is not danced round: two walks, then the hammers all the same, which come round wider.
         // Nor one no spot is left for. (Witch Doctor Endugu 2 off, given up at 59 % of its life, run3960 22:49:25.) A spot whose way is blocked is
@@ -91,7 +104,7 @@ public sealed class MoveIntoReach : IFightTactic
         IReadOnlyCollection<D2Dotnet.Game.Monster> about = positioning is HammerPositioning && _monsters is not null ? [target, .. _monsters.Enemies(player.Position, NearBy).Where(m => m.Id != target.Id)] : [target];
         var hammersSpot = beside && session.MovesWithoutAttack < WalksRoundIt ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots, about) : null;
         if (beside && hammersSpot is null)
-            return TacticResult.Pass;
+            return vain && session.MovesWithoutAttack < WalksRoundIt ? TacticResult.End("not hurt from here") : TacticResult.Pass;
         // Two walks that moved them nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
         // target hovered, the game's own pathing round what blocks them. (Approach handed over to the swing, and this walk failed
         // again first and gave the target up before a swing: a Siege Beast and Imps 3 to 5 off, run3710 17:43-17:49.)

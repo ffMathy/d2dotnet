@@ -2109,3 +2109,7 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.Hop.init -> void
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.HopReady.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.HopReady.init -> void
 D2Dotnet.Automation.Combat.WeaponSwapCast.WithAsync(D2Dotnet.SkillId skill, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! cast, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.BaseHunter.KeepsGame.get -> System.Func<bool>?
+D2Dotnet.Automation.Items.BaseHunter.KeepsGame.init -> void
+D2Dotnet.Automation.Items.BaseHunter.NewGame.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Items.BaseHunter.NewGame.init -> void

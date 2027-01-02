@@ -79,7 +79,7 @@ public sealed class HammerPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(grid);
         var within = Within(target);
-        if (OnSpiral(player.Position, target.Position, grid, within) && IsOpen(player.Position, grid))
+        if (!blocked.Contains(player.Position) && OnSpiral(player.Position, target.Position, grid, within) && IsOpen(player.Position, grid))
             return player.Position;
         // In the open first; a spot by a wall only when there is no open one (a corridor).
         bool Good(Point p) => OnSpiral(p, target.Position, grid, within) && !blocked.Any(b => b.DistanceTo(p) < BesideBlocked)

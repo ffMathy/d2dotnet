@@ -1161,6 +1161,25 @@ public sealed partial class FightEngineTests
         Assert.True(further.Session.BlockedSpots.First().DistanceTo(further.Session.BlockedSpots.Last()) >= 2);
     }
 
+    // (45 hammers at a Rock Worm Egg from one place and not one hurt it: run4649 03:30:15, 2 January 2027.)
+    [Fact]
+    public async Task One_whose_hammers_take_nothing_off_the_target_again_and_again_takes_another_place()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var tactic = new MoveIntoReach(f.Movement, f.Roles.Heart, f.Reporter, profiles: hammers);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var egg = f.Context(Foe(1, new Point(x - 2, y - 2)));
+        egg.Session.CastsWithoutDamage = 3;
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(egg));
+        egg.Session.CastsWithoutDamage = 4;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(egg));
+        Assert.Equal(0, egg.Session.CastsWithoutDamage);
+        Assert.Contains(f.Roles.Character.Position, egg.Session.VainSpots);
+        Assert.True(f.Movement.Moves[^1].To.DistanceTo(f.Roles.Character.Position) >= 2);
+    }
+
     // (run3894 07:53:10, 23 December 2026: one Hungry Dead kept a Necromancer with no mana from Blood Raven, whom the wand hurt.)
     [Fact]
     public async Task A_caster_down_to_their_weapon_walks_past_one_plain_monster_but_not_into_a_pack()

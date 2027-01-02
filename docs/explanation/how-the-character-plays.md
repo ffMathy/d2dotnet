@@ -546,7 +546,7 @@ when the monsters are no danger to the character.
 - **Standing where the hammers pass**: a Blessed Hammer flies the same spiral every time, whatever it is cast at: close by on the west
   side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
   through it, with no wall in their way, and casts there. A big one is hit from more places than a small one. One that keeps moving is not danced round: after two walks they cast all the same.
-  A place whose way is blocked is not walked to twice: another is taken.
+  A place whose way is blocked is not walked to twice: another is taken, as it is when four attacks in a row from one place take nothing off the monster.
   With three or more about them the character does not step at all while the hammers hit even one of them from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns;
   in a chamber too small for those turns, only one that walks up. The weapon is swung at one the hammers
@@ -730,7 +730,7 @@ when the monsters are no danger to the character.
   take everything beyond the money for repairs; when even that does not reach, the character farms gold for one like it, up to 100,000.
 - **A staff with charges of Teleport**: in Hell, a build on foot whose attack only goes round the character, such as a Paladin's hammers, farms some 26,000 gold for one and looks for it
   in the towns as for a wand. It stays on the weapon swap. One charge at a time takes the character past monsters that fill the only way on and that no attack of theirs reaches.
-- **A wand of Lower Resistance**: in Hell, a build that wants one farms the gold for it, some 72,000, then goes round the towns whose vendors sell magic wands until one has it, again and again while they have new goods.
+- **A wand of Lower Resistance**: in Hell, a build that wants one farms the gold for it, some 72,000, then goes round the towns whose vendors sell magic wands until one has it, each round in a new game, whose shops have new goods.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.
 - A javelin Amazon throws Lightning Fury at packs and at what is far, and strikes one alone within reach, and a boss a few steps farther off too, with Charged Strike, which uses up no javelin.
