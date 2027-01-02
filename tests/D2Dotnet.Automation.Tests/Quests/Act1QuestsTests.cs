@@ -652,6 +652,18 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
+    public async Task A_waypoint_that_the_first_menu_shows_to_be_theirs_is_not_travelled_to()
+    {
+        var (bot, services, _) = World();
+        bot.Waypoints[ActId.Act1] = [AreaId.ColdPlains, AreaId.StonyField, AreaId.DarkWood];
+        bot.OnTravel = _ => bot.Have.UnionWith([AreaId.ColdPlains, AreaId.StonyField]);
+
+        await new CollectWaypointsActivity(services, ActId.Act1, new HashSet<AreaId>()).RunAsync(Context);
+
+        Assert.Equal(["TravelTo ColdPlains", "TravelTo DarkWood"], bot.Calls.Where(c => c.StartsWith("TravelTo", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task Waypoints_are_travelled_to_and_activated_in_the_acts_order_and_one_that_fails_is_not_tried_again()
     {
         var (bot, services, log) = World();

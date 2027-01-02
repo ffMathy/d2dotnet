@@ -254,6 +254,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public void TravelTo(AreaId area)
     {
         Calls.Add($"TravelTo {area}");
+        OnTravel?.Invoke(area);
         Put("MainPlayer", Character with { Area = area });
     }
 
@@ -520,6 +521,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public HashSet<AreaId> Have { get; } = [];
 
     public AreaId? FailWaypoint { get; set; }
+
+    /// <summary>What a journey brings with it.</summary>
+    public Action<AreaId>? OnTravel { get; set; }
 
     public bool AnvilWorks { get; set; }
 

@@ -58,6 +58,10 @@ public sealed class CollectWaypointsActivity : QuestActivity
         // The nearest first (in the act's order, which is the way through it).
         foreach (var area in missing)
         {
+            // (A game just started holds no save yet, so every waypoint looks missing until the first menu of one is open, which lists those they have: 34 of them, every one theirs,
+            // set out for one after the other; run4681 14:03:46, 2 January 2027.)
+            if (Services.HasWaypoint(Services.Player(), area))
+                continue;
             await Services.TravelAsync(area, cancellationToken).ConfigureAwait(false);
             bool activated = default;
             activated = await Services.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false);
