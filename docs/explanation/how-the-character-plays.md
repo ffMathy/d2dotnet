@@ -219,7 +219,7 @@ when the monsters are no danger to the character.
   When the pack stands between them and a raiser, the character hops to a spot with a free shot at it, out of reach of where the
   others will be by the end of their next two casts.
 - **The nearly dead first**: one down to a quarter of its life goes before those at full life, when it stands in line and within a spell's range and
-  nothing else is beside the character: a shot or two, and one fewer strikes.
+  nothing else is beside the character, or when it is as near as what is: a shot or two, and one fewer strikes.
 - **No mana wasted on hops**: none is cast at a spot farther than a teleport reaches, nor at one a step away, nor through a wall in
   Duriel's Lair, the one level where walls stop it. And while one teleport costs a tenth of all their mana or more, as it does a young Sorceress, the
   character runs, and teleports only with the orb nearly full, which fills by itself. The last stretch to where a trip ends is run
@@ -557,7 +557,7 @@ when the monsters are no danger to the character.
   through it, with no wall in their way, and casts there. A big one is hit from more places than a small one. One that keeps moving is not danced round: after two walks they cast all the same.
   A place whose way is blocked is not walked to twice: another is taken, as it is when four attacks in a row from one place take nothing off the monster.
   With two or more about, the character weighs every place a few steps off by the hammer's whole flight, some two and a half turns in near five seconds: how many of the monsters it
-  comes to there before a wall ends it, and how soon, those who walk up counted on the side they come from, the walk there counted against it, and the places right beside it counted in, as a step may end on one of them. By their own town portal, such a step does not lead away from it. Where a place is clearly better than the one they
+  comes to there before a wall ends it, and how soon, those who walk up counted on the side they come from, the walk there counted against it, and the places right beside it counted in, as a step may end on one of them. One nearly dead counts for two. By their own town portal, such a step does not lead away from it. Where a place is clearly better than the one they
   stand on, they take the few steps, and throw from there for two seconds before they look for another. Where none is, they throw from where they stand as long as even one monster is hit from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns;
   in a chamber too small for those turns, only one that walks up. The weapon is swung at one the hammers

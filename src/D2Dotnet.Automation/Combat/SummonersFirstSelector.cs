@@ -96,7 +96,8 @@ public sealed class SummonersFirstSelector : ITargetSelector
     // Down to this share of its life, and no farther off than a spell is cast from, one goes before those at full life: a shot or two take what it strikes with away.
     // (Five of Baal's cold mages at 2, 5, 17, 28 and 37 % life, all of them shooting, and Static Field cast at the nearest, at 100 %: 73 % to 20 % of the character's life, and
     // the wave lost with the game; run4303 03:38:00-03:38:07, 28 December 2026.)
-    private const int NearlyDead = 25, FinishedFrom = 20;
+    internal const int NearlyDead = 25;
+    private const int FinishedFrom = 20;
 
     // One this near is fought, whatever falls on it.
     internal const int CloseBy = 6;
@@ -171,14 +172,16 @@ public sealed class SummonersFirstSelector : ITargetSelector
                 + $"those that blow up {Ms(bursts):0} ms, those to kill first and whether the character reaches them {Ms(ranks):0} ms, the rest {Ms(rest):0} ms.");
         }
 
-        // (With another beside the character that one stays first: it strikes meanwhile.)
+        // (With another beside the character that one stays first, as it strikes meanwhile: only one nearly dead as near goes before it.)
+        // (A Steel Weevil at full life 4 off gone for, a Horror Mage at 10 % 6 off and three Serpent Magi at 3 to 30 % beside it: 89 % to 47 % of the character's life in 1.5 s, none of
+        // them dead and the game given up for them; run4702 18:08:07, 2 January 2027.)
         var pressed = keyed.Exists(k => k.Distance <= CloseBy && k.M.LifePercent > NearlyDead);
         // (Among those hardly hurt, the ones another takes half as long as or less after that other.)
         var hard = keyed.Where(k => k.Last == 1).Select(k => k.M).ToList();
         var longest = hard.Count < 2 ? [] : hard.Where(m => hard.Exists(o => o.Id != m.Id && GoesBeforeHardlyHurt(player, m, o))).Select(m => m.Id).ToHashSet();
         return keyed.OrderBy(k => k.Last).ThenBy(k => longest.Contains(k.M.Id) ? 1 : 0).ThenBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank)
             .ThenBy(k => k.Rank > 0 && _monsters.WoundedHealer(k.M) ? k.M.LifePercent : 100).ThenBy(k => k.Drain).ThenBy(k => k.Line)
-            .ThenBy(k => !pressed && k.M.LifePercent <= NearlyDead && k.Distance <= FinishedFrom ? 0 : 1).ThenBy(k => k.Distance)
+            .ThenBy(k => k.M.LifePercent <= NearlyDead && k.Distance <= (pressed ? CloseBy : FinishedFrom) ? 0 : 1).ThenBy(k => k.Distance)
             .Select(k => k.M).FirstOrDefault();
     }
 }

@@ -71,7 +71,7 @@ public sealed class HammerPositioning : IPositioning
     /// <summary>A place to throw hammers from: the way to it, and how many of those about a hammer comes to there and how soon, beside where the character stands.</summary>
     /// <param name="Way">The steps to it, the first where the character stands.</param>
     /// <param name="Hit">How many a hammer comes to from there.</param>
-    /// <param name="Worth">Each of them by how soon: 1 at once, 0 at the flight's end.</param>
+    /// <param name="Worth">Each of them by how soon: 1 at once, 0 at the flight's end; one nearly dead twice that.</param>
     /// <param name="HitHere">How many from where the character stands.</param>
     /// <param name="WorthHere">The same for where the character stands.</param>
     internal sealed record Place(IReadOnlyList<Point> Way, int Hit, double Worth, int HitHere, double WorthHere);
@@ -162,13 +162,15 @@ public sealed class HammerPositioning : IPositioning
     // the side it comes from.
     internal (int Hit, double Worth) WorthOf(Point from, MapGrid grid, IReadOnlyList<Monster> pack)
     {
-        var left = new List<(Point At, double Within, double There)>(pack.Count);
+        var left = new List<(Point At, double Within, double There, double Counts)>(pack.Count);
         foreach (var m in pack)
         {
             var (off, beside) = (m.Position.DistanceTo(from), Math.Max(1, Room(m)) + 0.5);
+            // (One that the next hammer kills strikes no more: it counts for two.)
+            var counts = m.LifePercent <= SummonersFirstSelector.NearlyDead ? 2 : 1;
             left.Add(m.Mode is 2 or 15 && off > beside
-                ? (new Point(from.X + (int)Math.Round((m.Position.X - from.X) * beside / off), from.Y + (int)Math.Round((m.Position.Y - from.Y) * beside / off)), Within(m), (off - beside) / RunSpeed)
-                : (m.Position, Within(m), 0));
+                ? (new Point(from.X + (int)Math.Round((m.Position.X - from.X) * beside / off), from.Y + (int)Math.Round((m.Position.Y - from.Y) * beside / off)), Within(m), (off - beside) / RunSpeed, counts)
+                : (m.Position, Within(m), 0, counts));
         }
 
         var (at, hit, worth, all) = (from, 0, 0.0, Flight[^1].Seconds);
@@ -182,7 +184,7 @@ public sealed class HammerPositioning : IPositioning
                 if (next.DistanceTo(left[i].At) > left[i].Within)
                     continue;
                 hit++;
-                worth += Math.Max(0, 1 - Math.Max(seconds, left[i].There) / all);
+                worth += left[i].Counts * Math.Max(0, 1 - Math.Max(seconds, left[i].There) / all);
                 left.RemoveAt(i);
             }
 

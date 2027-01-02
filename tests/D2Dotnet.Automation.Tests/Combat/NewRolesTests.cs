@@ -189,6 +189,16 @@ public sealed class NewRolesTests
     }
 
     [Fact]
+    public void One_nearly_dead_counts_for_two_where_the_hammers_are_thrown_from()
+    {
+        var whole = Foe(1, new Point(100, 96));
+        double Worth(int life) => new HammerPositioning().WorthOf(Character, Open(), [whole with { Stats = new StatList([new Stat(StatId.Life, (Monster.FullLife * life + 99) / 100)]) }]).Worth;
+        Assert.True(Worth(100) > 0);
+        Assert.Equal(2 * Worth(100), Worth(20));
+        Assert.Equal(Worth(100), Worth(60));
+    }
+
+    [Fact]
     public void A_wall_ends_the_hammers_for_those_further_along_their_way()
     {
         Monster[] pack = [Foe(1, new Point(100, 96)), Foe(2, new Point(93, 100))];
@@ -536,7 +546,7 @@ public sealed class NewRolesTests
         Id = new UnitId(id),
         Class = MonsterId.Zombie,
         Position = at,
-        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]),
+        Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
     };
 
     private static FightContext Context(MainPlayer player)

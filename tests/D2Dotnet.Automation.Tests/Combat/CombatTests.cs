@@ -598,6 +598,7 @@ public sealed partial class CombatTests
     [InlineData(60, 18, 9, false)] // not so near its end
     [InlineData(18, 28, 9, false)] // too far for a spell from here
     [InlineData(18, 18, 4, false)] // the other one beside the character
+    [InlineData(18, 5, 4, true)] // both are
     public void One_nearly_dead_goes_before_one_at_full_life(int life, int off, int other, bool first)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
