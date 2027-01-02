@@ -262,6 +262,20 @@ public sealed class WearableTests
         Assert.Equal(0, GearWearer.RingIndex(On(2, Right), [On(1, Left), On(2, Right)]));
     }
 
+    // (A Crafted and a Rare Ring in each other's place at every visit, the Carrion Wind both were to replace never off: run4657 07:39 to run4659 08:12, 2 January 2027.)
+    [GoldenFact]
+    public void Of_two_rings_the_one_the_outfit_does_without_comes_off()
+    {
+        Item On(uint id, int hand) => Ring(id, (StatId.MaxMana, 20)) with { Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
+        var (crafted, carrion, rare) = (On(1, 6), On(2, 7), new UnitId(3));
+        Assert.Same(carrion, GearWearer.ComesOffFor(crafted, [crafted, carrion], new HashSet<UnitId> { crafted.Id, rare }));
+        // Neither of them stays, both do, or no outfit: as weighed. A free hand: none comes off.
+        Assert.Same(crafted, GearWearer.ComesOffFor(crafted, [crafted, carrion], new HashSet<UnitId> { rare }));
+        Assert.Same(crafted, GearWearer.ComesOffFor(crafted, [crafted, carrion], new HashSet<UnitId> { crafted.Id, carrion.Id }));
+        Assert.Same(crafted, GearWearer.ComesOffFor(crafted, [crafted, carrion], null));
+        Assert.Null(GearWearer.ComesOffFor(null, [crafted], new HashSet<UnitId> { rare }));
+    }
+
     // Run 2712, 20:54, 20:59 and 21:04: to town because the bag was full, so that nothing of the outfit could be taken from the stash.
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]

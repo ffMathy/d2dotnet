@@ -100,7 +100,7 @@ public sealed partial class GearWearer
         {
             if (Carried().FirstOrDefault(i => i.Id == piece.Id) is not { } here)
                 return;
-            if (await WearAsync(ui, here, piece.Id == claw?.Id ? GearSlot.Shield : null, cancellationToken).ConfigureAwait(false))
+            if (await WearAsync(ui, here, piece.Id == claw?.Id ? GearSlot.Shield : null, best.Pieces.Select(p => p.Id).ToHashSet(), cancellationToken).ConfigureAwait(false))
                 continue;
             // (Not tried again at every visit; what is best without it is put on at once, the old weapon back among it.)
             outfits.Refuse(piece.Id);

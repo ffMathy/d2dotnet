@@ -220,12 +220,13 @@ public sealed partial class GearWearer
 
     /// <summary>Wears the carried item: picks it up, clicks its slot, and puts what comes off back where it was. True when worn.</summary>
     // (Stage 47: into a slot given, a quiver into the other hand, which the gear rules give no slot.)
-    internal async Task<bool> WearAsync(GameUi ui, Item upgrade, GearSlot? into = null, CancellationToken cancellationToken = default)
+    // (With `stays`, the pieces of the outfit it is put on for: of two rings the one that is none of them comes off.)
+    internal async Task<bool> WearAsync(GameUi ui, Item upgrade, GearSlot? into = null, IReadOnlySet<UnitId>? stays = null, CancellationToken cancellationToken = default)
     {
         var player = _roles.Player.Player();
         var equipped = Equipped();
         var slot = into ?? _rules.SlotOf(upgrade);
-        var replaced = into is null ? _rules.Replaces(upgrade, player, equipped) : null;
+        var replaced = into is null ? ComesOffFor(_rules.Replaces(upgrade, player, equipped), [.. equipped.Where(e => _rules.SlotOf(e) == slot)], stays) : null;
         // (A two-handed weapon takes the shield off too.)
         var comesOff = into is null ? ComesOff(_rules, upgrade, replaced, equipped) : [.. equipped.Where(e => !WeaponSkills.IsOnSwap(e) && _rules.SlotOf(e) == slot)];
         // (For the weapon a wand takes the place of on the swap too: the Spirit sword went into the Horadric Cube with the bag full; run4541 20:22:41, 30 December 2026.)
@@ -340,7 +341,7 @@ public sealed partial class GearWearer
         Log(_logger, $"{ThrowsLeft():P0} of the throws in hand left: the {spare.Class} with {WeaponSkills.Left(spare)} from the bag instead.");
         try
         {
-            return await WearAsync(ui, spare, GearSlot.Weapon, cancellationToken).ConfigureAwait(false);
+            return await WearAsync(ui, spare, GearSlot.Weapon, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -407,6 +408,12 @@ public sealed partial class GearWearer
         return replaced is not null ? OnTheLeft(replaced) ? 1 : 0
             : equipped.Where(e => e.Info?.Type == "ring").ToList() is { Count: > 0 } worn && !worn.Any(OnTheLeft) ? 1 : 0;
     }
+
+    // Which of those worn in the piece's slot comes off: the one weighed as the least loss, or of two rings the one the outfit does without.
+    // (Weighed alone, a Crafted Ring and a Rare Ring took each other's place at fourteen visits to town in half an hour, and the Carrion Wind both were to replace stayed on;
+    // run4657 07:39:07 to run4659 08:12:31, 2 January 2027.)
+    internal static Item? ComesOffFor(Item? weighed, IReadOnlyList<Item> worn, IReadOnlySet<UnitId>? stays) =>
+        weighed is not null && stays?.Contains(weighed.Id) == true ? worn.FirstOrDefault(w => !stays.Contains(w.Id)) ?? weighed : weighed;
 
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
