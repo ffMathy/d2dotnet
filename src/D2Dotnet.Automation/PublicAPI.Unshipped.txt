@@ -2193,3 +2193,5 @@ D2Dotnet.Automation.Quests.ActQuestRoles.ReadyToFight.init -> void
 D2Dotnet.Automation.Town.TownPortalService.MeetAtPortalAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 *REMOVED*D2Dotnet.Automation.Town.TownPortalRoles.Clearing.get -> System.Func<bool>!
 *REMOVED*D2Dotnet.Automation.Town.TownPortalRoles.Clearing.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.HoldAura.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Combat.AreaClearer.HoldAura.init -> void

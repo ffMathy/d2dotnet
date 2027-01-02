@@ -508,10 +508,32 @@ public sealed class Act5QuestsTests
     [InlineData(6, 0, true, 21, false)] // the mercenary's to kill
     [InlineData(6, 0, true, 61, true)] // who does not get them
     [InlineData(6, 8, true, 15, false, true)]
-    [InlineData(6, 8, true, 21, true, true)]
+    [InlineData(6, 8, true, 21, false, true)] // the mercenary's, as long as they get on with it
+    [InlineData(6, 8, true, 61, true, true)]
+    [InlineData(6, 8, true, 5, true, true, 3)] // home with them three times, and next to nothing taken off
+    [InlineData(6, 8, true, 5, false, true, 2)]
     [InlineData(0, 2, false, 100, false)]
-    public void A_wave_that_no_skill_hurts_is_led_out_of_the_throne_room(int immune, int others, bool mercenary, int seconds, bool led, bool raised = false) =>
-        Assert.Equal(led, BaalWavesTactic.LedAway(immune, others, mercenary, TimeSpan.FromSeconds(seconds), raised));
+    public void A_wave_that_no_skill_hurts_is_led_out_of_the_throne_room(int immune, int others, bool mercenary, int seconds, bool led, bool raised = false, int inVain = 0) =>
+        Assert.Equal(led, BaalWavesTactic.LedAway(immune, others, mercenary, TimeSpan.FromSeconds(seconds), raised, inVain));
+
+    // (Nine mercenaries of nine lost to Achmel's mummies, from 51 % within two seconds: run4709 19:34:37, 2 January 2027.)
+    [Theory]
+    [InlineData(50, 6, 5, true)]
+    [InlineData(70, 6, 5, false)] // well yet
+    [InlineData(40, 0, 5, false)] // the character's own to kill
+    [InlineData(40, 6, 0, false)] // no portal to go by
+    [InlineData(0, 6, 5, false)] // dead
+    [InlineData(null, 6, 5, false)]
+    public void The_mercenary_is_taken_home_before_they_die_to_what_only_they_hurt(int? life, int unhurt, int portals, bool home) =>
+        Assert.Equal(home, BaalWavesTactic.SavesMercenary(life, unhurt, portals));
+
+    [Theory]
+    [InlineData(null, 600, false)] // the first time
+    [InlineData(600, 595, true)]
+    [InlineData(560, 600, true)] // healed meanwhile
+    [InlineData(600, 560, false)]
+    public void A_trip_was_in_vain_when_next_to_nothing_was_taken_off_them(int? before, int left, bool vain) =>
+        Assert.Equal(vain, BaalWavesTactic.InVain(before, left));
 
     [Fact]
     public void A_wave_is_led_down_one_lane_and_passed_by_the_other()

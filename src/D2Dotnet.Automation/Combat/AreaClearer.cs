@@ -141,6 +141,10 @@ public sealed class AreaClearer : INearbyFight
         ByTheDead is { } dead && await dead.LayAsync(player, cancellationToken).ConfigureAwait(false)
         || Blasts is { } blasts && await blasts.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
 
+    /// <summary>Holds the aura of the fight while the mercenary fights alone: it makes their blows count for more; null: none is held.</summary>
+    // (Blessed Hammer's Concentration is for the whole party, and the one held as the wait began, that of the way or the one that takes the dead, stayed on through it.)
+    public Func<CancellationToken, Task>? HoldAura { get; init; }
+
     // The one the mercenary strikes first.
     private IEnumerable<Monster> ByTheMercenary(List<Monster> left) => MercenaryAt is { } them ? left.OrderBy(m => m.Position.DistanceTo(them)) : left;
 
@@ -238,6 +242,9 @@ public sealed class AreaClearer : INearbyFight
                 _refilled = clock.Time.GetUtcNow();
                 await _bus.InvokeAsync<int>(new Survival.RefillBelt { Most = 3 }, cancellationToken).ConfigureAwait(false);
             }
+
+            if (HoldAura is { } hold)
+                await hold(cancellationToken).ConfigureAwait(false);
 
             // (No progress by itself: cast anew every few seconds, it would keep the character by a mercenary who gets nowhere.)
             if (Curse is { } curse && await curse.CastAsync(_player.Player(), ByTheMercenary(left), cancellationToken).ConfigureAwait(false))

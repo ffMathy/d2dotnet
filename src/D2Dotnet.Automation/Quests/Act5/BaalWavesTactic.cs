@@ -154,19 +154,31 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // of them killed; run4679 13:44:02-13:48:40, 2 January 2027.)
     private static readonly TimeSpan AloneWithThem = TimeSpan.FromSeconds(20), WithAMercenary = TimeSpan.FromSeconds(60);
 
-    // And with a mercenary where the immune ones raise the rest.
-    private static readonly TimeSpan AmongRaisers = TimeSpan.FromSeconds(20);
+    // So many trips home with a mercenary who takes next to nothing off those that raise the rest, and they are led away too; and next to nothing: percent of one's life, all of them added up.
+    internal const int MostInVain = 3, NextToNothing = 10;
+
+    // The mercenary's life (percent) at which the character takes them home from those only the mercenary hurts.
+    // (Nine times of nine they died to Achmel's mummies, from 51 % within two seconds and from 46 % within nine, each time for up to 46,800 gold; the user, 2 January 2027: "portal out if
+    // the mercenary is about to die, so he is treated as a first class citizen".)
+    private const int MercenarySaved = 50;
+
+    /// <summary>Whether the character goes home through a portal to save their mercenary: at <paramref name="life"/> percent, <paramref name="unhurt"/> monsters about that only the mercenary hurts.</summary>
+    internal static bool SavesMercenary(int? life, int unhurt, int portals) => life is > 0 and <= MercenarySaved && unhurt > 0 && portals > 0;
+
+    /// <summary>Whether the mercenary got nowhere since the last such trip: of those they fight, <paramref name="left"/> percent of life is left in all, and <paramref name="before"/> was then.</summary>
+    internal static bool InVain(int? before, int left) => before - left < NextToNothing;
+
     private const int MostLedAway = 3, FewOthers = 2;
 
     /// <summary>
     /// Whether what stands of a wave is led out of the throne room and left there, so that Baal sends the next: some of it <paramref name="immune"/> to the character, and hardly any
-    /// <paramref name="others"/> or a while gone by (<paramref name="since"/> they were first met), longer with a <paramref name="mercenary"/>.
+    /// <paramref name="others"/> or a while gone by (<paramref name="since"/> they were first met), longer with a <paramref name="mercenary"/>, or once so many trips home with them were <paramref name="inVain"/>.
     /// </summary>
     // ("You can actually pull them far enough back out of the Throne Room to where Baal will think they are killed and cast the next wave": icy-veins.com/d2/baal-run-farming-guide, read 2 January 2027.)
     // (At once where the immune ones raise the others: nothing stays dead there. Nine cold mages felled by the hammers in 11 s and eight of the wave standing,
     // home at 57 % before the 20 s were over, and the cleared room lost on the way back; run4706 18:50:05-18:51:47, 2 January 2027.)
-    internal static bool LedAway(int immune, int others, bool mercenary, TimeSpan since, bool raised = false) =>
-        immune > 0 && (mercenary ? since > (raised ? AmongRaisers : WithAMercenary) : raised || others <= FewOthers || since > AloneWithThem);
+    internal static bool LedAway(int immune, int others, bool mercenary, TimeSpan since, bool raised = false, int inVain = 0) =>
+        immune > 0 && (mercenary ? since > WithAMercenary || inVain >= MostInVain : raised || others <= FewOthers || since > AloneWithThem);
 
     /// <summary>The way a wave is led: down the corridor and into the western of the two lanes south of it, a few steps at a time, each spot waited at until they come up.</summary>
     /// <param name="throne">Baal's throne.</param>
@@ -494,6 +506,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool Unhurt(Monster m) => m.Class != MonsterId.BaalThrone && _services.Acts.Monsters.IsImmune(bot.Player(), m);
         (DateTimeOffset At, bool Is) leads = (DateTimeOffset.MinValue, false);
         DateTimeOffset? metThem = null;
+        var (unhurtBefore, backAtThem) = (0, Progress.UnhurtLife is not null);
         bool LeadsThemAway()
         {
             if (Now() - leads.At < TimeSpan.FromMilliseconds(250))
@@ -502,11 +515,45 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 return false;
             var wave = _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && StandsBy(bot.Player().Position, m.Position)).ToList();
             var immune = wave.Count(Unhurt);
-            metThem = immune == 0 ? null : metThem ?? Now();
+            // (Since the last of them fell.)
+            metThem = immune == 0 ? null : immune < unhurtBefore ? Now() : metThem ?? Now();
+            unhurtBefore = immune;
+            if (backAtThem && immune > 0)
+            {
+                backAtThem = false;
+                Log($"Eve of Destruction: back with the mercenary at those only they hurt, {LifeOf(wave)} % of life left; {Progress.UnhurtLife} % in all as the character went home.");
+            }
+
             leads = (Now(), metThem is { } met && LedAway(immune, wave.Count - immune, bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0), Now() - met,
-                raised: wave.Exists(m => Unhurt(m) && _services.Acts.Monsters.RaisesTheDead(m))));
+                raised: wave.Exists(m => Unhurt(m) && _services.Acts.Monsters.RaisesTheDead(m)), inVain: Progress.TripsInVain));
             return leads.Is;
         }
+
+        string LifeOf(IEnumerable<Monster> wave) => string.Join(", ", wave.Where(Unhurt).Select(m => m.LifePercent ?? 0).OrderDescending());
+
+        // (Looked at ten times a second at most: asked of every monster of a fight.)
+        (DateTimeOffset At, bool Is) saves = (DateTimeOffset.MinValue, false);
+        bool SavesThem()
+        {
+            if (Now() - saves.At < TimeSpan.FromMilliseconds(100))
+                return saves.Is;
+            saves = (Now(), wavesBegun && bot.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent is var life and > 0 and <= MercenarySaved
+                && SavesMercenary(life, _services.Enemies(bot.Player().Position, About).Count(Unhurt), new Inventory { Items = _services.ReadItems() }.TownPortalCharges()));
+            return saves.Is;
+        }
+
+        void SaveThem()
+        {
+            if (!SavesThem())
+                return;
+            var left = _services.Enemies(bot.Player().Position, 80).Where(Unhurt).ToList();
+            var life = left.Sum(m => m.LifePercent ?? 0);
+            Progress.TripsInVain = Progress.UnhurtLife is { } before && InVain(before, life) ? Progress.TripsInVain + 1 : 0;
+            Progress.UnhurtLife = life;
+            Log($"Eve of Destruction: {left.Count} that only the mercenary hurts left, {LifeOf(left)} % of life.");
+            throw new NeedTownException($"The mercenary is at {bot.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent ?? 0}%, and only they hurt what is left of the wave: to the healer with them, and back") { Errand = true };
+        }
+
         bool JustFellBack() => Now() - fellBack is { } since && since <= LetsThemCome && (since <= SetsOut || !HeldThere());
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
@@ -582,10 +629,12 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
 
             var theirs = Theirs();
-            await _services.FightNearbyAsync(JustFellBack() ? Followed : afar && !wavesBegun ? FightsAt : WholeRoom, m => theirs(m) && !LeadsThemAway(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _services.FightNearbyAsync(JustFellBack() ? Followed : afar && !wavesBegun ? FightsAt : WholeRoom, m => theirs(m) && !LeadsThemAway() && !SavesThem(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            SaveThem();
             if (LeadsThemAway() && throne is { } from0)
             {
                 Progress.LedAway++;
+                (Progress.UnhurtLife, Progress.TripsInVain) = (null, 0);
                 Log("Eve of Destruction: nothing of theirs hurts what raises the rest of this wave: led out of the throne room, for Baal to send the next.");
                 await LeadAwayAsync(from0, Unhurt, cancellationToken).ConfigureAwait(false);
                 (metThem, leads, lastFight) = (null, (Now(), false), Now());

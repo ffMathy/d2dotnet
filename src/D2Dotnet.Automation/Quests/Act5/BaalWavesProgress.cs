@@ -15,6 +15,11 @@ public sealed class BaalWavesProgress
     // How often a wave that none of their skills hurts was led out of the throne room.
     internal int LedAway { get; set; }
 
+    // The life left of those of a wave that none of their skills hurts, added up, as the character last went home to save the mercenary fighting them (null: not yet), and how many such trips in
+    // a row the mercenary had taken next to nothing off them since the one before.
+    internal int? UnhurtLife { get; set; }
+    internal int TripsInVain { get; set; }
+
     /// <summary>A new game: the waves are to come again.</summary>
     public void ForgetGame()
     {
@@ -22,5 +27,7 @@ public sealed class BaalWavesProgress
         Leaders.Clear();
         ReadyAfter = -1;
         LedAway = 0;
+        UnhurtLife = null;
+        TripsInVain = 0;
     }
 }
