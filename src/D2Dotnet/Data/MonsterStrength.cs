@@ -325,10 +325,9 @@ public sealed class MonsterStrength
             if (boss)
                 (life, damage, rating, element) = (0, 0, 0, 0);
 
-            var blows = ImmutableArray.CreateBuilder<MonsterBlow>();
-            foreach (var mode in new[] { "A1", "A2" })
+            // What the monster adds to its strikes of a mode, a swing or a cast.
+            ImmutableArray<(Element Element, double Damage)> AddedTo(string mode)
             {
-                var physical = (Scaled(mode + "MinD", "DM") + Scaled(mode + "MaxD", "DM")) / 2 * (1 + damage / 100.0);
                 var elements = ImmutableArray.CreateBuilder<(Element, double)>();
                 for (var n = 1; n <= 3; n++)
                 {
@@ -339,8 +338,17 @@ public sealed class MonsterStrength
                     elements.Add((kind, middle * Cell($"El{n}Pct") / 100.0 * (kind == Element.Poison ? Cell($"El{n}Dur") / 256.0 : 1)));
                 }
 
-                if (physical > 0 || elements.Count > 0)
-                    blows.Add(new MonsterBlow(physical, Math.Max(1, Scaled(mode + "TH", "TH") * (1 + rating / 100.0)), elements.ToImmutable()));
+                return elements.ToImmutable();
+            }
+
+            var blows = ImmutableArray.CreateBuilder<MonsterBlow>();
+            // (The third swing, S1, for those who burn or freeze with it: the sand raiders.)
+            foreach (var mode in new[] { "A1", "A2", "S1" })
+            {
+                var physical = (Scaled(mode + "MinD", "DM") + Scaled(mode + "MaxD", "DM")) / 2 * (1 + damage / 100.0);
+                var elements = AddedTo(mode);
+                if (mode == "S1" ? !elements.IsEmpty : physical > 0 || !elements.IsEmpty)
+                    blows.Add(new MonsterBlow(physical, Math.Max(1, Scaled(mode + "TH", "TH") * (1 + rating / 100.0)), elements));
             }
 
             var poison = 0.0;
@@ -358,7 +366,18 @@ public sealed class MonsterStrength
                     poison = Math.Max(poison, PoisonOf(poisons, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels) * (1 + element / 100.0));
                 if (Text($"Skill{n}") is { Length: > 0 } name && Spell(name, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels) is { } spell)
                 {
-                    blows.Add(spell with { Elemental = [.. spell.Elemental.Select(e => (e.Element, e.Damage * (1 + element / 100.0)))] });
+                    // (With what it adds to its casts: more than half of a Black Soul's lightning. Left out, a point of lightning resistance counted a third of one of fire in Act 5,
+                    // a helm and an armour with 110 of it were changed for faster casts, and two Black Souls said to take 91 life took all 1,387 in 1.7 s; run4685 14:52:44 and
+                    // run4686 14:59:44, 2 January 2027.)
+                    var cast = Text($"Sk{n}mode");
+                    blows.Add(spell with
+                    {
+                        Elemental =
+                        [
+                            .. spell.Elemental.Select(e => (e.Element, e.Damage * (1 + element / 100.0))),
+                            .. AddedTo(cast is "A1" or "A2" or "S1" ? "" : cast),
+                        ],
+                    });
                     casts = true;
                 }
             }

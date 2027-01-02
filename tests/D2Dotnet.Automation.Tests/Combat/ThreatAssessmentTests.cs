@@ -226,6 +226,17 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(ThreatGrade.Deadly, four.Grade);
     }
 
+    // (Worldstone Keep Level 2, Hell, 2 January 2027: bolts of 208 to 290 life at 5 below nothing of lightning resistance, where its Chain Lightning alone is 78 on the average.)
+    [GoldenFact]
+    public void What_a_monster_adds_to_its_casts_and_its_third_swing_is_in_its_blows()
+    {
+        var strength = new MonsterStrength(Golden.GoldenGame.Install!.Data);
+        var soul = strength.Of(MonsterId.BlackSoul2, Difficulty.Hell, 85, MonsterType.Normal)!;
+        Assert.InRange(soul.Blows.Where(b => b.IsSpell).Max(b => b.Elemental.Where(e => e.Element == Element.Lightning).Sum(e => e.Damage)), 150, 220);
+        var raider = strength.Of(MonsterId.Marauder, Difficulty.Hell, 85, MonsterType.Normal)!;
+        Assert.Contains(raider.Blows, b => !b.IsSpell && b.Elemental.Any(e => e.Element == Element.Cold && e.Damage > 100));
+    }
+
     // (Travincal, Nightmare, 14 December 2026, 19:22:28 to 19:22:45: four or five of the council at them, the character 80 %, then 45 % of
     // 771 life, and dead.)
     [GoldenFact]
