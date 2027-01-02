@@ -12,6 +12,9 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The crossings and waypoints that failed them, not taken again.</summary>
 public sealed class NavigationMemory
 {
+    /// <summary>The last walk past monsters, without a fight: the next to the same place goes on with what it met.</summary>
+    internal WalkSession? PastMonsters { get; set; }
+
     /// <summary>Seams (by act seed, from and to) that found no way through on foot.</summary>
     public HashSet<(uint Seed, AreaId From, AreaId To)> FailedSeams { get; } = [];
 
@@ -68,6 +71,7 @@ public sealed class NavigationMemory
     /// <summary>A new game: its waypoints are tried again (on another difficulty they are others), its levels' monsters are back, and the only way somewhere is worth its tries anew.</summary>
     public void ForgetGame()
     {
+        PastMonsters = null;
         FailedWaypoints.Clear();
         ClearedLevels.Clear();
         OnlyWayRetries.Clear();

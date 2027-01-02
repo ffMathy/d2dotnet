@@ -73,10 +73,19 @@ public sealed class WalkSession
     internal ToAndFro ToAndFro { get; } = new();
 
     /// <summary>The monsters met on this walk, which its way is weighed by.</summary>
-    internal MetOnWay Met { get; } = new();
+    internal MetOnWay Met { get; private set; } = new();
 
     /// <summary>Keeps this walk, past monsters, from going from one way to another and back.</summary>
-    internal WayKept Way { get; } = new();
+    internal WayKept Way { get; private set; } = new();
+
+    /// <summary>Goes on with what <paramref name="before"/>, the walk past monsters before this one, met and kept to, when it led to the same place.</summary>
+    // (A run past monsters is a walk anew every few steps: each began with nobody met and its changes of way uncounted, and the character still turned six times
+    // in 45 s; run4665 10:45:03-10:45:48, 2 January 2027.)
+    internal void GoesOnFrom(WalkSession? before)
+    {
+        if (before is not null && before.Target == Target)
+            (Met, Way, LastPath) = (before.Met, before.Way, before.LastPath);
+    }
 
     // How often those in the only way on were fought, and steps taken back from them, with none of them hurt.
     internal int ClearedInVain { get; set; }

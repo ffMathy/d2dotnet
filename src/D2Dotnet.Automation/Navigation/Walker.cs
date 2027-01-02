@@ -228,6 +228,12 @@ public sealed partial class Walker : IWalker
         if (outer is null)
             HitWhileWalking = false;
         var session = new WalkSession(target, what ?? _spots.Describe(target), outer);
+        if (!fight && outer is null)
+        {
+            session.GoesOnFrom(Memory.PastMonsters);
+            Memory.PastMonsters = session;
+        }
+
         Current = session;
         var step = _reporter.Step;
         try

@@ -25,6 +25,20 @@ public sealed class WayKeptTests
     }
 
     [Fact]
+    public void The_next_walk_of_a_run_to_the_same_place_goes_on_with_what_the_last_kept_to()
+    {
+        var first = new WalkSession(new Point(50, 50), "Anya") { LastPath = Line(0, 0, 1, 0, 50) };
+        var (next, elsewhere) = (new WalkSession(new Point(50, 50), "Anya"), new WalkSession(new Point(90, 50), "the stairs"));
+        next.GoesOnFrom(first);
+        elsewhere.GoesOnFrom(first);
+        Assert.Same(first.Way, next.Way);
+        Assert.Same(first.Met, next.Met);
+        Assert.Same(first.LastPath, next.LastPath);
+        Assert.NotSame(first.Way, elsewhere.Way);
+        Assert.Null(elsewhere.LastPath);
+    }
+
+    [Fact]
     public void The_same_way_round_a_monster_is_taken_as_often_as_it_is_found()
     {
         var way = new WayKept();
