@@ -111,6 +111,7 @@ public static partial class AutomationServiceCollectionExtensions
                         && sp.Get<D2Dotnet.Data.MonsterStrength>().Of(m.Class, known ?? Difficulty.Normal, data.Levels.Find(sp.Get<HeartbeatPlayer>().Player().Area)?.MonsterLevelIn(known ?? Difficulty.Normal) ?? 0, m.Type) is { } might ? might.Reach : 0,
                     FightsBesideBosses = () => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(sp.Get<HeartbeatPlayer>().Player().Class).AsPlayed(sp.Get<HeartbeatPlayer>().Player()).Style.Kind is D2Dotnet.Automation.Characters.CombatKind.Melee or D2Dotnet.Automation.Characters.CombatKind.Stationary,
                     OutOfSight = OutOfSightOf(sp),
+                    HopWithStaff = HopWithStaff(sp),
                     TrapsFirst = new TrapsAtWork(sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>()) { Grid = sp.Get<IPlayerGrid>() }.NoneYet,
                     Ready = ct => ReadyToLeaveTownAsync(sp, ct),
                     LandedClear = () => sp.Get<PotionDrinker>().LandedClear(sp.Get<IGameClock>().Time.GetUtcNow().UtcDateTime),

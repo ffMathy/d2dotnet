@@ -313,10 +313,16 @@ public static partial class AutomationServiceCollectionExtensions
             Push = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct),
             MercenaryLives = () => sp.Get<GameReader>().ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0),
             HopReady = () => sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>().OnSwap(SkillId.Teleport),
-            Hop = (to, ct) => sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>().WithAsync(SkillId.Teleport, token => sp.Get<TeleportMobility>().TeleportToAsync(to, quick: true, fleeing: true, cancellationToken: token), ct),
+            Hop = HopWithStaff(sp),
+            LeftAlone = (me, m) => sp.Get<MonsterQueries>().IsImmune(me, m) || sp.Get<TargetBlacklist>().Hopeless(me, m) || sp.Get<TargetBlacklist>().GivenUp(m.Id),
             Monsters = sp.Get<MonsterQueries>(), Bus = sp.Get<IMessageBus>(), Clock = sp.Get<IGameClock>() },
         new GiveUpStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>()),
     ]);
+
+    // A hop with the charges of a staff on the weapon swap; false without one.
+    private static Func<Point, CancellationToken, Task<bool>> HopWithStaff(IServiceProvider sp) => async (to, cancellationToken) =>
+        sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>() is var swap && swap.OnSwap(SkillId.Teleport)
+        && await swap.WithAsync(SkillId.Teleport, token => sp.Get<TeleportMobility>().TeleportToAsync(to, quick: true, fleeing: true, cancellationToken: token), cancellationToken).ConfigureAwait(false);
 
     // Before a blink: a blast at its landing first when those chasing them will be there as it comes down (the CrowdBlast's).
     private static Func<Point, CancellationToken, Task> BlastAhead(IServiceProvider sp) =>

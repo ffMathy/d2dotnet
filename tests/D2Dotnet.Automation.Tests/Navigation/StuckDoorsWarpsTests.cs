@@ -283,6 +283,32 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(does, done);
     }
 
+    // (Left alone by the fight and cleared first all the same, 2.4 to 3.9 s before each hop: run4653 04:14:15-04:14:37, 2 January 2027.)
+    [Theory]
+    [InlineData(true, "hopped")]
+    [InlineData(false, "fought")]
+    public async Task One_in_the_only_way_on_that_the_fight_leaves_alone_is_hopped_past_at_once(bool left, string does)
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.JungleHunter, Position = new Point(104, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var done = "";
+        var handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
+        {
+            Monsters = f.Movement.Queries(true), HopReady = () => true, LeftAlone = (_, _) => left,
+            Bus = RecordingBus.Of(command => done += command is D2Dotnet.Automation.Combat.ClearAround ? "fought" : ""),
+            Hop = (_, _) =>
+            {
+                done += "hopped";
+                return Task.FromResult(true);
+            },
+        };
+        var session = new WalkSession(new Point(140, 100), "the way down") { Failures = 1 };
+        Point[] path = [.. Enumerable.Range(101, 40).Select(x => new Point(x, 100))];
+        Assert.Equal(StuckResolution.Handled, await handler.TryAsync(new StuckContext(WalkerTests.Corridor(99, 101), session, path)));
+        Assert.Equal(does, done);
+    }
+
     [Fact]
     public async Task Without_the_mana_for_a_teleport_no_wall_is_hopped_and_something_unseen_is_gone_round()
     {

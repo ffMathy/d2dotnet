@@ -535,6 +535,9 @@ public sealed class SidestepStuckHandler : IStuckHandler
     /// <summary>Whether <see cref="Hop"/> has a charge left; null: no.</summary>
     public Func<bool>? HopReady { get; init; }
 
+    /// <summary>Whether the fight leaves that one alone already (given up on, or not hurt by them), so that it is hopped past at once; null: none is.</summary>
+    public Func<MainPlayer, Monster, bool>? LeftAlone { get; init; }
+
     // As far as a hop is cast, and as far from any of them as it ends.
     private const int HopReach = 18, HopClearOf = 4;
 
@@ -671,14 +674,15 @@ public sealed class SidestepStuckHandler : IStuckHandler
             {
                 if (Push is { } push && await push(there.MinBy(m => m.Position.DistanceTo(here))!, cancellationToken).ConfigureAwait(false))
                     return StuckResolution.Handled;
-                if (MercenaryLives?.Invoke() == false)
+                if (MercenaryLives?.Invoke() == false && HopReady?.Invoke() != true)
                     return await AsideAsync(context, here, ahead, cancellationToken).ConfigureAwait(false);
             }
 
             var those = $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}";
             var session = context.Session;
-            // (Fought for once and none of them hurt: past them, before any more blows are taken beside them.)
-            if (session.ClearedInVain > 0 && Hop is { } hop && HopReady?.Invoke() == true
+            // (Fought for once and none of them hurt, or all of them left alone by the fight already: past them, before any more blows are taken beside them. Cleared first all the same, a hop
+            // came 2.4 to 3.9 s after the last step, four times in 23 s; run4653 04:14:15-04:14:37, 2 January 2027.)
+            if ((session.ClearedInVain > 0 || LeftAlone is { } left && _player.Player() is var them && there.TrueForAll(m => left(them, m))) && Hop is { } hop && HopReady?.Invoke() == true
                 && Beyond(grid, path, here, [.. there.Select(m => m.Position)], [.. monsters.Enemies(here, 2 * HopReach).Select(m => m.Position)]) is { } beyond)
             {
                 await _steps.MarkAsync("teleporting past those in the way, with their staff", cancellationToken).ConfigureAwait(false);

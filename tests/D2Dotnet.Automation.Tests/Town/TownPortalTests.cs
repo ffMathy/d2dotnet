@@ -97,6 +97,15 @@ public sealed class TownPortalTests
     public void No_portal_standing_in_town_is_not_worth_it() =>
         Assert.False(TownPortalService.WorthTakingBack(AreaId.BlackMarsh, AreaId.BlackMarsh, 0, 3, new RetreatOptions().HitAndRunAreas, () => false));
 
+    // (Shut in by Black Locusts with a unique one among them, 76 clicks at the portal and not a blow struck: run4653 04:14:47, 2 January 2027.)
+    [Theory]
+    [InlineData(null, 3, false)]
+    [InlineData(1.0, 3, false)]
+    [InlineData(1.5, 3, true)]
+    [InlineData(5.0, 0, false)] // (only the boss: its blow loses the clicks, and it is not fought on the way home)
+    public void Those_who_shut_the_character_in_beside_a_boss_are_fought_once_no_click_got_them_nearer(double? held, int plain, bool fought) =>
+        Assert.Equal(fought, TownPortalService.FightsBesideALeader(held is { } s ? TimeSpan.FromSeconds(s) : null, plain));
+
     // ---- The service ----
 
     [Fact]

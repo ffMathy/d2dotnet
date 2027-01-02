@@ -362,16 +362,26 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Those about fought until none is near enough to keep the character from the portal: not until they are dead, as the character is on the way home.
     // (An Urdar 4 off the portal, "clearing the way": 25 s of fighting it, 23 off the portal in the end, at 100 % life with room round them on the way, and out of the game at 26 %, the
     // whole River of Flame cleared and the Chaos Sanctuary's first hall with it; run4493 04:43:00-04:43:26, 30 December 2026.)
-    private async Task ClearTheWayAsync(CancellationToken cancellationToken)
+    private async Task ClearTheWayAsync(bool besideALeader, CancellationToken cancellationToken)
     {
         for (var times = 0; times < FoughtTimes; times++)
         {
             var here = Player();
-            if (_roles.Monsters.Enemies(here.Position, times == 0 ? 12 : RoomForAnother).Where(m => !_roles.Monsters.IsImmune(here, m)).MinBy(m => m.Position.DistanceTo(here.Position)) is not { } nearest)
+            if (_roles.Monsters.Enemies(here.Position, times == 0 ? 12 : RoomForAnother).Where(m => !_roles.Monsters.IsImmune(here, m) && !(besideALeader && Leads(m)))
+                    .MinBy(m => m.Position.DistanceTo(here.Position)) is not { } nearest)
                 return;
             await _roles.Bus.InvokeAsync(new Combat.FightMonster(nearest.Id, FoughtAtATime), cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private static bool Leads(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique;
+
+    // So long no nearer to their portal, and it is no blow of a boss's that loses the clicks but those who stand in the way: the plain ones beside them are fought, never the boss.
+    // (Shut in by Black Locusts with a unique one among them, the portal 5 off: 76 clicks in 8.5 s, not a step made nor a blow struck, and one hammer killed each of them right after;
+    // run4653 04:14:47-04:14:58, 2 January 2027.)
+    private static readonly TimeSpan HeldForGood = TimeSpan.FromSeconds(1.5);
+
+    internal static bool FightsBesideALeader(TimeSpan? held, int plainBeside) => held >= HeldForGood && plainBeside > 0;
 
     // How many clicks at a portal a lone boss's blows may cost them before it counts as out of reach: some 1.5 s of them.
     private const int LostToBlows = 8;
@@ -621,7 +631,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var own = new List<string>();
         (uint Mode, int Away)? seen = null;
         Point? goal = null;
-        DateTime? open = null, leaving = null;
+        DateTime? open = null, leaving = null, held = null;
+        var hopped = false;
         // On this side of it still: a portal leads into town or out of it, so a step over the border of two levels on the way to it is none.
         // (Opened on the edge of the Kurast Bazaar and Upper Kurast, "in after 0.7 s", and 10 s waited for town beside it, three monsters
         // about; run3993 10:49:41-10:49:52, 24 December 2026.)
@@ -697,6 +708,19 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             // left it none: "not in after 17,3 s, 0 clicks", 91 % life, and off on foot for the waypoint two levels away; run3916
             // 13:05:27, 23 December 2026. Three fights at most, so it ends.)
             var distance = me.Position.DistanceTo(portal.Position);
+            var noNearer = clicks >= 2 && distance > 3 && distance >= lastDistance - 1;
+            held = noNearer ? held ?? Now() : null;
+            // (Shut in among them, and a staff that teleports on their weapon swap: onto the portal.)
+            if (noNearer && !hopped && portal.Mode != 1 && _roles.HopWithStaff is { } hop && _roles.Monsters.Enemies(me.Position, 12).Any())
+            {
+                hopped = true;
+                if (await hop(portal.Position, cancellationToken).ConfigureAwait(false))
+                {
+                    Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: a hop onto it with their staff.");
+                    continue;
+                }
+            }
+
             // Clicked twice and no nearer with no monster about: the portal stands where their clicks do not take them (beyond a
             // wall the game's walk does not go round). One opened where the character stands is quicker than 8 s of clicks.
             // (Travincal, Hell, 18 December 2026: 5 off beyond the temple's wall, 72 clicks in 8.5 s, the character never moved.)
@@ -721,11 +745,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             // (Nor one none of their skills hurts: clicked on until it steps aside. Two Scarabs, immune to lightning, in a passage of the Maggot Lair, the portal 5 off: "clearing the way"
             // twice, 42 % to 19 % of Kessra's life, and out of the game; run4422 11:35:10-11:35:15, 29 December 2026.)
             if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _roles.Monsters.Enemies(me.Position, 12).Where(m => !_roles.Monsters.IsImmune(me, m)).ToList() is { Count: > 0 } about
-                && !about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique))
+                && (!about.Any(Leads) || FightsBesideALeader(Now() - held, about.Count(m => !Leads(m) && m.Position.DistanceTo(me.Position) <= AmongThem))))
             {
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep them from it: clearing the way.");
-                await ClearTheWayAsync(cancellationToken).ConfigureAwait(false);
+                await ClearTheWayAsync(besideALeader: about.Any(Leads), cancellationToken).ConfigureAwait(false);
                 deadline = Now().AddSeconds(8);
                 reach = Math.Max(reach, 45);
                 clicks = 0;

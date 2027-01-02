@@ -132,6 +132,11 @@ public sealed class TownPortalRoles
     /// </summary>
     public Func<CancellationToken, Task<bool>>? StunCrowd { get; init; }
 
+    /// <summary>
+    /// Teleports there with the charges of a staff on their weapon swap (<see cref="Combat.WeaponSwapCast"/>), onto a portal that monsters keep them from; false when they have none. Not when not given.
+    /// </summary>
+    public Func<D2Dotnet.Point, CancellationToken, Task<bool>>? HopWithStaff { get; init; }
+
     /// <summary>Told as the character has teleported clear of the monsters round them, so that the watch on their life forgets what struck them there; null: not told.</summary>
     public Action? LandedClear { get; init; }
 
