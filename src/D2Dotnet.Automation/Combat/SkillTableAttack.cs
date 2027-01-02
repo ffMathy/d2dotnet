@@ -384,7 +384,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         {
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
-            await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
+            await _melee.SwingAsync(player, target, skill, FightAura.For(profile, player, _monsters, _reader), cancellationToken).ConfigureAwait(false);
             // (Only a round whose misses were unlikely, under one in twenty by their chance to hit and the attacks the game made:
             // two bolts at a 50% chance miss a quarter of the time, and that is no defect.)
             // (Counted over the rounds at one target: eleven rounds took nothing off a Carver, and none alone was unlikely enough to be told,
@@ -411,8 +411,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             var onLeft = await _caster.SelectLeftAsync(chosen, SkillSelectTiming.InFight, "ClassCombat.Select", cancellationToken).ConfigureAwait(false);
             if (!onLeft)
                 await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
-            else if (_profiles.For(player).AuraFor(player) is { } aura)
+            else if (FightAura.For(_profiles.For(player), player, _monsters, _reader) is { } aura)
+            {
+                if (aura == _profiles.For(player).RestAura && player.RightSkill != aura)
+                    Log($"{SkillWords.Of(aura)} held while they attack: {FightAura.About(_reader, player.Position)} bodies near one that raises them and that nothing of theirs hurts.");
                 await SelectAsync(_caster, _keys, player, aura, cancellationToken).ConfigureAwait(false);
+            }
             _selected = chosen;
             // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
             // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes

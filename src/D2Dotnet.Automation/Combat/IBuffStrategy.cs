@@ -124,6 +124,8 @@ public sealed class ProfileBuffs : IBuffStrategy
         if (moment != BuffMoment.BeforeBoss && Monsters is { } monsters && TravelAuraOf(profile, player, s => CanSelectNow(player, s)) is { } travel
             && (moment is BuffMoment.Running or BuffMoment.RunningOnGuard || !monsters.Enemies(player.Position, TravelQuiet).Any()))
             return player.RightSkill == travel ? null : travel;
+        if (profile.RestAura is { } takes && FightAura.For(profile, player, Monsters, Bodies) == takes)
+            return player.RightSkill == takes || !CanSelectNow(player, takes) ? null : takes;
         return AuraDue(profile, player, s => CanSelectNow(player, s));
     }
 
@@ -138,7 +140,7 @@ public sealed class ProfileBuffs : IBuffStrategy
     private static readonly TimeSpan LongestRest = TimeSpan.FromSeconds(6.5);
 
     private int BodiesAbout(Point at) =>
-        Bodies?.ReadCorpses().Count(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(at) <= RestReach) ?? 0;
+        Bodies is { } reader ? FightAura.About(reader, at) : 0;
 
     // The aura to rest with now: life or mana low, nobody near, and bodies enough about them.
     private SkillId? RestWanted(CharacterProfile profile, MainPlayer player) =>

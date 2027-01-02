@@ -72,6 +72,25 @@ public sealed partial class FightEngineTests
         Assert.False(buffs.Wants(f.Roles.Character)); // (not at the next step again)
     }
 
+    // (Achmel's mummies raised the cold mages as fast as the hammers felled them: run4679 13:44-13:56, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BaalSubjectMummy, 2, true, true)]
+    [InlineData(MonsterId.BaalSubjectMummy, 1, true, false)]
+    [InlineData(MonsterId.BaalSubjectMummy, 2, false, false)] // the character's own blows kill it
+    [InlineData(MonsterId.BaalColdMage, 2, true, false)] // raises nobody
+    public void The_dead_by_one_that_raises_them_and_that_nothing_hurts_are_taken_with_redemption_in_the_fight(MonsterId by, int bodies, bool immune, bool taken)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var me = With(f, (SkillId.Redemption, 1), (SkillId.Concentration, 1), (SkillId.BlessedHammer, 20)) with { Class = CharacterClass.Paladin };
+        f.Roles.Character = me;
+        f.World.Corpses.AddRange(Enumerable.Range(0, bodies).Select(i => Foe((uint)(i + 20), new Point(me.Position.X + 3, me.Position.Y + i)) with { Mode = CorpseExplosionFollowUp.DeadMode }));
+        f.World.Monsters.Add(Foe(1, new Point(me.Position.X + 8, me.Position.Y), by));
+        if (immune)
+            f.Roles.Unhurt.Add(new UnitId(1));
+        var profile = Profiles.Generic(CharacterClass.Paladin) with { RestAura = SkillId.Redemption, Auras = [SkillId.Concentration], Skills = new SkillTable([SkillId.BlessedHammer]) };
+        Assert.Equal(taken ? SkillId.Redemption : SkillId.Concentration, FightAura.For(profile, me, f.Monsters, f.Reader));
+    }
+
     // (Osmund's Clay Golem, slower than the character, cast again and again while it walked after them; run3895 08:04:18, 23 December 2026.)
     [Fact]
     public void A_summon_left_behind_is_not_cast_again_while_it_comes_but_one_seen_dying_beside_them_is()
