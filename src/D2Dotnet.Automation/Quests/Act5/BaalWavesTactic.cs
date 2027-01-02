@@ -146,6 +146,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // (Achmel's six mummies, immune to the hammers, raised the ten cold mages as fast as they fell, and the mercenary died to them three times in four minutes at 42,000 gold each with none
     // of them killed; run4679 13:44:02-13:48:40, 2 January 2027.)
     private static readonly TimeSpan AloneWithThem = TimeSpan.FromSeconds(20), WithAMercenary = TimeSpan.FromSeconds(60);
+
+    // And with a mercenary where the immune ones raise the rest.
+    private static readonly TimeSpan AmongRaisers = TimeSpan.FromSeconds(20);
     private const int MostLedAway = 3, FewOthers = 2;
 
     /// <summary>
@@ -153,8 +156,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// <paramref name="others"/> or a while gone by (<paramref name="since"/> they were first met), longer with a <paramref name="mercenary"/>.
     /// </summary>
     // ("You can actually pull them far enough back out of the Throne Room to where Baal will think they are killed and cast the next wave": icy-veins.com/d2/baal-run-farming-guide, read 2 January 2027.)
-    internal static bool LedAway(int immune, int others, bool mercenary, TimeSpan since) =>
-        immune > 0 && (mercenary ? since > WithAMercenary : others <= FewOthers || since > AloneWithThem);
+    // (At once where the immune ones raise the others: nothing stays dead there. Nine cold mages felled by the hammers in 11 s and eight of the wave standing,
+    // home at 57 % before the 20 s were over, and the cleared room lost on the way back; run4706 18:50:05-18:51:47, 2 January 2027.)
+    internal static bool LedAway(int immune, int others, bool mercenary, TimeSpan since, bool raised = false) =>
+        immune > 0 && (mercenary ? since > (raised ? AmongRaisers : WithAMercenary) : raised || others <= FewOthers || since > AloneWithThem);
 
     /// <summary>The way a wave is led: down the corridor and into the western of the two lanes south of it, a few steps at a time, each spot waited at until they come up.</summary>
     /// <param name="throne">Baal's throne.</param>
@@ -427,7 +432,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             var wave = _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && StandsBy(bot.Player().Position, m.Position)).ToList();
             var immune = wave.Count(Unhurt);
             metThem = immune == 0 ? null : metThem ?? Now();
-            leads = (Now(), metThem is { } met && LedAway(immune, wave.Count - immune, bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0), Now() - met));
+            leads = (Now(), metThem is { } met && LedAway(immune, wave.Count - immune, bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0), Now() - met,
+                raised: wave.Exists(m => Unhurt(m) && _services.Acts.Monsters.RaisesTheDead(m))));
             return leads.Is;
         }
         bool JustFellBack() => Now() - fellBack is { } since && since <= LetsThemCome && (since <= SetsOut || !HeldThere());

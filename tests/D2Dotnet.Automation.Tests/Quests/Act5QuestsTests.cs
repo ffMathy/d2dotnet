@@ -503,12 +503,15 @@ public sealed class Act5QuestsTests
     [Theory]
     [InlineData(6, 1, false, 0, true)] // hardly any other left
     [InlineData(6, 8, false, 5, false)] // the others fought first
-    [InlineData(6, 8, false, 21, true)] // and raised again all the while
+    [InlineData(6, 8, false, 21, true)]
+    [InlineData(6, 8, false, 0, true, true)] // but not where they are raised again all the while (run4706 18:50:05)
     [InlineData(6, 0, true, 21, false)] // the mercenary's to kill
     [InlineData(6, 0, true, 61, true)] // who does not get them
+    [InlineData(6, 8, true, 15, false, true)]
+    [InlineData(6, 8, true, 21, true, true)]
     [InlineData(0, 2, false, 100, false)]
-    public void A_wave_that_no_skill_hurts_is_led_out_of_the_throne_room(int immune, int others, bool mercenary, int seconds, bool led) =>
-        Assert.Equal(led, BaalWavesTactic.LedAway(immune, others, mercenary, TimeSpan.FromSeconds(seconds)));
+    public void A_wave_that_no_skill_hurts_is_led_out_of_the_throne_room(int immune, int others, bool mercenary, int seconds, bool led, bool raised = false) =>
+        Assert.Equal(led, BaalWavesTactic.LedAway(immune, others, mercenary, TimeSpan.FromSeconds(seconds), raised));
 
     [Fact]
     public void A_wave_is_led_down_one_lane_and_passed_by_the_other()
