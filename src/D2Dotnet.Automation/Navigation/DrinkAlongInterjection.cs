@@ -47,24 +47,42 @@ public sealed class DrinkAlongInterjection : IInterjection
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The same on a run past monsters, where more blows come before it is over.</summary>
+    public const int BelowOnARun = 90;
+
+    /// <summary>The life (percent) below which one is drunk here: <see cref="Below"/> unless told otherwise.</summary>
+    public int Under { get; init; } = Below;
+
     /// <summary>After the rest that follows a blast, before the loot and the chests.</summary>
     public int Priority => 165;
 
     /// <inheritdoc/>
-    public bool Wants(InterjectionContext context)
+    public bool Wants(InterjectionContext context) => IsDue();
+
+    private bool IsDue()
     {
         if (_walk.Retreating || _time.GetUtcNow().UtcDateTime - _lastHealing() < Shows)
             return false;
         var player = _player.Player();
-        return player.LifePercent is > 0 and < Below && !player.Area.IsTown() && !player.HasState(StateId.HealthPotion);
+        return player.LifePercent is > 0 and var life && life < Under && !player.Area.IsTown() && !player.HasState(StateId.HealthPotion);
     }
 
     /// <inheritdoc/>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
-        var player = _player.Player();
-        if (_drink(player))
-            CombatLog.Line(_logger, $"Life {player.LifePercent}%, nothing hurting them: a healing potion drunk while walking on.");
+        Drink();
         return Task.CompletedTask;
+    }
+
+    /// <summary>Drinks one if it is due and there is one to spare, for who goes on without the walk's interjections (<see cref="RunPast"/>); whether one was drunk.</summary>
+    public bool DrinkIfDue() => IsDue() && Drink();
+
+    private bool Drink()
+    {
+        var player = _player.Player();
+        if (!_drink(player))
+            return false;
+        CombatLog.Line(_logger, $"Life {player.LifePercent}%: a healing potion drunk while going on.");
+        return true;
     }
 }

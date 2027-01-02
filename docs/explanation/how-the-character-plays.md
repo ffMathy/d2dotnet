@@ -501,7 +501,7 @@ when the monsters are no danger to the character.
 
 - Their life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what the character loses
   a second against what each potion gives, a rejuvenation in a burst (or before one: when monsters that blow up as they die stand near enough to take all the life left; what such a blast took is over with it, and no reason to leave), and town or a new game when nothing else saves them.
-  Walking on with less than 80 % of their life and nothing hurting them, the character drinks a healing potion on the way, keeping four, so that the next pack is met with more life.
+  Walking on with less than 80 % of their life and nothing hurting them, the character drinks a healing potion on the way, keeping four, so that the next pack is met with more life. On a run past monsters one is drunk below 90 %, whoever is about, and one is kept.
   Life that goes because all of it shrinks (the Oak Sage that gave more of it dies) is no loss: nobody struck it off.
   Driven home twice in one game by the same monsters that burn their mana and hardly take harm from them (a wind Druid by Hell's Dark Shapes), with their mana all but gone or half of those about such burners, the character begins a new game, which draws other
   monsters for the level, instead of going back to them (with most of them killed since, the fight gets on, and they go back); so too at the third flight from three or more that all still stand, next to nothing of their life gone, unless they are what is left of a named monster's pack (the High Council stands in Travincal in every game), and at once when three or more that

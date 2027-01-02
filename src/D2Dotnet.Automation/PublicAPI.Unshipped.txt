@@ -1844,6 +1844,12 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.Push.get -> System.Func<D2Do
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Push.init -> void
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection
 const D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Below = 80 -> int
+const D2Dotnet.Automation.Navigation.DrinkAlongInterjection.BelowOnARun = 90 -> int
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Under.get -> int
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Under.init -> void
+D2Dotnet.Automation.Navigation.DrinkAlongInterjection.DrinkIfDue() -> bool
+D2Dotnet.Automation.Navigation.RunPast.DrinkAlong.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.RunPast.DrinkAlong.init -> void
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection.DrinkAlongInterjection(System.Func<System.DateTime>! lastHealing, System.Func<D2Dotnet.Game.MainPlayer!, bool>! drink, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.DrinkAlongInterjection!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Priority.get -> int
 D2Dotnet.Automation.Navigation.DrinkAlongInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool

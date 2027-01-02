@@ -172,7 +172,10 @@ public sealed class WalkerTests
     [InlineData(76, false, 1)]
     [InlineData(76, true, 0)] // one works already
     [InlineData(85, false, 0)] // it would be wasted
-    public async Task Hurt_and_walking_on_the_character_drinks_one_without_standing_for_it(int life, bool working, int drunk)
+    [InlineData(85, false, 1, true)] // not on a run past them: run4677 13:01:33-13:01:43, 2 January 2027
+    [InlineData(85, true, 0, true)]
+    [InlineData(95, false, 0, true)]
+    public async Task Hurt_and_walking_on_the_character_drinks_one_without_standing_for_it(int life, bool working, int drunk, bool onARun = false)
     {
         var (walker, movement, _, _, _) = Make();
         var clock = new FakeClock();
@@ -186,12 +189,17 @@ public sealed class WalkerTests
             return true;
         }
 
-        var along = new DrinkAlongInterjection(() => last, Drink, movement.Heart, new FakeNavigation(), clock);
+        var along = new DrinkAlongInterjection(() => last, Drink, movement.Heart, new FakeNavigation(), clock) { Under = onARun ? DrinkAlongInterjection.BelowOnARun : DrinkAlongInterjection.Below };
         var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false);
         // (The second look comes before the game shows the first potion at work.)
         for (var look = 0; look < 2; look++)
-            if (along.Wants(context))
+        {
+            if (onARun)
+                Assert.Equal(look == 0 && drunk > 0, along.DrinkIfDue());
+            else if (along.Wants(context))
                 await along.RunAsync(context);
+        }
+
         Assert.Equal((drunk, 0), (potions, waits));
     }
 

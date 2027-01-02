@@ -80,6 +80,11 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>Drinks a healing potion on the way when one is due, at each stretch of a run (<see cref="DrinkAlongInterjection.DrinkIfDue"/>); null: never.</summary>
+    // (The walks that fight did, the runs never: of 587 lost to blows in 379 logs the character ran on hurt for 6 s or more in 117 with no potion at work, which gives a third
+    // of a life meanwhile; run4677 13:01:33-13:01:43 among them, 92 steps from the Ancients' Way waypoint, 2 January 2027.)
+    public Func<bool>? DrinkAlong { get; init; }
+
     /// <summary>Goes to town and back, with nobody near, when the run has used up what only the town has: its scrolls of town portal; null: never.</summary>
     // (The walks that fight did, the runs never: 29 portals opened up to the end of the Frozen Tundra, three scrolls left, and none opened in the next level: out of the game there at
     // 51 % life with no way out in sight; run4675 12:50:09, 2 January 2027. Of 516 games left in 376 runs, 31 had three scrolls or fewer.)
@@ -531,6 +536,7 @@ public sealed class RunPast
             }
 
             justRenewed = false;
+            DrinkAlong?.Invoke();
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
             if (HoldAura is { } hold)

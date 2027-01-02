@@ -92,6 +92,11 @@ public sealed class RunPastTests
         }), _ => true, _ => Task.CompletedTask)
         {
             Monsters = world.Queries(true),
+            DrinkAlong = () =>
+            {
+                done.Add("looks at a potion");
+                return false;
+            },
             ToTownFor = _ =>
             {
                 done.Add("town");
@@ -101,7 +106,7 @@ public sealed class RunPastTests
             },
         };
         Assert.Equal(back, await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
-        Assert.Equal(!goes ? ["walk"] : back ? ["town", "walk"] : ["town"], done);
+        Assert.Equal(!goes ? ["looks at a potion", "walk"] : back ? ["town", "looks at a potion", "walk"] : ["town"], done);
     }
 
     // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)

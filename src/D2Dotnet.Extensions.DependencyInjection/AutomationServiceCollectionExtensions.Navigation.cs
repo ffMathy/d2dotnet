@@ -124,8 +124,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },
                 new BlastRestInterjection(() => sp.Get<SurvivalContextReader>().LastBlast, player => DrinkToSpare(sp, player), sp.Get<HeartbeatPlayer>(),
                     sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<BlastRestInterjection>()) { Steps = sp.Get<StepScope>(), BodiesAbout = player => sp.Get<HazardService>().BodiesToBlowUp(player) },
-                new DrinkAlongInterjection(() => sp.Get<PotionDrinker>().LastHealing, player => DrinkToSpare(sp, player, kept: 4), sp.Get<HeartbeatPlayer>(),
-                    sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<DrinkAlongInterjection>()),
+                DrinkingAlong(sp, kept: 4, DrinkAlongInterjection.Below),
                 new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
                 new BeltRefillInterjection(sp.Get<IBeltRefill>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<BeltRefillInterjection>()) { Steps = sp.Get<StepScope>() },
@@ -172,7 +171,7 @@ public static partial class AutomationServiceCollectionExtensions
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
             { ForGood = player => sp.Get<PortalTracker>() is var past && past.ComesAlong(player.Area) && !past.IsFoughtThrough(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
                 Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
-                Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct), HoldAura = ct => sp.Get<IBuffStrategy>().KeepUpAsync(RunMoment(sp), ct), ToTownFor = ct => sp.Get<TownTripCheck>().ScrollsTripAsync(ct),
+                Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct), HoldAura = ct => sp.Get<IBuffStrategy>().KeepUpAsync(RunMoment(sp), ct), DrinkAlong = DrinkingAlong(sp, kept: 1, DrinkAlongInterjection.BelowOnARun).DrinkIfDue, ToTownFor = ct => sp.Get<TownTripCheck>().ScrollsTripAsync(ct),
                 ReadyToFight = ct => sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Lapsed, ct),
                 ArmourDue = me => sp.Get<FightBuffs>().IsArmourDue(me), RenewArmour = ct => sp.Get<FightBuffs>().RenewArmourAsync(sp.Get<HeartbeatPlayer>().Player(), ct),
                 LittleHurt = LittleHurt(sp), GivenUp = m => sp.Get<TargetBlacklist>().GivenUp(m.Id) || sp.Get<TargetBlacklist>().WasInVain(m.Id), Leave = sp.Get<D2Dotnet.Automation.Combat.FightLeave>(),
@@ -286,6 +285,9 @@ public static partial class AutomationServiceCollectionExtensions
         drinker.DrinkFromBelt(potion);
         return true;
     }
+
+    private static DrinkAlongInterjection DrinkingAlong(IServiceProvider sp, int kept, int under) =>
+        new(() => sp.Get<PotionDrinker>().LastHealing, player => DrinkToSpare(sp, player, kept), sp.Get<HeartbeatPlayer>(), sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<DrinkAlongInterjection>()) { Under = under };
 
     private static BuffMoment RunMoment(IServiceProvider sp) =>
         sp.Get<PortalTracker>().WasDrivenFromARunIn(sp.Get<HeartbeatPlayer>().Player().Area) ? BuffMoment.RunningOnGuard : BuffMoment.Running;
