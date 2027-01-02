@@ -318,6 +318,8 @@ when the monsters are no danger to the character.
   is known, they take that instead.
 - **Traps laid ahead**: a trapper lays their traps by the altar before touching it to wake the Ancients, each time they are woken, by a seal just opened before its boss comes
   out, and where Baal's next wave comes out, so they shoot from the first moment.
+- **Hammers thrown ahead**: a Paladin who fights with Blessed Hammers goes to where Baal's next wave comes out as soon as the last is dead, and throws hammer after hammer there until it is out, with half of the mana kept
+  for the fight. Each hammer flies for near five seconds, so the wave comes out into all of them, and is fought on the spot.
 - **Throwing back who stands in the way**: a monster that nothing of the character's hurts, in the only way on, is thrown back (an Assassin's Psychic Hammer); without such a skill
   and with no mercenary to kill it, the character looks for another way. On a run out of a danger (a fire, a pack, clear of monsters for a portal) whoever blocks the way is
   thrown back too, hurt by the character's skills or not. Nothing throws back an act boss or one of the Ancients: no such cast is spent on them.

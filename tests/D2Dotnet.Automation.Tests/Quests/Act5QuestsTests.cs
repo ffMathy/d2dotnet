@@ -1140,6 +1140,16 @@ public sealed class Act5QuestsTests
         Assert.Single(log.Lines, l => l.StartsWith("Eve of Destruction: the walk to their waiting spot", StringComparison.Ordinal) && l.Contains("not walked again from here", StringComparison.Ordinal));
     }
 
+    // (The leaders came out 10 to 16 south of the throne, up to 3 to either side.)
+    [Fact]
+    public void Hammers_thrown_ahead_fly_over_where_a_wave_comes_out()
+    {
+        var throne = new Point(15090, 5011);
+        var from = BaalWavesTactic.HammersFrom(throne);
+        Assert.All(HammerPositioning.FirstTurn, way => Assert.InRange(from.Y + way.Y - throne.Y, 10, 16));
+        Assert.All(HammerPositioning.FirstTurn, way => Assert.InRange(from.X + way.X - throne.X, -3, 3));
+    }
+
     // (Nine off as the second wave's cold mages came out, 10 to 16 south of the throne: run4281 22:36:16, 27 December 2026.)
     [Theory]
     [InlineData(true, 16)]

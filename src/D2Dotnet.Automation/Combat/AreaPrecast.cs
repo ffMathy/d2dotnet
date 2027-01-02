@@ -30,6 +30,9 @@ public sealed class AreaPrecast
     /// <summary>A trapper's traps, laid instead of an area skill (null: none).</summary>
     public TrapsAhead? Traps { get; init; }
 
+    /// <summary>A Hammerdin's hammers, thrown where they will come until they are there (null: none).</summary>
+    public HammersAhead? Hammers { get; init; }
+
     /// <summary>A trapper's traps laid by <paramref name="at"/>; false for any other build (<see cref="TrapsAhead.LayAsync"/>).</summary>
     /// <param name="at">Where they will come.</param>
     /// <param name="why">What for, in a player's words.</param>

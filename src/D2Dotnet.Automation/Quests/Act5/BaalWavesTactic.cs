@@ -93,6 +93,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     internal static bool IsHeldThere(Point character, IReadOnlyCollection<Point> ours, IReadOnlyCollection<Point> wave) =>
         !wave.Any(m => m.DistanceTo(character) <= Followed) && ours.Any(o => wave.Any(m => m.DistanceTo(o) <= UponThem));
 
+    // One who throws hammers round them stands amid where they come out, a step south of its middle: the hammers' first turn goes further north than south.
+    internal static Point HammersFrom(Point throne) => new(throne.X, ComeOut(throne).Y + 2);
+
+    // From so long after the last of a wave fell, or of the room: the next was thrown 10 to 12 s after it, nine times of nine where nothing held it up, and a hammer flies for 4.8 s
+    // (run4617-run4679, 1 and 2 January 2027). The steps there are in it.
+    internal static readonly TimeSpan HammersAfter = TimeSpan.FromSeconds(4.5);
+
     private const string WhereItComesOut = "where Baal's next wave comes out";
 
     // The last area skill laid where they come out.
@@ -389,6 +396,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool Told() => Now() - Progress.BegunAt <= LayEvery;
         bool WaveComing() => bot.ReadMissiles().Any(m => m.Name is { } name && name.StartsWith(WaveIsThrown, StringComparison.OrdinalIgnoreCase));
         DateTimeOffset? fellBack = null;
+        // Thrown ahead once for each wave awaited: told by the last fight before it.
+        DateTimeOffset? thrownAfter = null;
         bool HeldThere() => bot.Player().Position is var here && IsHeldThere(here,
             [.. bot.ReadMonsters().Where(m => (m.IsMercenary || m.IsPet && !TrapPlacement.IsTrapUnit(m.Class)) && m.LifePercent > 0).Select(m => m.Position)],
             [.. _services.Enemies(here, 80).Where(InTheRoom).Select(m => m.Position)]);
@@ -520,6 +529,18 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                     await belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
                 if (!_services.Enemies(bot.Player().Position, 80).Any(InTheRoom))
                     ReadyForTheNextWave();
+                // (Aldren went down the aisle as each wave was called, and threw the first hammer two seconds after it was out; run4679 13:43:23 and 13:44:03, 2 January 2027.)
+                if (throne is { } out0 && thrownAfter != lastFight && Now() - lastFight >= HammersAfter && Progress.Leaders.Count - leadersBefore < 5
+                    && _services.Acts.Precast?.Hammers is { CanThrow: true } hammers && !_services.Enemies(bot.Player().Position, 80).Any(InTheRoom)
+                    && _services.NearestWalkable(HammersFrom(out0), 5) is { } amid)
+                {
+                    thrownAfter = lastFight;
+                    bool There() => Over() || _services.Enemies(amid, About).Any(InTheRoom);
+                    await bot.WalkAsync(amid, arriveWithin: 2, until: There, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    if (await hammers.ThrowAsync(amid, WhereItComesOut, There, cancellationToken).ConfigureAwait(false))
+                        continue;
+                }
+
                 // The next wave comes out into their area skill, laid as it is about to; traps, which last, while none is about.
                 if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery && bot.Player() is var character
                     && (WaveComing()

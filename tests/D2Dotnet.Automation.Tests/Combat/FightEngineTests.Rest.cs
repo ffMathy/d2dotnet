@@ -3320,10 +3320,22 @@ public sealed partial class FightEngineTests
     /// <summary>A key for every skill, each select taken.</summary>
     private sealed class AnyKey : ISkillCaster
     {
+        /// <summary>Whether their attacks are on the left button.</summary>
+        public bool Left { get; init; }
+
+        /// <summary>What was last put on the right button.</summary>
+        public SkillId? Held { get; private set; }
+
         public int? KeyFor(SkillId skill) => 0x70;
 
         public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
-            CancellationToken cancellationToken = default) => Task.FromResult(RightSkillSelection.Selected);
+            CancellationToken cancellationToken = default)
+        {
+            Held = skill;
+            return Task.FromResult(RightSkillSelection.Selected);
+        }
+
+        public Task<bool> SelectLeftAsync(SkillId skill, SkillSelectTiming timing, string why, CancellationToken cancellationToken = default) => Task.FromResult(Left);
 
         public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
             CancellationToken cancellationToken = default) => Task.FromResult(false);
@@ -3374,9 +3386,10 @@ public sealed partial class FightEngineTests
 
         public void RightClick() => RightClicks++;
 
-        public void ShiftLeftClick()
-        {
-        }
+        /// <summary>The attacks from the left button, standing still.</summary>
+        public int ShiftLeftClicks { get; private set; }
+
+        public void ShiftLeftClick() => ShiftLeftClicks++;
 
         public void RightClickStandingStill()
         {

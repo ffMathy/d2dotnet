@@ -1042,6 +1042,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(one, TrapPlacement.OneBeside(looks, new Point(100 + spot, 100), target, [Foe(1, new Point(target.X - trap, 100))]));
     }
 
+    // Thrown until they are there, or half of the mana is gone, or none has come for long; never from afar, nor by a build without hammers.
+    [Theory]
+    [InlineData(20, 0, 300, true)]
+    [InlineData(int.MaxValue, 0, 300, true)]
+    [InlineData(20, 9, 300, false)]
+    [InlineData(20, 0, 100, false)]
+    public async Task Hammers_are_thrown_where_monsters_are_about_to_come(int thereAfter, int off, int mana, bool thrown)
+    {
+        var f = new Fixture();
+        f.Roles.Character = With(f, (SkillId.BlessedHammer, 20), (SkillId.Concentration, 20)) with { Class = CharacterClass.Paladin };
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 400)]) };
+        var at = f.Roles.Character.Position;
+        var (input, keys) = (new Clicks(), new AnyKey { Left = true });
+        var ahead = new HammersAhead(f.Roles.Heart, f.Mana, keys, new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock), new FakeAim(), input, f.Clock,
+            new CharacterProfileProvider([Profiles.Hammerdin]), new D2Dotnet.Automation.Steps.Routines.StepScope());
+        Assert.Equal(thrown, await ahead.ThrowAsync(new Point(at.X + off, at.Y), "where they come", () => input.ShiftLeftClicks >= thereAfter));
+        Assert.Equal(thrown, input.ShiftLeftClicks > 0);
+        Assert.Equal(thrown, keys.Held == SkillId.Concentration);
+        if (thrown && thereAfter < 100)
+            Assert.Equal(thereAfter, input.ShiftLeftClicks);
+    }
+
     // Laid before the Ancients' altar is touched: all five, fewer once the monsters are there, and none by a build that lays no traps.
     [Theory]
     [InlineData(CombatKind.Trapper, 99, 5)]
