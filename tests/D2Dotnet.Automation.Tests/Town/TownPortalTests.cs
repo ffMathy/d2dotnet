@@ -331,8 +331,10 @@ public sealed class TownPortalTests
     }
 
     // (Among eleven of the Chaos Sanctuary's at the portal, and back among them twice more, once out at 16 % life: run4395 01:55:50-01:56:21, 29 December 2026.)
-    [Fact]
-    public async Task A_pack_that_drives_the_character_straight_out_again_closes_the_portal_whatever_life_they_leave_with()
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, AreaId.BlackMarsh)] // (gone for the mercenary's life, not driven out: run4722 22:04:37, 2 January 2027)
+    public async Task A_pack_that_drives_the_character_straight_out_again_closes_the_portal_whatever_life_they_leave_with(bool errand, AreaId? back)
     {
         var (service, legacy, game) = Make();
         game.WaypointNear = true;
@@ -343,8 +345,8 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(2, new Point(game.Player!.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, 8).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
-        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
-        Assert.Null(service.Tracker.Area);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low.") { Errand = errand }, service, default));
+        Assert.Equal(back, service.Tracker.Area);
     }
 
     // (Six round it at the Hellforge, the River of Flame's waypoint theirs: left at 63 %, back among them three times, and out of the game; run4475 00:35:15-00:36:23, 30 December 2026.)

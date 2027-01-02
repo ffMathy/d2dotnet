@@ -143,6 +143,10 @@ public sealed partial class MercenaryTender
         // (Judged only when no monster is near them and the potion has had time to show: run2777 and run2778 (2026-12-15)
         // paused their potions five times in the Chaos Sanctuary, at 72%, 61%, 68%, 71% and 67% 1.5 s after a potion, theirs
         // life held by the potion against the Doom Knights' blows; they died 17 to 77 s later each time, unhealed.)
+        // (Nor in town, where it stands still: given one at 64 % as the character left Baal's throne room, and "still reads 64%" at home nine seconds later; run4722 22:06:02-22:06:11,
+        // 2 January 2027.)
+        if (player.Area.IsTown())
+            _mercenaryFed = null;
         if (_mercenaryFed is { } fed && Now() - fed.At > StillAfter)
         {
             if (mercenary?.Id == fed.Id && life == fed.Life && !_lives.Any(l => l.At > fed.At)

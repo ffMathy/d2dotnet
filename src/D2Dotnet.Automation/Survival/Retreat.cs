@@ -137,7 +137,7 @@ public sealed partial class Retreat
             bool home = default;
             if (_player().Area != _traveler.Value.Town)
             {
-                home = await _bus.InvokeAsync<bool>(new TakePortalHome(reason.TrimEnd('.')), cancellationToken).ConfigureAwait(false);
+                home = await _bus.InvokeAsync<bool>(new TakePortalHome(reason.TrimEnd('.')) { Errand = errand }, cancellationToken).ConfigureAwait(false);
             }
 
             if (home)

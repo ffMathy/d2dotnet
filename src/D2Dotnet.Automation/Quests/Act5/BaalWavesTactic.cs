@@ -152,6 +152,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // Of a wave that no skill of the character's hurts: fought this long with nobody else to kill it before it is led away, and with a mercenary; and how often in one game.
     // (Achmel's six mummies, immune to the hammers, raised the ten cold mages as fast as they fell, and the mercenary died to them three times in four minutes at 42,000 gold each with none
     // of them killed; run4679 13:44:02-13:48:40, 2 January 2027.)
+    // (With a mercenary who gets on with it, the time begins again: at 60 to 75 % of their own life they had one of six down from 61 to 34 % in two visits, and were led off with the
+    // character after 83 s of the third and killed on the way; run4722 22:00:42-22:04:03, 2 January 2027.)
     private static readonly TimeSpan AloneWithThem = TimeSpan.FromSeconds(20), WithAMercenary = TimeSpan.FromSeconds(60);
 
     // So many trips home with a mercenary who takes next to nothing off those that raise the rest, and they are led away too; and next to nothing: percent of one's life, all of them added up.
@@ -522,6 +524,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         DateTimeOffset? metThem = null;
         var entered = Now();
         var (unhurtBefore, backAtThem) = (0, Progress.UnhurtLife is not null);
+        // The life left of them, added up, as that time began.
+        var lifeThen = 0;
         bool LeadsThemAway()
         {
             if (Now() - leads.At < TimeSpan.FromMilliseconds(250))
@@ -530,8 +534,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 return false;
             var wave = _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && StandsBy(bot.Player().Position, m.Position)).ToList();
             var immune = wave.Count(Unhurt);
-            // (Since the last of them fell.)
-            metThem = immune == 0 ? null : immune < unhurtBefore ? Now() : metThem ?? Now();
+            var mercenary = bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
+            var life = wave.Where(Unhurt).Sum(m => m.LifePercent ?? 0);
+            // (Since the last of them fell, or the mercenary last took something off them.)
+            if (metThem is null || immune < unhurtBefore || mercenary && !InVain(lifeThen, life))
+                (metThem, lifeThen) = (Now(), life);
+            if (immune == 0)
+                metThem = null;
             unhurtBefore = immune;
             if (backAtThem && immune > 0)
             {
@@ -539,8 +548,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 Log($"Eve of Destruction: back with the mercenary at those only they hurt, {LifeOf(wave)} % of life left; {Progress.UnhurtLife} % in all as the character went home.");
             }
 
-            leads = (Now(), metThem is { } met && LedAway(immune, wave.Count - immune, bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0), Now() - met,
+            leads = (Now(), metThem is { } met && LedAway(immune, wave.Count - immune, mercenary, Now() - met,
                 raised: wave.Exists(m => Unhurt(m) && _services.Acts.Monsters.RaisesTheDead(m)), inVain: Progress.TripsInVain));
+            if (leads.Is)
+                Log($"Eve of Destruction: {immune} that nothing of the character's hurts, {LifeOf(wave)} % of life left, {lifeThen} % in all {(Now() - metThem)?.TotalSeconds:F0} s ago and {life} % now.");
             return leads.Is;
         }
 

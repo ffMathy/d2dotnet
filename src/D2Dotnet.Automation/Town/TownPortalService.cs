@@ -228,9 +228,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     // The trip home itself, which TakePortalHome's handler runs: into their standing portal, or one opened and gone through.
-    internal async Task<bool> HomeWorkAsync(CancellationToken cancellationToken) => await HomeWorkAsync(again: false, cancellationToken).ConfigureAwait(false);
+    internal async Task<bool> HomeWorkAsync(bool errand, CancellationToken cancellationToken) => await HomeWorkAsync(errand, again: false, cancellationToken).ConfigureAwait(false);
 
-    private async Task<bool> HomeWorkAsync(bool again, CancellationToken cancellationToken)
+    private async Task<bool> HomeWorkAsync(bool errand, bool again, CancellationToken cancellationToken)
     {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
@@ -259,7 +259,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 // (Where in town it stands, as for one opened anew: without it the way back was "none in sight", and Duriel was gone to
                 // by the waypoint and the tomb, 50 s each time; run3906 09:55:22-09:57:47, 23 December 2026.)
                 await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                Leave(here.Area, besetThere, beatenHere || Beaten(Player() with { Area = here.Area }, besetThere), DrivenStraightOut(leftAt), Player() is { } home && home.Area == Town ? home.Position : null);
+                Leave(here.Area, besetThere, beatenHere || Beaten(Player() with { Area = here.Area }, besetThere), !errand && DrivenStraightOut(leftAt), Player() is { } home && home.Area == Town ? home.Position : null);
                 return true;
             }
 
@@ -334,12 +334,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         var beset = LeftAmong(Player().Position, from);
         _tracker.StoodRound = _roles.Monsters.Enemies(Player().Position, ClearToOpen).Count();
-        var (beaten, straightOut) = (Beaten(Player(), beset), DrivenStraightOut(Now()));
+        var (beaten, straightOut) = (Beaten(Player(), beset), !errand && DrivenStraightOut(Now()));
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: !held, cancellationToken).ConfigureAwait(false))
         {
             if (!again && _reader.ReadMainPlayer() is { } still && still.Area == from && !_roles.Monsters.Enemies(still.Position, RoomForAnother).Any())
-                return await HomeWorkAsync(again: true, cancellationToken).ConfigureAwait(false);
+                return await HomeWorkAsync(errand, again: true, cancellationToken).ConfigureAwait(false);
             _roles.Proof.Failure("Could not go through the town portal.");
             return false;
         }
@@ -508,6 +508,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Whether the character leaves almost as soon as they came back by the portal: a pack stands at it, and stands there again the next time.
     // (Among eleven of the Chaos Sanctuary's, champions with them: left after 2 s at 74 %, back among them and out at 16 %, and back among them a third time; run4395
     // 01:55:50-01:56:21, 29 December 2026.)
+    // (Not when they left on an errand: with a mercenary at 30 % two seconds after coming back to Baal's mummies, the character whole, the portal was given up for 50 s on foot, and the
+    // mummies healed meanwhile; run4722 22:04:34-22:05:39, 2 January 2027.)
     private bool DrivenStraightOut(DateTime leaving) => _cameBackAt is { } back && leaving - back < StraightOut;
 
     // (Shorter than a fight that got anywhere: a pack of a dozen takes the character half a minute.)
@@ -1437,6 +1439,9 @@ public sealed record TakePortalHome(string Why) : ITellsPanel, ITimed
     /// <inheritdoc/>
     public string Doing => Why;
 
+    /// <summary>Whether the character goes for an errand, driven off by nothing: the portal is taken back however soon they left.</summary>
+    public bool Errand { get; init; }
+
     /// <inheritdoc/>
     // (A cast, the portal's opening and the loading screen: some 3 s; a teleport to a standing one first, 4.)
     public TimeSpan Budget => TimeSpan.FromSeconds(6);
@@ -1468,8 +1473,9 @@ public static class TownPortalTripHandler
     /// <param name="cancellationToken">The host's token.</param>
     public static Task<bool> Handle(TakePortalHome command, TownPortalService portals, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(portals);
-        return portals.HomeWorkAsync(cancellationToken);
+        return portals.HomeWorkAsync(command.Errand, cancellationToken);
     }
 
     /// <summary>Takes them back.</summary>

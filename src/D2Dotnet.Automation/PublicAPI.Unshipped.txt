@@ -2205,3 +2205,5 @@ D2Dotnet.Automation.Survival.MercenarySaver
 D2Dotnet.Automation.Survival.MercenarySaver.During() -> System.IDisposable!
 D2Dotnet.Automation.Survival.MercenarySaver.Look(D2Dotnet.Game.MainPlayer! player) -> void
 D2Dotnet.Automation.Survival.MercenarySaver.MercenarySaver(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, System.TimeProvider! clock) -> void
+D2Dotnet.Automation.Town.TakePortalHome.Errand.get -> bool
+D2Dotnet.Automation.Town.TakePortalHome.Errand.init -> void
