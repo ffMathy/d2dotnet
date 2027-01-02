@@ -210,10 +210,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // How often in one way out those lost are gone back for, and how near to them.
     private const int MostFetched = 3, FetchedFrom = 15;
 
-    /// <summary>Whether those led and lost out of sight are gone back for: last seen at <paramref name="last"/>, they had come out of the room, or a good way down it, after the character.</summary>
+    // They come out 10 to 16 from the throne: farther from it than this they are on their way after the character, however slowly. (Six mummies 20 to 33 behind at the second stop, the wait there
+    // over, the next stop 27 on, out of their sight, and they were given up: run4715 20:54:07-20:54:11, 2 January 2027.)
+    private const int LeftTheThrone = 20;
+
+    /// <summary>Whether those led and lost out of sight are gone back for: last seen at <paramref name="last"/>, they had set out after the character.</summary>
     // (All six mummies led 70 from the throne for the first time, the Dark Lords of the next hall fought 47 farther on, the mummies lost, and the short way back led through them in the
     // corridor: 97 % to 44 % within two seconds, and the game left; run4713 20:28:01-20:28:23, 2 January 2027.)
-    internal static bool FetchedAgain(Point throne, Point? last, int fetched) => fetched < MostFetched && last is { } there && there.DistanceTo(throne) > ThroneRoom;
+    internal static bool FetchedAgain(Point throne, Point? last, int fetched) => fetched < MostFetched && last is { } there && there.DistanceTo(throne) > LeftTheThrone;
 
     // Waits at a spot for those led, and fights what the character can hurt meanwhile. A mummy of the greater kind walks to who it hunts only while no lesser undead, living or dead, lies within
     // its reach for raising them (D2MOO, AITHINK_Fn022_GreaterMummy; monstats.txt's aip5, 31 in Hell): else it stays by them. So the bodies are taken where the character can
@@ -642,6 +646,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             SaveThem();
             if (LeadsThemAway() && throne is { } from0)
             {
+                // (Their mercenary first, who can kill them: dead, and led away each time though the gold for them was there, the mummies were back at the throne every time;
+                // run4715 20:52:03-20:54:15, 2 January 2027.)
+                if (!bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0) && _services.Acts.BringBackMercenaryNow?.Invoke() is { } fetch)
+                    throw new NeedTownException($"{fetch}; only the mercenary hurts what raises the rest of Baal's wave") { Errand = true };
                 Progress.LedAway++;
                 (Progress.UnhurtLife, Progress.TripsInVain) = (null, 0);
                 Log("Eve of Destruction: nothing of theirs hurts what raises the rest of this wave: led out of the throne room, for Baal to send the next.");

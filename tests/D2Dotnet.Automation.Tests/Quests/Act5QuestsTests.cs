@@ -565,7 +565,8 @@ public sealed class Act5QuestsTests
     [Theory]
     [InlineData(70, 0, true)]
     [InlineData(70, 3, false)] // gone back for often enough
-    [InlineData(20, 0, false)] // never out of the room
+    [InlineData(24, 0, true)] // on their way, slowly
+    [InlineData(16, 0, false)] // still where they came out
     [InlineData(null, 0, false)]
     public void Those_led_and_lost_on_the_way_are_gone_back_for(int? south, int fetched, bool again)
     {

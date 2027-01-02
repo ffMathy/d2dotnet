@@ -2195,3 +2195,5 @@ D2Dotnet.Automation.Town.TownPortalService.MeetAtPortalAsync(System.Threading.Ca
 *REMOVED*D2Dotnet.Automation.Town.TownPortalRoles.Clearing.init -> void
 D2Dotnet.Automation.Combat.AreaClearer.HoldAura.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Combat.AreaClearer.HoldAura.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenaryNow.get -> System.Func<string?>?
+D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenaryNow.init -> void
