@@ -203,11 +203,11 @@ public sealed partial class ThreatAssessment : IThreatAssessment
         // (Those who curse curse first: what they leave of their resistances is what all the others hit.)
         var cursers = monsters.Where(m => spot.DistanceTo(m.Position) <= MonsterStrength.ShotReach).Select(m => _strength.Of(m.Class, difficulty, areaLevel, m.Type)).OfType<MonsterMight>().ToList();
         var target = new Target(character, Blocking.ChanceOf(_data, character) / 100, difficulty, cursers.Select(c => c.LowersResistances).DefaultIfEmpty(0).Max(), cursers.Select(c => c.LowersPhysical).DefaultIfEmpty(0).Max());
-        // (A leader's curse, aura or strength is its pack's: the strongest of them counts for all.)
+        // (A leader's aura and its curse on the character count for all that strike; anything else is in the blows of who has it, and a minion has its leader's but the aura.
+        // Each one's in everyone's blows, three packs of the Maggot Lair in one tunnel were said to take 64,839 life, and took 1,316: run4646 02:48:52, 2 January 2027.)
         var mods = monsters.SelectMany(m => m.Mods).Distinct().Select(m => (Mod: (MonsterMod)m, Factor: _options.Mods.GetValueOrDefault((MonsterMod)m, 1))).ToList();
-        var pack = mods.Count == 0 ? 1 : mods.Aggregate(1.0, (all, m) => all * m.Factor);
-        var fast = mods.Any(m => m.Mod == MonsterMod.ExtraFast) ? 1.5 : 1;
-        var foes = monsters.Select(m => FoeOf(m, target, spot, difficulty, areaLevel, pack, fast, stay == ThreatStay.Fighting ? character : null)).ToList();
+        var shared = mods.Where(m => WorksForAll(m.Mod)).Aggregate(1.0, (all, m) => all * m.Factor);
+        var foes = monsters.Select(m => FoeOf(m, target, spot, difficulty, areaLevel, shared, stay == ThreatStay.Fighting ? character : null)).ToList();
 
         var seconds = stay switch
         {
@@ -301,7 +301,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             foreach (var one in fight)
             {
                 all.AddRange(Group(character, one.Kind, 1, one.Type, all.Count).Select(m => m with { Mods = one.Mods }));
-                all.AddRange(Group(character, one.Guard, one.Guards, MonsterType.Minion, all.Count));
+                all.AddRange(Group(character, one.Guard, one.Guards, MonsterType.Minion, all.Count).Select(m => m with { Mods = [.. one.Mods.Where(mod => mod != (int)MonsterMod.AuraEnchanted)] }));
             }
 
             var report = Assess(there, character.Position, all, ThreatStay.Fighting);
@@ -420,13 +420,20 @@ public sealed partial class ThreatAssessment : IThreatAssessment
     private List<Foe> AtCharacter(List<Foe> foes, double seconds) =>
         [.. foes.Where(f => f.Shoots && f.Arrives < seconds), .. foes.Where(f => !f.Shoots && f.Arrives < seconds).OrderByDescending(f => f.PerSecond * (seconds - f.Arrives)).Take(_options.RoundCharacter)];
 
-    private Foe FoeOf(Monster monster, Target target, Point spot, Difficulty difficulty, int areaLevel, double pack, double fast, MainPlayer? fighter)
+    private static bool WorksForAll(MonsterMod mod) => mod is MonsterMod.AuraEnchanted or MonsterMod.Cursed;
+
+    private Foe FoeOf(Monster monster, Target target, Point spot, Difficulty difficulty, int areaLevel, double shared, MainPlayer? fighter)
     {
         var distance = spot.DistanceTo(monster.Position);
         var drains = _monsters.DrainsMana(monster);
         if (_strength.Of(monster.Class, difficulty, areaLevel, monster.Type) is not { } powers)
             // (One the tables do not have, a mod's: a twentieth of their life a second once at them.)
             return new Foe(monster, distance / 6, false, target.MaxLife / 20.0, 0, target.MaxLife / 20.0, drains, 3);
+        var shoots = powers.Reach > MonsterStrength.SwingReach;
+        // (Multiple Shots is nothing to one that bites.)
+        var pack = monster.Mods.Distinct().Select(m => (MonsterMod)m).Where(m => !WorksForAll(m) && (shoots || m != MonsterMod.MultipleShots))
+            .Aggregate(shared, (all, m) => all * _options.Mods.GetValueOrDefault(m, 1));
+        var fast = monster.Mods.Contains((int)MonsterMod.ExtraFast) ? 1.5 : 1;
         double perSecond = 0, flinches = 0, hardest = 0, blast = 0, hits = 0;
         var made = new List<(string Of, double PerSecond)>();
         foreach (var blow in powers.Blows)
@@ -447,7 +454,6 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             blast = target.Takes(new MonsterBlow(powers.Life * MonsterStrength.BlastOfLife, 0, []));
         hardest = Math.Max(hardest, blast);
 
-        var shoots = powers.Reach > MonsterStrength.SwingReach;
         var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length) * _options.TakesCharacter
             * (fighter is not null && !shoots && FromAfar(fighter) ? _options.CaughtByMelee : 1);
         (perSecond, flinches, hits) = (perSecond * each, flinches * each, hits * each);

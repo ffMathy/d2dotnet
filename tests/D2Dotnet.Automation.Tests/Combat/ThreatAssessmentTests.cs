@@ -233,8 +233,10 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     {
         var threat = Threat(Difficulty.Nightmare, healing: 31);
         var character = Sorceress65(AreaId.Travincal);
-        Monster[] council = [One(1, MonsterId.CouncilMember2, new Point(107, 100)) with { Type = MonsterType.SuperUnique, Mods = [(int)MonsterMod.ExtraStrong, (int)MonsterMod.FireEnchanted, (int)MonsterMod.Cursed] },
-            .. Enumerable.Range(2, 3).Select(i => One((uint)i, MonsterId.CouncilMember, new Point(104 + 3 * i, 102)) with { Type = MonsterType.Minion })];
+        // (Their minions carry what they do: "CouncilMember2/Minion/5+9+7" in the logs, 26 times.)
+        int[] mods = [(int)MonsterMod.ExtraStrong, (int)MonsterMod.FireEnchanted, (int)MonsterMod.Cursed];
+        Monster[] council = [One(1, MonsterId.CouncilMember2, new Point(107, 100)) with { Type = MonsterType.SuperUnique, Mods = [.. mods] },
+            .. Enumerable.Range(2, 3).Select(i => One((uint)i, MonsterId.CouncilMember, new Point(104 + 3 * i, 102)) with { Type = MonsterType.Minion, Mods = [.. mods] })];
         foreach (var life in new[] { 766, 617, 347 })
         {
             var now = character with { Stats = StatsOf(character, (StatId.Life, life)) };
@@ -285,6 +287,23 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
             threat.Assess(character, Here, [One(1, MonsterId.BurningDead, new(103, 100)) with { Type = type, Mods = mods }], ThreatStay.Working).LifePerSecond;
         Assert.True(Takes(MonsterType.Champion) > 1.3 * Takes(MonsterType.Normal));
         Assert.True(Takes(MonsterType.Unique, (int)MonsterMod.AuraEnchanted) > 1.3 * Takes(MonsterType.Unique));
+    }
+
+    // (Three packs in one tunnel of the Maggot Lair, each one's modifiers in everyone's blows: said to take 64,839 life, took 1,316; run4646 02:48:52, 2 January 2027.)
+    [GoldenFact]
+    public void What_makes_one_hit_harder_is_in_its_own_blows_and_an_aura_in_everyones()
+    {
+        var threat = Threat(Difficulty.Hell);
+        var character = Sorceress65(AreaId.TalRashasTomb1);
+        double Takes(int[] ofOne, int[] ofOther) => threat.Assess(character, Here,
+        [
+            One(1, MonsterId.BurningDead, new(103, 100)) with { Mods = ofOne },
+            One(2, MonsterId.BurningDead, new(100, 103)) with { Mods = ofOther },
+        ], ThreatStay.Working).LifePerSecond;
+        var (plain, strong, both) = (Takes([], []), Takes([(int)MonsterMod.ExtraStrong], []), Takes([(int)MonsterMod.ExtraStrong], [(int)MonsterMod.ExtraStrong]));
+        Assert.Equal((plain + both) / 2, strong, 1);
+        Assert.True(Takes([(int)MonsterMod.AuraEnchanted], []) > 1.4 * plain);
+        Assert.Equal(plain, Takes([(int)MonsterMod.MultipleShots], []), 1);
     }
 
     [GoldenFact]
