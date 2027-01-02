@@ -110,6 +110,17 @@ public sealed partial class HazardService
         return !player.Area.IsTown() && LeadsAmongCorpses(player.Position, to, Hazards(player));
     }
 
+    /// <summary>Whether an enemy near the character blows up corpses, and one lies about whose blast would hurt them.</summary>
+    /// <param name="player">The character.</param>
+    // (Farther than the bodies are seen from: healed up for before its reach, not in it.)
+    public bool BodiesToBlowUp(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Monsters?.CorpsesBlownUp(player.Position, SeenWithin + 15) is > 0 and var percent
+            && _reader.ReadCorpses().Any(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(player.Position) <= SeenWithin
+                && _hazards.Corpse(c, percent, player) is not null);
+    }
+
     internal static bool LeadsAmongCorpses(Point from, Point to, IReadOnlyList<Hazard> hazards)
     {
         var corpses = hazards.Where(h => h.IsCorpse).ToList();

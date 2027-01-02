@@ -952,6 +952,9 @@ D2Dotnet.Automation.Navigation.BlastRestInterjection.BlastRestInterjection(Syste
 D2Dotnet.Automation.Navigation.BlastRestInterjection.Priority.get -> int
 D2Dotnet.Automation.Navigation.BlastRestInterjection.Quiet.get -> int
 D2Dotnet.Automation.Navigation.BlastRestInterjection.Quiet.init -> void
+D2Dotnet.Automation.Navigation.BlastRestInterjection.BodiesAbout.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
+D2Dotnet.Automation.Navigation.BlastRestInterjection.BodiesAbout.init -> void
+D2Dotnet.Automation.Combat.HazardService.BodiesToBlowUp(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Navigation.BlastRestInterjection.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Navigation.BlastRestInterjection.Steps.init -> void
 D2Dotnet.Automation.Navigation.BlastRestInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool

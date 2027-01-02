@@ -241,6 +241,27 @@ public sealed class WalkerTests
         Assert.False(rest.Wants(context));
     }
 
+    [Theory]
+    [InlineData(78, true, true)]
+    [InlineData(95, true, false)]
+    [InlineData(78, false, false)]
+    public async Task Before_bodies_that_may_be_blown_up_the_character_heals_up_without_a_blast_before(int life, bool bodies, bool rests)
+    {
+        var (walker, movement, _, _, _) = Make();
+        var clock = new FakeClock();
+        movement.Life = life;
+        clock.OnWait = () => movement.Life++;
+        var drunk = 0;
+        var rest = new BlastRestInterjection(() => DateTime.MinValue, _ => ++drunk > 0, movement.Heart, movement.Queries(hurts: true), new FakeNavigation(), clock) { BodiesAbout = _ => bodies };
+        var context = new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Nihlathak"), () => false);
+        Assert.Equal(rests, rest.Wants(context));
+        if (!rests)
+            return;
+        await rest.RunAsync(context);
+        Assert.Equal((BlastRestInterjection.LifeToGoOn, 1), (movement.Life, drunk));
+        Assert.False(rest.Wants(context));
+    }
+
     private sealed class Spender : D2Dotnet.Automation.Build.IPointSpender
     {
         public int Times { get; private set; }

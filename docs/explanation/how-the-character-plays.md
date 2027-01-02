@@ -559,7 +559,7 @@ when the monsters are no danger to the character.
   One monster alone is drawn back like that too, once a step to its side has brought no hammer to it or there is no room for one.
   They wait there until the mercenary is back beside them, as those the mercenary held come only then. Where nobody follows even so, the character goes on fighting from there instead of going back again.
   While monsters that blow up as they die run up, hammers are thrown without a step or a wait, so that they are in the air before the monsters are near.
-  Once such a blast has hurt them and no monster is near, a character on foot heals up from the belt to 90 % of their life before going on, keeping two healing potions.
+  Once such a blast has hurt them and no monster is near, a character on foot heals up from the belt to 90 % of their life before going on, keeping two healing potions. So too before the bodies about Nihlathak.
   With a wall in the way of every hammer and others about, another monster is fought for two seconds, then this one again.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no

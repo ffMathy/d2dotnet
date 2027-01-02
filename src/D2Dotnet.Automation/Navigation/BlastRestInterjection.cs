@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Navigation;
 
 /// <summary>
 /// Life filled up from the belt before the character walks on, where monsters that blow up as they die have just taken life off them: a blast
-/// comes with the death and cannot be stepped out of, so what carries the character through the next ones is the life they come with.
+/// comes with the death and cannot be stepped out of, so what carries the character through the next ones is the life they come with. So too before
+/// the bodies that an enemy near may blow up (<see cref="BodiesAbout"/>).
 /// </summary>
 // (Six undead Stygian Dolls in the Durance of Hate took 200 life each of 971: three left 23 %, and the character walked on past a chest at 66 %
 // into the next two 9 s later at 80 %, out of the game at 20 %; run4135 02:09:02-02:09:19. The try before it ended in their death the same way,
@@ -68,6 +69,18 @@ public sealed class BlastRestInterjection : IInterjection
     /// <summary>No monster within this many subtiles while the character rests.</summary>
     public int Quiet { get; init; } = 25;
 
+    /// <summary>Whether bodies lie about that an enemy may blow up, a good share of their life each (Nihlathak); null: never.</summary>
+    // (Past the bodies of Nihlathak's guards at 78 % life, two of them blown up at once: 17 %, and the game left with the hall all but empty; run4672 12:03:14, 2 January 2027.)
+    public Func<MainPlayer, bool>? BodiesAbout { get; init; }
+
+    // Nearer than that one is a fight: those who stand and shoot do not keep the character from healing up first.
+    private const int QuietAmongBodies = 14;
+
+    // Nothing more to drink before the bodies: the character goes on, and it is not tried again for so long.
+    private DateTime _dryUntil = DateTime.MinValue;
+
+    private bool Bodies(MainPlayer player) => Now >= _dryUntil && BodiesAbout?.Invoke(player) == true;
+
     /// <summary>After the oncoming threats and the buffs, before the loot and the chests: those wait, and lead on to the next monsters.</summary>
     public int Priority => 160;
 
@@ -77,10 +90,12 @@ public sealed class BlastRestInterjection : IInterjection
     public bool Wants(InterjectionContext context)
     {
         var blast = _lastBlast();
-        if (Now - blast > Lately || blast == _nothingLeftFor || _walk.Retreating)
+        if (_walk.Retreating)
             return false;
         var player = _player.Player();
-        return Short(player) && !player.Area.IsTown() && Alone(player);
+        if (!Short(player) || player.Area.IsTown())
+            return false;
+        return Now - blast <= Lately && blast != _nothingLeftFor && Alone(player, Quiet) || Alone(player, QuietAmongBodies) && Bodies(player);
     }
 
     /// <inheritdoc/>
@@ -88,16 +103,17 @@ public sealed class BlastRestInterjection : IInterjection
     {
         await Steps.MarkAsync("healing up, as more that blow up may come", cancellationToken).ConfigureAwait(false);
         var (me, started) = (_player.Player(), Now);
+        var quiet = Bodies(me) ? QuietAmongBodies : Quiet;
         var (area, before, life, rose, dry) = (me.Area, me.LifePercent, LifeOf(me), started, false);
         if (!_drink(me))
             dry = true;
-        while (Short(me) && me.Area == area && Alone(me) && Now - started < Longest)
+        while (Short(me) && me.Area == area && Alone(me, quiet) && Now - started < Longest)
         {
             if (Now - rose >= Still)
             {
                 if (dry || !_drink(me))
                 {
-                    _nothingLeftFor = _lastBlast();
+                    (_nothingLeftFor, _dryUntil) = (_lastBlast(), Now + Lately);
                     break;
                 }
 
@@ -112,12 +128,12 @@ public sealed class BlastRestInterjection : IInterjection
             life = LifeOf(me);
         }
 
-        CombatLog.Line(_logger, $"Healed up after a blast: life {before}% to {me.LifePercent}% in {(Now - started).TotalSeconds:0.0} s{(Short(me) ? Alone(me) ? ", nothing more to drink" : ", a monster came" : "")}.");
+        CombatLog.Line(_logger, $"Healed up {(quiet == Quiet ? "after a blast" : "before the bodies that may be blown up")}: life {before}% to {me.LifePercent}% in {(Now - started).TotalSeconds:0.0} s{(Short(me) ? Alone(me, quiet) ? ", nothing more to drink" : ", a monster came" : "")}.");
     }
 
     private static bool Short(MainPlayer player) => player.LifePercent is > 0 and < LifeToGoOn;
 
     private static int LifeOf(MainPlayer player) => player.GetStat(StatId.Life) ?? 0;
 
-    private bool Alone(MainPlayer player) => !_monsters.Enemies(player.Position, Quiet).Any();
+    private bool Alone(MainPlayer player, int quiet) => !_monsters.Enemies(player.Position, quiet).Any();
 }

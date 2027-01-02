@@ -123,7 +123,7 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Doors = sp.Get<DoorService>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },
                 new BlastRestInterjection(() => sp.Get<SurvivalContextReader>().LastBlast, player => DrinkToSpare(sp, player), sp.Get<HeartbeatPlayer>(),
-                    sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<BlastRestInterjection>()) { Steps = sp.Get<StepScope>() },
+                    sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<BlastRestInterjection>()) { Steps = sp.Get<StepScope>(), BodiesAbout = player => sp.Get<HazardService>().BodiesToBlowUp(player) },
                 new DrinkAlongInterjection(() => sp.Get<PotionDrinker>().LastHealing, player => DrinkToSpare(sp, player, kept: 4), sp.Get<HeartbeatPlayer>(),
                     sp.Get<IWalkState>(), sp.Get<IGameClock>(), sp.Log<DrinkAlongInterjection>()),
                 new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Steps = sp.Get<StepScope>(), Doors = sp.Get<DoorService>() },
