@@ -153,6 +153,9 @@ public sealed class HammerPositioning : IPositioning
     // So many subtiles of the way behind them lie on the hammers' first turn: whoever follows walks through it, wherever in the passage they walk.
     private const int OfTheWay = 3;
 
+    // This near one of them, in subtiles, a tunnel is not wide enough to get past it.
+    private const double PastOne = 3.5;
+
     /// <summary>
     /// The way to the nearest place where those who follow walk into the hammers: open ground <paramref name="room"/> wide, or a spot in a
     /// passage whose last steps to it lie on the hammers' first turn (south round the corner of a tunnel, or east of those who come). Null for none.
@@ -185,7 +188,9 @@ public sealed class HammerPositioning : IPositioning
             foreach (var (dx, dy) in (ReadOnlySpan<(int, int)>)[(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)])
             {
                 var next = new Point(at.X + dx, at.Y + dy);
-                if (!cameFrom.ContainsKey(next) && grid.IsWalkable(next) && grid.IsWalkable(new Point(next.X, at.Y)) && grid.IsWalkable(new Point(at.X, next.Y)) && Nearest(next) >= near)
+                if (!cameFrom.ContainsKey(next) && grid.IsWalkable(next) && grid.IsWalkable(new Point(next.X, at.Y)) && grid.IsWalkable(new Point(at.X, next.Y))
+                    // (And beside one of them only away from it: no way past two in the tunnel to the far side of them.)
+                    && Nearest(next) is var off && off >= near && (off >= PastOne || off > Nearest(at)))
                 {
                     cameFrom[next] = (at, walked + 1);
                     open.Enqueue(next);

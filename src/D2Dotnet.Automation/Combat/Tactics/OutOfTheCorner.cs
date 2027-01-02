@@ -71,6 +71,7 @@ public sealed class OutOfTheCorner : IFightTactic
     private readonly IActivityReporter _reporter;
     private readonly ICharacterProfileProvider _profiles;
     private readonly ILogger _logger;
+    private readonly HammerPositioning _hammers;
 
     /// <summary>Takes the steps through <paramref name="movement"/>.</summary>
     /// <param name="monsters">The enemies about them.</param>
@@ -90,6 +91,7 @@ public sealed class OutOfTheCorner : IFightTactic
         ArgumentNullException.ThrowIfNull(profiles);
         (_monsters, _movement, _player, _clock, _reporter, _profiles) = (monsters, movement, player, clock, reporter, profiles);
         _logger = logger ?? NullLogger.Instance;
+        _hammers = new HammerPositioning { Within = monsters.HitWithin, Room = monsters.RoomBeside };
     }
 
     /// <inheritdoc/>
@@ -103,9 +105,10 @@ public sealed class OutOfTheCorner : IFightTactic
         if (_profiles.For(player).Style.Kind != CombatKind.Stationary || session.StepsOutOfTheCorner >= MostSteps || HammerPositioning.IsOpen(player.Position, grid))
             return TacticResult.Pass;
         var pack = _monsters.Enemies(player.Position, PackWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && grid.IsLineClear(player.Position, m.Position)).ToList();
-        // (One the hammers come to from here all the same is thrown at. One alone is stepped round first; where that step brought no hammer to it, it is drawn back too: a Sand
-        // Warrior due south in a tunnel, where no hammer comes, took half of their life in 10 s and none was thrown; run4638 01:05:20-01:05:30, 2 January 2027.)
-        if (pack.Count < (session.MovesWithoutAttack > 0 ? 1 : HammerPositioning.CrowdAbout) || pack.Exists(m => HammerPositioning.Passes(player.Position, m.Position, grid, _monsters.HitWithin(m))))
+        // (One the hammers come to from here all the same is thrown at. One alone is stepped round first; where that step brought no hammer to it, or there is no place for one, it is drawn back too: a Sand
+        // Warrior due south in a tunnel, where no hammer comes, took half of their life in 10 s and none was thrown; run4638 01:05:20-01:05:30, 2 January 2027.
+        // Two of them and no place round either: 9 s without a hammer, until a third came in sight, the character went back, and all three were dead in 11 s; run4639 01:27:56-01:28:27.)
+        if (pack.Count < (session.MovesWithoutAttack > 0 || pack.Count > 0 && _hammers.SpotToAttackFrom(player, context.Target, grid, session.BlockedSpots, pack) is null ? 1 : HammerPositioning.CrowdAbout) || pack.Exists(m => HammerPositioning.Passes(player.Position, m.Position, grid, _monsters.HitWithin(m))))
             return TacticResult.Pass;
         var near = Way(BesideAWall, StepsAway);
         // (Only from one who is upon them: a pack that has not noticed them stays where it is. Fifteen times back to a room 8 to 17 steps off and 3 s of waiting there for

@@ -268,6 +268,7 @@ public sealed partial class FightEngineTests
     [InlineData(true, 8, 4, 0, false)] // none of them is upon the character yet: they would not follow
     [InlineData(true, 4, 1, 0, false)] // one alone is stepped round first
     [InlineData(true, 4, 1, 1, true)] // and drawn back once a step brought no hammer to it
+    [InlineData(true, 2, 2, 0, true)] // two with no room to stand round them: drawn back at once; run4639 01:27:56
     public async Task In_a_tunnel_without_a_room_a_hammer_thrower_goes_round_the_corner_where_the_pack_walks_into_the_hammers(bool southward, int off, int foes, int steps, bool goes)
     {
         var f = new Fixture();
