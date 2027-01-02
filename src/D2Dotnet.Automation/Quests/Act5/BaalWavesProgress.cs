@@ -20,6 +20,9 @@ public sealed class BaalWavesProgress
     internal int? UnhurtLife { get; set; }
     internal int TripsInVain { get; set; }
 
+    // Whether the character went home for the mercenary's life from monsters the character hurts too, and has not stayed for long since.
+    internal bool TookThemHome { get; set; }
+
     /// <summary>A new game: the waves are to come again.</summary>
     public void ForgetGame()
     {
@@ -29,5 +32,6 @@ public sealed class BaalWavesProgress
         LedAway = 0;
         UnhurtLife = null;
         TripsInVain = 0;
+        TookThemHome = false;
     }
 }

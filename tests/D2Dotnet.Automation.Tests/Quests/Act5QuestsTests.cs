@@ -529,6 +529,15 @@ public sealed class Act5QuestsTests
     public void The_mercenary_is_taken_home_before_they_die_in_the_throne_room(int? life, int about, int unhurt, int portals, bool home) =>
         Assert.Equal(home, BaalWavesTactic.SavesMercenary(life, about, unhurt, portals));
 
+    // (Two visits of ten and three seconds to seven Serpent Magi by the portal, none killed: run4717 21:02:22-21:02:52, 2 January 2027.)
+    [Theory]
+    [InlineData(false, 3, 0, false)] // the first time
+    [InlineData(true, 3, 0, true)]
+    [InlineData(true, 15, 0, false)] // fought on for a while meanwhile
+    [InlineData(true, 3, 6, false)] // those only the mercenary hurts
+    public void The_mercenary_is_not_taken_home_again_at_once_from_monsters_the_character_kills(bool tookThemHome, int stayed, int unhurt, bool stays) =>
+        Assert.Equal(stays, BaalWavesTactic.StaysAllTheSame(tookThemHome, TimeSpan.FromSeconds(stayed), unhurt));
+
     [Theory]
     [InlineData(null, 600, false)] // the first time
     [InlineData(600, 595, true)]
