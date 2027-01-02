@@ -484,7 +484,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             {
                 var after = _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
                 Shots?.WentBy(player.Position, target, after, Casts.TraitOf(chosen) is { Wanders: true } ? looked.Nearest : null);
-                if (target.Type is MonsterType.Unique || after is not null && after.LifePercent >= target.LifePercent)
+                // (Hammers that hurt too: with only the vain ones told, no place they work from could be held against one they do not; 2 January 2027.)
+                if (target.Type is MonsterType.Unique || after is not null && after.LifePercent >= target.LifePercent || _profiles.For(player).Style.Kind == CombatKind.Stationary)
                     Log($"{chosen} at {target.Class}: {looked.Casts} casts in {(Now() - deadline).TotalMilliseconds + 900:F0} ms, {(lead is null ? "at it" : "led")}, {aim.Position.DistanceTo(player.Position):F0} away ({aim.Position.X - player.Position.X},{aim.Position.Y - player.Position.Y}), gone {after?.Position.DistanceTo(aim.Position) ?? 0:F0} from there since, its life "
                         + $"{target.LifePercent}% -> {after?.LifePercent ?? 0}%; {looked}.");
             });
