@@ -213,6 +213,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 last = Now();
             }
 
+            await _steps.MarkAsync("waiting for what is left of the wave to follow", cancellationToken).ConfigureAwait(false);
             await bot.Clock.UntilAsync(() => GoesOn(off()) || SomeBeside(), TimeSpan.FromMilliseconds(500), "EveOfDestruction.LeadAway", cancellationToken).ConfigureAwait(false);
         }
     }
