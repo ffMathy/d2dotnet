@@ -1351,6 +1351,35 @@ public sealed partial class InteractionTests
         Assert.Equal(cast ? 1 : 0, casts);
     }
 
+    // (Fourteen clicks at Harrogath's waypoint and gate, none answered until the buttons were let go of; run4694 16:26:01-16:26:28, 2 January 2027.)
+    [Fact]
+    public async Task The_buttons_are_let_go_of_when_click_after_click_moves_nothing()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.LargeChestRight, Position = new Point(103, 100), IsSelectable = true });
+        f.Movement.Mode = 1;
+        var held = new Buttons();
+        var objects = new ObjectInteractor(f.Movement.Heart, f.Movement, f.Movement, f.Navigation, f.Navigation, f.Navigation, f.Navigation.Proof, RecordingBus.Of(_ => { }),
+            f.Scene.Reader, new GameDatabase(new NoFiles()), f.Clock, f.ObjectLines) { Held = held };
+        Assert.True(await objects.UseObjectAsync(ObjectId.LargeChestRight, until: () => held.LetGo > 0));
+        Assert.Equal(1, held.LetGo);
+        // (Two in vain, and the next is answered.)
+        Assert.Equal(3, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
+    }
+
+    private sealed class Buttons : IButtonHold
+    {
+        public int LetGo { get; private set; }
+
+        public IDisposable HoldRight() => throw new NotSupportedException();
+
+        public void HoldLeft(TimeSpan length) => throw new NotSupportedException();
+
+        public void LetGoOfHeld() => LetGo++;
+
+        public void FollowHeld() => throw new NotSupportedException();
+    }
+
     [Fact]
     public async Task An_object_out_of_sight_with_no_preset_is_a_failure()
     {

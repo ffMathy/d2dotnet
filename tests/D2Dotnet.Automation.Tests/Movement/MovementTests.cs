@@ -987,6 +987,36 @@ public sealed class MovementTests
         Assert.InRange(legacy.At.DistanceTo(spot), onTheSpot ? 0 : 2, onTheSpot ? 1.9 : 3);
     }
 
+    // (A throw ends the walk where they are: seven of twelve steps onto the hammers' way ended 1 to 1.4 off it; run4695 16:50:03-16:53:44, 2 January 2027.)
+    [Theory]
+    [InlineData(3)]
+    [InlineData(7)]
+    public async Task A_step_to_the_very_spot_is_over_only_once_the_character_is_on_it(int off)
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        var spot = new Point(legacy.At.X + off, legacy.At.Y);
+        var moved = clock.Time.GetUtcNow();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.Mode = 3;
+        };
+        // (They walk on by themselves once the key is pressed, a subtile each tenth of a second, and stand on the spot.)
+        legacy.ModeNow = () =>
+        {
+            if (legacy.Mode == 3 && clock.Time.GetUtcNow() - moved >= TimeSpan.FromMilliseconds(100))
+            {
+                moved = clock.Time.GetUtcNow();
+                legacy.At = new Point(Math.Min(legacy.At.X + 1, spot.X), legacy.At.Y);
+                legacy.Mode = legacy.At == spot ? 1u : 3u;
+            }
+
+            return legacy.Mode ?? 1u;
+        };
+        Assert.True(await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true) { OnTheSpot = true }, spot));
+        Assert.Equal(spot, legacy.At);
+    }
+
     // (The whole 0.6 s of a step went by in one throw, and the next 16 flew from the same spot; run4176 14:43:50, 26 December 2026.)
     // (An Arctic Blast blows for 35 frames at one press; run4410 07:26:44, 29 December 2026.)
     [Theory]

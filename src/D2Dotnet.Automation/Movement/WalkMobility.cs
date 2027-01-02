@@ -205,8 +205,8 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         if (context.IsStraight)
         {
             var near = _player.Player().Position.DistanceTo(to) <= ThereWithin;
-            return await RunToAsync(to, near ? 0 : ThereWithin, cancellationToken).ConfigureAwait(false)
-                && (near || !context.OnTheSpot || await RunToAsync(to, 0, cancellationToken, underWay: true).ConfigureAwait(false));
+            return await RunToAsync(to, near ? 0 : ThereWithin, cancellationToken, exact: near && context.OnTheSpot).ConfigureAwait(false)
+                && (near || !context.OnTheSpot || await RunToAsync(to, 0, cancellationToken, underWay: true, exact: true).ConfigureAwait(false));
         }
 
         await _walker.Value.WalkToAsync(_grid.GridHere(), to, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -380,8 +380,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         RunToAsync(point, _player.Player().Position.DistanceTo(point) <= ThereWithin ? 0 : ThereWithin, cancellationToken);
 
     // The run, to within so many subtiles of the point; beside it and moving no more (someone stands on it) is there too.
-    // (Under way: they run to it already, the key pressed.)
-    private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken, bool underWay = false)
+    // (Under way: they run to it already, the key pressed. Exact: one beside it and walking on is not there yet, as the next throw ends the walk where they are: seven of twelve steps
+    // onto the hammers' way ended 1 to 1.4 off it; run4695 16:50:03-16:53:44, 2 January 2027.)
+    private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken, bool underWay = false, bool exact = false)
     {
         bool There(Point at) => at.DistanceTo(point) <= within;
         static bool Walks(MainPlayer player) => player.Mode is 2 or 3 or 6; // (Walking, running, walking in town.)
@@ -391,6 +392,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             await _clock.UntilAsync(() => !_player.Player().IsInAction, GameFrames.LongestAction, "MoveTo.ActionEnds", cancellationToken).ConfigureAwait(false);
         var start = _player.Player().Position;
         bool Beside(Point at) => at != start && at.DistanceTo(point) < 2;
+        bool Ended(MainPlayer at) => There(at.Position) || within == 0 && Beside(at.Position) && (!exact || !Walks(at) && !at.IsInAction);
         var (began, stoodAt) = (Now(), start);
         // Round a corner the run follows the way, not the line into the wall. (Slayers beyond a rampart of the Arreat Plateau, the way to them
         // through its gate: run at straight, 7.5 s of five walks and 5.2 s of two against the stones, run3973 01:34:57 and 01:36:45, 24 December
@@ -416,7 +418,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             if (shortStep && player.Position != stoodAt)
                 seen.Add($"{player.Position.X},{player.Position.Y} at {Since()}");
             // (Beside it is there too: the game walks on to the spot aimed at.)
-            if (There(player.Position) || (shortStep && Beside(player.Position)))
+            if (Ended(player))
             {
                 _shortStepsThere += shortStep ? 1 : 0;
                 return true;
@@ -461,7 +463,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             // lands as much further on as they have moved since. (One step off the spot, six past it and still running: run3966 00:13:34.)
             if (shortStep && pressed && Walks(player))
             {
-                await _clock.UntilAsync(() => _player.Player() is var now && (Beside(now.Position) || !Walks(now)), TimeSpan.FromMilliseconds(120), "MoveTo",
+                await _clock.UntilAsync(() => _player.Player() is var now && (Ended(now) || !Walks(now)), TimeSpan.FromMilliseconds(120), "MoveTo",
                     cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -476,7 +478,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             if (shortStep && _reader.ReadHover() is { } under)
                 seen.Add($"on {under.Type} {under.Id.Value}{(_monsters.Enemies(player.Position, 10).FirstOrDefault(m => m.Id == under.Id) is { } it ? $" ({it.Class} at {it.Position.X},{it.Position.Y})" : "")}");
             // (The key's pace, 120 ms, ended the moment the character is there.)
-            await _clock.UntilAsync(() => _player.Player().Position is var now && (There(now) || (shortStep && Beside(now))), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => _player.Player() is var now && Ended(now), TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         if (shortStep)

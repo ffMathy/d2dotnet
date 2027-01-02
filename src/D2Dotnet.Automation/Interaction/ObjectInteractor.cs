@@ -45,6 +45,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     /// <summary>What the character puts on and calls in town before a red portal takes them out of it (null: nothing).</summary>
     public Func<CancellationToken, Task>? Ready { get; init; }
 
+    /// <summary>The input's held buttons, let go of when click after click moves nothing (null: never let go of).</summary>
+    public IButtonHold? Held { get; init; }
+
     /// <summary>The loading screen waited out behind an object that leads to another area (null: not waited for).</summary>
     public Navigation.IAreaTransitionWaiter? Transitions { get; init; }
 
@@ -141,7 +144,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     private async Task<bool> UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
         var name = NameOf(objectClass);
-        var walks = 0;
+        var (walks, unmoved) = (0, 0);
         for (var attempt = 0; attempt < sides; attempt++)
         {
             var player = Player();
@@ -220,6 +223,14 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                     continue;
                 }
 
+                // (A button the game takes for held keeps every click from it: fourteen clicks at Harrogath's waypoint and gate in 27 s, and the first after the buttons were let go of for a
+                // walk that stalled was answered; run4694 16:26:01-16:26:28, 2 January 2027.)
+                if (nothing == NeverMoved && ++unmoved % 2 == 0 && Held is { } held)
+                {
+                    held.LetGoOfHeld();
+                    Log($"{unmoved} clicks the character never moved for: the buttons and Shift let go of, should the game take one for held.");
+                }
+
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());
                 Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): their mode {before.Mode} at the click and {after.Mode} now, "
@@ -248,6 +259,8 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
     // A cap on a wait that ends on the object's own mode (the slowest, the Arcane Sanctuary's portal, opens in 1.5 s).
     private static readonly TimeSpan OpensWithin = TimeSpan.FromSeconds(3);
+
+    private const string NeverMoved = "the character never moved for it";
 
     private static string OffsetFrom(MainPlayer player, GameObject target) => $"{player.Position.X - target.Position.X},{player.Position.Y - target.Position.Y}";
 
@@ -322,7 +335,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
             else if (moved)
                 return null;
             if (!moved && now - began >= UseBegins)
-                return away <= UpTo ? null : "the character never moved for it";
+                return away <= UpTo ? null : NeverMoved;
             if (now - began >= UseLasts)
                 return "the character is still at it";
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "UseObject", cancellationToken).ConfigureAwait(false);
@@ -346,7 +359,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
             else if (acted)
                 over ??= now;
             if (!acted && now - began >= UseBegins)
-                return "the character never moved for it";
+                return NeverMoved;
             if (over is { } since && now - since >= UseOver)
                 return "the character moved, and it brought nothing";
             if (now - began >= UseLasts)
