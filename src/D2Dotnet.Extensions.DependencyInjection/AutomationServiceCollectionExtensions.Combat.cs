@@ -336,7 +336,7 @@ public static partial class AutomationServiceCollectionExtensions
                     Until: () => clock.Time.GetUtcNow() >= until || sp.Get<FightBuffs>().IsArmourDue(player.Player()), What: "a corner to stand behind"), token).ConfigureAwait(false);
             },
             Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
-        var intoReach = new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters, Time = clock.Time };
+        var intoReach = new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters, Time = clock.Time, Portal = p => PortalOnFoot(sp, p) };
         var layTraps = new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles)
             { Steps = sp.Get<StepScope>(), Monsters = monsters, Character = player.Player, InFire = () => HazardService.InFire(player.Player().Position, hazards.GroundFire()) };
         var walls = new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters };

@@ -33,6 +33,9 @@ public sealed class MoveIntoReach : IFightTactic
     /// <summary>The time, for steps to where hammers come to more of a pack, one in a while (null: none are taken).</summary>
     public TimeProvider? Time { get; init; }
 
+    /// <summary>Their own town portal standing in the level of a character on foot (null: none): a step to where hammers come to more of a pack stays by it, as every step aside does.</summary>
+    public Func<D2Dotnet.Game.MainPlayer, Point?>? Portal { get; init; }
+
     private DateTimeOffset _steppedForMore;
 
     // What was foreseen of the hammers from one place, to be told beside what came of it.
@@ -85,7 +88,9 @@ public sealed class MoveIntoReach : IFightTactic
         if (pack.Count < 2 || Time.GetUtcNow() - _steppedForMore < TimeSpan.FromSeconds(HammerPositioning.StaysGood))
             return null;
         var bursts = pack.Where(_monsters.ExplodesOnDeath).ToList();
-        return _hammers.BetterPlace(player.Position, context.Grid, pack, p => context.Session.BlockedSpots.Any(b => b.DistanceTo(p) < 2)
+        // (Four steps to where the hammers came to three of five champion Blood Lords: their portal 14 off, and the game left at 48 % of their life, 666 a second; run4698 17:12:28.)
+        var byPortal = ByOwnPortal.Spots(Portal?.Invoke(player), player.Position) is { } by && by(player.Position) ? by : null;
+        return _hammers.BetterPlace(player.Position, context.Grid, pack, p => context.Session.BlockedSpots.Any(b => b.DistanceTo(p) < 2) || byPortal is not null && !byPortal(p)
             // (Nor up to one that blows up as it dies.)
             || bursts.Any(m => m.Position.DistanceTo(p) is < 4 and var off && off < m.Position.DistanceTo(player.Position)));
     }

@@ -865,8 +865,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var hops = _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true));
         var within = hops ? BroughtWithin : OnFootWithin;
         if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, within)
-            || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
+            || ScrollsCarried() <= ScrollsKept)
             return;
+        if (_roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen))
+        {
+            NotBrought(player, "one within reach or a shot on its way");
+            return;
+        }
+
         // (One who walks needs it for the fight ahead, and opens it once that is in sight: through ground already cleared eight were opened in 28 s, half a second and a
         // scroll each; run4388 22:50:17-22:50:45, 28 December 2026.)
         // (Nor for a straggler or two, who send nobody home: 19 opened in five minutes of Hell's Jail, fights of 0 to 1 % of a life; run4389 23:21-23:22, 28 December 2026.)
@@ -902,7 +908,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             }
 
             if (WaitsForRoom())
+            {
+                NotBrought(player, $"in the line of {shooters.Count} whose shots hit hard");
                 return;
+            }
         }
 
         _heldSince = null;
@@ -926,7 +935,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             || NextToNothing(player, [.. _roles.Monsters.Enemies(player.Position, OnFootWithin)]))
             return false;
         if (WaitsForRoom())
+        {
+            NotBrought(player, $"in the fight: one that strikes hard within {StruckWithin}, or in the line of {HardShotsInLine(player).Count} whose shots hit hard");
             return false;
+        }
+
         _heldSince = null;
         await Steps.MarkAsync("opening another way out", cancellationToken).ConfigureAwait(false);
         Log(_logger, "The fight has led away from their portal: another opened here.");
@@ -970,6 +983,17 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private const int StruckWithin = 10;
     private static readonly TimeSpan LongestHeld = TimeSpan.FromSeconds(5);
     private DateTime? _heldSince;
+
+    // Why no way out is opened with a pack about that is worth one: told once in two seconds.
+    private DateTime _notBroughtTold;
+
+    private void NotBrought(MainPlayer player, string why)
+    {
+        if (Now() - _notBroughtTold < TimeSpan.FromSeconds(2) || !WorthAWayOut(player, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)], APack))
+            return;
+        _notBroughtTold = Now();
+        Log(_logger, $"No way out opened here yet: {why}; {ForWhom(player)}.");
+    }
 
     // Whether their portal stands within (reach): the one seen, or the last one opened, which the game drops from its objects some way off.
     private bool StandsWithin(MainPlayer player, int reach) => OwnPortalHere(player, reach) is not null

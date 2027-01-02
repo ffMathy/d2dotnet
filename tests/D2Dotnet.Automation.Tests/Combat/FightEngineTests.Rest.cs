@@ -1250,6 +1250,12 @@ public sealed partial class FightEngineTests
         Assert.Single(attack.Attacks);
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
         Assert.True(walk.StepsForMore(f.Context(f.World.Monsters[2])));
+        // By their own portal, as far off as a step aside goes, that place is none: none is walked to that leads further from it.
+        var place = f.Movement.Moves[0].To;
+        var portal = place.X != x ? new Point(x - 15 * Math.Sign(place.X - x), y) : new Point(x, y - 15 * Math.Sign(place.Y - y));
+        Assert.True(place.DistanceTo(portal) > ByOwnPortal.Near);
+        await new MoveIntoReach(f.Movement, f.Roles.Heart, f.Reporter, profiles: hammers) { Monsters = f.Monsters, Time = f.Clock.Time, Portal = _ => portal }.TryAsync(f.Context(f.World.Monsters[2]));
+        Assert.All(f.Movement.Moves.Skip(1), m => Assert.True(m.To.DistanceTo(portal) <= ByOwnPortal.Near));
         // One alone has the steps of its own.
         f.World.Monsters.RemoveRange(1, 2);
         Assert.False(walk.StepsForMore(f.Context(f.World.Monsters[0])));
