@@ -380,8 +380,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         RunToAsync(point, _player.Player().Position.DistanceTo(point) <= ThereWithin ? 0 : ThereWithin, cancellationToken);
 
     // The run, to within so many subtiles of the point; beside it and moving no more (someone stands on it) is there too.
-    // (Under way: they run to it already, the key pressed. Exact: one beside it and walking on is not there yet, as the next throw ends the walk where they are: seven of twelve steps
-    // onto the hammers' way ended 1 to 1.4 off it; run4695 16:50:03-16:53:44, 2 January 2027.)
+    // (Under way: they run to it already, the key pressed. Exact: one beside it and coming nearer is not there yet, as the next throw ends the walk where they are: seven of twelve steps
+    // onto the hammers' way ended 1 to 1.4 off it; run4695 16:50:03-16:53:44, 2 January 2027. But the moment they are on it or go away from it again: the game runs them four to six
+    // subtiles for a step of two, and eight of fifteen waited for to stand went past the spot, half a second each; run4698 17:09:51-17:10:02.)
     private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken, bool underWay = false, bool exact = false)
     {
         bool There(Point at) => at.DistanceTo(point) <= within;
@@ -391,8 +392,23 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         if (_player.Player().IsInAction)
             await _clock.UntilAsync(() => !_player.Player().IsInAction, GameFrames.LongestAction, "MoveTo.ActionEnds", cancellationToken).ConfigureAwait(false);
         var start = _player.Player().Position;
-        bool Beside(Point at) => at != start && at.DistanceTo(point) < 2;
-        bool Ended(MainPlayer at) => There(at.Position) || within == 0 && Beside(at.Position) && (!exact || !Walks(at) && !at.IsInAction);
+        var (nearest, nearestAt) = (double.MaxValue, start);
+        bool Ended(MainPlayer at)
+        {
+            if (There(at.Position))
+                return true;
+            if (within != 0 || at.Position == start)
+                return false;
+            var off = at.Position.DistanceTo(point);
+            if (!exact || !Walks(at) && !at.IsInAction)
+                return off < 2;
+            if (nearest < 2 && at.Position != nearestAt && off >= nearest)
+                return true;
+            if (off < nearest)
+                (nearest, nearestAt) = (off, at.Position);
+            return false;
+        }
+
         var (began, stoodAt) = (Now(), start);
         // Round a corner the run follows the way, not the line into the wall. (Slayers beyond a rampart of the Arreat Plateau, the way to them
         // through its gate: run at straight, 7.5 s of five walks and 5.2 s of two against the stones, run3973 01:34:57 and 01:36:45, 24 December

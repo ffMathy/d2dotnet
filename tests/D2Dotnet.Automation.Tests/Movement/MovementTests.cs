@@ -1017,6 +1017,34 @@ public sealed class MovementTests
         Assert.Equal(spot, legacy.At);
     }
 
+    // (A step of two ran them four to six, straight past the spot; run4698 17:09:51, 2 January 2027.)
+    [Fact]
+    public async Task A_step_that_runs_past_its_spot_is_over_as_soon_as_it_goes_away_from_it()
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        var start = legacy.At;
+        var moved = clock.Time.GetUtcNow();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.Mode = 3;
+        };
+        // (They pass a subtile beside it, and run on.)
+        legacy.ModeNow = () =>
+        {
+            if (legacy.Mode == 3 && clock.Time.GetUtcNow() - moved >= TimeSpan.FromMilliseconds(100))
+            {
+                moved = clock.Time.GetUtcNow();
+                legacy.At = new Point(legacy.At.X + 1, legacy.At.Y);
+            }
+
+            return legacy.Mode ?? 1u;
+        };
+        var spot = new Point(start.X + 2, start.Y + 1);
+        Assert.True(await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true) { OnTheSpot = true }, spot));
+        Assert.InRange(legacy.At.DistanceTo(spot), 0, 1.5);
+    }
+
     // (The whole 0.6 s of a step went by in one throw, and the next 16 flew from the same spot; run4176 14:43:50, 26 December 2026.)
     // (An Arctic Blast blows for 35 frames at one press; run4410 07:26:44, 29 December 2026.)
     [Theory]
