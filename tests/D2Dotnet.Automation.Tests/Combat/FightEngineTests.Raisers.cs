@@ -104,6 +104,33 @@ public sealed partial class FightEngineTests
         Assert.Equal(lands, reach.Landing(f.Roles.Character, raiser, f.Roles.GridHere()) is not null);
     }
 
+    // (20 to 26 ms for each of a pack of Hell Witches, half of it for a hop the character does not have: run4720 21:23:58, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(false, true, 0)] // on foot, a wall between: nothing to work out
+    [InlineData(false, false, 1)] // on foot, in sight: how far they reach, once
+    [InlineData(true, true, 2)] // with a hop: how far the shot flies as well
+    public void What_the_character_would_cast_is_asked_only_where_it_matters(bool hops, bool wall, int asked)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var at = f.Roles.Character.Position;
+        var cells = new ushort[200 * 200];
+        for (var y = 0; wall && y < 200; y++)
+            cells[y * 200 + at.X + 4] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.ThroneOfDestruction, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var witch = Foe(1, new Point(at.X + 9, at.Y), kind: MonsterId.HellWitch);
+        f.World.Monsters.Add(witch);
+        var times = 0;
+        var shots = new CastReach(CharacterProfileProvider.Default, () => GoldenGame.Install!.Data.SkillTraits, () =>
+        {
+            times++;
+            return new KeptAttack();
+        });
+
+        _ = new RaiserReach(f.Monsters, f.Hazards, _ => hops, (_, _) => false) { Reach = shots }.Reaches(f.Roles.Character, witch, grid);
+
+        Assert.True(hops ? times >= asked : times == asked, $"asked {times} times");
+    }
+
     // (Three Preserved Dead killed nine times over, two Horadrim Ancients raising them from behind them: run4347 13:26:54-13:28:25, 28 December 2026.)
     [GoldenTheory]
     [InlineData(MonsterId.HoradrimAncient, 2, 75, 75, false, MonsterId.PreservedDead, 6, true)]

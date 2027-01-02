@@ -52,13 +52,24 @@ public sealed class RaiserReach
                 || known.At.DistanceTo(player.Position) <= Same && known.Raiser.DistanceTo(raiser.Position) <= Same && Time is { } time && time.GetElapsedTime(known.When) < Kept))
             return known.Reaches;
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        var reach = ReachAt(player, raiser);
-        var reachTook = watch.Elapsed.TotalMilliseconds;
-        var reaches = Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
-        var freeTook = watch.Elapsed.TotalMilliseconds - reachTook;
-        reaches = reaches || Landing(player, raiser, grid, reach, any: true) is not null || WalksTo(player, raiser, grid);
+        // (What costs next to nothing first. Each look at the skill they would use on it takes 4 to 20 ms, and it was asked for one on foot too, behind a wall, and a second time for a hop
+        // the character does not have: 20 to 26 ms for each of a pack of Hell Witches, 170 to 190 ms a look, 80 % to 42 % of the life meanwhile and out of the game;
+        // run4720 21:23:58-21:24:02, 2 January 2027.)
+        var hops = CanHop(player);
+        var hopTook = watch.Elapsed.TotalMilliseconds;
+        var (reaches, reachTook, freeTook) = (false, 0.0, 0.0);
+        if (hops || grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth))
+        {
+            var reach = ReachAt(player, raiser);
+            reachTook = watch.Elapsed.TotalMilliseconds - hopTook;
+            reaches = Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
+            freeTook = watch.Elapsed.TotalMilliseconds - hopTook - reachTook;
+            reaches = reaches || Landing(player, raiser, grid, reach, any: true) is not null;
+        }
+
+        reaches = reaches || WalksTo(player, raiser, grid);
         if (watch.Elapsed.TotalMilliseconds > 20 && Log is { } log)
-            log($"Slow: whether the character reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: their reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing {watch.Elapsed.TotalMilliseconds - reachTook - freeTook:F0} ms.");
+            log($"Slow: whether the character reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: whether they can hop {hopTook:F0} ms, their reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing or the walk {watch.Elapsed.TotalMilliseconds - hopTook - reachTook - freeTook:F0} ms.");
         if (generation is { } then)
         {
             if (_known.Count > 64)
@@ -68,6 +79,18 @@ public sealed class RaiserReach
 
         return reaches;
     }
+
+    // Whether the character can hop, asked once for each read of the game: the same for every monster.
+    private bool CanHop(MainPlayer player)
+    {
+        if (Generation?.Current is not { } now)
+            return _canHop(player);
+        if (_hops is not { } known || known.Generation != now)
+            _hops = known = (now, _canHop(player));
+        return known.Can;
+    }
+
+    private (long Generation, bool Can)? _hops;
 
     // On foot to one that raises the others: no farther off than this, above this much life (percent), no more than this much of it lost in the last seconds, and with none
     // of the others within so many steps of the way.
@@ -93,7 +116,7 @@ public sealed class RaiserReach
         ArgumentNullException.ThrowIfNull(grid);
         if (Time is not { } time || Vitals is not { } vitals || player.LifePercent is not { } life || life <= WalksAbove
             || _monsters.Sightings?.RaisedLately(time.GetUtcNow().UtcDateTime) != true || !(_monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser))
-            || player.Position.DistanceTo(raiser.Position) > WalkAtMost || _canHop(player)
+            || player.Position.DistanceTo(raiser.Position) > WalkAtMost || CanHop(player)
             || vitals.HighestWithin(time.GetUtcNow().UtcDateTime, LostLately, life) - life > LittleLost
             || grid.FindPath(player.Position, raiser.Position) is not { Count: > 1 and <= WalkAtMost + Clear } way)
             return false;
@@ -149,10 +172,12 @@ public sealed class RaiserReach
     // another and so go first, up to 0.7 s of looking for a fight among their hydras; run4221 05:22:01-05:22:20, 27 December 2026.)
     private Point? Landing(MainPlayer player, Monster raiser, MapGrid grid, int reach, bool any = false)
     {
+        if (!CanHop(player))
+            return null;
         // (From across what cannot be walked, as far as the shot flies: Lord De Seis on their platform, eighteen steps of lava before it, every spot within range of them on the
         // lava or among their guards, and the character was put down beside them, 81 % to 3 % in 2 s, where the near edge is 21 off; run4066 06:19:46, 25 December 2026.)
         var far = Math.Max(reach, (int)Math.Min(Reach?.Flight(player, raiser) ?? 0, Across));
-        if (player.Position.DistanceTo(raiser.Position) > Hop + far || !_canHop(player))
+        if (player.Position.DistanceTo(raiser.Position) > Hop + far)
             return null;
         var stoppedBy = Reach?.StoppedBy(player, raiser) ?? CollisionMap.MissileFlight;
         var others = Others(player, raiser, reach);

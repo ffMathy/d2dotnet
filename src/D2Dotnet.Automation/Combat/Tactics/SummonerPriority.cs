@@ -105,12 +105,12 @@ public sealed class SummonerPriority : IFightTactic
         // (Nor a fight aside from a boss's: the boss is what the fight was asked for, and it goes back to that one.)
         if (!context.Session.AsideFromABoss && !(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Where(m => _monsters.KillFirstRank(m) > rank && !OutOfReach(m) && Selector?.HardlyHurt(player, m) != true && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && !LeftToABlast(player, m) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            // (Those that matter most first, and no farther than the first in reach: whether the character reaches one is the dear part.)
+            && nearSummoners.OrderByDescending(_monsters.KillFirstRank).FirstOrDefault(m => _monsters.KillFirstRank(m) > rank && !OutOfReach(m) && Selector?.HardlyHurt(player, m) != true && !(_passedBy.TryGetValue(m.Id, out var until) && until > Time.GetUtcNow()) && !LeftToABlast(player, m) && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
-                                              && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null)))
-                .MaxBy(_monsters.KillFirstRank) is { } first)
+                                              && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))) is { } first)
         {
             _expected = (first.Id, _monsters.KillFirstRank(first));
             return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? ForACurser : ForASummoner);
