@@ -76,9 +76,24 @@ public sealed partial class GoalRunner
     public ActivityChoice? Next(IGoal goal, ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(goal);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var candidates = goal.Candidates(context).ToList();
-        return HandedOver(candidates, context) ?? (_selector.Next(candidates, context) is { } next ? BeforeLevelling(next, candidates, context) : null);
+        var listed = watch.ElapsedMilliseconds;
+        var handed = HandedOver(candidates, context);
+        var (asked, picked) = (watch.ElapsedMilliseconds, 0L);
+        var choice = handed;
+        if (handed is null && _selector.Next(candidates, context) is { } next)
+        {
+            picked = watch.ElapsedMilliseconds;
+            choice = BeforeLevelling(next, candidates, context);
+        }
+
+        _choiceParts = (listed, asked - listed, picked > 0 ? picked - asked : 0, picked > 0 ? watch.ElapsedMilliseconds - picked : 0);
+        return choice;
     }
+
+    // How long the parts of the last choice took, in milliseconds: for the line that tells of a slow one.
+    private (long Listing, long HandedOver, long Picking, long GivingWay) _choiceParts;
 
     // What is handed over right here comes before all else.
     private static ActivityChoice? HandedOver(IReadOnlyList<IActivity> candidates, ActivityContext context) =>
@@ -175,9 +190,9 @@ public sealed partial class GoalRunner
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 var next = Next(goal, context);
                 if (watch.ElapsedMilliseconds > SlowChoice)
-                    Log(_logger, $"Slow: choosing the next activity took {watch.ElapsedMilliseconds} ms; {(_selector is PriorityActivitySelector priority
-                        ? $"its {priority.Checks.Count} checks {priority.Checks.Sum(c => c.Milliseconds)} ms, the slowest: {string.Join(", ", priority.Checks.GroupBy(c => c.Title).Select(g => (Title: g.Key, Ms: g.Sum(c => c.Milliseconds))).OrderByDescending(c => c.Ms).Take(4).Select(c => $"{c.Title} {c.Ms} ms"))}; again: "
-                        : "")}{SlowestChecks(goal, context)}.");
+                    Log(_logger, $"Slow: choosing the next activity took {watch.ElapsedMilliseconds} ms: listing {_choiceParts.Listing} ms, what is handed over here {_choiceParts.HandedOver} ms, picking {_choiceParts.Picking} ms, whether it gives way to another {_choiceParts.GivingWay} ms; {(_selector is PriorityActivitySelector priority
+                        ? $"its {priority.Checks.Count} checks {priority.Checks.Sum(c => c.Milliseconds)} ms, the slowest: {string.Join(", ", priority.Checks.GroupBy(c => c.Title).Select(g => (Title: g.Key, Ms: g.Sum(c => c.Milliseconds))).OrderByDescending(c => c.Ms).Take(4).Select(c => $"{c.Title} {c.Ms} ms"))}"
+                        : SlowestChecks(goal, context))}."); // (the default selector times its own: asked all over again, they took another 130 ms)
                 return next;
             }
             catch (CharacterDiedException death) when (attempt < 3)
