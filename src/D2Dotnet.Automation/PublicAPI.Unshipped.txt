@@ -2087,6 +2087,10 @@ D2Dotnet.Automation.Quests.ActQuestRoles.BlastReady.init -> void
 D2Dotnet.Automation.Town.MercenaryService.ComesBeforeTheQuest.get -> bool
 D2Dotnet.Automation.Combat.PressingAttacker.Logger.get -> Microsoft.Extensions.Logging.ILogger?
 D2Dotnet.Automation.Combat.PressingAttacker.Logger.init -> void
+D2Dotnet.Automation.Combat.AwayFromTheCorpseBlower
+D2Dotnet.Automation.Combat.AwayFromTheCorpseBlower.AwayFromTheCorpseBlower(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.AwayFromTheCorpseBlower.Order.get -> int
+D2Dotnet.Automation.Combat.AwayFromTheCorpseBlower.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 D2Dotnet.Automation.Combat.OutOfTheCorner
 D2Dotnet.Automation.Combat.OutOfTheCorner.OutOfTheCorner(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.OutOfTheCorner.Mercenary.get -> System.Func<D2Dotnet.Game.Monster?>?

@@ -449,9 +449,10 @@ internal sealed class BossRounds
         {
             // (Nor for one who blows corpses up: each guard killed is one more blast for them, and Nihlathak has some 13,000 life in Hell, less than two
             // of their guards. Twelve seconds on guards, Nihlathak not hurt, out at 42 %; run4255 13:24:04, 27 December 2026.)
-            if (endless || _monsters.BlowsUpCorpses(boss) > 0)
-                return [];
+            // (Those who have followed the character out of its sight are fought there: no body of theirs is in its reach.)
             var me = _player.Player();
+            if (endless || _monsters.BlowsUpCorpses(boss) > 0 && boss.Position.DistanceTo(me.Position) < AwayFromTheCorpseBlower.Aware)
+                return [];
             // (Nor for one only the blasts of the dead hurt: that fight takes the guards itself, and keeps their corpses for the boss.)
             if (_monsters.IsImmuneAnywhere(me, boss) && ByTheDead?.CanFight(me, boss) == true && ByTheDead.HasDead(me, boss))
                 return [];

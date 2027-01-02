@@ -846,6 +846,37 @@ public sealed partial class FightEngineTests
         Assert.Equal(walks ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
     }
 
+    // (Three guards killed at the character's feet in Nihlathak's sight, and 67 % of their life gone with one of the bodies; run4669 11:29:19, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.Nihlathak, 28, 3, true)]
+    [InlineData(MonsterId.Nihlathak, 8, 3, false)] // at hand: struck
+    [InlineData(MonsterId.Nihlathak, 28, 1, false)]
+    [InlineData(MonsterId.Andariel, 28, 3, false)]
+    public async Task One_who_fights_at_arm_s_length_leads_the_guards_out_of_sight_of_who_blows_up_the_dead(MonsterId boss, int off, int guards, bool back)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var at = f.Roles.Character.Position;
+        var lord = Foe(9, new Point(at.X + off, at.Y), kind: boss, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(lord);
+        f.World.Monsters.AddRange(Enumerable.Range(0, guards).Select(i => Foe((uint)(i + 1), new Point(at.X + 4, at.Y + i))));
+        var grid = new MapGrid(new MapLevel { Id = AreaId.HallsOfVaught, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        var context = new FightContext(f.Context(f.World.Monsters[1]).Session, f.Roles.Character, f.World.Monsters[1], () => grid);
+        var (to, asked) = (default(Point), false);
+        f.Movement.OnTheWay = () =>
+        {
+            (to, asked) = (new Point(at.X + off - AwayFromTheCorpseBlower.Aware, at.Y), true);
+            f.Roles.Character = f.Roles.Character with { Position = to };
+            return Task.CompletedTask;
+        };
+        var tactic = new AwayFromTheCorpseBlower(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, hammers, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));
+        Assert.Equal(back ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+        Assert.Equal(back, asked);
+        if (back)
+            Assert.Equal(TacticResult.Pass, await tactic.TryAsync(new FightContext(context.Session, f.Roles.Character, context.Target, () => grid))); // (out of its sight: they are fought here)
+    }
+
     // (Nihlathak walked closer to among the bodies of their guards, one of which took 57 % of Kessra's life; run4525 17:07:47, 30 December 2026.)
     [GoldenTheory]
     [InlineData(MonsterId.Nihlathak, 25, false)]

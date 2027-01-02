@@ -381,7 +381,10 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         var picking = $"picking up the {WantedGuard.NameOf(item)}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")}";
         await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         var player = Player();
-        if (player.Position.DistanceTo(item.Position) > 3)
+        // (One click on what lies in the open makes the game walk there and take it: a walk of the bot's own first was 0.6 s of standing between one item and the next, 252 times in
+        // twenty runs, 1 and 2 January 2027. Where that click got them nowhere the next try walks.)
+        var inTheOpen = player.Position.DistanceTo(item.Position) <= ClickedFrom && !_pickTries.ContainsKey(item.Id) && OpenTo(item, player.Position);
+        if (player.Position.DistanceTo(item.Position) > 3 && !inTheOpen)
         {
             // (Ended once the character comes no nearer to it for a while: gold behind a ruined wall the map takes for open ground held them
             // 18 s, and the walk's to-and-fro failed the leg to the Arreat Plateau beside it, three times, until the bot
@@ -552,6 +555,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // The monsters a walk without a fight keeps clear of, that far off at the most.
     private const int LedAwayBy = 25;
+
+    // From how far off an item in the open is clicked at once, in subtiles: a run of a second, and well on the screen.
+    private const int ClickedFrom = 12;
 
     // The longest way on foot, in steps, that is gone for an item this far off in a straight line: round a wall or a fence, not round half the level.
     private static int LongestWayTo(double distance) => (int)(2 * distance) + 30;

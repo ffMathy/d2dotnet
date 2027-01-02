@@ -26,6 +26,24 @@ public sealed partial class InteractionTests
         Assert.True(f.Clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(250));
     }
 
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(14, false)] // too far: walked to first
+    public async Task What_lies_near_in_the_open_is_clicked_from_where_the_character_stands(int off, bool atOnce)
+    {
+        var f = new Fixture();
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(70), Position = new Point(100 + off, 100) }] };
+        f.Navigation.OnClick = _ =>
+        {
+            f.Scene.Inventory = new Inventory();
+            return true;
+        };
+        // (The walk there nothing moves them on here: over after the four seconds without coming nearer.)
+        var start = f.Clock.Time.GetUtcNow();
+        await Record.ExceptionAsync(() => f.Loot.PickUpNearbyAsync());
+        Assert.Equal(atOnce, f.Navigation.Calls.Count == 1 && f.Clock.Time.GetUtcNow() - start < TimeSpan.FromSeconds(1));
+    }
+
     // (Gold among the bodies before Nihlathak, gone for and stepped back from ten times; run4526 17:23, 30 December 2026.)
     [Fact]
     public async Task What_lies_among_corpses_that_may_be_blown_up_is_left_for_now()

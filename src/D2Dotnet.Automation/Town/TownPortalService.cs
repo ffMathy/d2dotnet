@@ -520,13 +520,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // Whether a waypoint stands so near a portal that who stands round the one stands round the other: the way over the ground from it is no better.
     // (Four Urdars round the portal, left at 44 %, and "over the ground" from the waypoint 6 from it, among the same four: 63 % to 22 % before the character had taken
     // a step; run4480 01:59:18-01:59:41, 30 December 2026.)
-    private bool AtAWaypoint(Point portal) => _reader.ReadObjects().Any(o => o.IsWaypoint && o.Position.DistanceTo(portal) <= ClearToOpen);
+    private bool AtAWaypoint(Point portal, int within = ClearToOpen) => _reader.ReadObjects().Any(o => o.IsWaypoint && o.Position.DistanceTo(portal) <= within);
+
+    // As far as a pack runs while the level loads round whoever comes back into it.
+    // (Eight Zealots left round the character 18 from the Halls of Pain's waypoint stood at it under the loading screen, 2.6 s: 100 % to 73 % before the first key, and 19 % three
+    // seconds on; run4668 11:23:37-11:23:55, 2 January 2027.)
+    private const int RunUnderALoad = 25;
 
     /// <summary>
     /// How many stand round the character here, a danger to them that has truly hurt them, with the waypoint of the way back over the ground among them as well as any
     /// portal opened here: both ways back lead in among them. 0: there is a way back.
     /// </summary>
-    public int NoWayBackAmong() => Player() is var here && (here.LifePercent ?? 100) < _options.WayBackClosedUnder && AtAWaypoint(here.Position)
+    public int NoWayBackAmong() => Player() is var here && (here.LifePercent ?? 100) < _options.WayBackClosedUnder && AtAWaypoint(here.Position, RunUnderALoad)
         ? BesetAt(here.Position, told: false, least: APack) : 0;
 
     /// <summary>Whether a portal opened here now would not be come back through: a pack that is a danger to the character, and has hurt them, stands round it.</summary>

@@ -418,6 +418,7 @@ public sealed class TownPortalTests
     // (The River of Flame's waypoint 6 from the portal, and 63 % to 22 % among the same four on coming by it: run4480 01:59:41, 30 December 2026.)
     [Theory]
     [InlineData(6, 44, 4, 4)]
+    [InlineData(18, 58, 4, 4)] // they are there before the level has loaded
     [InlineData(40, 44, 4, 0)] // the waypoint out of their reach: over the ground from it
     [InlineData(6, 70, 4, 0)] // not badly hurt: back through the portal
     [InlineData(6, 44, 2, 0)]
