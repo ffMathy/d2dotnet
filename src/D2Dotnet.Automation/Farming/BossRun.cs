@@ -75,6 +75,16 @@ public sealed class BossRunState
 
     // Whether the round kept from before the restart was asked for.
     internal bool Recalled { get; set; }
+
+    // The time the runs took so far, those cut short included, and how many of them were made to their end; and the target last passed over for it, logged once.
+    internal TimeSpan Spent { get; set; }
+
+    internal int Made { get; set; }
+
+    internal string? TooSlowFor { get; set; }
+
+    // (One run of the usual length counted in, until theirs say more.)
+    internal double MinutesARun => (CountessRunewordPlan.MinutesARun + Spent.TotalMinutes) / (1 + Made);
 }
 
 /// <summary>
@@ -182,7 +192,23 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
             _state.Target = _targets.CountessTarget(_roles.Act.Act.Difficulty, _options.WorthRuns);
         }
 
-        return _state.Target is null;
+        return _state.Target is not { } target || TakesTooLong(target);
+    }
+
+    // Whether the runs take this character so long that what the runeword adds is had sooner by going on.
+    // (Reckoned at three minutes a run, a Lum for the mercenary's Smoke was worth 21 of them; they took a Paladin of 69 five minutes each in Hell, and then sixteen for none, driven out of the
+    // cellar time after time between the quests of Act 3; run4655 06:10:49-06:20:47 and 06:42:40-06:59:16, 2 January 2027.)
+    private bool TakesTooLong(CountessRunewordPlan target)
+    {
+        if (target.GainPerHourAt(_state.MinutesARun) is var hourly && (hourly >= RunewordPlanner.WorthAnHour || hourly >= target.GainPerHour))
+            return false;
+        if (_state.TooSlowFor != target.Plan.Runeword.Name)
+        {
+            _state.TooSlowFor = target.Plan.Runeword.Name;
+            Log(_logger, $"No more Countess runs for {target.Plan}: a run takes the character {_state.MinutesARun:F0} minutes, about {target.Runs:F0} of them for it, {hourly:F0} an hour, less than the {RunewordPlanner.WorthAnHour:F0} worth going for.");
+        }
+
+        return true;
     }
 
     /// <summary>One run: to the lair, the boss found and fought, their drop picked up, a new game.</summary>
@@ -194,6 +220,19 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
 
     // The run (.claude/rules/flow-and-interrupts.md): the journey, the exploring and the new game awaited in its marks.
     private async Task Run(ActivityContext context, CancellationToken cancellationToken)
+    {
+        var began = Now;
+        try
+        {
+            await RunOnceAsync(context, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _state.Spent += Now - began;
+        }
+    }
+
+    private async Task RunOnceAsync(ActivityContext context, CancellationToken cancellationToken)
     {
         if (_state.Target is not { } target)
             return;
@@ -217,6 +256,7 @@ public sealed partial class BossRun : IDeferrableActivity, Goals.INeedsFromTown
         // Countess's 5 off the character left for a new game in the second they fell, their runes left lying; run4179 15:50:20, 26 December 2026.)
         var killed = await _roles.Bus.InvokeAsync<bool>(new Quests.KillBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
         Log(_logger, $"{_preset.Name} {(killed ? "killed" : "not killed")}: run {runsInARow - _state.RunsLeft + 1} of {runsInARow}.");
+        _state.Made++;
         if (--_state.RunsLeft <= 0)
         {
             _state.RunsLeft = runsInARow;

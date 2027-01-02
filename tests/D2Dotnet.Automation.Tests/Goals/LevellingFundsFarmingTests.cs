@@ -1542,6 +1542,28 @@ public sealed class LevellingFundsFarmingTests
         Assert.False(Run().IsDone(context));
     }
 
+    // (Sixteen minutes of being driven out of the Countess's cellar for a mercenary's rune some 21 runs away: run4655 06:42:40-06:59:16, 2 January 2027.)
+    [Theory]
+    [InlineData(CharacterClass.Paladin, 2, false)]
+    [InlineData(CharacterClass.Sorceress, 30, true)]
+    public async Task Countess_runs_that_take_the_character_too_long_for_what_they_bring_are_given_up(CharacterClass who, int minutes, bool over)
+    {
+        var bot = new FakeFarming { Me = Character(12) with { Class = who }, Target = Leaf() };
+        bot.Target = bot.Target with { Runs = bot.Target.Plan.Gain / 10 }; // (200 an hour at three minutes each)
+        var (clock, state, logger) = (new FakeClock(), new BossRunState(), new ListLogger<BossRun>());
+        bot.CutShort = true;
+        bot.OnExplore = () => clock.Fake.Advance(TimeSpan.FromMinutes(minutes));
+        Assert.False(bot.Countess(clock, state, logger).IsDone(Context()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bot.Countess(clock, state, logger).RunAsync(Context()));
+        // (One cut short counts with its time: 5 minutes and 33 for the first.)
+        bot.CutShort = false;
+        bot.OnExplore = null;
+        await bot.Countess(clock, state, logger).RunAsync(Context());
+        Assert.Equal(over, bot.Countess(clock, state, logger).IsDone(Context()));
+        Assert.Equal(over, bot.Countess(clock, state, logger).IsDone(Context()));
+        Assert.Equal(over ? 1 : 0, logger.Lines.Count(l => l.StartsWith("No more Countess runs for Leaf", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void The_first_countess_runs_wait_for_the_quests_when_asked_to()
     {

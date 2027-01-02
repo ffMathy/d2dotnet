@@ -65,10 +65,13 @@ public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain,
 public sealed record CountessRunewordPlan(RunewordPlan Plan, IReadOnlyList<ItemId> Missing, double Runs)
 {
     // A run, the new game after it included: 1:45 to 4:12 from one start to the next in runs 2696 and 2697.
-    private const double MinutesARun = 3;
+    internal const double MinutesARun = 3;
 
     /// <summary>What it adds for an hour of Countess runs.</summary>
-    public double GainPerHour => Plan.Gain / (Runs * MinutesARun / 60);
+    public double GainPerHour => GainPerHourAt(MinutesARun);
+
+    // The same when a run takes this character that long.
+    internal double GainPerHourAt(double minutesARun) => Plan.Gain / (Runs * minutesARun / 60);
 }
 
 /// <summary>
