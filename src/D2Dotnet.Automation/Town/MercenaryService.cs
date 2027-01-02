@@ -562,7 +562,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (But one life goes to a way that is not won alone, the other kept for the boss: 47 of 55 ways into the Worldstone Keep's second level ended in a flight without them, most within
         // seconds of the waypoint, the last of them with 99,000 to 110,000 gold in the stash; run4560 to run4624 20:32:03, 1 January 2027.)
         if (DiesOnTheWay())
-            return gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() ? "their price is small change"
+            return BackAmongAPack() ? null : gold >= SmallChange * ResurrectionCostAtMost() + UpkeepKept() ? "their price is small change"
                 : State.TriesMissed >= NotWonAlone && gold >= 2 * ResurrectionCostAtMost() && !NoHelpHere(life) ? $"missed on {State.TriesMissed} tries that drove the character out, and there is gold for two of them" : null;
         // (Nor is a dear one bought blind with the gold the potions need, their last life not seen as the bot started since: 42,180 of 50,000 gold twice in a quarter of
         // an hour, for lives of 98 and 146 seconds by the Hellforge, and the potions farmed for; run4475 00:43:36 and run4477 00:59:51, 30 December 2026.)
@@ -784,6 +784,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     /// <summary>The level the character's own portal stands open to (null: none stands, or not known).</summary>
     public Func<AreaId?>? PortalIn { get; init; }
+
+    /// <summary>How many monsters stood round the character's portal as they went home by it (null: not known).</summary>
+    public Func<int>? StoodRoundPortal { get; init; }
+
+    // Whether the way back is a portal a pack was left round: whoever comes out of it with the character is dead before a blow is struck. They come along on the next way.
+    // (Brought back for the way to Nihlathak and out of the portal among ten in the Halls of Pain: dead 1.2 s later; run4672 12:10:34-12:10:52, 2 January 2027.)
+    private bool BackAmongAPack() => PortalIn?.Invoke() is not null && StoodRoundPortal?.Invoke() >= PackAtThePortal;
+
+    private const int PackAtThePortal = 5;
 
     private AreaId? _bossIn;
 

@@ -475,6 +475,23 @@ public sealed class ResurrectionTests
         Assert.Equal((asked, asked), (town.Funds.Open is not null, town.Service.ComesBeforeTheQuest));
     }
 
+    // (Out of the portal among ten in the Halls of Pain, dead 1.2 s later: run4672 12:10:52, 2 January 2027.)
+    [Theory]
+    [InlineData(AreaId.HallsOfPain, 10, true)]
+    [InlineData(AreaId.HallsOfPain, 1, false)]
+    [InlineData(null, 10, false)] // by the waypoint
+    public async Task None_is_brought_back_for_the_way_while_it_leads_back_out_among_a_pack(AreaId? portal, int round, bool dead)
+    {
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 90_000 };
+        if (portal is { } there)
+            town.Portal.Remember(there);
+        town.Portal.StoodRound = round;
+        (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.TriesMissed) = (true, true, 55, 3);
+        town.Service.BossNext(AreaId.RiverOfFlame);
+        await town.HireAsync();
+        Assert.Equal(dead, town.Service.State.MercenaryDead == true);
+    }
+
     // (Osmund's trip from Kurast to Greiz for the same list, a restart after the one before: run4112 19:16:41, 25 December 2026.)
     [Fact]
     public async Task A_hire_list_without_the_kind_wanted_is_kept_in_mind_for_hours()

@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -78,15 +79,7 @@ public sealed class AwayFromTheCorpseBlower : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var (player, grid) = (context.Player, context.Grid);
-        if (_underWay || _profiles.For(player).Style.FightsFromAfar || _clock.Time.GetUtcNow() < _notBefore
-            || _monsters.Enemies(player.Position, Aware - 1).FirstOrDefault(m => _monsters.BlowsUpCorpses(m) > 0) is not { } blower
-            || blower.Position.DistanceTo(player.Position) <= AtHand)
-            return TacticResult.Pass;
-        var guards = _monsters.Enemies(player.Position, GuardsWithin).Where(m => m.Id != blower.Id).ToList();
-        if (guards.Count < Guards
-            || grid.FindPathTo(player.Position, p => p.DistanceTo(blower.Position) >= Clear && HammerPositioning.IsOpen(p, grid), maxLength: LongestWay) is not { Count: > 1 } way
-            || way.Any(p => guards.Exists(m => m.Position.DistanceTo(p) < 1.5)))
+        if (_underWay || Lead(context.Player, context.Grid) is not var (blower, guards, way))
             return TacticResult.Pass;
         _underWay = true;
         try
@@ -109,8 +102,41 @@ public sealed class AwayFromTheCorpseBlower : IFightTactic
         }, MostWaitedFor, "AwayFromTheCorpseBlower.TheyFollow", cancellationToken).ConfigureAwait(false);
         _inVain = came ? 0 : _inVain + 1;
         if (!came)
-            _notBefore = _clock.Time.GetUtcNow() + (_inVain % TimesInVain == 0 ? NotAgainFor : SoonAgain);
+            _notBefore = Now + (_inVain % TimesInVain == 0 ? NotAgainFor : SoonAgain);
         CombatLog.Line(_logger, $"Out of sight of {blower.Class}, who blows up the dead: {way.Count} steps back with {guards.Count} guards about, {_player.Player().Position.DistanceTo(blower.Position):F0} from it now; {(came ? "they follow" : "nobody follows")}, the nearest {nearest:F1} off.");
         return TacticResult.Handled;
+    }
+
+    private DateTimeOffset Now => _clock.Time.GetUtcNow();
+
+    /// <summary>Whether guards stand about <paramref name="player"/> who can be led out of the sight of an enemy that blows up corpses, the way back still free.</summary>
+    /// <param name="player">The character.</param>
+    /// <param name="grid">The ground about them.</param>
+    // (Looked at twice a second, as a walk asks at each of its steps.)
+    public bool CanLead(MainPlayer player, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        if (_underWay)
+            return false;
+        if (Now - _looked.At >= LookedAtAgain)
+            _looked = (Now, Lead(player, grid) is not null);
+        return _looked.Can;
+    }
+
+    private static readonly TimeSpan LookedAtAgain = TimeSpan.FromMilliseconds(500);
+
+    private (DateTimeOffset At, bool Can) _looked = (DateTimeOffset.MinValue, false);
+
+    private (Monster Blower, List<Monster> Guards, IReadOnlyList<Point> Way)? Lead(MainPlayer player, MapGrid grid)
+    {
+        if (_profiles.For(player).Style.FightsFromAfar || Now < _notBefore
+            || _monsters.Enemies(player.Position, Aware - 1).FirstOrDefault(m => _monsters.BlowsUpCorpses(m) > 0) is not { } blower
+            || blower.Position.DistanceTo(player.Position) <= AtHand)
+            return null;
+        var guards = _monsters.Enemies(player.Position, GuardsWithin).Where(m => m.Id != blower.Id).ToList();
+        return guards.Count < Guards
+            || grid.FindPathTo(player.Position, p => p.DistanceTo(blower.Position) >= Clear && HammerPositioning.IsOpen(p, grid), maxLength: LongestWay) is not { Count: > 1 } way
+            || way.Any(p => guards.Exists(m => m.Position.DistanceTo(p) < 1.5)) ? null : (blower, guards, way);
     }
 }

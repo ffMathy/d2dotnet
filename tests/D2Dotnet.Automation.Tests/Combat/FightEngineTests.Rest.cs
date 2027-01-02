@@ -871,6 +871,7 @@ public sealed partial class FightEngineTests
             return Task.CompletedTask;
         };
         var tactic = new AwayFromTheCorpseBlower(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, hammers, new D2Dotnet.Automation.Steps.Routines.StepScope(f.Reporter));
+        Assert.Equal(back, tactic.CanLead(f.Roles.Character, grid));
         Assert.Equal(back ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
         Assert.Equal(back, asked);
         if (back)

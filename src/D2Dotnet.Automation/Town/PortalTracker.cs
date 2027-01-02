@@ -21,6 +21,9 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>Where in town the character came out of it: it stands there; null when not known.</summary>
     public Point? CameOutAt { get; private set; }
 
+    /// <summary>How many monsters stood round the portal as the character last went home by one.</summary>
+    public int StoodRound { get; set; }
+
     /// <summary>Remembers the portal the character just came home by, from <paramref name="area"/>.</summary>
     /// <param name="area">The level it leads back to.</param>
     /// <param name="cameOutAt">Where in town the character came out of it, when known.</param>

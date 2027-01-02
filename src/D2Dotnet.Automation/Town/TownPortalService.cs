@@ -249,6 +249,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         {
             besetThere = AtAWaypoint(standing.Position) ? 0 : besetThere == 0 ? LeftAmong(standing.Position, here.Area) : besetThere;
             var (leftAt, beatenHere) = (Now(), Beaten(here, besetThere));
+            _tracker.StoodRound = _roles.Monsters.Enemies(standing.Position, ClearToOpen).Count();
             await Steps.MarkAsync("into their standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To their town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8 && _movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true)))
@@ -332,6 +333,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
 
         var beset = LeftAmong(Player().Position, from);
+        _tracker.StoodRound = _roles.Monsters.Enemies(Player().Position, ClearToOpen).Count();
         var (beaten, straightOut) = (Beaten(Player(), beset), DrivenStraightOut(Now()));
         await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, stepAside: !held, cancellationToken).ConfigureAwait(false))

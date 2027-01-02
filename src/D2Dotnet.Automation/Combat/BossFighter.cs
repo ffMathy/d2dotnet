@@ -159,6 +159,9 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
 
+    /// <summary>Whether the guards about the character can be led out of the sight of a boss that blows up the dead (<see cref="AwayFromTheCorpseBlower.CanLead"/>): then they are fought before it (null: never).</summary>
+    public Func<MainPlayer, Maps.MapGrid, bool>? LeadsGuardsOff { get => _rounds.LeadsGuardsOff; init => _rounds.LeadsGuardsOff = value; }
+
     /// <summary>Whether a guard is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): not cleared away before the boss (null: none is).</summary>
     public Func<MainPlayer, Monster, bool>? HardlyHurt { get => _rounds.HardlyHurt; init => _rounds.HardlyHurt = value; }
 
@@ -251,6 +254,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 {
     /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
     public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
+
+    /// <summary>Whether the guards about the character can be led out of the sight of a boss that blows up the dead (<see cref="AwayFromTheCorpseBlower.CanLead"/>): then they are fought before it (null: never).</summary>
+    public Func<MainPlayer, Maps.MapGrid, bool>? LeadsGuardsOff { get => _rounds.LeadsGuardsOff; init => _rounds.LeadsGuardsOff = value; }
 
     /// <summary>Whether a guard is beyond what the character can kill in good time (<see cref="IThreatAssessment.IsBeyond"/>): not cleared away before the boss (null: none is).</summary>
     public Func<MainPlayer, Monster, bool>? HardlyHurt { get => _rounds.HardlyHurt; init => _rounds.HardlyHurt = value; }
@@ -365,6 +371,8 @@ internal sealed class BossRounds
 
     internal Func<MainPlayer, Monster, bool>? HardlyHurt { get; set; }
 
+    internal Func<MainPlayer, Maps.MapGrid, bool>? LeadsGuardsOff { get; set; }
+
     // As good as immune by what this game rolled for it (IThreatAssessment.IsBeyondThisGame): left for another game's roll, as one immune is.
     internal Func<MainPlayer, Monster, bool>? BeyondThisGame { get; set; }
 
@@ -450,8 +458,10 @@ internal sealed class BossRounds
             // (Nor for one who blows corpses up: each guard killed is one more blast for them, and Nihlathak has some 13,000 life in Hell, less than two
             // of their guards. Twelve seconds on guards, Nihlathak not hurt, out at 42 %; run4255 13:24:04, 27 December 2026.)
             // (Those who have followed the character out of its sight are fought there: no body of theirs is in its reach.)
+            // (Nor are they passed by while they can be led off: round fourteen of them to a corner 19 from Nihlathak, all seventeen about then across the only way back, one killed and home at 49 %;
+            // run4672 12:13:16-12:13:24, 2 January 2027.)
             var me = _player.Player();
-            if (endless || _monsters.BlowsUpCorpses(boss) > 0 && boss.Position.DistanceTo(me.Position) < AwayFromTheCorpseBlower.Aware)
+            if (endless || _monsters.BlowsUpCorpses(boss) > 0 && boss.Position.DistanceTo(me.Position) < AwayFromTheCorpseBlower.Aware && LeadsGuardsOff?.Invoke(me, _grid.GridHere()) != true)
                 return [];
             // (Nor for one only the blasts of the dead hurt: that fight takes the guards itself, and keeps their corpses for the boss.)
             if (_monsters.IsImmuneAnywhere(me, boss) && ByTheDead?.CanFight(me, boss) == true && ByTheDead.HasDead(me, boss))

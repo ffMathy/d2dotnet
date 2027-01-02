@@ -277,14 +277,16 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new BlastBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<DeathTraps>(), sp.Get<CorpseExplosionFollowUp>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<StepScope>(), sp.Get<IGameClock>(),
             sp.Log<BlastBossFight>()) { Curse = sp.Get<WeakenTheImmune>(), Blacklist = sp.Get<TargetBlacklist>() });
+        services.TryAddSingleton(sp => new AwayFromTheCorpseBlower(sp.Get<MonsterQueries>(), sp.Get<IMovement>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(),
+            sp.Log<AwayFromTheCorpseBlower>()));
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Tracker = sp.Get<D2Dotnet.Automation.Town.PortalTracker>(), Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, ByTheDead = sp.Get<BlastBossFight>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Tracker = sp.Get<D2Dotnet.Automation.Town.PortalTracker>(), Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, LeadsGuardsOff = (player, grid) => sp.Get<AwayFromTheCorpseBlower>().CanLead(player, grid), BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, ByTheDead = sp.Get<BlastBossFight>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>())
-                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, ByTheDead = sp.Get<BlastBossFight>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
+                { Blacklist = sp.Get<TargetBlacklist>(), Restock = ct => PotionsBeforeBossAsync(sp, ct), HardlyHurt = sp.Get<IThreatAssessment>().IsBeyond, LeadsGuardsOff = (player, grid) => sp.Get<AwayFromTheCorpseBlower>().CanLead(player, grid), BeyondThisGame = sp.Get<IThreatAssessment>().IsBeyondThisGame, ByTheDead = sp.Get<BlastBossFight>(), BringBack = () => sp.Get<D2Dotnet.Automation.Town.MercenaryService>().BringBackBeforeBoss(), ShotSpot = ShotSpotOf(sp), Movement = sp.Get<IMovement>(), Lead = sp.Get<LeadOff>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>())
         {
             Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>(), Monsters = sp.Get<MonsterQueries>(),
@@ -385,7 +387,7 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>(), Portal = p => PortalOnFoot(sp, p) }, profiles, ForCombatKinds.RangedKinds),
-            new AwayFromTheCorpseBlower(monsters, movement, player, clock, profiles, sp.Get<StepScope>(), sp.Log<AwayFromTheCorpseBlower>()),
+            sp.Get<AwayFromTheCorpseBlower>(),
             new OutOfTheCorner(monsters, movement, player, clock, reporter, profiles, sp.Log<OutOfTheCorner>())
             {
                 Steps = sp.Get<StepScope>(), Mercenary = () => sp.Get<GameReader>().ReadMonsters().FirstOrDefault(m => m.IsMercenary),
