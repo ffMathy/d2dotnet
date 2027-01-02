@@ -33,13 +33,8 @@ public sealed partial class BaseHunter
     // What a round looks for is paid out of what nothing else may take.
     private int _heldForCurse;
 
-    // What each vendor showed at the last look: the same again, and there is nothing new to go round for.
+    // What each vendor showed at the last look, told in the log.
     private readonly Dictionary<MonsterId, string> _shown = [];
-    private bool _newGoods;
-
-    // Seen once to show the same goods when a town is come back to: from then on a round a game.
-    // (Drognan's the same 20 s after Akara's in another act; run4650 03:41:02-03:41:22, 2 January 2027.)
-    private bool _sameAllGame;
 
     /// <summary>Starts a new game, whose shops have new goods; null: a round is made again in the next game they get to.</summary>
     public Func<CancellationToken, Task>? NewGame { get; init; }
@@ -51,7 +46,6 @@ public sealed partial class BaseHunter
     {
         var now = string.Join(' ', goods.Select(g => $"{g.Class}@{g.Position.X},{g.Position.Y}/{g.Quality}").Order(StringComparer.Ordinal));
         var fresh = _shown.GetValueOrDefault(vendor) != now;
-        _newGoods |= fresh;
         _shown[vendor] = now;
         if (_heldForCurse > 0)
             Log(_logger, $"{vendor} shows {Magic("staf")} magic staves and {Magic("wand")} magic wands, {(fresh ? "other goods than" : "the same as")} at the last look.");
@@ -85,7 +79,6 @@ public sealed partial class BaseHunter
         {
             rounds++;
             _curseRounds[key] = rounds >= RoundsFor(curse) ? (0, UtcNow.AddHours(1)) : (rounds, default);
-            _newGoods = false;
             bought |= await GoRoundAsync(ui, curse, why, rounds, home, cancellationToken).ConfigureAwait(false);
         }
         while (MissingCurse() == curse && rounds < RoundsFor(curse) && _shops.Purse() >= CostsOf(curse) + Kept && PortalStands?.Invoke() != true
@@ -97,12 +90,11 @@ public sealed partial class BaseHunter
         return bought;
     }
 
-    // Whether another round finds other goods: in this game, or in a new one begun for it.
+    // Other goods for another round: in a new game, as a shop shows the same all through one.
+    // (Four towns away and back, and the same at Akara's, Drognan's, Ormus's and Malah's: 80 s for nothing at each start of the bot, which first had to see it; run4650 03:41:02-03:41:22
+    // and run4661 09:24:28-09:25:48, 2 January 2027.)
     private async Task<bool> NewGoodsAsync(string why, int round, CancellationToken cancellationToken)
     {
-        _sameAllGame |= !_newGoods;
-        if (!_sameAllGame)
-            return true;
         if (NewGame is not { } begin || KeepsGame?.Invoke() == true)
             return false;
         Log(_logger, $"Not {why} in round {round}: the shops have other goods in a new game.");
