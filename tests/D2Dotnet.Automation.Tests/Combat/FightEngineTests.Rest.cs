@@ -377,6 +377,27 @@ public sealed partial class FightEngineTests
         Assert.Equal((thrown, thrown), (after, attack.Attacks.Count));
     }
 
+    [Theory]
+    [InlineData(1, 0)] // standing: only the wider turns would meet them, and those end on the walls
+    [InlineData(2, 1)] // walking up
+    public async Task In_a_small_chamber_hammers_are_thrown_ahead_only_at_those_who_walk_up(int mode, int thrown)
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var attack = new KeptAttack();
+        var tactic = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var cells = new ushort[200 * 200];
+        for (var at = 0; at < cells.Length; at++)
+            if (Math.Abs(at % 200 - x) > 5 || Math.Abs(at / 200 - y) > 5)
+                cells[at] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.World.Monsters.AddRange([.. Enumerable.Range(0, 3).Select(i => Foe((uint)(i + 1), new Point(x + 4, y + 1 + i)) with { Mode = (uint)mode })]);
+        await tactic.TryAsync(new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid));
+        Assert.Equal(thrown, attack.Attacks.Count);
+    }
+
     // (Two walks, at them and then round them, and not a hammer thrown at a Diablo of 16 %: run3966 00:25:29, 24 December 2026.)
     [Fact]
     public async Task One_who_stands_just_so_is_not_walked_at_the_target_first_when_it_is_near()

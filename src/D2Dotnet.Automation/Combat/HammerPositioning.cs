@@ -40,6 +40,9 @@ public sealed class HammerPositioning : IPositioning
     // How near its middle a hammer has to come to hit a monster: by how wide it is, where that is known.
     internal Func<Monster, double> Within { get; init; } = _ => HitWithin;
 
+    // The ground round them, in subtiles, in which the turns after the first fly: with a wall nearer, they end on it.
+    internal const int WiderTurns = 6;
+
     // How near its middle the character can stand beside a monster: nearer their bodies would overlap, and no step gets there.
     internal Func<Monster, double> Room { get; init; } = _ => 0;
 

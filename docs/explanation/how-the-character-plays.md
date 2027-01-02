@@ -548,7 +548,8 @@ when the monsters are no danger to the character.
   through it, with no wall in their way, and casts there. A big one is hit from more places than a small one. One that keeps moving is not danced round: after two walks they cast all the same.
   A place whose way is blocked is not walked to twice: another is taken.
   With three or more about them the character does not step at all while the hammers hit even one of them from there.
-  A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns. The weapon is swung at one the hammers
+  A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns;
+  in a chamber too small for those turns, only one that walks up. The weapon is swung at one the hammers
   pass by only without such a pack, or with a wall beside the character that ends every hammer. After such a swing the character
   steps round it again.
   Beside a wall that ends the hammers, with three or more in sight, the character first takes a few steps into the open.

@@ -105,10 +105,12 @@ public sealed class PressingAttacker : IFightTactic
 
         // A pack about them or walking up, none of it on the hammers' first turn from here: thrown all the same, as they fly on in wider turns
         // through those who come, where a step among them throws none.
+        // (Who stands is met only by the wider turns, and those need room: some fifteen seconds of hammers at four Black Locusts that stood three to five off, in a chamber of the
+        // Maggot Lair, and not one hit; run4638 01:20:05-01:20:36, 2 January 2027.)
         if (hammers && session.ThrownAhead < ThrowsAhead && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid, _monsters.HitWithin(monster))
             && HammerPositioning.IsOpen(player.Position, context.Grid)
             && _monsters.Enemies(player.Position, PackComesFrom)
-                .Where(m => (m.Mode is 2 or 15 || m.Position.DistanceTo(player.Position) <= CrowdWithin)
+                .Where(m => (m.Mode is 2 or 15 || m.Position.DistanceTo(player.Position) <= CrowdWithin && HammerPositioning.IsOpen(player.Position, context.Grid, HammerPositioning.WiderTurns))
                     && !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && context.Grid.IsLineClear(player.Position, m.Position))
                 .OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: >= CrowdAbout } comers)
         {
