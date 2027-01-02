@@ -135,6 +135,53 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// <summary>Whether all that is left of a wave is immune to the character (<paramref name="immune"/>, one each), with no <paramref name="mercenary"/> to kill it.</summary>
     internal static bool OnlyTheUnhurt(IReadOnlyCollection<bool> immune, bool mercenary) => !mercenary && immune.Count > 0 && immune.All(i => i);
 
+    // Of a wave that no skill of the character's hurts: fought this long with nobody else to kill it before it is led away, and with a mercenary; and how often in one game.
+    // (Achmel's six mummies, immune to the hammers, raised the ten cold mages as fast as they fell, and the mercenary died to them three times in four minutes at 42,000 gold each with none
+    // of them killed; run4679 13:44:02-13:48:40, 2 January 2027.)
+    private static readonly TimeSpan AloneWithThem = TimeSpan.FromSeconds(20), WithAMercenary = TimeSpan.FromSeconds(60);
+    private const int MostLedAway = 3, FewOthers = 2;
+
+    /// <summary>
+    /// Whether what stands of a wave is led out of the throne room and left there, so that Baal sends the next: some of it <paramref name="immune"/> to the character, and hardly any
+    /// <paramref name="others"/> or a while gone by (<paramref name="since"/> they were first met), longer with a <paramref name="mercenary"/>.
+    /// </summary>
+    // ("You can actually pull them far enough back out of the Throne Room to where Baal will think they are killed and cast the next wave": icy-veins.com/d2/baal-run-farming-guide, read 2 January 2027.)
+    internal static bool LedAway(int immune, int others, bool mercenary, TimeSpan since) =>
+        immune > 0 && (mercenary ? since > WithAMercenary : others <= FewOthers || since > AloneWithThem);
+
+    /// <summary>The way a wave is led: down the corridor and into the western of the two lanes south of it, each spot waited at until they come up.</summary>
+    /// <param name="throne">Baal's throne.</param>
+    // (The level is the same in every game: the room's one corridor, a hall, and two lanes about a block that meet again behind it.)
+    internal static IReadOnlyList<Point> LedTo(Point throne) => [new(throne.X + 5, throne.Y + 68), new(throne.X + 3, throne.Y + 98), new(throne.X - 7, throne.Y + 128), new(throne.X - 7, throne.Y + 154)];
+
+    /// <summary>The way back past them: across behind the block, up the eastern lane and through the corridor.</summary>
+    /// <param name="throne">Baal's throne.</param>
+    internal static IReadOnlyList<Point> BackFrom(Point throne) => [new(throne.X + 20, throne.Y + 154), new(throne.X + 20, throne.Y + 118), new(throne.X + 5, throne.Y + 80), new(throne.X + 5, throne.Y + 40)];
+
+    // How near those led come before the character goes on, and the longest wait for it: they walk at a third of a runner's pace, and some stay.
+    private const int CameUp = 12;
+    private static readonly TimeSpan ComeUpWithin = TimeSpan.FromSeconds(12);
+
+    private async Task LeadAwayAsync(Point throne, Func<Monster, bool> unhurt, CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        Point Here() => bot.Player().Position;
+        double Nearest() => bot.Enemies(Here(), 80).Where(unhurt).Select(m => m.Position.DistanceTo(Here())).DefaultIfEmpty(double.MaxValue).Min();
+        Task GoAsync(Point to, string what) => _services.NearestWalkable(to, 10) is { } spot
+            ? bot.Bus.InvokeAsync(new Navigation.WalkTo(bot.Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, What: what), cancellationToken) : Task.CompletedTask;
+        foreach (var (spot, n) in LedTo(throne).Select((s, n) => (s, n)))
+        {
+            await GoAsync(spot, "a lane away from Baal's throne, the wave behind").ConfigureAwait(false);
+            await bot.Clock.UntilAsync(() => Nearest() <= CameUp, ComeUpWithin, "EveOfDestruction.LeadAway", cancellationToken).ConfigureAwait(false);
+            Log($"Eve of Destruction: led to stop {n + 1}, {Here().DistanceTo(throne):F0} from the throne: {bot.Enemies(Here(), 80).Count(unhurt)} that nothing of theirs hurts in sight, "
+                + $"the nearest {(Nearest() is var off && off < double.MaxValue ? $"{off:F0} off" : "out of sight")}, {bot.Enemies(Here(), 80).Count(m => unhurt(m) && m.Position.DistanceTo(throne) <= ThroneRoom)} still in the room.");
+        }
+
+        foreach (var spot in BackFrom(throne))
+            await GoAsync(spot, "Baal's throne, round the wave led away").ConfigureAwait(false);
+        Log($"Eve of Destruction: back at the throne room, {bot.Enemies(Here(), 80).Count(m => m.Class != MonsterId.BaalThrone && m.Position.DistanceTo(throne) <= ThroneRoom)} of the wave in it.");
+    }
+
     /// <summary>Whether a monster outside the throne room stands near enough to be fought from <paramref name="here"/>.</summary>
     internal static bool StandsBy(Point here, Point monster) => monster.DistanceTo(here) <= About;
 
@@ -337,6 +384,22 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         bool HeldThere() => bot.Player().Position is var here && IsHeldThere(here,
             [.. bot.ReadMonsters().Where(m => (m.IsMercenary || m.IsPet && !TrapPlacement.IsTrapUnit(m.Class)) && m.LifePercent > 0).Select(m => m.Position)],
             [.. _services.Enemies(here, 80).Where(InTheRoom).Select(m => m.Position)]);
+        // What no skill of theirs hurts, since when it has been met, asked of every monster of a fight: looked for anew four times a second at most.
+        bool Unhurt(Monster m) => m.Class != MonsterId.BaalThrone && _services.Acts.Monsters.IsImmune(bot.Player(), m);
+        (DateTimeOffset At, bool Is) leads = (DateTimeOffset.MinValue, false);
+        DateTimeOffset? metThem = null;
+        bool LeadsThemAway()
+        {
+            if (Now() - leads.At < TimeSpan.FromMilliseconds(250))
+                return leads.Is;
+            if (!wavesBegun || throne is null || Progress.LedAway >= MostLedAway || _services.Acts.BlastReady?.Invoke(bot.Player()) == true)
+                return false;
+            var wave = _services.Enemies(bot.Player().Position, 80).Where(m => InTheRoom(m) || m.Class != MonsterId.BaalThrone && StandsBy(bot.Player().Position, m.Position)).ToList();
+            var immune = wave.Count(Unhurt);
+            metThem = immune == 0 ? null : metThem ?? Now();
+            leads = (Now(), metThem is { } met && LedAway(immune, wave.Count - immune, bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0), Now() - met));
+            return leads.Is;
+        }
         bool JustFellBack() => Now() - fellBack is { } since && since <= LetsThemCome && (since <= SetsOut || !HeldThere());
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
@@ -411,7 +474,17 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 fellBack = Now();
             }
 
-            await _services.FightNearbyAsync(JustFellBack() ? Followed : afar && !wavesBegun ? FightsAt : WholeRoom, Theirs(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            var theirs = Theirs();
+            await _services.FightNearbyAsync(JustFellBack() ? Followed : afar && !wavesBegun ? FightsAt : WholeRoom, m => theirs(m) && !LeadsThemAway(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (LeadsThemAway() && throne is { } from0)
+            {
+                Progress.LedAway++;
+                Log("Eve of Destruction: nothing of theirs hurts what raises the rest of this wave: led out of the throne room, for Baal to send the next.");
+                await LeadAwayAsync(from0, Unhurt, cancellationToken).ConfigureAwait(false);
+                (metThem, leads, lastFight) = (null, (Now(), false), Now());
+                continue;
+            }
+
             // The waves over (none about, Baal not in sight): up to their throne, where their portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave the character stood 40 off, waiting in silence.)
             // (From beyond those 30 only: from beyond 20 it took them off their waiting spot, 27 from the throne, and back,

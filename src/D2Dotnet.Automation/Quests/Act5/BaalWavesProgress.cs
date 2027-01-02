@@ -12,11 +12,15 @@ public sealed class BaalWavesProgress
     internal HashSet<UnitId> Leaders { get; } = [];
     internal int ReadyAfter { get; set; } = -1;
 
+    // How often a wave that none of their skills hurts was led out of the throne room.
+    internal int LedAway { get; set; }
+
     /// <summary>A new game: the waves are to come again.</summary>
     public void ForgetGame()
     {
         BegunAt = null;
         Leaders.Clear();
         ReadyAfter = -1;
+        LedAway = 0;
     }
 }

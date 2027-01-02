@@ -499,6 +499,30 @@ public sealed class Act5QuestsTests
     public void A_wave_of_which_only_the_immune_are_left_with_no_mercenary_is_given_up(int immune, int others, bool mercenary, bool givenUp) =>
         Assert.Equal(givenUp, BaalWavesTactic.OnlyTheUnhurt([.. Enumerable.Repeat(true, immune), .. Enumerable.Repeat(false, others)], mercenary));
 
+    // (Achmel's mummies raised the cold mages as fast as the hammers felled them, the mercenary dead three times: run4679 13:44:02-13:48:40, 2 January 2027.)
+    [Theory]
+    [InlineData(6, 1, false, 0, true)] // hardly any other left
+    [InlineData(6, 8, false, 5, false)] // the others fought first
+    [InlineData(6, 8, false, 21, true)] // and raised again all the while
+    [InlineData(6, 0, true, 21, false)] // the mercenary's to kill
+    [InlineData(6, 0, true, 61, true)] // who does not get them
+    [InlineData(0, 2, false, 100, false)]
+    public void A_wave_that_no_skill_hurts_is_led_out_of_the_throne_room(int immune, int others, bool mercenary, int seconds, bool led) =>
+        Assert.Equal(led, BaalWavesTactic.LedAway(immune, others, mercenary, TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void A_wave_is_led_down_one_lane_and_passed_by_the_other()
+    {
+        var throne = new Point(15090, 5011);
+        var out1 = BaalWavesTactic.LedTo(throne);
+        var back = BaalWavesTactic.BackFrom(throne);
+
+        Assert.All(out1, p => Assert.True(p.DistanceTo(throne) > 60));
+        Assert.True(back[0].X - out1[^1].X > 20);
+        Assert.Equal(back[0].X, back[1].X);
+        Assert.True(back[^1].DistanceTo(throne) < 45);
+    }
+
     // (A Pit Lord 25 off, outside the room, neither fought nor left alone: run4617 18:17:45, 1 January 2027.)
     [Theory]
     [InlineData(25, true)]
