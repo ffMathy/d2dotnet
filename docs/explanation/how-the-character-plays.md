@@ -554,7 +554,9 @@ when the monsters are no danger to the character.
   side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
   through it, with no wall in their way, and casts there. A big one is hit from more places than a small one. One that keeps moving is not danced round: after two walks they cast all the same.
   A place whose way is blocked is not walked to twice: another is taken, as it is when four attacks in a row from one place take nothing off the monster.
-  With three or more about them the character does not step at all while the hammers hit even one of them from there.
+  With two or more about, the character weighs every place a few steps off by the hammer's whole flight, some two and a half turns in near five seconds: how many of the monsters it
+  comes to there before a wall ends it, and how soon, those who walk up counted on the side they come from, the walk there counted against it. Where a place is clearly better than the one they
+  stand on, they take the few steps, and throw from there for two seconds before they look for another. Where none is, they throw from where they stand as long as even one monster is hit from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns;
   in a chamber too small for those turns, only one that walks up. The weapon is swung at one the hammers
   pass by only without such a pack, or with a wall beside the character that ends every hammer. After such a swing the character
@@ -710,7 +712,7 @@ when the monsters are no danger to the character.
   times in a row; then the room is fought as it is. The same goes for a room whose kinds, together, took more than six tenths of the character's life a fight whenever they were met before
   (Black Souls beside Hell Witches for a Sorceress): the character remembers what each kind took of them.
   One who fights from afar fills their mana at the level's entrance, goes to the doorway first and from there a short step at a time, stops as soon as the room's monsters (or, back from town, a wave left standing) come into sight, and fights from there what comes, those that followed
-  them through the corridor too; the rest of the room is gone up to one after the other, never hopped into the middle of. A wave of which the character's skills cannot hurt those that raise the rest (Achmel's mummies, for a Paladin's hammers) is led out of the room once the mercenary is dead or has not got them for a minute: down the corridor and a lane beyond it, and back round them by the other lane, so that Baal sends the next wave.
+  them through the corridor too; the rest of the room is gone up to one after the other, never hopped into the middle of. A wave of which the character's skills cannot hurt those that raise the rest (Achmel's mummies, for a Paladin's hammers) is led out of the room once the mercenary is dead or has not got them for a minute: a few steps at a time down the corridor and a lane beyond it, each time until they have come up, and back round them by the other lane: Baal sends the next wave once none of this one is near him.
 - **Diablo's seals in turn**: the seal whose boss only the mercenary can hurt comes first, the mercenary brought back in town for it before the character sets out, and again when they die in the fight, the boss keeping the life it lost; so does one whose modifiers make it immune in this game only, once another of them is dead; the others after it need them no more.
 - **A boss left to the mercenary**: its guards are led well off it at once, and as soon as they are two seconds' run from it the character is back right beside it, wherever it is by then: the mercenary comes out beside them and goes for the nearest,
   and they take a share of its life with Static Field before they return.

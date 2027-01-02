@@ -29,6 +29,145 @@ public sealed class HammerPositioning : IPositioning
     public static ImmutableArray<Point> FirstTurn { get; } =
         [new(0, 1), new(-1, 1), new(-2, 1), new(-2, 0), new(-2, -1), new(-2, -2), new(-2, -3), new(-1, -3), new(0, -4), new(1, -4), new(2, -3), new(3, -3)];
 
+    /// <summary>
+    /// The whole way of a hammer: each subtile it comes to, from where it was cast (x east, y south), and after how many seconds. Some two and a half turns,
+    /// each 4.7 wider than the last, always the same.
+    /// </summary>
+    // (The game lays it out as it is cast: 32 points to a turn, each 9600/65536 of a subtile further off, 77 subtiles in all, from the middle of the caster's own; D2MOO,
+    // PATH_ComputePathBlessedHammer, https://github.com/ThePhrozenKeep/D2MOO. Its first twelve are the twelve measured above. The last few it does not live to reach.)
+    internal static ImmutableArray<(Point Step, double Seconds)> Flight { get; } = LayOut();
+
+    private static ImmutableArray<(Point Step, double Seconds)> LayOut()
+    {
+        const int Points = 77, ToATurn = 32;
+        const double Further = 9600 / 65536.0;
+        var way = ImmutableArray.CreateBuilder<(Point, double)>(Points);
+        var (last, flown) = (new Point(0, 0), 0.0);
+        for (var n = 1; way.Count < Points; n++)
+        {
+            var (sin, cos) = Math.SinCos(n * 2 * Math.PI / ToATurn);
+            var next = new Point((int)Math.Floor(0.5 + cos * n * Further), (int)Math.Floor(0.5 + sin * n * Further));
+            if (next == last)
+                continue;
+            flown += next.DistanceTo(last);
+            if (SecondsFor(flown) > Flies)
+                break;
+            way.Add((next, SecondsFor(flown)));
+            last = next;
+        }
+
+        return way.ToImmutable();
+    }
+
+    // How long a hammer flies for so many subtiles: it starts slower and gathers speed (missiles.txt: Vel 18, MaxVel 30).
+    private static double SecondsFor(double subtiles) => (Math.Sqrt(AtFirst * AtFirst + 2 * Gathers * subtiles) - AtFirst) / Gathers;
+
+    // (Fitted to 34 hammers followed in the Throne of Destruction, within a tenth of a second along the whole way; 2 January 2027.)
+    private const double AtFirst = 15.5, Gathers = 4.3;
+
+    // missiles.txt: Range 120, in the game's frames, 25 a second.
+    private const double Flies = 120 / 25.0;
+
+    /// <summary>A place to throw hammers from: the way to it, and how many of those about a hammer comes to there and how soon, beside where the character stands.</summary>
+    /// <param name="Way">The steps to it, the first where the character stands.</param>
+    /// <param name="Hit">How many a hammer comes to from there.</param>
+    /// <param name="Worth">Each of them by how soon: 1 at once, 0 at the flight's end.</param>
+    /// <param name="HitHere">How many from where the character stands.</param>
+    /// <param name="WorthHere">The same for where the character stands.</param>
+    internal sealed record Place(IReadOnlyList<Point> Way, int Hit, double Worth, int HitHere, double WorthHere);
+
+    // So many steps off a better place is looked for; so long a place stays good before those about have moved; what a walk takes before its first step; and so much
+    // better, in monsters, it must be to go there.
+    // (A walk of two or three subtiles took 220 ms each, 21 in a row; run4694 16:30:55-16:31:06, 2 January 2027.)
+    private const int StepsLooked = 6;
+    internal const double StaysGood = 2;
+    private const double StartOfAWalk = 0.15, RunSpeed = 9, MuchBetter = 0.5;
+
+    /// <summary>
+    /// The place a few steps off from which hammers come to most of <paramref name="pack"/> soonest, the walk there counted in; null when none is clearly better than where the
+    /// character stands.
+    /// </summary>
+    /// <param name="from">Where the character stands.</param>
+    /// <param name="grid">The ground about them.</param>
+    /// <param name="pack">Those to be hit.</param>
+    /// <param name="refused">A place not to go to.</param>
+    internal Place? BetterPlace(Point from, MapGrid grid, IReadOnlyList<Monster> pack, Func<Point, bool> refused)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(pack);
+        ArgumentNullException.ThrowIfNull(refused);
+        var (hitHere, worthHere) = WorthOf(from, grid, pack);
+        var cameFrom = new Dictionary<Point, (Point Before, int Steps, double Length)> { [from] = (from, 0, 0) };
+        var open = new Queue<Point>([from]);
+        (Point At, int Hit, double Worth, double Counted)? best = null;
+        while (open.TryDequeue(out var at))
+        {
+            var (_, steps, length) = cameFrom[at];
+            if (at != from && !refused(at))
+            {
+                var (hit, worth) = WorthOf(at, grid, pack);
+                var counted = worth * (1 - (StartOfAWalk + length / RunSpeed) / StaysGood);
+                if (counted >= worthHere + MuchBetter && (best is not { } b || counted > b.Counted))
+                    best = (at, hit, worth, counted);
+            }
+
+            if (steps >= StepsLooked)
+                continue;
+            foreach (var (dx, dy) in (ReadOnlySpan<(int, int)>)[(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)])
+            {
+                var next = new Point(at.X + dx, at.Y + dy);
+                if (!cameFrom.ContainsKey(next) && grid.IsWalkable(next) && grid.IsWalkable(new Point(next.X, at.Y)) && grid.IsWalkable(new Point(at.X, next.Y))
+                    && !pack.Any(m => m.Position.DistanceTo(next) < Room(m)))
+                {
+                    cameFrom[next] = (at, steps + 1, length + (dx != 0 && dy != 0 ? 1.41 : 1));
+                    open.Enqueue(next);
+                }
+            }
+        }
+
+        if (best is not { } found)
+            return null;
+        var way = new List<Point> { found.At };
+        while (way[^1] != from)
+            way.Add(cameFrom[way[^1]].Before);
+        way.Reverse();
+        return new Place(way, found.Hit, found.Worth, hitHere, worthHere);
+    }
+
+    // How many of the pack a hammer thrown from here comes to before a wall ends it, and each by how soon. One that walks up is hit where it gets to: beside the character, on
+    // the side it comes from.
+    internal (int Hit, double Worth) WorthOf(Point from, MapGrid grid, IReadOnlyList<Monster> pack)
+    {
+        var left = new List<(Point At, double Within, double There)>(pack.Count);
+        foreach (var m in pack)
+        {
+            var (off, beside) = (m.Position.DistanceTo(from), Math.Max(1, Room(m)) + 0.5);
+            left.Add(m.Mode is 2 or 15 && off > beside
+                ? (new Point(from.X + (int)Math.Round((m.Position.X - from.X) * beside / off), from.Y + (int)Math.Round((m.Position.Y - from.Y) * beside / off)), Within(m), (off - beside) / RunSpeed)
+                : (m.Position, Within(m), 0));
+        }
+
+        var (at, hit, worth, all) = (from, 0, 0.0, Flight[^1].Seconds);
+        foreach (var (step, seconds) in Flight)
+        {
+            var next = new Point(from.X + step.X, from.Y + step.Y);
+            if (left.Count == 0 || !grid.IsLineClear(at, next) || !grid.IsLineClear(new Point(next.X - 1, next.Y), new Point(next.X + 1, next.Y)))
+                break;
+            for (var i = left.Count - 1; i >= 0; i--)
+            {
+                if (next.DistanceTo(left[i].At) > left[i].Within)
+                    continue;
+                hit++;
+                worth += Math.Max(0, 1 - Math.Max(seconds, left[i].There) / all);
+                left.RemoveAt(i);
+            }
+
+            at = next;
+        }
+
+        return (hit, worth);
+    }
+
     /// <summary>How far from a hammer's way the target may stand to be hit, in subtiles: half the width of most.</summary>
     // (Further off none was hit: an Abyss Knight 1.4 off, 20 hammers, run3963 23:36:34-56; Duriel 2 off, 1 % in ten seconds; a Corpulent 2.2
     // off, 13 hammers.)

@@ -66,6 +66,12 @@ public sealed class PressingAttacker : IFightTactic
     // their life and out of the Gidbinn's fight; run4210 02:59:12-16, 27 December 2026.)
     public Func<MainPlayer, Monster, bool>? ComesTooLate { get; init; }
 
+    /// <summary>
+    /// Whether a few steps first bring the hammers to clearly more of those about, or sooner (<see cref="MoveIntoReach.StepsForMore"/>): none is thrown from here then (null: thrown
+    /// from wherever the character stands).
+    /// </summary>
+    public Func<FightContext, bool>? StepsFirst { get; init; }
+
     /// <summary>Where it is written why no hammer is thrown with a pack about, once a fight (null: nowhere).</summary>
     public ILogger? Logger { get; init; }
 
@@ -91,13 +97,16 @@ public sealed class PressingAttacker : IFightTactic
             return TacticResult.Handled;
         }
 
+        if (hammers && StepsFirst?.Invoke(context) == true)
+            return TacticResult.Pass;
+
         // Hammers from here already come to several of a pack: thrown where the character stands, whoever the target is, before any step
         // toward it. (Ten Venom Lords of the Infector of Souls about them, 5.3 s of steps for a shot at one and not a hammer thrown, 40 % of
         // their life left: run3965 00:02:50-56, 24 December 2026.)
         if (hammers && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid, _monsters.HitWithin(monster))
             && _monsters.Enemies(player.Position, CrowdWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m)).ToList() is { Count: >= PackOnTheWay } about
             && about.Where(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid, _monsters.HitWithin(m))).OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: > 0 } pack
-            && (pack.Count >= PackOnTheWay || about.Count >= CrowdAbout))
+            && (pack.Count >= PackOnTheWay || about.Count >= CrowdAbout || StepsFirst is not null))
         {
             await AttackAsync(session, player, pack[0], cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;

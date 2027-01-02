@@ -233,7 +233,7 @@ public sealed class TakeCover : IFightTactic
         (_spot, _until, _last, _healing, _fromOne, _from) = (cover.At, now + Holds, now, false, one, one ? Shooters : many);
         _beyond = one && !trapsWork;
         await Steps.MarkAsync($"behind a wall, out of the line of {seeing.Count} shooting at them", cancellationToken).ConfigureAwait(false);
-        await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true, OnTheSpot = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Took cover: {seeing.Count} shooting at them ({life}% life), to a spot {player.Position.DistanceTo(cover.At):F1} off "
             + $"that {cover.Seen} of them see; holding it {Holds.TotalSeconds:F0} s.");
         _until = _clock.Time.GetUtcNow().UtcDateTime + Holds;

@@ -2164,3 +2164,12 @@ D2Dotnet.Automation.Combat.HammersAhead.ThrowAsync(D2Dotnet.Point at, string! wh
 D2Dotnet.Automation.Combat.HammersAhead.HammersAhead(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Steps.Routines.StepScope! steps, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.World.AreaThreat.Kinds.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.World.ThreatReport!>!
 D2Dotnet.Automation.World.AreaThreat.Kinds.init -> void
+D2Dotnet.Automation.Combat.MoveIntoReach.StepsForMore(D2Dotnet.Automation.Combat.FightContext! context) -> bool
+D2Dotnet.Automation.Combat.MoveIntoReach.Time.get -> System.TimeProvider?
+D2Dotnet.Automation.Combat.MoveIntoReach.Time.init -> void
+D2Dotnet.Automation.Combat.PressingAttacker.StepsFirst.get -> System.Func<D2Dotnet.Automation.Combat.FightContext!, bool>?
+D2Dotnet.Automation.Combat.PressingAttacker.StepsFirst.init -> void
+D2Dotnet.Automation.Movement.MoveContext.OnTheSpot.get -> bool
+D2Dotnet.Automation.Movement.MoveContext.OnTheSpot.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.OnTheSpot.get -> bool
+D2Dotnet.Automation.Movement.MoveRequest.OnTheSpot.init -> void

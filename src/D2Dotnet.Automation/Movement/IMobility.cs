@@ -25,6 +25,9 @@ public readonly record struct MoveContext(MainPlayer Player, bool Fleeing = fals
     // (Stage 29 of the architecture's migration: the fight's copies of "teleport, else walk" cast quick without fleeing (the step
     // back from a pack, the way to a clear shot) and run straight without fleeing; fleeing alone said both before.)
 
+    /// <summary>On foot to the very spot, a step off it at most: a straight run to somewhere further off is there three steps short of it otherwise.</summary>
+    public bool OnTheSpot { get; init; }
+
     /// <summary>True when a cast that has not moved them soon failed.</summary>
     public bool IsQuick => Quick ?? Fleeing;
 

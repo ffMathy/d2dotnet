@@ -108,7 +108,7 @@ public sealed class BackToTheWall : IFightTactic
         moves.Count++;
         moves.Last = now;
         await Steps.MarkAsync($"to the wall, out of the open among {around.Count}", cancellationToken).ConfigureAwait(false);
-        await _movement.MoveAsync(new MoveRequest(spot.At) { Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _movement.MoveAsync(new MoveRequest(spot.At) { Quick = true, Straight = true, OnTheSpot = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"Back to the wall: {around.Count} about them in the open ({here} of 24 cells round them open), "
             + $"to a spot {player.Position.DistanceTo(spot.At):F1} off with {spot.Open} open.");
         return TacticResult.Handled;

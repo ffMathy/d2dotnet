@@ -91,7 +91,7 @@ public sealed class DefaultMovement : IMovement
     // tried; the one that got them there, null when none did.)
     private async Task<MobilityKind?> MoveCore(MoveRequest request, CancellationToken cancellationToken)
     {
-        var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight);
+        var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight) { OnTheSpot = request.OnTheSpot };
         var order = request.OnFootFirst
             ? _mobilities.OrderBy(m => m.Kind == MobilityKind.Walk ? 0 : 1).ThenByDescending(m => m.Score(first, request.TargetFor(m)))
             : _mobilities.OrderByDescending(m => m.Score(first, request.TargetFor(m)));

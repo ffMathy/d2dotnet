@@ -894,7 +894,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             if (Combat.TakeCover.Spot(_roles.Grid.GridHere(), player.Position, shooters, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)]) is { Seen: 0 } cover)
             {
                 await Steps.MarkAsync("behind a wall, before opening the way out", cancellationToken).ConfigureAwait(false);
-                await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken).ConfigureAwait(false);
+                await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true, OnTheSpot = true }, cancellationToken).ConfigureAwait(false);
                 player = Player();
                 Log(_logger, $"Behind a wall from {shooters.Count} whose shots hit hard, before the way out is opened: {HardShotsInLine(player).Count} see the character there.");
             }

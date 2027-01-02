@@ -200,8 +200,15 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     {
         // A spot chosen this near is a step wanted, not one already taken: onto the hammers' way, out of the fire. (Every such step of
         // three subtiles or less was no step at all: Diablo 3 south of a Hammerdin, 4 attacks and not one hit, run3963 23:49:48-52.)
+        // (And one further off ended three steps short of it: behind a wall from two whose bolts hit hard, and one saw them still, then three; run4694 16:27:32-16:28:46,
+        // 2 January 2027.)
         if (context.IsStraight)
-            return await RunToAsync(to, _player.Player().Position.DistanceTo(to) <= ThereWithin ? 0 : ThereWithin, cancellationToken).ConfigureAwait(false);
+        {
+            var near = _player.Player().Position.DistanceTo(to) <= ThereWithin;
+            return await RunToAsync(to, near ? 0 : ThereWithin, cancellationToken).ConfigureAwait(false)
+                && (near || !context.OnTheSpot || await RunToAsync(to, 0, cancellationToken, underWay: true).ConfigureAwait(false));
+        }
+
         await _walker.Value.WalkToAsync(_grid.GridHere(), to, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         return _player.Player().Position.DistanceTo(to) <= 2;
     }
@@ -373,7 +380,8 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         RunToAsync(point, _player.Player().Position.DistanceTo(point) <= ThereWithin ? 0 : ThereWithin, cancellationToken);
 
     // The run, to within so many subtiles of the point; beside it and moving no more (someone stands on it) is there too.
-    private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken)
+    // (Under way: they run to it already, the key pressed.)
+    private async Task<bool> RunToAsync(Point point, int within, CancellationToken cancellationToken, bool underWay = false)
     {
         bool There(Point at) => at.DistanceTo(point) <= within;
         static bool Walks(MainPlayer player) => player.Mode is 2 or 3 or 6; // (Walking, running, walking in town.)
@@ -398,7 +406,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var shortStep = within == 0;
         var deadline = Now().AddSeconds(shortStep ? 0.6 : 2.5);
         List<string> seen = [$"{start.X},{start.Y}"];
-        var pressed = false;
+        var pressed = underWay;
         var from = Now();
         string Since() => $"{(Now() - from).TotalMilliseconds:F0} ms";
         HashSet<UnitId> cleared = [];

@@ -30,6 +30,38 @@ public sealed class MoveIntoReach : IFightTactic
 
     private readonly MonsterQueries? _monsters;
 
+    /// <summary>The time, for steps to where hammers come to more of a pack, one in a while (null: none are taken).</summary>
+    public TimeProvider? Time { get; init; }
+
+    private DateTimeOffset _steppedForMore;
+
+    // Those within so far are the pack the hammers' place is looked for.
+    private const int PackWithin = 10;
+
+    /// <summary>Whether a few steps bring the character's hammers to clearly more of those about, or sooner, than from where they stand.</summary>
+    /// <param name="context">The fight.</param>
+    public bool StepsForMore(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return ForMore(context) is not null;
+    }
+
+    // (One step, and then hammers from there until those about have moved: no dance round a pack.)
+    private HammerPositioning.Place? ForMore(FightContext context)
+    {
+        var player = context.Player;
+        if (_monsters is null || Time is null || PositioningFor(_profiles.For(player).Style.Kind) is not HammerPositioning
+            || Time.GetUtcNow() - _steppedForMore < TimeSpan.FromSeconds(HammerPositioning.StaysGood))
+            return null;
+        var pack = _monsters.Enemies(player.Position, PackWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && context.Grid.IsLineClear(player.Position, m.Position)).ToList();
+        if (pack.Count < 2)
+            return null;
+        var bursts = pack.Where(_monsters.ExplodesOnDeath).ToList();
+        return _hammers.BetterPlace(player.Position, context.Grid, pack, p => context.Session.BlockedSpots.Any(b => b.DistanceTo(p) < 2)
+            // (Nor up to one that blows up as it dies.)
+            || bursts.Any(m => m.Position.DistanceTo(p) is < 4 and var off && off < m.Position.DistanceTo(player.Position)));
+    }
+
     private readonly ICharacterProfileProvider _profiles;
     private readonly MeleePositioning _melee;
     private readonly HammerPositioning _hammers;
@@ -85,6 +117,21 @@ public sealed class MoveIntoReach : IFightTactic
         if (PositioningFor(_profiles.For(context.Player).Style.Kind) is not { } positioning)
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
+        if (ForMore(context) is { } more && Time is { } time)
+        {
+            await Steps.MarkAsync("to where the hammers come to more of them", cancellationToken).ConfigureAwait(false);
+            var from = player.Position;
+            await _movement.MoveAsync(new MoveRequest(more.Way[^1]) { OnFootFirst = true, Quick = true, Straight = true, OnTheSpot = true }, cancellationToken).ConfigureAwait(false);
+            _steppedForMore = time.GetUtcNow();
+            var got = _player.Player().Position;
+            CombatLog.Line(_logger, $"To where the hammers come to {more.Hit} of those about, and sooner, instead of {more.HitHere} (worth {more.Worth:F1}, here {more.WorthHere:F1}): "
+                + $"{more.Way.Count - 1} steps, {got.DistanceTo(more.Way[^1]):F1} from it now.");
+            if (got.DistanceTo(from) < 1)
+                session.BlockedSpots.Add(more.Way[^1]);
+            session.MovesWithoutAttack++;
+            return TacticResult.Handled;
+        }
+
         if (positioning is HammerPositioning && session.CastsWithoutDamage >= InVain && session.VainSpots.Add(player.Position))
         {
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {session.CastsWithoutDamage} attacks from {player.Position} took nothing off it, {target.Position.X - player.Position.X},{target.Position.Y - player.Position.Y} from them: another place.");
@@ -138,7 +185,10 @@ public sealed class MoveIntoReach : IFightTactic
 
         await Steps.MarkAsync($"walking into reach of {session.Said}", cancellationToken).ConfigureAwait(false);
         var before = player.Position;
-        await _movement.MoveAsync(new MoveRequest(way[Math.Min(StepsAtOnce, way.Count - 1)]) { OnFootFirst = true, Quick = true, Straight = true }, cancellationToken).ConfigureAwait(false);
+        await _movement.MoveAsync(new MoveRequest(way[Math.Min(StepsAtOnce, way.Count - 1)])
+            {
+                OnFootFirst = true, Quick = true, Straight = true, OnTheSpot = positioning is HammerPositioning && way.Count - 1 <= StepsAtOnce,
+            }, cancellationToken).ConfigureAwait(false);
         if (beside && _player.Player().Position.DistanceTo(before) < 1)
         {
             session.BlockedSpots.Add(spot);

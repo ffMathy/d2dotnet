@@ -336,6 +336,7 @@ public static partial class AutomationServiceCollectionExtensions
                     Until: () => clock.Time.GetUtcNow() >= until || sp.Get<FightBuffs>().IsArmourDue(player.Player()), What: "a corner to stand behind"), token).ConfigureAwait(false);
             },
             Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Blinks = (me, to) => movement.Can(MobilityKind.Blink, new MoveContext(me)) && sp.Get<TeleportPlanner>().Reaches(me.Position, to) && !HazardService.InFire(to, hazards.GroundFire()), TrapsWork = traps.On, Profiles = profiles, Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() };
+        var intoReach = new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters, Time = clock.Time };
         var layTraps = new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles)
             { Steps = sp.Get<StepScope>(), Monsters = monsters, Character = player.Player, InFire = () => HazardService.InFire(player.Player().Position, hazards.GroundFire()) };
         var walls = new WallThePack(monsters, mana, cast, profiles, clock, sp.Get<StepScope>(), sp.Log<WallThePack>()) { Shooters = shooters };
@@ -397,7 +398,7 @@ public static partial class AutomationServiceCollectionExtensions
             },
             new PressingAttacker(monsters, attack, clock)
             {
-                Profiles = profiles, TrapsWork = traps.On, TrapsHurt = layTraps.Hurts, Logger = sp.Log<PressingAttacker>(),
+                Profiles = profiles, TrapsWork = traps.On, TrapsHurt = layTraps.Hurts, Logger = sp.Log<PressingAttacker>(), StepsFirst = intoReach.StepsForMore,
                 ComesTooLate = (me, m) => ForCombatKinds.RangedKinds.Contains(profiles.For(me).Style.Kind) && attack.Choose(me, m) is { } skill
                     && (SkillCooldowns.FallOf(skill) > TimeSpan.Zero || sp.Get<SkillCooldowns>().Cooling(skill)),
             },
@@ -411,7 +412,7 @@ public static partial class AutomationServiceCollectionExtensions
             cover,
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Raisers = raisers, Shots = sp.Get<CastReach>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport), Profiles = profiles, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Shooters = shooters, Vitals = sp.Get<VitalsHistory>(), Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Raisers = raisers, HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport), Shots = sp.Get<CastReach>(), Shooters = shooters, Blacklist = sp.Get<TargetBlacklist>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector, Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles, Vitals = sp.Get<VitalsHistory>() },
-            new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>(), Monsters = monsters },
+            intoReach,
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null, Runners = runners, Vitals = sp.Get<VitalsHistory>(), TrapsWork = traps.On, UnderTraps = traps.Cover, Steps = sp.Get<StepScope>(), NearlyDead = (me, m) => sp.Get<NearlyDead>().Is(me, m) || sp.Get<BlastAboutToLand>().On(me, m), Walked = sp.Get<WalkedGround>(), Casts = sp.Get<TeleportPlanner>(), Teleport = sp.Get<TeleportOptions>(), HopIsDear = p => sp.Get<SkillMana>().IsDearHop(p, SkillId.Teleport) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new BackToTheWall(monsters, movement, reporter, clock, sp.Log<BackToTheWall>()) { Steps = sp.Get<StepScope>() }, profiles, CombatKind.Melee),
             new ShareOfABossFirst(sp.Get<LifeShare>(), monsters, clock) { Vitals = sp.Get<VitalsHistory>(), Shooters = shooters },

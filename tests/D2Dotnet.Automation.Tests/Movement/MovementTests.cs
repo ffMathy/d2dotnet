@@ -970,6 +970,23 @@ public sealed class MovementTests
         Assert.True(legacy.At.DistanceTo(spot) <= 1);
     }
 
+    // (Behind a wall, and three steps short of it, in the line of those it was to hide them from; run4694 16:27:32, 2 January 2027.)
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_straight_run_ends_on_the_very_spot_where_that_is_asked_and_near_it_else(bool onTheSpot)
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(1);
+        };
+        var spot = new Point(legacy.At.X + 7, legacy.At.Y);
+        Assert.True(await walk.MoveToAsync(new MoveContext(legacy.Player(), Straight: true) { OnTheSpot = onTheSpot }, spot));
+        Assert.InRange(legacy.At.DistanceTo(spot), onTheSpot ? 0 : 2, onTheSpot ? 1.9 : 3);
+    }
+
     // (The whole 0.6 s of a step went by in one throw, and the next 16 flew from the same spot; run4176 14:43:50, 26 December 2026.)
     // (An Arctic Blast blows for 35 frames at one press; run4410 07:26:44, 29 December 2026.)
     [Theory]

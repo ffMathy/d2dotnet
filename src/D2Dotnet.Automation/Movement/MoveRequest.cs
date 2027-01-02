@@ -26,6 +26,9 @@ public sealed record MoveRequest(Point To)
     /// <summary>On foot a straight run, not a walk along the paths (null: as <see cref="Fleeing"/> says).</summary>
     public bool? Straight { get; init; }
 
+    /// <summary>On foot to the very spot (behind a wall, onto the hammers' way), not to within three steps of it.</summary>
+    public bool OnTheSpot { get; init; }
+
     /// <summary>The walk tried first, the others only when it did not get them there (a pillar in the way of a shot).</summary>
     public bool OnFootFirst { get; init; }
 

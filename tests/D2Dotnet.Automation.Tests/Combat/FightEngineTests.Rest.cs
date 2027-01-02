@@ -1229,6 +1229,32 @@ public sealed partial class FightEngineTests
         Assert.True(further.Session.BlockedSpots.First().DistanceTo(further.Session.BlockedSpots.Last()) >= 2);
     }
 
+    [Fact]
+    public async Task One_step_to_where_the_hammers_come_to_more_of_a_pack_and_then_hammers()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var walk = new MoveIntoReach(f.Movement, f.Roles.Heart, f.Reporter, profiles: hammers) { Monsters = f.Monsters, Time = f.Clock.Time };
+        var attack = new KeptAttack();
+        var throws = new PressingAttacker(f.Monsters, attack, f.Clock) { Profiles = hammers, StepsFirst = walk.StepsForMore };
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        f.World.Monsters.AddRange([Foe(1, new Point(x + 1, y + 3)), Foe(2, new Point(x, y + 4)), Foe(3, new Point(x + 2, y + 4))]);
+        var context = f.Context(f.World.Monsters[2]);
+        Assert.Equal(TacticResult.Pass, await throws.TryAsync(context));
+        Assert.Equal(TacticResult.Handled, await walk.TryAsync(context));
+        Assert.Single(f.Movement.Moves);
+        // Once: then they are thrown from there, and only when the pack has had time to move is another place looked for.
+        Assert.False(walk.StepsForMore(context));
+        Assert.Equal(TacticResult.Handled, await throws.TryAsync(context));
+        Assert.Single(attack.Attacks);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
+        Assert.True(walk.StepsForMore(f.Context(f.World.Monsters[2])));
+        // One alone has the steps of its own.
+        f.World.Monsters.RemoveRange(1, 2);
+        Assert.False(walk.StepsForMore(f.Context(f.World.Monsters[0])));
+    }
+
     // (45 hammers at a Rock Worm Egg from one place and not one hurt it: run4649 03:30:15, 2 January 2027.)
     [Fact]
     public async Task One_whose_hammers_take_nothing_off_the_target_again_and_again_takes_another_place()

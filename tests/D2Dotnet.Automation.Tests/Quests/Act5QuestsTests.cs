@@ -517,11 +517,22 @@ public sealed class Act5QuestsTests
         var out1 = BaalWavesTactic.LedTo(throne);
         var back = BaalWavesTactic.BackFrom(throne);
 
-        Assert.All(out1, p => Assert.True(p.DistanceTo(throne) > 60));
+        // A few steps at a time, never out of their sight, and in the end well beyond the 64 within which Baal counts them.
+        Assert.All(out1.Zip(out1.Skip(1)), s => Assert.InRange(s.First.DistanceTo(s.Second), 10, 20));
+        Assert.True(out1[^1].DistanceTo(throne) > 64 + 45);
         Assert.True(back[0].X - out1[^1].X > 20);
         Assert.Equal(back[0].X, back[1].X);
         Assert.True(back[^1].DistanceTo(throne) < 45);
     }
+
+    // (Run 70 off at once, they stayed at the throne: run4694 16:38:39, 2 January 2027.)
+    [Theory]
+    [InlineData(new double[0], false)] // none in sight: waited for
+    [InlineData(new double[] { 18, 30 }, false)] // the last of them still far behind
+    [InlineData(new double[] { 12, 19 }, true)]
+    [InlineData(new double[] { 5, 30 }, true)] // the first upon the character
+    public void Those_led_are_waited_for_until_all_have_come_up_or_the_first_is_upon_the_character(double[] off, bool goesOn) =>
+        Assert.Equal(goesOn, BaalWavesTactic.GoesOn(off));
 
     // (A Pit Lord 25 off, outside the room, neither fought nor left alone: run4617 18:17:45, 1 January 2027.)
     [Theory]

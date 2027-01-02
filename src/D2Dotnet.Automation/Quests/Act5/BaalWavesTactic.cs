@@ -156,35 +156,48 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     internal static bool LedAway(int immune, int others, bool mercenary, TimeSpan since) =>
         immune > 0 && (mercenary ? since > WithAMercenary : others <= FewOthers || since > AloneWithThem);
 
-    /// <summary>The way a wave is led: down the corridor and into the western of the two lanes south of it, each spot waited at until they come up.</summary>
+    /// <summary>The way a wave is led: down the corridor and into the western of the two lanes south of it, a few steps at a time, each spot waited at until they come up.</summary>
     /// <param name="throne">Baal's throne.</param>
-    // (The level is the same in every game: the room's one corridor, a hall, and two lanes about a block that meet again behind it.)
-    internal static IReadOnlyList<Point> LedTo(Point throne) => [new(throne.X + 5, throne.Y + 68), new(throne.X + 3, throne.Y + 98), new(throne.X - 7, throne.Y + 128), new(throne.X - 7, throne.Y + 154)];
+    // (The level is the same in every game: the room's one corridor, a hall, and two lanes about a block that meet again behind it. Baal sends the next wave once none is within 64 of
+    // him: D2MOO, AITHINK_Fn134_BaalThrone. Run 70 off at once, out of their sight, the mummies stayed at the throne, three times of three; run4694 16:38:18-16:42:00, 2 January 2027.)
+    internal static IReadOnlyList<Point> LedTo(Point throne) =>
+        [.. new (int East, int South)[] { (5, 40), (5, 54), (5, 68), (4, 83), (3, 98), (-2, 113), (-7, 128), (-7, 141), (-7, 154) }
+            .Select(s => new Point(throne.X + s.East, throne.Y + s.South))];
+
+    /// <summary>Whether the character goes on to the next spot: those led stand <paramref name="off"/> from it, all come up, or the first of them upon it.</summary>
+    internal static bool GoesOn(IReadOnlyCollection<double> off) => off.Count > 0 && (off.Min() <= LedUpon || off.Max() <= CameUp);
 
     /// <summary>The way back past them: across behind the block, up the eastern lane and through the corridor.</summary>
     /// <param name="throne">Baal's throne.</param>
     internal static IReadOnlyList<Point> BackFrom(Point throne) => [new(throne.X + 20, throne.Y + 154), new(throne.X + 20, throne.Y + 118), new(throne.X + 5, throne.Y + 80), new(throne.X + 5, throne.Y + 40)];
 
-    // How near those led come before the character goes on, and the longest wait for it: they walk at a third of a runner's pace, and some stay.
-    private const int CameUp = 12;
+    // How near all of those led come before the character goes on, or the first of them; from how far off they no longer follow; and the longest wait for them: they walk at a third
+    // of a runner's pace, and some stay.
+    private const int CameUp = 20, LedUpon = 6, LostThem = 45;
     private static readonly TimeSpan ComeUpWithin = TimeSpan.FromSeconds(12);
 
     private async Task LeadAwayAsync(Point throne, Func<Monster, bool> unhurt, CancellationToken cancellationToken)
     {
         var bot = _services;
         Point Here() => bot.Player().Position;
-        double Nearest() => bot.Enemies(Here(), 80).Where(unhurt).Select(m => m.Position.DistanceTo(Here())).DefaultIfEmpty(double.MaxValue).Min();
+        List<double> Off() => Here() is var here ? [.. bot.Enemies(here, 80).Where(unhurt).Select(m => m.Position.DistanceTo(here))] : [];
         Task GoAsync(Point to, string what) => _services.NearestWalkable(to, 10) is { } spot
             ? bot.Bus.InvokeAsync(new Navigation.WalkTo(bot.Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, What: what), cancellationToken) : Task.CompletedTask;
+        var back = BackFrom(throne);
         foreach (var (spot, n) in LedTo(throne).Select((s, n) => (s, n)))
         {
             await GoAsync(spot, "a lane away from Baal's throne, the wave behind").ConfigureAwait(false);
-            await bot.Clock.UntilAsync(() => Nearest() <= CameUp, ComeUpWithin, "EveOfDestruction.LeadAway", cancellationToken).ConfigureAwait(false);
+            await bot.Clock.UntilAsync(() => GoesOn(Off()), ComeUpWithin, "EveOfDestruction.LeadAway", cancellationToken).ConfigureAwait(false);
             Log($"Eve of Destruction: led to stop {n + 1}, {Here().DistanceTo(throne):F0} from the throne: {bot.Enemies(Here(), 80).Count(unhurt)} that nothing of theirs hurts in sight, "
-                + $"the nearest {(Nearest() is var off && off < double.MaxValue ? $"{off:F0} off" : "out of sight")}, {bot.Enemies(Here(), 80).Count(m => unhurt(m) && m.Position.DistanceTo(throne) <= ThroneRoom)} still in the room.");
+                + $"the nearest {(Off() is { Count: > 0 } off ? $"{off.Min():F0} off, the farthest {off.Max():F0}" : "out of sight")}, {bot.Enemies(Here(), 80).Count(m => unhurt(m) && m.Position.DistanceTo(throne) <= ThroneRoom)} still in the room.");
+            // (None came along: no use in going on without them, nor in the long way round on the way back.)
+            if (Off().Any(off => off <= LostThem))
+                continue;
+            back = [back[^1]];
+            break;
         }
 
-        foreach (var spot in BackFrom(throne))
+        foreach (var spot in back)
             await GoAsync(spot, "Baal's throne, round the wave led away").ConfigureAwait(false);
         Log($"Eve of Destruction: back at the throne room, {bot.Enemies(Here(), 80).Count(m => m.Class != MonsterId.BaalThrone && m.Position.DistanceTo(throne) <= ThroneRoom)} of the wave in it.");
     }

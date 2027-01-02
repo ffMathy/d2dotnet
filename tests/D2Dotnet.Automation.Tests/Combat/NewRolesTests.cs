@@ -149,6 +149,50 @@ public sealed class NewRolesTests
         Assert.All(HammerPositioning.FirstTurn, step => Assert.True(new Point(0, 0).DistanceTo(step) <= HammerPositioning.HitRange));
     }
 
+    // (The way of the game's own hammers, measured in the Spider Forest, and followed to the end in the Throne of Destruction: 4.7 s, 13 off; 2 January 2027.)
+    [Fact]
+    public void A_hammer_flies_two_and_a_half_turns_each_wider_than_the_last()
+    {
+        Assert.Equal(HammerPositioning.FirstTurn, HammerPositioning.Flight.Take(HammerPositioning.FirstTurn.Length).Select(f => f.Step));
+        Assert.InRange(HammerPositioning.Flight[^1].Seconds, 4.5, 4.8);
+        Assert.Equal(13, HammerPositioning.Flight[^1].Step.DistanceTo(new Point(0, 0)), 0.5);
+        Assert.InRange(HammerPositioning.Flight.First(f => f.Step == new Point(-7, 0)).Seconds, 1.75, 1.95);
+    }
+
+    // Three that stand south, one of them on the hammers' way from here: a step or two north west and all three are, early on.
+    [Fact]
+    public void The_place_for_the_hammers_is_where_they_come_to_most_of_a_pack_soonest()
+    {
+        var hammers = new HammerPositioning { Room = _ => 2 };
+        Monster[] pack = [Foe(1, new Point(101, 103)), Foe(2, new Point(100, 104)), Foe(3, new Point(102, 104))];
+        var place = hammers.BetterPlace(Character, Open(), pack, _ => false)!;
+        Assert.Equal(Character, place.Way[0]);
+        Assert.Equal((1, 3), (place.HitHere, place.Hit));
+        Assert.True(place.Worth > place.WorthHere + 0.5);
+        Assert.All(place.Way.Skip(1), p => Assert.All(pack, m => Assert.True(m.Position.DistanceTo(p) >= 2)));
+        // From there no other is clearly better; nor is one looked for where the hammers come to all at once already.
+        Assert.Null(hammers.BetterPlace(place.Way[^1], Open(), pack, _ => false));
+        Assert.Null(hammers.BetterPlace(Character, Open(), [Foe(1, new Point(98, 100)), Foe(2, new Point(98, 98))], _ => false));
+        Assert.Null(hammers.BetterPlace(Character, Open(), pack, _ => true));
+    }
+
+    [Theory]
+    [InlineData(1, false)] // standing there, beyond the flight
+    [InlineData(2, true)] // walking up: hit where it gets to, on the west side
+    public void One_that_walks_up_counts_where_it_gets_to(int mode, bool hit)
+    {
+        var (count, worth) = new HammerPositioning { Room = _ => 1 }.WorthOf(Character, Open(), [Foe(1, new Point(80, 100)) with { Mode = (uint)mode }]);
+        Assert.Equal((hit ? 1 : 0, hit), (count, worth > 0));
+    }
+
+    [Fact]
+    public void A_wall_ends_the_hammers_for_those_further_along_their_way()
+    {
+        Monster[] pack = [Foe(1, new Point(100, 96)), Foe(2, new Point(93, 100))];
+        Assert.Equal(2, new HammerPositioning().WorthOf(Character, Open(), pack).Hit);
+        Assert.Equal(0, new HammerPositioning().WorthOf(Character, Walled(99, 100, 90, 110, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier), pack).Hit);
+    }
+
     [Fact]
     public void A_spot_for_the_hammers_whose_way_was_blocked_is_left_out_for_another()
     {
