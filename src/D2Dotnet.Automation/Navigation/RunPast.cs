@@ -80,6 +80,10 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>Holds the aura of the way again right before each stretch of a run: the portal's cast took the right button from it; null: nothing is held.</summary>
+    // (No aura at all on Aldren at 59 % and 43 % life, 5 s after a portal brought along; run4674 12:25:41-12:25:46, 2 January 2027.)
+    public Func<CancellationToken, Task>? HoldAura { get; init; }
+
     /// <summary>Whether little or nothing is left of the buff that soaks damage, and the character can cast it anew (<see cref="Combat.FightBuffs.IsArmourDue"/>); null: never.</summary>
     // (Put back on only at the end of each stretch of 40 steps: of twelve heavy blows on Osmund's runs seven found the character without it, 100 % life to 49 % in one second of the last; run4604 16:53:01
     // and 16:59:54, 31 December 2026.)
@@ -516,6 +520,8 @@ public sealed class RunPast
             justRenewed = false;
             await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
+            if (HoldAura is { } hold)
+                await hold(cancellationToken).ConfigureAwait(false);
             var began = _player.Player().Position;
             List<Monster> filling = [];
             Monster? against = null;

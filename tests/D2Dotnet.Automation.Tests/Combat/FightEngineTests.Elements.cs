@@ -29,6 +29,26 @@ public sealed partial class FightEngineTests
         Skills = skills.ToFrozenDictionary(s => s.Skill, s => new SkillPoints((ushort)s.Level, 0, 0)),
     };
 
+    // (Vigor gone with the first monster within 12, on a run past them too; run4674 12:25:17-12:25:46, 2 January 2027.)
+    [Theory]
+    [InlineData(BuffMoment.Lapsed, 30, true)]
+    [InlineData(BuffMoment.Lapsed, 8, false)]
+    [InlineData(BuffMoment.Running, 8, true)]
+    [InlineData(BuffMoment.RunningOnGuard, 8, true)]
+    [InlineData(BuffMoment.BeforeBoss, 30, false)]
+    public async Task The_aura_of_the_way_is_held_on_a_run_past_monsters_however_near_they_are(BuffMoment moment, int away, bool held)
+    {
+        var f = new Fixture();
+        var me = With(f, (SkillId.Vigor, 20));
+        f.Roles.Character = me with { Class = CharacterClass.Paladin };
+        f.World.Monsters.Add(Foe(1, new Point(me.Position.X + away, me.Position.Y)));
+        var log = new D2Dotnet.Automation.Tests.Interaction.InteractionTests.LogLines<ProfileBuffs>();
+        var buffs = new ProfileBuffs(f.Roles.Heart, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), f.Clock,
+            logger: log, profiles: new CharacterProfileProvider([Profiles.Generic(CharacterClass.Paladin) with { TravelAura = SkillId.Vigor }])) { Monsters = f.Monsters };
+        await buffs.KeepUpAsync(moment);
+        Assert.Equal(held, log.Lines.Any(l => l.Contains("Vigor", StringComparison.Ordinal)));
+    }
+
     // ---- The summons ----
 
     [Theory]

@@ -172,7 +172,7 @@ public static partial class AutomationServiceCollectionExtensions
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
             { ForGood = player => sp.Get<PortalTracker>() is var past && past.ComesAlong(player.Area) && !past.IsFoughtThrough(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
                 Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
-                Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct),
+                Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct), HoldAura = ct => sp.Get<IBuffStrategy>().KeepUpAsync(RunMoment(sp), ct),
                 ReadyToFight = ct => sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Lapsed, ct),
                 ArmourDue = me => sp.Get<FightBuffs>().IsArmourDue(me), RenewArmour = ct => sp.Get<FightBuffs>().RenewArmourAsync(sp.Get<HeartbeatPlayer>().Player(), ct),
                 LittleHurt = LittleHurt(sp), GivenUp = m => sp.Get<TargetBlacklist>().GivenUp(m.Id) || sp.Get<TargetBlacklist>().WasInVain(m.Id), Leave = sp.Get<D2Dotnet.Automation.Combat.FightLeave>(),
@@ -287,11 +287,14 @@ public static partial class AutomationServiceCollectionExtensions
         return true;
     }
 
+    private static BuffMoment RunMoment(IServiceProvider sp) =>
+        sp.Get<PortalTracker>().WasDrivenFromARunIn(sp.Get<HeartbeatPlayer>().Player().Area) ? BuffMoment.RunningOnGuard : BuffMoment.Running;
+
     // What the character's buffs and summons lack put back, as BuffInterjection does it on a walk that fights; of the buffs, those for a run.
     private static async Task ProtectAsync(IServiceProvider sp, CancellationToken cancellationToken)
     {
         var player = sp.Get<HeartbeatPlayer>();
-        await sp.Get<IBuffStrategy>().KeepUpAsync(sp.Get<PortalTracker>().WasDrivenFromARunIn(player.Player().Area) ? BuffMoment.Lapsed : BuffMoment.Running, cancellationToken).ConfigureAwait(false);
+        await sp.Get<IBuffStrategy>().KeepUpAsync(RunMoment(sp), cancellationToken).ConfigureAwait(false);
         if (sp.Get<ISummonStrategy>() is var summons && summons.Wants(player.Player(), BuffMoment.Lapsed))
             await summons.MaintainAsync(BuffMoment.Lapsed, cancellationToken).ConfigureAwait(false);
     }

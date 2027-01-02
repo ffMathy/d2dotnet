@@ -563,7 +563,7 @@ when the monsters are no danger to the character.
   With a wall in the way of every hammer and others about, another monster is fought for two seconds, then this one again.
 - **An aura, up while they fight**: a Paladin's aura (Might, then Holy Fire, then Concentration) stays on the right button and their
   attacks go on the left one, so Zeal burns with Holy Fire and every Blessed Hammer flies with Concentration's damage. On the way, with no
-  monster near, Vigor is held instead, and they run faster. Low on life or mana after a fight, with four bodies or more about and no monster near, they
+  monster near, Vigor is held instead, and they run faster; on a run past a pack it is held however near the pack is. Low on life or mana after a fight, with four bodies or more about and no monster near, they
   stand for a few seconds with Redemption, which takes the dead for both.
 - **Out of mana, their weapon**: with no skill the character can pay for, a caster swings their staff or dagger at the monster, held
   on it as a melee build's blows are. A build that fights from afar with a bow or a crossbow in hand, and ammunition for it, shoots

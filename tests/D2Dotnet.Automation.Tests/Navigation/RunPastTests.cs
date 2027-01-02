@@ -116,6 +116,11 @@ public sealed class RunPastTests
                 done.Add("protect");
                 return Task.CompletedTask;
             },
+            HoldAura = _ =>
+            {
+                done.Add("aura");
+                return Task.CompletedTask;
+            },
             ReadyToFight = _ =>
             {
                 done.Add("ready");
@@ -130,6 +135,10 @@ public sealed class RunPastTests
         };
 
         Assert.True(await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
+        // (The aura last, right before each stretch: the portal's cast takes it off; run4674 12:25:41, 2 January 2027.)
+        Assert.All(Enumerable.Range(0, done.Count).Where(i => done[i] == "aura"), i => Assert.Equal("walk", done[i + 1]));
+        Assert.Contains("aura", done);
+        done.RemoveAll(d => d == "aura");
         // (What protects them is put back on before each stretch of the run, before the portal's half a second, but not for one that stops at once for the pack: run4511 10:27:09, 30 December 2026.)
         Assert.Equal(1, done.Count(d => d == "protect"));
         Assert.Equal("portal", done[done.IndexOf("protect") + 1]);

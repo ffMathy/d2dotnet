@@ -1715,6 +1715,8 @@ D2Dotnet.Automation.Navigation.Traveler.Waypoints.get -> D2Dotnet.Automation.Nav
 D2Dotnet.Automation.Navigation.Traveler.Waypoints.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Protect.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.RunPast.Protect.init -> void
+D2Dotnet.Automation.Navigation.RunPast.HoldAura.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.RunPast.HoldAura.init -> void
 D2Dotnet.Automation.Combat.BuffMoment.LeavingTown = 3 -> D2Dotnet.Automation.Combat.BuffMoment
 D2Dotnet.Automation.Combat.ProfileBuffs.CastInTown.get -> System.Func<D2Dotnet.SkillId, bool>?
 D2Dotnet.Automation.Combat.ProfileBuffs.CastInTown.init -> void
@@ -1882,6 +1884,7 @@ D2Dotnet.Automation.Town.TownPortalService.WaitsForRoom() -> bool
 D2Dotnet.Automation.Navigation.RunPast.ForGood.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Navigation.RunPast.ForGood.init -> void
 D2Dotnet.Automation.Combat.BuffMoment.Running = 4 -> D2Dotnet.Automation.Combat.BuffMoment
+D2Dotnet.Automation.Combat.BuffMoment.RunningOnGuard = 5 -> D2Dotnet.Automation.Combat.BuffMoment
 D2Dotnet.Automation.Characters.BuffSpec.ForRuns.get -> bool
 D2Dotnet.Automation.Characters.BuffSpec.ForRuns.init -> void
 D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry?

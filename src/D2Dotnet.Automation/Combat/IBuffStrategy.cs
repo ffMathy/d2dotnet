@@ -36,6 +36,9 @@ public enum BuffMoment
 
     /// <summary>A run past what stands about begins or goes on: the buff meant for one is worn (<see cref="Characters.BuffSpec.ForRuns"/>).</summary>
     Running,
+
+    /// <summary>Such a run in a level the character was driven out of on one before: the buffs of a fight stay on, the aura is that of the way.</summary>
+    RunningOnGuard,
 }
 
 /// <summary>Keeps the profile's buffs up (Frozen Armor, Holy Shield, Bone Armor, Battle Orders...) by watching their states.</summary>
@@ -96,7 +99,7 @@ public sealed class ProfileBuffs : IBuffStrategy
 
     /// <summary>
     /// How near (subtiles) an enemy ends the aura of the way: what the character attacks has the fight's aura by the attack itself; this is
-    /// for those that come at them.
+    /// for those that come at them. On a run past what stands about it is held whoever is near.
     /// </summary>
     public const int TravelQuiet = 12;
 
@@ -113,11 +116,13 @@ public sealed class ProfileBuffs : IBuffStrategy
             && canSelect(aura) ? aura : null;
     }
 
-    // The aura to hold now that is not their right skill: that of the way with nothing near, else that of the fight.
+    // The aura to hold now that is not their right skill: that of the way with nothing near, and on a run past whoever is near, else that of the fight.
+    // (Of 274 readings at a heavy blow or low life over 34 runs not one had Vigor on, which is some 45 % of Aldren's speed: it went with the first of them within 12, and the run past Temple Guards and
+    // Blood Lords in the Halls of Pain was caught up with by ten of them, none killed, and out of the game at 43 %; run4674 12:25:17-12:25:46, 2 January 2027.)
     private SkillId? AuraWanted(CharacterProfile profile, MainPlayer player, BuffMoment moment)
     {
         if (moment != BuffMoment.BeforeBoss && Monsters is { } monsters && TravelAuraOf(profile, player, s => CanSelectNow(player, s)) is { } travel
-            && !monsters.Enemies(player.Position, TravelQuiet).Any())
+            && (moment is BuffMoment.Running or BuffMoment.RunningOnGuard || !monsters.Enemies(player.Position, TravelQuiet).Any()))
             return player.RightSkill == travel ? null : travel;
         return AuraDue(profile, player, s => CanSelectNow(player, s));
     }
@@ -292,7 +297,7 @@ public sealed class ProfileBuffs : IBuffStrategy
             }
         }
 
-        if (moment is BuffMoment.Lapsed or BuffMoment.Arrival)
+        if (moment is BuffMoment.Lapsed or BuffMoment.Arrival or BuffMoment.RunningOnGuard)
             await RestAsync(profile, cancellationToken).ConfigureAwait(false);
 
         // (Stage 44: the aura held last, after the buffs' casts took the right button.)
@@ -328,7 +333,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         BuffMoment.Arrival => "on arrival",
         BuffMoment.BeforeBoss => "before the boss",
         BuffMoment.LeavingTown => "before leaving town",
-        BuffMoment.Running => "for a run past what stands about",
+        BuffMoment.Running or BuffMoment.RunningOnGuard => "for a run past what stands about",
         _ => "it had worn off",
     };
 }
