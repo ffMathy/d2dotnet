@@ -866,7 +866,7 @@ public sealed partial class FightEngineTests
         var (to, asked) = (default(Point), false);
         f.Movement.OnTheWay = () =>
         {
-            (to, asked) = (new Point(at.X + off - AwayFromTheCorpseBlower.Aware, at.Y), true);
+            (to, asked) = (new Point(at.X + off - AwayFromTheCorpseBlower.Clear, at.Y), true);
             f.Roles.Character = f.Roles.Character with { Position = to };
             return Task.CompletedTask;
         };

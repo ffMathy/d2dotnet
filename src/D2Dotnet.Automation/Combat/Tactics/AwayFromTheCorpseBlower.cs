@@ -18,8 +18,9 @@ namespace D2Dotnet.Automation.Combat;
 // Its guards drawn away from it and killed out of its sight: theamazonbasin.com's Betrayal of Harrogath, maxroll.gg/d2/meta/nihlathak-farming-guide.)
 public sealed class AwayFromTheCorpseBlower : IFightTactic
 {
-    // So far off it is taken to leave the dead alone. (The game's tables name no such distance: a body was blown up with Nihlathak some 28 off, and this is a good screen's half.)
-    internal const int Aware = 37;
+    // So far off it is taken to leave the dead alone. (The game's tables name no such distance: a body was blown up with Nihlathak some 28 off, and three at once with it some 35 off,
+    // 1,038 life in one blow and the character dead; run4670 11:45:03, 2 January 2027.) Led back a few steps farther than that, for it walks about.
+    internal const int Aware = 45, Clear = 52;
 
     // At hand: a walk of a second and it is struck itself.
     private const int AtHand = 10;
@@ -28,11 +29,13 @@ public sealed class AwayFromTheCorpseBlower : IFightTactic
     private const int Guards = 2, GuardsWithin = 20;
 
     // The way back: as far as from beside it to out of its sight, round a pillar or two.
-    private const int LongestWay = 60;
+    private const int LongestWay = 90;
 
     // Followers this near are fought; the cap is for those who do not follow, and then the guards are fought where they stand.
-    private const double Followed = 6;
-    private static readonly TimeSpan MostWaitedFor = TimeSpan.FromSeconds(3), NotAgainFor = TimeSpan.FromSeconds(20);
+    // (Left so for long only the third time nobody came: those not awake yet come once the character has been near.)
+    private const double Followed = 10;
+    private const int TimesInVain = 3;
+    private static readonly TimeSpan MostWaitedFor = TimeSpan.FromSeconds(3), SoonAgain = TimeSpan.FromSeconds(3), NotAgainFor = TimeSpan.FromSeconds(20);
 
     // So much of their life gone from one look to the next, in hundredths, is a blow: no more waiting.
     private const int Blow = 5;
@@ -45,7 +48,8 @@ public sealed class AwayFromTheCorpseBlower : IFightTactic
     private readonly StepScope _steps;
     private readonly ILogger _logger;
     private bool _underWay;
-    private DateTimeOffset _nobodyCame = DateTimeOffset.MinValue;
+    private DateTimeOffset _notBefore = DateTimeOffset.MinValue;
+    private int _inVain;
 
     /// <summary>Takes the way back through <paramref name="movement"/>.</summary>
     /// <param name="monsters">The enemies about them, and which of them blows up corpses.</param>
@@ -75,13 +79,13 @@ public sealed class AwayFromTheCorpseBlower : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, grid) = (context.Player, context.Grid);
-        if (_underWay || _profiles.For(player).Style.FightsFromAfar || _clock.Time.GetUtcNow() - _nobodyCame < NotAgainFor
+        if (_underWay || _profiles.For(player).Style.FightsFromAfar || _clock.Time.GetUtcNow() < _notBefore
             || _monsters.Enemies(player.Position, Aware - 1).FirstOrDefault(m => _monsters.BlowsUpCorpses(m) > 0) is not { } blower
             || blower.Position.DistanceTo(player.Position) <= AtHand)
             return TacticResult.Pass;
         var guards = _monsters.Enemies(player.Position, GuardsWithin).Where(m => m.Id != blower.Id).ToList();
         if (guards.Count < Guards
-            || grid.FindPathTo(player.Position, p => p.DistanceTo(blower.Position) >= Aware && HammerPositioning.IsOpen(p, grid), maxLength: LongestWay) is not { Count: > 1 } way
+            || grid.FindPathTo(player.Position, p => p.DistanceTo(blower.Position) >= Clear && HammerPositioning.IsOpen(p, grid), maxLength: LongestWay) is not { Count: > 1 } way
             || way.Any(p => guards.Exists(m => m.Position.DistanceTo(p) < 1.5)))
             return TacticResult.Pass;
         _underWay = true;
@@ -103,8 +107,9 @@ public sealed class AwayFromTheCorpseBlower : IFightTactic
             nearest = _monsters.Enemies(now.Position, Aware).Where(m => m.Id != blower.Id).Select(m => m.Position.DistanceTo(now.Position)).DefaultIfEmpty(double.PositiveInfinity).Min();
             return struck || nearest <= Followed;
         }, MostWaitedFor, "AwayFromTheCorpseBlower.TheyFollow", cancellationToken).ConfigureAwait(false);
+        _inVain = came ? 0 : _inVain + 1;
         if (!came)
-            _nobodyCame = _clock.Time.GetUtcNow();
+            _notBefore = _clock.Time.GetUtcNow() + (_inVain % TimesInVain == 0 ? NotAgainFor : SoonAgain);
         CombatLog.Line(_logger, $"Out of sight of {blower.Class}, who blows up the dead: {way.Count} steps back with {guards.Count} guards about, {_player.Player().Position.DistanceTo(blower.Position):F0} from it now; {(came ? "they follow" : "nobody follows")}, the nearest {nearest:F1} off.");
         return TacticResult.Handled;
     }
