@@ -462,9 +462,12 @@ public sealed partial class Walker : IWalker
                 {
                     var across = Across(grid, bones, at, target);
                     float Bones(Point p) => across.Contains(p) ? OverBones : 0;
+                    float Beside(MapGrid g, Point p) => Danger(p, dangers) + Body(g, p, dangers, at, target) + UnderFire(p, shooters) + Shut(p, gates) + Bones(p);
                     using (Timed($"finding the path to {target}"))
-                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers) + Body(g, p, dangers, at, target) + UnderFire(p, shooters) + Shut(p, gates) + Bones(p))
+                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Beside(g, p))
                             : stunners.Count + gates.Count + bones.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates) + Bones(p)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
+                    if (dangers.Count > 0 && !TeleportTravel(Player()) && session.LastPath is { } before)
+                        found = session.Way.Choose(BackOnto(grid, at, before), found, p => Beside(grid, p));
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");
                 }
