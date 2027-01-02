@@ -43,3 +43,6 @@ reason.
   the game refuses it. Six casts at a piece of bone never began (the character stayed in mode 1), and the same click with the same
   skill at the Clay Golem a second later cast at once and took it away (run4597 14:45:38). Unsummon takes only pets, and the bones
   have no pet type in monstats.txt. They are walked round, fought over, or waited for.
+- **A staff of Teleport's charges filled by the smith** (built and tried live on 2 January 2027): "You do not have enough gold for
+  that" with 78,888 gold for 40 of 45 charges, where the staff itself cost 13,268 (run4660 09:11:42). A spent one is replaced when
+  a shop has another, as a wand is.

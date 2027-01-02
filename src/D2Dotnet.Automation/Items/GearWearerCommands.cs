@@ -30,13 +30,6 @@ public sealed record WearOnSwap : ITellsPanel
     public string Doing => "putting a wand on the weapon swap";
 }
 
-/// <summary>Their other hands taken in use (the weapon swap's key), the inventory or a shop open or not: true when they were.</summary>
-public sealed record SwapHands : ITellsPanel
-{
-    /// <inheritdoc/>
-    public string Doing => "changing to their other weapons";
-}
-
 /// <summary>A carried stack of javelins (or throwing axes, knives) put in hand for one thrown to its end: true when it was.</summary>
 public sealed record WearSpareThrows : ITellsPanel
 {
@@ -47,17 +40,6 @@ public sealed record WearSpareThrows : ITellsPanel
 /// <summary>The commands run by <see cref="GearWearer"/>.</summary>
 public static class GearWearerHandler
 {
-    /// <summary>Swaps them.</summary>
-    /// <param name="command">The command.</param>
-    /// <param name="service">The service that does it.</param>
-    /// <param name="cancellationToken">The host's token.</param>
-    public static Task<bool> Handle(SwapHands command, GearWearer service, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(service);
-        return service.ChangeHandsAsync(cancellationToken);
-    }
-
     /// <summary>Wears it.</summary>
     /// <param name="command">The command.</param>
     /// <param name="service">The service that does it.</param>

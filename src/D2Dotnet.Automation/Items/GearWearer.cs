@@ -389,17 +389,11 @@ public sealed partial class GearWearer
         return false;
     }
 
-    /// <summary>The other hands in use, and what was known of the weapons in them forgotten.</summary>
-    internal async Task<bool> ChangeHandsAsync(CancellationToken cancellationToken)
-    {
-        var swapped = await SwapHandsAsync(cancellationToken).ConfigureAwait(false);
-        _weapons.Forget();
-        return swapped;
-    }
-
     // The other hands in use: what was in hand is on the swap then. Bare hands on both show nothing, and the cap is waited out. False when the key was not taken: the wand would go in place of their weapon.
     private async Task<bool> SwapHandsAsync(CancellationToken cancellationToken)
     {
+        // (With something held on the cursor the game does not take the key.)
+        await _roles.Cursor.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
         HashSet<UnitId> InHand() => [.. Equipped().Where(i => !WeaponSkills.IsOnSwap(i) && _rules.SlotOf(i) is GearSlot.Weapon or GearSlot.Shield).Select(i => i.Id)];
         var was = InHand();
         _input.Press(_keys.Keys.SwapWeapons);

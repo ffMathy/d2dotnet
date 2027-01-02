@@ -81,7 +81,7 @@ public sealed partial class OutfitPlanner
         lock (_lock)
         {
             if (_known.TryGetValue(key, out var known))
-                return known;
+                return WhereTheyAre(known, wearer.Items);
         }
 
         var solved = new Wardrobe(this, wearer, pieces).Solve();
@@ -93,6 +93,15 @@ public sealed partial class OutfitPlanner
         }
 
         return solved;
+    }
+
+    // The same outfit, its pieces as they lie now. (Answered from before, they lay where they had been then: three just taken into the bag were "in the stash" still, looked for
+    // there, and a potion picked up in their stead; run4660 09:10:32-09:10:48, 2 January 2027.)
+    private static Outfit WhereTheyAre(Outfit known, IReadOnlyList<Item> items)
+    {
+        var now = items.ToLookup(i => i.Id);
+        Item Now(Item piece) => now[piece.Id].FirstOrDefault() ?? piece;
+        return known with { Pieces = [.. known.Pieces.Select(Now)], OffHandWeapon = known.OffHandWeapon is { } claw ? Now(claw) : null };
     }
 
     private bool Wearable(Wearer wearer, Item item) => wearer.SlotOf(item) != GearSlot.None && !item.IsQuestItem && !KeepPolicy.IsBroken(item) && wearer.Allowed(item)

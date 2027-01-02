@@ -31,6 +31,29 @@ public sealed class OutfitTests
         Assert.Equal(0, outfits.Adds([claymore with { Location = ItemLocation.Ground }], character, [sword with { Location = ItemLocation.Equipped }, shield]).Gain);
     }
 
+    // (Three pieces just taken from the stash were looked for in it again; run4660 09:10:43, 2 January 2027.)
+    [GoldenFact]
+    public void The_same_outfit_asked_for_again_has_its_pieces_where_they_lie_now()
+    {
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var outfits = Outfits(character);
+        var sword = Made("Spirit", "bsd", 2, 4, GemSlot.Weapon) with { Location = ItemLocation.Stash };
+        Assert.Equal(ItemLocation.Stash, Assert.Single(outfits.Best(character, [sword]).Pieces).Location);
+        Assert.Equal(ItemLocation.Inventory, Assert.Single(outfits.Best(character, [sword with { Location = ItemLocation.Inventory }]).Pieces).Location);
+    }
+
+    // (A dagger in hand, the Spirit sword on the swap; run4660 09:11:55, 2 January 2027.)
+    [GoldenFact]
+    public void The_better_weapons_left_on_the_swap_are_told()
+    {
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var outfits = Outfits(character);
+        Item In(Item item, int hand) => item with { Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
+        var (sword, dirk) = (Made("Spirit", "bsd", 2, 4, GemSlot.Weapon), Piece("dir", 3, (StatId.MaxLife, 1)));
+        Assert.True(outfits.IsBetterInOtherHands(character, [In(sword, WeaponSkills.SwapWeaponHand), In(dirk, WeaponSkills.WeaponHand)]));
+        Assert.False(outfits.IsBetterInOtherHands(character, [In(dirk, WeaponSkills.SwapWeaponHand), In(sword, WeaponSkills.WeaponHand)]));
+    }
+
     [GoldenFact]
     public void The_last_percents_of_a_step_are_worth_all_and_more_are_worth_nothing()
     {

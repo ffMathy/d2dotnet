@@ -203,6 +203,23 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         return best;
     }
 
+    /// <summary>Whether what the character wears is worth more with what lies on the weapon swap in hand, and what is in hand on the swap.</summary>
+    /// <param name="player">Them.</param>
+    /// <param name="items">The items; those worn and the charms carried are weighed.</param>
+    internal bool IsBetterInOtherHands(MainPlayer player, IReadOnlyList<Item> items)
+    {
+        List<Item> worn = [.. items.Where(i => i.Location == ItemLocation.Equipped || i.Location == ItemLocation.Inventory && _gear.SlotOf(i) == GearSlot.None)];
+        static Item Swapped(Item item) => item.Location != ItemLocation.Equipped ? item : item.Position.X switch
+        {
+            WeaponSkills.WeaponHand => item with { Position = item.Position with { X = WeaponSkills.SwapWeaponHand } },
+            WeaponSkills.OtherHand => item with { Position = item.Position with { X = WeaponSkills.SwapOtherHand } },
+            WeaponSkills.SwapWeaponHand => item with { Position = item.Position with { X = WeaponSkills.WeaponHand } },
+            WeaponSkills.SwapOtherHand => item with { Position = item.Position with { X = WeaponSkills.OtherHand } },
+            _ => item,
+        };
+        return Best(player, [.. worn.Select(Swapped)]).Worth > Best(player, worn).Worth;
+    }
+
     // What was asked, by the very read it was asked of.
     private readonly record struct Question(MainPlayer Player, IReadOnlyList<Item> Items, GearNeeds Needs, int LevelsAhead)
     {

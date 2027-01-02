@@ -862,22 +862,6 @@ public sealed class TownServicesTests
         Assert.Equal(1, new Inventory { Items = [wand] }.LowestDurability());
     }
 
-    // The staff that takes a Paladin past a pack held 15 of its 45 charges after three acts of Hell (run4659, 2 January 2027): one in 270 has Teleport, so it is filled, not replaced.
-    [Theory]
-    [InlineData(11, 80_000, SkillId.Teleport, 11, true)]
-    [InlineData(0, 80_000, SkillId.Teleport, 11, true)]
-    // Charges enough, gold for other things first, a wand soon bought again, and in the hands in use.
-    [InlineData(15, 80_000, SkillId.Teleport, 11, false)]
-    [InlineData(11, 70_000, SkillId.Teleport, 11, false)]
-    [InlineData(11, 80_000, SkillId.LowerResist, 11, false)]
-    [InlineData(11, 80_000, SkillId.Teleport, 4, false)]
-    public void A_staff_of_Teleport_nearly_spent_is_filled_by_the_smith(int charges, int gold, SkillId skill, int hand, bool filled)
-    {
-        var staff = new Item { Id = new UnitId(1), Class = ItemId.WarStaff, Location = ItemLocation.Equipped, Position = new Point(hand, 0),
-            Stats = new StatList([new Stat(StatId.ItemChargedSkill, (45 << 8) + charges, (ushort)(((int)skill << 6) + 1))]) };
-        Assert.Equal(filled, RepairService.StaffToFill([staff], gold) is not null);
-    }
-
     [Theory]
     [InlineData(0.4, false, 5_000, 0, -1, true)]
     [InlineData(0.5, false, 5_000, 0, -1, false)]

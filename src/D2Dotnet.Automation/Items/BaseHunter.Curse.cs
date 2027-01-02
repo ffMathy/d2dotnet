@@ -14,7 +14,7 @@ public sealed partial class BaseHunter
     internal const int CurseWandCosts = 72_000;
 
     // A Staff of Teleportation: the skill alone adds 16,000, the rest goes by its level and the staff.
-    internal const int TeleportStaffCosts = 26_000;
+    private const int TeleportStaffCosts = 26_000;
 
     private static int CostsOf(SkillId skill) => skill == SkillId.Teleport ? TeleportStaffCosts : CurseWandCosts;
 
