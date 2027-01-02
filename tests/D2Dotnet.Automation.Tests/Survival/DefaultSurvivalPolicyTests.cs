@@ -582,6 +582,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Falling(hop, 20)).Action);
     }
 
+    // (Home with four full ones in the belt, and two levels walked anew; run4713 20:23:29, 2 January 2027.)
+    [Theory]
+    [InlineData(3, 8, 60, true)]
+    [InlineData(2, 8, 60, false)] // the last two are kept to get out alive
+    [InlineData(3, 12, 60, false)] // a horde takes what it gives as fast
+    [InlineData(3, 8, 3, false)] // the last one did not last
+    public void With_rejuvenations_to_spare_one_is_drunk_before_the_portal_beside_them_is_taken(int held, int about, int secondsAgo, bool drinks)
+    {
+        var context = Falling(InNightmare(Context(life: 50, belt: BeltOf([.. Enumerable.Repeat(Rejuvenation, held)]), enemies: Pack(about))) with
+            { InHitAndRunLevel = true, OwnPortalDistance = 5, TownPortals = 5 }, 35);
+        context = context with { Timers = context.Timers with { LastRejuvenation = Now.AddSeconds(-secondsAgo) } };
+        Assert.Equal(drinks ? SurvivalAction.DrinkRejuvenation : SurvivalAction.Retreat, Policy.Evaluate(context).Action);
+    }
+
     // (Three rejuvenations in the belt, and the first drunk at 12 %: run4578 08:39:36, 31 December 2026.)
     [Theory]
     [InlineData(26, 35, true)]

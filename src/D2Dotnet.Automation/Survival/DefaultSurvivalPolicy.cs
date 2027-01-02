@@ -327,7 +327,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // (Twenty Doom Knights at the Chaos Sanctuary's entrance, Amplify Damage on the character, the portal beside them: a rejuvenation
             // drunk at 43 %, 42 % a second later, and dead in the game's menu; run4139 03:09:22-25, 26 December 2026.)
             if (bossLoss is null && PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, threat.Loss, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
+            {
+                // (With more rejuvenations than are kept to get out alive, and no horde about: one of them first, once; the portal stands there still if it does not last. Home at 50 % with four full
+                // ones in the belt, four of the throne room's dead in the fight before, and two levels walked anew as eight stood round the portal; run4713 20:23:29, 2 January 2027. In runs 4560 to
+                // 4713 the character fought on for ten seconds and more after 75 of 174 drunk among fewer than ten, and after 19 of 56 among more, where 9 games were lost.)
+                if (RejuvenationsHeld(c) > KeptForOwnLife && c.EnemiesWithin(AboutCharacter).Count() < Horde && c.Now - c.Timers.LastRejuvenation > AgainWithin
+                    && Rejuvenate($"{what}, their portal a few steps off and more of them to spare") is { } spare)
+                    return spare;
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}: to town through their portal, a few steps off.") { FleeToTown = true };
+            }
+
             if (Rejuvenate(what) is { } drink)
                 return drink;
         }
@@ -946,6 +955,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // The monsters that near can strike them within the second.
     private const int AboutCharacter = 15;
+
+    // So many about take what a rejuvenation gives as fast as it gives it.
+    private const int Horde = 10;
 
     // Chilled, and this many points of life lost within that time: the cold is worth a thawing potion.
     private const int ColdLoss = 10;
