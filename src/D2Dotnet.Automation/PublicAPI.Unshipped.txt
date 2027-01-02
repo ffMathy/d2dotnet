@@ -1717,6 +1717,8 @@ D2Dotnet.Automation.Navigation.RunPast.Protect.get -> System.Func<System.Threadi
 D2Dotnet.Automation.Navigation.RunPast.Protect.init -> void
 D2Dotnet.Automation.Navigation.RunPast.HoldAura.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Navigation.RunPast.HoldAura.init -> void
+D2Dotnet.Automation.Navigation.RunPast.ToTownFor.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Navigation.RunPast.ToTownFor.init -> void
 D2Dotnet.Automation.Combat.BuffMoment.LeavingTown = 3 -> D2Dotnet.Automation.Combat.BuffMoment
 D2Dotnet.Automation.Combat.ProfileBuffs.CastInTown.get -> System.Func<D2Dotnet.SkillId, bool>?
 D2Dotnet.Automation.Combat.ProfileBuffs.CastInTown.init -> void

@@ -588,7 +588,7 @@ when the monsters are no danger to the character.
   A character who goes on foot carries two stamina potions, and drinks one with under a quarter of their stamina left and nothing within 25 steps (or everything about blinded, and none of it beside them), so that they can still run when the next pack comes.
   On a run past monsters one is drunk sooner, at half of it: with nobody within 15 steps, or as soon as the crowd is blinded.
   Before there is gold for a tome of town portals, one scroll is carried for the way home. With fewer than four scrolls left in the tome,
-  the character goes to the seller for them alone, whatever else is full. A quest's item lying among
+  the character goes to the seller for them alone, whatever else is full, from a fight's level or in the middle of a run past monsters, once none is near. A quest's item lying among
   monsters is fought for until it is picked up.
   With no scroll for a portal, the character fights the boss with the weapon, past one or two plain monsters on the way.
   Four of them come first; more only beside room for four healing spares and for a rejuvenation from the cube.

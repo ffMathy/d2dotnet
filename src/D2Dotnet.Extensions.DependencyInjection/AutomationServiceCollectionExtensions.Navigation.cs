@@ -172,7 +172,7 @@ public static partial class AutomationServiceCollectionExtensions
             ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct), sp.Log<RunPast>())
             { ForGood = player => sp.Get<PortalTracker>() is var past && past.ComesAlong(player.Area) && !past.IsFoughtThrough(player.Area) && !sp.Get<IMovement>().Can(MobilityKind.Blink),
                 Monsters = sp.Get<MonsterQueries>(), BlowsUp = sp.Get<MonsterQueries>().ExplodesOnDeath, Threats = sp.Get<IThreatAssessment>(), Way = () => sp.Get<WalkMobility>().Route,
-                Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct), HoldAura = ct => sp.Get<IBuffStrategy>().KeepUpAsync(RunMoment(sp), ct),
+                Hops = () => sp.Get<IMovement>().Can(MobilityKind.Blink), Protect = ct => ProtectAsync(sp, ct), HoldAura = ct => sp.Get<IBuffStrategy>().KeepUpAsync(RunMoment(sp), ct), ToTownFor = ct => sp.Get<TownTripCheck>().ScrollsTripAsync(ct),
                 ReadyToFight = ct => sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Lapsed, ct),
                 ArmourDue = me => sp.Get<FightBuffs>().IsArmourDue(me), RenewArmour = ct => sp.Get<FightBuffs>().RenewArmourAsync(sp.Get<HeartbeatPlayer>().Player(), ct),
                 LittleHurt = LittleHurt(sp), GivenUp = m => sp.Get<TargetBlacklist>().GivenUp(m.Id) || sp.Get<TargetBlacklist>().WasInVain(m.Id), Leave = sp.Get<D2Dotnet.Automation.Combat.FightLeave>(),

@@ -69,6 +69,41 @@ public sealed class RunPastTests
         Assert.Equal(there, await run.RunAsync(MoveWorld.OpenGrid(), new Point(100, 100), 3, "the tree"));
     }
 
+    // (Three scrolls left after a level of portals, and no way out in the next: run4675 12:50:09, 2 January 2027.)
+    [Theory]
+    [InlineData(40, true, true)] // nobody near: to town first
+    [InlineData(10, true, false)] // not with one that near
+    [InlineData(40, false, true)] // not back from there: the run is over
+    public async Task What_a_run_uses_up_is_fetched_from_town_while_nobody_is_near(int monsterAway, bool back, bool goes)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.Add(new Monster
+        {
+            Id = new UnitId(20), Class = MonsterId.Mauler, Position = new Point(60, 100 + monsterAway), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        });
+        var done = new List<string>();
+        var run = new RunPast(world.Heart, RecordingBus.Of(command =>
+        {
+            if (command is not WalkTo walk)
+                return;
+            done.Add("walk");
+            if (walk.Until?.Invoke() != true)
+                world.At = new Point(90, 100);
+        }), _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true),
+            ToTownFor = _ =>
+            {
+                done.Add("town");
+                if (!back)
+                    world.Area = AreaId.Harrogath;
+                return Task.CompletedTask;
+            },
+        };
+        Assert.Equal(back, await run.RunAsync(MoveWorld.OpenGrid(), new Point(90, 100), 3, "the waypoint"));
+        Assert.Equal(!goes ? ["walk"] : back ? ["town", "walk"] : ["town"], done);
+    }
+
     // (A unique Mauler and seven of its pack across the Durance's one corridor; run4366 18:27:07-18:27:10, 28 December 2026.)
     [Theory]
     [InlineData(8, 0, ThreatGrade.Danger, false, "walk portal fight walk")]

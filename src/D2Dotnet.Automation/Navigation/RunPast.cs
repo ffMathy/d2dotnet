@@ -80,6 +80,11 @@ public sealed class RunPast
     // run4405 05:28:49-05:29:45 and 05:30:27-05:31:31, 29 December 2026.)
     public Func<CancellationToken, Task>? Protect { get; init; }
 
+    /// <summary>Goes to town and back, with nobody near, when the run has used up what only the town has: its scrolls of town portal; null: never.</summary>
+    // (The walks that fight did, the runs never: 29 portals opened up to the end of the Frozen Tundra, three scrolls left, and none opened in the next level: out of the game there at
+    // 51 % life with no way out in sight; run4675 12:50:09, 2 January 2027. Of 516 games left in 376 runs, 31 had three scrolls or fewer.)
+    public Func<CancellationToken, Task>? ToTownFor { get; init; }
+
     /// <summary>Holds the aura of the way again right before each stretch of a run: the portal's cast took the right button from it; null: nothing is held.</summary>
     // (No aura at all on Aldren at 59 % and 43 % life, 5 s after a portal brought along; run4674 12:25:41-12:25:46, 2 January 2027.)
     public Func<CancellationToken, Task>? HoldAura { get; init; }
@@ -508,6 +513,14 @@ public sealed class RunPast
             // (Before anything else: every buff and portal is a second among them.)
             if (canHop && await HoppedPastAsync(Upon()).ConfigureAwait(false))
                 continue;
+
+            // (Nobody near: the time for town, if something is needed from there that every stretch of a run uses up.)
+            if (!Last() && ToTownFor is { } errand && Monsters?.Enemies(_player.Player().Position, TownErrandInterjection.QuietWithin).Any() != true)
+            {
+                await errand(cancellationToken).ConfigureAwait(false);
+                if (_player.Player().Area != from.Area)
+                    return false;
+            }
 
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
             // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
