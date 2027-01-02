@@ -338,7 +338,7 @@ public sealed class TownRoutineTests
     {
         var h = Harness.ForDefaults();
         await h.Routine().RunAsync(TownVisitProfile.Quick);
-        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "WearUpgrades [carried items that beat what the character wears]", "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt", "IdentifyWhenShort", "SellWhenShort", "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
+        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "WearUpgrades [carried items that beat what the character wears]", "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "GearMercenary [items that beat what the mercenary wears]", "RefillBelt", "IdentifyWhenShort", "SellWhenShort", "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
     }
 
     // Stage 69 (step 18): the state was the bot's routine's own, and the services read it there.

@@ -307,6 +307,9 @@ public sealed class TownVisitProfile
         // 1,900 of it, and their resurrection waited for it again: off gold farming from the Chaos Sanctuary with three seals
         // open, run3775 11:12:35-11:12:47, 21 December 2026.)
         new(TownTaskNames.HireMercenary, "a mercenary wanted at their side: hired again if they are gone"),
+        // (Alive again, they give back what the character does better with: brought back at the boss's door with an armour of 50 to every resistance on, they kept it through the
+        // four tries after it, each ended by lightning; run4690 15:49:02-15:51:55, 2 January 2027.)
+        new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
         new(TownTaskNames.RefillBelt),
         // (Before the potions, which their gold is for: back to the seal bosses with an empty belt and their mercenary dead, 1,598 gold
         // left and a Bone Wand of 8,749 in the bag; out of the game at 41 % life 30 s later, three opened seals lost with it, run3998
