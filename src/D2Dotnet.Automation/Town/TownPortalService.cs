@@ -392,10 +392,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // the fight's own dodge, which ends with the fight as they leave for town.
     // (Diablo's red lightning took them from 81 % to 37 % beside the portal they opened in it, and the game was left with Diablo at 42 %;
     // run3873, 21:12:22, 22 December 2026.)
-    private Task<bool> OutOfLightningAsync(CancellationToken cancellationToken)
+    // (On foot, beside the portal risen for them, only out of a great boss's beam, which goes on where it strikes: from the bolts of others the way back costs more than they do. Two steps
+    // aside among eight Black Souls, the portal at their feet, 54 % to dead in 3 s; run4706 18:35:21-18:35:24, 2 January 2027. Of 375 ways in with no step seven were lost, of 16 with
+    // one two; runs 4560 to 4706.)
+    private Task<bool> OutOfLightningAsync(CancellationToken cancellationToken, bool besideIt = false)
     {
         var here = Player();
-        if (Caged(here))
+        if (Caged(here) || besideIt && !_movement.Can(MobilityKind.Blink, new MoveContext(here, Fleeing: true))
+                && !_roles.Monsters.Enemies(here.Position, 40).Any(m => DefaultSurvivalPolicy.ActBosses.Contains(m.Class)))
             return Task.FromResult(false);
         var boss = _roles.Monsters.Enemies(here.Position, 40).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).MinBy(m => here.Position.DistanceTo(m.Position));
         return _roles.Hazards.DodgeLightningAsync(here, boss, cancellationToken);
@@ -704,7 +708,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             if (portal.Mode != 1)
                 open ??= Now();
             // (A step aside while it rises may take them farther off than the reach: the portal is the one meant all the same.)
-            else if (stepAside && await OutOfLightningAsync(cancellationToken).ConfigureAwait(false))
+            else if (stepAside && await OutOfLightningAsync(cancellationToken, besideIt: true).ConfigureAwait(false))
             {
                 reach = Math.Max(reach, 45);
                 continue;

@@ -945,6 +945,36 @@ public sealed class TownPortalTests
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
+    // (Two steps aside from the bolts of Black Souls, the portal risen at their feet, and dead; run4706 18:35:21, 2 January 2027.)
+    [Fact]
+    public async Task On_foot_no_step_out_of_the_bolts_of_others_leads_away_from_a_portal_that_rises()
+    {
+        var movement = new Stepping();
+        var (service, legacy, game) = Make(movement: movement);
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.BlackMarsh, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        var at = game.Player.Position;
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.PortalRises = true;
+        game.Monsters = [Monster(1, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X - 10, at.Y) }];
+        var bolt = new Missile { Id = new UnitId(1), Name = "willowisplightningbolt2", Position = at, Element = "ltng", Velocity = 20 };
+        var looks = 0;
+        game.Missiles = () =>
+        {
+            if (game.Objects.Count == 0)
+                return [];
+            if (++looks > 3)
+                game.Objects[0] = game.Objects[0] with { Mode = 2 };
+            return [bolt];
+        };
+        await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default);
+        Assert.Empty(movement.Escapes);
+    }
+
     // (Six of the High Council, whose hydras reach far, at arm's length: the portal cast among them, 71 % of their life in 0.7 s; run4229 07:06:50, 27 December 2026.)
     [Theory]
     [InlineData(2, true)]
