@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>Hit at arm's length by another while the target is further: the one beside them first.</summary>
 public sealed class PressingAttacker : IFightTactic
 {
-    private static readonly HammerPositioning Hammers = new();
+    private readonly HammerPositioning _hammers;
 
     // So many on the hammers' way from here are worth more than a step for a shot at one.
     private const int PackOnTheWay = 2;
@@ -41,6 +41,7 @@ public sealed class PressingAttacker : IFightTactic
         ArgumentNullException.ThrowIfNull(attack);
         ArgumentNullException.ThrowIfNull(clock);
         (_monsters, _attack, _time) = (monsters, attack, clock.Time);
+        _hammers = new HammerPositioning { Within = monsters.HitWithin };
     }
 
     /// <summary>Their style: hammers that would pass by the one beside them are not cast from there, the fight turns to it (null: always cast).</summary>
@@ -93,9 +94,9 @@ public sealed class PressingAttacker : IFightTactic
         // Hammers from here already come to several of a pack: thrown where the character stands, whoever the target is, before any step
         // toward it. (Ten Venom Lords of the Infector of Souls about them, 5.3 s of steps for a shot at one and not a hammer thrown, 40 % of
         // their life left: run3965 00:02:50-56, 24 December 2026.)
-        if (hammers && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid)
+        if (hammers && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid, _monsters.HitWithin(monster))
             && _monsters.Enemies(player.Position, CrowdWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m)).ToList() is { Count: >= PackOnTheWay } about
-            && about.Where(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid)).OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: > 0 } pack
+            && about.Where(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid, _monsters.HitWithin(m))).OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: > 0 } pack
             && (pack.Count >= PackOnTheWay || about.Count >= CrowdAbout))
         {
             await AttackAsync(session, player, pack[0], cancellationToken).ConfigureAwait(false);
@@ -104,7 +105,7 @@ public sealed class PressingAttacker : IFightTactic
 
         // A pack about them or walking up, none of it on the hammers' first turn from here: thrown all the same, as they fly on in wider turns
         // through those who come, where a step among them throws none.
-        if (hammers && session.ThrownAhead < ThrowsAhead && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid)
+        if (hammers && session.ThrownAhead < ThrowsAhead && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid, _monsters.HitWithin(monster))
             && HammerPositioning.IsOpen(player.Position, context.Grid)
             && _monsters.Enemies(player.Position, PackComesFrom)
                 .Where(m => (m.Mode is 2 or 15 || m.Position.DistanceTo(player.Position) <= CrowdWithin)
@@ -122,7 +123,7 @@ public sealed class PressingAttacker : IFightTactic
         {
             session.SaidNoHammer = true;
             CombatLog.Line(Logger, $"No hammer at the {unhurt.Count} about from {player.Position.X},{player.Position.Y}: {(HammerPositioning.IsOpen(player.Position, context.Grid) ? "in the open" : "a wall beside them")}, "
-                + $"{unhurt.Count(m => context.Grid.IsLineClear(player.Position, m.Position))} in sight, {unhurt.Count(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid))} on the hammers' way, {unhurt.Count(m => m.Mode is 2 or 15)} walking, {session.ThrownAhead} thrown ahead.");
+                + $"{unhurt.Count(m => context.Grid.IsLineClear(player.Position, m.Position))} in sight, {unhurt.Count(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid, _monsters.HitWithin(m)))} on the hammers' way, {unhurt.Count(m => m.Mode is 2 or 15)} walking, {session.ThrownAhead} thrown ahead.");
         }
 
         // Hit at arm's length by another (a pack pinning them in a doorway while the character moved for a shot at a shaman
@@ -155,7 +156,7 @@ public sealed class PressingAttacker : IFightTactic
             // for a Horadrim Ancient further off, 29 of them hit nothing in 30 s; run3960 22:55:13-22:55:43, 23 December 2026. One that cannot be
             // stepped round is attacked all the same, once, and then stepped round again. (Once in the whole fight, and the sword swung at a Devilkin beside
             // them for 5 s, 13 % to hit, not a hammer thrown: run4630 22:57:52-22:57:57, 1 January 2027.)
-            if (hammers && !Hammers.HasShot(player, pressing, context.Grid)
+            if (hammers && !_hammers.HasShot(player, pressing, context.Grid)
                 && session.HandedOverTo.Add(pressing.Id))
             {
                 session.Another = pressing;

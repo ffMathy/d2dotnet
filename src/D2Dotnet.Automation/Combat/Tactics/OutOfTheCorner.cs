@@ -93,8 +93,9 @@ public sealed class OutOfTheCorner : IFightTactic
         if (_profiles.For(player).Style.Kind != CombatKind.Stationary || session.StepsOutOfTheCorner >= MostSteps || HammerPositioning.IsOpen(player.Position, grid))
             return TacticResult.Pass;
         var pack = _monsters.Enemies(player.Position, PackWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && grid.IsLineClear(player.Position, m.Position)).ToList();
-        // (One the hammers come to from here all the same is thrown at.)
-        if (pack.Count < HammerPositioning.CrowdAbout || pack.Exists(m => HammerPositioning.Passes(player.Position, m.Position, grid)))
+        // (One the hammers come to from here all the same is thrown at. One alone is stepped round first; where that step brought no hammer to it, it is drawn back too: a Sand
+        // Warrior due south in a tunnel, where no hammer comes, took half of their life in 10 s and none was thrown; run4638 01:05:20-01:05:30, 2 January 2027.)
+        if (pack.Count < (session.MovesWithoutAttack > 0 ? 1 : HammerPositioning.CrowdAbout) || pack.Exists(m => HammerPositioning.Passes(player.Position, m.Position, grid, _monsters.HitWithin(m))))
             return TacticResult.Pass;
         var near = Way(BesideAWall, StepsAway);
         // (Only from one who is upon them: a pack that has not noticed them stays where it is. Fifteen times back to a room 8 to 17 steps off and 3 s of waiting there for
@@ -117,7 +118,7 @@ public sealed class OutOfTheCorner : IFightTactic
             session.StepsOutOfTheCorner = MostSteps;
         CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {(back ? "back where they follow, " : "")}{player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
         if (back && there)
-            await _clock.UntilAsync(() => _player.Player().Position is var at && _monsters.Enemies(at, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(at, m.Position, grid)),
+            await _clock.UntilAsync(() => _player.Player().Position is var at && _monsters.Enemies(at, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(at, m.Position, grid, _monsters.HitWithin(m))),
                 MostWaitedFor, "OutOfTheCorner.TheyFollow", cancellationToken).ConfigureAwait(false);
         return TacticResult.Handled;
 

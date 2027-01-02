@@ -95,6 +95,12 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public bool Killable { get; init; } = true;
 
+    /// <summary>
+    /// How many subtiles wide its body is, which a missile has to come to (monstats2.txt's <c>SizeX</c>): 2 for most, a cross of the subtile it stands on and the four beside it;
+    /// 3 for the big ones (a Sand Warrior, a Venom Lord, the act bosses), the corners too; 1 for an egg of a sand maggot, that one subtile.
+    /// </summary>
+    public int Width { get; init; } = 2;
+
     /// <summary>True for a boss of its own class (the <c>boss</c> column: Blood Raven, Radament, the Summoner, the act bosses).</summary>
     public bool IsBoss { get; init; }
 

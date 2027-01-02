@@ -650,6 +650,11 @@ public sealed class MonsterQueries
     // Prison's bars): it hurts nobody, and matters only where it walls the way.
     internal bool OnlyStands(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "Idle";
 
+    /// <summary>How near its middle a hammer has to come to hit it, in subtiles, by how wide its body is (<see cref="D2Dotnet.Data.MonsterInfo.Width"/>).</summary>
+    // (A Sand Warrior, three wide, one east and two south in a tunnel: no hammer from there by the two of most, 22 s of steps beside it with their mana full and none thrown, where
+    // one or two of them kill it; run4637 01:00:10-01:00:32, 2 January 2027. An Abyss Knight, two wide, 1.4 off is missed: run3963 23:36:34.)
+    internal double HitWithin(Monster monster) => _data.Monsters.Find(monster.Class)?.Width switch { 1 => 0.5, >= 3 => 1.5, _ => 1 };
+
     // A sand maggot's egg: it strikes nobody, and is one subtile wide, so the hammers fly round it. (Ten hammers in ten seconds at one two steps off, its life 100 % still,
     // as one of three about; run4637 00:54:26-00:54:36, 2 January 2027.)
     internal bool IsEgg(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "MaggotEgg";

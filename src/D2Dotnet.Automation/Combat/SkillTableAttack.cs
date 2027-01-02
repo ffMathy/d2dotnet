@@ -892,8 +892,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Nor in a crowd in the open, where a hammer that passes this one flies on through the rest: the sceptre swung four times at a champion
             // Oblivion Knight with nine about, 8 % of its life for 40 % of theirs; run4142 03:33:13-18, 26 December 2026.)
             if (target is not null && Grid is { } ground && usable.Exists(s => s.Skill == SkillId.BlessedHammer)
-                && HammerPositioning.MissOneBeside(player.Position, target.Position, ground.GridHere())
-                && !_monsters.Enemies(player.Position, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(player.Position, m.Position, ground.GridHere()))
+                && HammerPositioning.MissOneBeside(player.Position, target.Position, ground.GridHere(), _monsters.HitWithin(target))
+                && !_monsters.Enemies(player.Position, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(player.Position, m.Position, ground.GridHere(), _monsters.HitWithin(m)))
                 && !(HammerPositioning.IsOpen(player.Position, ground.GridHere())
                     && _monsters.Enemies(player.Position, HammerPositioning.CrowdWithin).Count(m => !_monsters.IsImmune(player, m)) >= HammerPositioning.CrowdAbout))
                 usable.RemoveAll(s => s.Skill == SkillId.BlessedHammer);

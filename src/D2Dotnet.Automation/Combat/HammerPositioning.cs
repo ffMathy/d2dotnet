@@ -29,13 +29,16 @@ public sealed class HammerPositioning : IPositioning
     public static ImmutableArray<Point> FirstTurn { get; } =
         [new(0, 1), new(-1, 1), new(-2, 1), new(-2, 0), new(-2, -1), new(-2, -2), new(-2, -3), new(-1, -3), new(0, -4), new(1, -4), new(2, -3), new(3, -3)];
 
-    /// <summary>How far from a hammer's way the target may stand to be hit, in subtiles (its own width).</summary>
+    /// <summary>How far from a hammer's way the target may stand to be hit, in subtiles: half the width of most.</summary>
     // (Further off none was hit: an Abyss Knight 1.4 off, 20 hammers, run3963 23:36:34-56; Duriel 2 off, 1 % in ten seconds; a Corpulent 2.2
     // off, 13 hammers.)
     public const double HitWithin = 1;
 
     /// <summary>The ground round them that must be open (walkable), in subtiles: hammers vanish on a wall.</summary>
     public const int OpenRadius = 2;
+
+    // How near its middle a hammer has to come to hit a monster: by how wide it is, where that is known.
+    internal Func<Monster, double> Within { get; init; } = _ => HitWithin;
 
     // A spot this near one that could not be got to is behind the same thing.
     private const double BesideBlocked = 2;
@@ -49,7 +52,7 @@ public sealed class HammerPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(grid);
-        return OnSpiral(player.Position, target.Position, grid);
+        return OnSpiral(player.Position, target.Position, grid, Within(target));
     }
 
     /// <inheritdoc/>
@@ -66,10 +69,11 @@ public sealed class HammerPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(grid);
-        if (OnSpiral(player.Position, target.Position, grid) && IsOpen(player.Position, grid))
+        var within = Within(target);
+        if (OnSpiral(player.Position, target.Position, grid, within) && IsOpen(player.Position, grid))
             return player.Position;
         // In the open first; a spot by a wall only when there is no open one (a corridor).
-        bool Good(Point p) => OnSpiral(p, target.Position, grid) && !blocked.Any(b => b.DistanceTo(p) < BesideBlocked);
+        bool Good(Point p) => OnSpiral(p, target.Position, grid, within) && !blocked.Any(b => b.DistanceTo(p) < BesideBlocked);
         return (grid.FindPathTo(player.Position, p => Good(p) && IsOpen(p, grid), maxLength: MaxWay)
                 ?? grid.FindPathTo(player.Position, Good, maxLength: MaxWay)) is { Count: > 0 } way
             ? way[^1]
@@ -80,15 +84,17 @@ public sealed class HammerPositioning : IPositioning
     /// True when a hammer cast at <paramref name="from"/> passes the target at <paramref name="target"/> in its first turn, with
     /// no wall on its way there.
     /// </summary>
-    public static bool OnSpiral(Point from, Point target, MapGrid grid)
+    public static bool OnSpiral(Point from, Point target, MapGrid grid) => OnSpiral(from, target, grid, HitWithin);
+
+    internal static bool OnSpiral(Point from, Point target, MapGrid grid, double within)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return IsNear(from, target, grid) && Turn(from, target, grid) == true;
+        return IsNear(from, target, grid) && Turn(from, target, grid, within) == true;
     }
 
     // How a hammer's first turn from here ends: at the target (true), at a wall (false), or past both (null). The cell of each step is looked
     // at itself: a line's ends are not tested, and step by step it went through any wall a subtile thick.
-    private static bool? Turn(Point from, Point target, MapGrid grid)
+    private static bool? Turn(Point from, Point target, MapGrid grid, double within)
     {
         var at = from;
         foreach (var step in FirstTurn)
@@ -96,7 +102,7 @@ public sealed class HammerPositioning : IPositioning
             var next = new Point(from.X + step.X, from.Y + step.Y);
             if (!grid.IsLineClear(at, next) || !grid.IsLineClear(new Point(next.X - 1, next.Y), new Point(next.X + 1, next.Y)))
                 return false;
-            if (next.DistanceTo(target) <= HitWithin)
+            if (next.DistanceTo(target) <= within)
                 return true;
             at = next;
         }
@@ -108,10 +114,12 @@ public sealed class HammerPositioning : IPositioning
     /// True when a hammer cast at <paramref name="from"/> does not come to the target beside them: it ends at a wall first, or its first
     /// turn passes the target by. No attack on it from there.
     /// </summary>
-    public static bool MissOneBeside(Point from, Point target, MapGrid grid)
+    public static bool MissOneBeside(Point from, Point target, MapGrid grid) => MissOneBeside(from, target, grid, HitWithin);
+
+    internal static bool MissOneBeside(Point from, Point target, MapGrid grid, double within)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return from.DistanceTo(target) <= Far && Turn(from, target, grid) != true;
+        return from.DistanceTo(target) <= Far && Turn(from, target, grid, within) != true;
     }
 
     /// <summary>How far off the hammers' first turn hits, in subtiles: its furthest point, and the width of who stands there.</summary>
@@ -124,10 +132,12 @@ public sealed class HammerPositioning : IPositioning
     internal const int CrowdAbout = 3, CrowdWithin = 7;
 
     /// <summary>True when a hammer cast at <paramref name="from"/> passes <paramref name="at"/> in its first turn, whoever it is cast at.</summary>
-    public static bool Passes(Point from, Point at, MapGrid grid)
+    public static bool Passes(Point from, Point at, MapGrid grid) => Passes(from, at, grid, HitWithin);
+
+    internal static bool Passes(Point from, Point at, MapGrid grid, double within)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return Turn(from, at, grid) == true;
+        return Turn(from, at, grid, within) == true;
     }
 
     // So many subtiles of the way behind them lie on the hammers' first turn: whoever follows walks through it, wherever in the passage they walk.

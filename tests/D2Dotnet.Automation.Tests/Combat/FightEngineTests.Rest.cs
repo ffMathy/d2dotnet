@@ -263,10 +263,12 @@ public sealed partial class FightEngineTests
 
     // (Another tunnel of it, no room within 40 steps, but a corner 11 steps back: 50 s and no hammer thrown; run4636 00:47:13, 2 January 2027.)
     [Theory]
-    [InlineData(true, 4, true)] // it leads on to the south: who follows comes from the north, on the hammers' way
-    [InlineData(false, 4, false)] // it ends there
-    [InlineData(true, 8, false)] // none of them is upon the character yet: they would not follow
-    public async Task In_a_tunnel_without_a_room_a_hammer_thrower_goes_round_the_corner_where_the_pack_walks_into_the_hammers(bool southward, int off, bool goes)
+    [InlineData(true, 4, 4, 0, true)] // it leads on to the south: who follows comes from the north, on the hammers' way
+    [InlineData(false, 4, 4, 0, false)] // it ends there
+    [InlineData(true, 8, 4, 0, false)] // none of them is upon the character yet: they would not follow
+    [InlineData(true, 4, 1, 0, false)] // one alone is stepped round first
+    [InlineData(true, 4, 1, 1, true)] // and drawn back once a step brought no hammer to it
+    public async Task In_a_tunnel_without_a_room_a_hammer_thrower_goes_round_the_corner_where_the_pack_walks_into_the_hammers(bool southward, int off, int foes, int steps, bool goes)
     {
         var f = new Fixture();
         var phase = Profiles.Hammerdin.Phases[^1];
@@ -283,8 +285,9 @@ public sealed partial class FightEngineTests
         }
 
         var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
-        f.World.Monsters.AddRange(Enumerable.Range(0, 4).Select(i => Foe((uint)(i + 1), new Point(x + off + 2 * i, y))));
+        f.World.Monsters.AddRange(Enumerable.Range(0, foes).Select(i => Foe((uint)(i + 1), new Point(x + off + 2 * i, y))));
         var context = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        context.Session.MovesWithoutAttack = steps;
         var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers);
         Assert.Equal(goes ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
         if (!goes)

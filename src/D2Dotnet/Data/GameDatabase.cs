@@ -477,6 +477,11 @@ public sealed partial class GameDatabase
         var fires = new[] { "MissA1", "MissA2", "MissS1", "MissSQ" }.Select(n => t.GetColumnIndex(n)).Where(c => c >= 0).ToArray();
         var healing = HealingSkills();
         var blowing = CorpseBlasts();
+        var body = t.GetColumnIndex("MonStatsEx");
+        var widths = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (GetTable("monstats2") is { } bodies)
+            for (var row = 0; row < bodies.RowCount; row++)
+                widths.TryAdd(bodies.GetString(row, "Id"), bodies.GetInt32(row, "SizeX"));
         var aiParameters = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex($"aip{n}")).ToArray();
         var records = GameRows(t, code).Select((r, i) =>
         {
@@ -491,6 +496,7 @@ public sealed partial class GameDatabase
                 AiParameters = AiParameters.From([.. aiParameters.Select(c => c < 0 ? 0 : t.GetInt32(r, c))]),
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
+                Width = body >= 0 && widths.GetValueOrDefault(t.GetString(r, body)) is > 0 and var wide ? wide : 2,
                 IsBoss = boss >= 0 && t.GetInt32(r, boss) != 0,
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0 || t.GetString(r, ai).Equals(RunsUpToBlowUp, StringComparison.OrdinalIgnoreCase),
                 HealsPerSecond = regenerates < 0 ? 0 : t.GetInt32(r, regenerates) * 25 / 4096.0,

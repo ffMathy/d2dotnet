@@ -2090,3 +2090,4 @@ D2Dotnet.Automation.Characters.BuildPlan.FullBlockFrom.get -> D2Dotnet.Difficult
 D2Dotnet.Automation.Characters.BuildPlan.FullBlockFrom.init -> void
 D2Dotnet.Automation.Build.CharacterBuild.FullBlockFrom.get -> D2Dotnet.Difficulty?
 D2Dotnet.Automation.Build.CharacterBuild.FullBlockFrom.init -> void
+D2Dotnet.Automation.Combat.MoveIntoReach.Monsters.init -> void

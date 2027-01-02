@@ -22,6 +22,9 @@ public sealed class MoveIntoReach : IFightTactic
     /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
+    /// <summary>The monsters' widths, for a place whose hammers come to this one (null: each as wide as most are).</summary>
+    public MonsterQueries? Monsters { init => _hammers = value is null ? new HammerPositioning() : new HammerPositioning { Within = value.HitWithin }; }
+
     private readonly ICharacterProfileProvider _profiles;
     private readonly MeleePositioning _melee;
     private readonly HammerPositioning _hammers;

@@ -121,6 +121,19 @@ public sealed class NewRolesTests
         Assert.False(HammerPositioning.MissOneBeside(Character, new Point(110, 100), wall));
     }
 
+    // (A Sand Warrior one east and two south in a tunnel, stepped round for 22 s and no hammer thrown: run4637 01:00:10, 2 January 2027. An Abyss Knight so far off is missed.)
+    [GoldenFact]
+    public void A_hammer_hits_a_wide_body_by_its_corner_and_an_egg_only_in_its_middle()
+    {
+        var beside = new Point(Character.X + 1, Character.Y + 2);
+        Assert.Equal((1, 2, 3), (Width(MonsterId.SandMaggotEgg), Width(MonsterId.AbyssKnight), Width(MonsterId.SandWarrior)));
+        Assert.True(HammerPositioning.Passes(Character, beside, Open(), 1.5));
+        Assert.False(HammerPositioning.Passes(Character, beside, Open()));
+        Assert.True(new HammerPositioning { Within = _ => 1.5 }.HasShot(new MainPlayer { Position = Character }, new Monster { Position = beside }, Open()));
+
+        static int Width(MonsterId kind) => GoldenGame.Install!.Data.Monsters.Find(kind)!.Width;
+    }
+
     // (Pinned by twelve, the sword at one the hammers missed, the others unhurt: run3964 23:56:18.)
     [Fact]
     public void Hammers_pass_whoever_stands_on_their_way_whoever_they_are_cast_at()

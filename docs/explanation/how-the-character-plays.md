@@ -545,7 +545,7 @@ when the monsters are no danger to the character.
   for more by a portal as soon as no monster is near, also in the middle of a fight, and comes back to it: what was killed stays dead.
 - **Standing where the hammers pass**: a Blessed Hammer flies the same spiral every time, whatever it is cast at: close by on the west
   side, then north, and wide of what stands east or south. So the character steps to the side of a monster from which the hammers go
-  through it, with no wall in their way, and casts there. One that keeps moving is not danced round: after two walks they cast all the same.
+  through it, with no wall in their way, and casts there. A big one is hit from more places than a small one. One that keeps moving is not danced round: after two walks they cast all the same.
   A place whose way is blocked is not walked to twice: another is taken.
   With three or more about them the character does not step at all while the hammers hit even one of them from there.
   A pack of three or more round them or walking up is met with a few hammers from where the character stands, as each flies on in wider turns. The weapon is swung at one the hammers
@@ -554,6 +554,7 @@ when the monsters are no danger to the character.
   Beside a wall that ends the hammers, with three or more in sight, the character first takes a few steps into the open.
   In a tunnel with no such place near, they go back to the nearest wide ground, or round a corner from where those who follow
   walk straight into the hammers, and let the monsters come to them there.
+  One monster alone is drawn back like that too, once a step to its side has brought no hammer to it.
   While monsters that blow up as they die run up, hammers are thrown without a step or a wait, so that they are in the air before the monsters are near.
   Once such a blast has hurt them and no monster is near, a character on foot heals up from the belt to 90 % of their life before going on, keeping two healing potions.
   With a wall in the way of every hammer and others about, another monster is fought for two seconds, then this one again.
