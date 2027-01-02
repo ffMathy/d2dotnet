@@ -97,8 +97,18 @@ public class MercenaryState
     // time": run4082 11:07:08 and 11:10:22, 25 December 2026.) Cleared once they are back.
     internal bool MissedOnTheWay => TriesMissed > 0;
 
-    /// <summary>How many tries in a row drove the character out with them dead. Cleared once they are back.</summary>
+    /// <summary>How many tries in a row at one quest drove the character out with them dead. Cleared once they are back.</summary>
     internal int TriesMissed { get; set; }
+
+    private QuestId? _missedOn;
+
+    /// <summary>A try at a quest drove the character out with them dead: another quest's tries begin the count again.</summary>
+    /// <param name="quest">The quest.</param>
+    internal void Missed(QuestId quest)
+    {
+        TriesMissed = _missedOn == quest ? TriesMissed + 1 : 1;
+        _missedOn = quest;
+    }
 
     /// <summary>
     /// Whether a boss is still ahead that nothing but the mercenary hurts: until it is next (<see cref="NeededAgainstImmunes"/>) a dead one is brought back for

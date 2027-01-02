@@ -96,7 +96,7 @@ public sealed class AroundClearer
             // (Not into a crowd round them: of the ways in taken all the same with five guards or fewer 15 of 21 led in and no game was lost, with nine or ten one of 7, and four games
             // were. Icehawk Riftwing's bats by the stairs of Kurast's sewers, ten of them, run into three times in eleven minutes with the level's others behind: 100 % to 47 % in
             // 2 s; run4575 07:48:16, run4576 07:57:02 and 07:58:55, 31 December 2026.)
-            if (!fight && LeadOff?.Value.Can() != true && _monsters.Enemies(spot, RoundWayIn).Count() < Crowd)
+            if (!fight && LeadOff?.Value.Can() != true && !IsCrowded(spot))
                 return there;
             using (Steps.Task("fighting what guards the way in"))
                 await _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), cancellationToken).ConfigureAwait(false);
@@ -108,6 +108,10 @@ public sealed class AroundClearer
 
     // So many round a way in fill it: nobody on foot gets between them to it.
     private const int Crowd = 7;
+
+    /// <summary>Whether so many stand round <paramref name="spot"/> that nobody on foot gets between them to it.</summary>
+    /// <param name="spot">Where the way in is.</param>
+    internal bool IsCrowded(Point spot) => _monsters.Enemies(spot, RoundWayIn).Count() >= Crowd;
 
     /// <summary>A potion when needed, and the monsters within 8 fought within 10 (nothing on a retreat).</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>

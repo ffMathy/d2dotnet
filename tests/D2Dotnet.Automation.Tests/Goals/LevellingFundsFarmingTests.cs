@@ -346,10 +346,10 @@ public sealed class LevellingFundsFarmingTests
 
         public Registry Registry { get; } = new();
 
-        public PolicyRig(IGameFileProvider? files = null)
+        public PolicyRig(IGameFileProvider? files = null, D2Dotnet.Automation.Town.MercenaryState? mercenary = null)
         {
             Memory = new AreaDifficultyMemory();
-            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(files ?? new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger) { Waypoints = Registry };
+            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(files ?? new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger) { Waypoints = Registry, Mercenary = mercenary };
         }
 
         // A flight, a minute and a second after the last (past the debounce).
@@ -466,6 +466,32 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
         Ends(TryOutcome.Died, 1400); // the sixth
         Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+    }
+
+    // (The Frozen River won without them, and a trip home from farming their gold: counted as ways lost to Nihlathak; run4666 10:58:50, 2 January 2027.)
+    [Fact]
+    public void A_dead_mercenary_is_missed_on_the_tries_of_one_quest_not_on_another_s_or_on_farming()
+    {
+        var mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = true };
+        var rig = new PolicyRig(new ExperienceFile(), mercenary);
+        void Ends(IActivity activity, int experience)
+        {
+            rig.Bot.Me = Character(8) with
+            {
+                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience)]),
+            };
+            rig.Policy.Record(activity, TryOutcome.HealedInTown);
+            rig.Time.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        var (anya, nihlathak) = (new QuestStep(QuestId.Act5PrisonOfIce), new QuestStep(QuestId.Act5BetrayalOfHarrogath));
+        Ends(anya, 1001);
+        Ends(anya, 1002);
+        Assert.Equal(2, mercenary.TriesMissed);
+        Ends(nihlathak, 1003);
+        Assert.Equal(1, mercenary.TriesMissed);
+        Ends(new FakeGoldFarm(), 1004);
+        Assert.Equal(1, mercenary.TriesMissed);
     }
 
     // (Brakka's trips for mana out of the River of Flame, monsters dead behind them, counted towards levelling; run4150 07:08:28, 26 December 2026.)

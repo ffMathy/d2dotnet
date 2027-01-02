@@ -376,12 +376,17 @@ public sealed class TravelerTests
     }
 
     // (The stairs in Travincal, the High Council about them: a journey without a fight had one at the way in all the same.)
+    // (But a crowd round it is not run into: Pindleskin's nine, run4666 10:58:13, 2 January 2027.)
     [Golden.GoldenTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_journey_without_a_fight_has_none_at_its_way_in(bool fight)
+    [InlineData(true, 0, true)]
+    [InlineData(false, 0, false)]
+    [InlineData(false, 5, false)]
+    [InlineData(false, 9, true)]
+    public async Task A_journey_without_a_fight_has_none_at_its_way_in_but_with_a_crowd_there(bool fight, int guards, bool fights)
     {
         var f = new Fixture();
+        for (var i = 0; i < guards; i++)
+            f.Movement.More.Add(new Monster { Id = new UnitId((uint)(500 + i)), Class = MonsterId.Zombie, Position = new Point(18 + i % 5, 100 + i / 5), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
         var warp = new Point(20, 100);
         var from = new MapLevel
         {
@@ -408,13 +413,18 @@ public sealed class TravelerTests
             return true;
         };
         var warps = new WarpTraveler(f.Movement.Heart, f.Movement,
-            new AroundClearer(f.Navigation, f.Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(f.Movement), f.Movement.Monsters, bus),
+            new AroundClearer(f.Navigation, f.Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(f.Movement), f.Movement.Monsters, bus)
+            {
+                // (Out of reach behind walls: whatever is fought from here, they stand there still.)
+                Engagement = new D2Dotnet.Automation.Combat.Engagement(new GuardedWayInTests.Judge(() => guards > 0 ? D2Dotnet.Automation.World.ThreatGrade.Deadly : D2Dotnet.Automation.World.ThreatGrade.Harmless),
+                    f.Movement.Monsters, new D2Dotnet.Automation.Survival.FieldMode(), new WalkErrands()),
+            },
             f.Navigation, f.Navigation.Proof, bus, f.World.Reader, Golden.GoldenGame.Install!.Data, f.Transitions, new ActivityReporter(f.Clock.Time), []);
 
         await warps.TakeAsync(new RouteStep(from, new MapLevel { Id = AreaId.DenOfEvil, Bounds = new Rect(100, 100, 40, 40) }, from.Exits), fight);
 
         Assert.NotEmpty(walks);
-        Assert.All(walks, w => Assert.Equal(fight, w.Fight));
+        Assert.All(walks, w => Assert.Equal(fights, w.Fight));
         Assert.Equal(AreaId.DenOfEvil, f.Movement.Area);
     }
 

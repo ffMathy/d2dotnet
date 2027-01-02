@@ -251,7 +251,7 @@ public sealed class WarpTraveler
                 && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300, also: p => Untried(p) && (!failedHere || WarpStand.Reaches(grid, p, warp.Position)))
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3 && Untried(p), maxLength: 300)) is { Count: > 1 } way)
             {
-                await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
+                fight = await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, fight, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
@@ -266,7 +266,7 @@ public sealed class WarpTraveler
             // in a row, each time to town and back by waypoint (run3623, 19 December 2026).
             if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
             {
-                await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
+                fight = await WayIn(warp.Position, destination, fight, cancellationToken).ConfigureAwait(false);
                 await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp.Position, ArriveWithin: 6, fight, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
@@ -348,10 +348,17 @@ public sealed class WarpTraveler
 
     // What guards the way in fought first; then the way taken, whatever is foreseen of what is left (the user, 17 December
     // 2026: "we should never chicken out just based on predictions"; the character leaves on what is taken from them, not on a forecast).
-    private async Task WayIn(Point warp, AreaId destination, bool fight, CancellationToken cancellationToken = default)
+    // Whether it is gone to ready to fight.
+    // (A crowd out of reach from here, behind the walls of its court, is not fought from here, and the walk without a fight led into the midst of it: of nine ways in with seven or
+    // more about them, run at, eight ended out of the game; Pindleskin's pack took Osmund twice and Aldren once, and the walk that fought was won; run4609 15:09:39-15:12:13 and
+    // run4666 10:58:13, 2 January 2027.)
+    private async Task<bool> WayIn(Point warp, AreaId destination, bool fight, CancellationToken cancellationToken = default)
     {
-        if (await _around.ClearWayInAsync(warp, fight, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
-            NavigationLog.Line(_logger, $"The way into {destination} is still guarded ({guarded.Reason}): taking it all the same.");
+        if (await _around.ClearWayInAsync(warp, fight, cancellationToken).ConfigureAwait(false) is not { Grade: ThreatGrade.Deadly } guarded)
+            return fight;
+        var ready = fight || _around.IsCrowded(warp);
+        NavigationLog.Line(_logger, $"The way into {destination} is still guarded ({guarded.Reason}): {(ready && !fight ? "too many to run into, gone to ready to fight" : "taking it all the same")}.");
+        return ready;
     }
 
     private void LogOther(AreaId destination) => LogOther(_logger, Player().Area, destination);

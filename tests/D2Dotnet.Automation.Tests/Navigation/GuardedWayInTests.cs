@@ -53,7 +53,7 @@ public sealed class GuardedWayInTests
         Assert.Equal(fights, fought);
     }
 
-    private sealed class Judge(Func<ThreatGrade> grade) : IThreatAssessment
+    internal sealed class Judge(Func<ThreatGrade> grade) : IThreatAssessment
     {
         public List<(Point, ThreatStay)> Asked { get; } = [];
 

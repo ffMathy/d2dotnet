@@ -189,7 +189,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
         // "driven out" of at each; run4228 06:28-06:30, 27 December 2026.)
         if ((outcome is TryOutcome.OutOfMana or TryOutcome.HealedInTown) && KilledSinceTheLastTrip(activity))
         {
-            MercenaryMissed();
+            MercenaryMissed(activity);
             TakeOneBack(KeyOf(activity));
             Log(_logger, $"{NameOf(activity)}: to town {(outcome == TryOutcome.OutOfMana ? "for mana" : "to heal")}, and what was killed stays dead: not counted as too hard.");
             return;
@@ -232,11 +232,13 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
         return killed && (BossLevel(activity) == 0 || ActBossNear(now) is null);
     }
 
-    // A mercenary who died on this try is brought back for the next.
-    private void MercenaryMissed()
+    // A mercenary who died on this try is brought back for the next. Each quest's tries for itself, and no errand's or levelling's.
+    // (Trips out of the Frozen River, won without them, counted for Nihlathak's Temple, tried once, and one out of the Jail where gold was farmed for them: 94,140
+    // gold was farmed for a way lost once; run4666 10:58:50 and 11:04:19, 2 January 2027.)
+    private void MercenaryMissed(IActivity activity)
     {
-        if (Mercenary is { MercenaryDead: true } alone)
-            alone.TriesMissed++;
+        if (Mercenary is { MercenaryDead: true } alone && activity is IQuestActivity { IsErrand: false } quest)
+            alone.Missed(quest.Quest);
     }
 
     private Monster? ActBossNear(MainPlayer player) => _reader.ReadMonsters()
@@ -324,7 +326,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy, ICount
         }
 
         _lastBeating[key] = Now;
-        MercenaryMissed();
+        MercenaryMissed(quest);
         var waypoints = Waypoints?.Known(player).Count ?? 0;
         if (_waypointsAt.TryGetValue(key, out var had) && waypoints > had && _hardTries.Remove(key))
         {
