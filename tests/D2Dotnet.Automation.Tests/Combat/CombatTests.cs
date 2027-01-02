@@ -885,6 +885,31 @@ public sealed partial class CombatTests
             Assert.Empty(f.Movement.Moves);
     }
 
+    // (Straight up to a Horadrim Ancient 22 off, and those about it seen only there: run4701 18:02:21, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.HoradrimAncient3)]
+    [InlineData(MonsterId.FallenShaman)]
+    public async Task To_a_raiser_far_off_the_mercenary_is_led_in_two_goes(MonsterId kind)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var them = new Point(122, 100);
+        f.World.Monsters.Add(Foe(1, them, kind: kind));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var clearer = new AreaClearer(f.Monsters, f.Blacklist, new Nearest(), f.Roles.Heart, f.Roles, f.Roles, RecordingBus.Over(f.Roles), f.Reporter)
+        {
+            Clock = f.Clock, Movement = f.Movement, Mercenary = new D2Dotnet.Automation.Town.MercenaryState { MercenaryDead = false },
+        };
+        var fight = clearer.FightNearbyAsync(30);
+        for (var i = 0; i < 1000 && !fight.IsCompleted; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Yield();
+        }
+
+        await fight;
+        Assert.InRange(f.Movement.Moves[0].To.DistanceTo(them), 11, 13);
+    }
+
     // (Two Doom Knights side by side, and the mercenary fell to them with four potions in the bag: run4040 23:34:27, 24 December 2026.)
     [Fact]
     public void Two_side_by_side_are_gone_up_to_and_more_or_a_champion_are_not()

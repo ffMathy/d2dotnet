@@ -270,7 +270,7 @@ public sealed class AreaClearer : INearbyFight
                 && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
                 await Steps.MarkAsync($"bringing their mercenary to the {raiser.Class}, which {(_monsters.MakerRank(raiser) > 0 ? "raises" : "heals")} the others and their skills cannot hurt", cancellationToken).ConfigureAwait(false);
-                await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
+                await LeadAsync(movement, by, raiser.Position, cancellationToken).ConfigureAwait(false);
             }
             // The others: the character comes up to within the boss fight's band of the nearest (MercenaryBossFight.Far), out of its reach
             // (Close), as their mercenary follows them and fights what is by them, not what the character stands 20 off. (Runs 2941 to 2943:
@@ -286,7 +286,7 @@ public sealed class AreaClearer : INearbyFight
                      && _monsters.Crowding(near, nearest.Id).Count == 0)
             {
                 await Steps.MarkAsync($"bringing their mercenary to the {nearest.Class}, which their skills cannot hurt", cancellationToken).ConfigureAwait(false);
-                await comeUp.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(near) { CastTo = near, Quick = true }, cancellationToken).ConfigureAwait(false);
+                await LeadAsync(comeUp, near, nearest.Position, cancellationToken).ConfigureAwait(false);
             }
             // (Beside the one the mercenary was brought to the character stays, while it does not cost them what ends the wait.)
             else if (first is null || _player.Player().Position.DistanceTo(first.Position) > RaiserBeside)
@@ -359,6 +359,19 @@ public sealed class AreaClearer : INearbyFight
 
     // Under this share of their own life the character does not go up to one.
     private const int HalfTheirLife = 50;
+
+    // So far short of the one the mercenary is led to the character looks round first: who stands by it is in sight from there, and a way out is still opened.
+    private const int LookFirst = 12;
+
+    // Up to the one the mercenary is to kill, in two goes where it is far.
+    // (Straight up to a Horadrim Ancient 22 off at Baal's throne, two Hell Witches and two Burning Souls about it: no way out opened there, the Ancient 2 off, the character's own 28 behind,
+    // and the game left 2 s later at 51 % life; run4701 18:02:21-18:02:23, 2 January 2027.)
+    private async Task LeadAsync(D2Dotnet.Automation.Movement.IMovement movement, Point to, Point them, CancellationToken cancellationToken)
+    {
+        if (_player.Player().Position is var at && at.DistanceTo(them) > LookFirst + RaiserBeside && to.DistanceTo(them) < LookFirst && _grid.GridHere().NearestWalkable(Toward(them, at, LookFirst), RaiserBeside) is { } before)
+            to = before;
+        await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Quick = true }, cancellationToken).ConfigureAwait(false);
+    }
 
     // The point <paramref name="off"/> from <paramref name="from"/> on the way to <paramref name="to"/>.
     private static Point Toward(Point from, Point to, int off)
