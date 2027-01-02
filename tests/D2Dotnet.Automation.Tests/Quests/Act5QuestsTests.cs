@@ -518,14 +518,16 @@ public sealed class Act5QuestsTests
 
     // (Nine mercenaries of nine lost to Achmel's mummies, from 51 % within two seconds: run4709 19:34:37, 2 January 2027.)
     [Theory]
-    [InlineData(50, 6, 5, true)]
-    [InlineData(70, 6, 5, false)] // well yet
-    [InlineData(40, 0, 5, false)] // the character's own to kill
-    [InlineData(40, 6, 0, false)] // no portal to go by
-    [InlineData(0, 6, 5, false)] // dead
-    [InlineData(null, 6, 5, false)]
-    public void The_mercenary_is_taken_home_before_they_die_to_what_only_they_hurt(int? life, int unhurt, int portals, bool home) =>
-        Assert.Equal(home, BaalWavesTactic.SavesMercenary(life, unhurt, portals));
+    [InlineData(50, 6, 6, 5, true)]
+    [InlineData(70, 6, 6, 5, false)] // well yet
+    [InlineData(40, 6, 0, 5, false)] // the character's own to kill too: not yet
+    [InlineData(35, 6, 0, 5, true)]
+    [InlineData(35, 0, 0, 5, false)] // nobody about
+    [InlineData(40, 6, 6, 0, false)] // no portal to go by
+    [InlineData(0, 6, 6, 5, false)] // dead
+    [InlineData(null, 6, 6, 5, false)]
+    public void The_mercenary_is_taken_home_before_they_die_in_the_throne_room(int? life, int about, int unhurt, int portals, bool home) =>
+        Assert.Equal(home, BaalWavesTactic.SavesMercenary(life, about, unhurt, portals));
 
     [Theory]
     [InlineData(null, 600, false)] // the first time

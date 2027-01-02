@@ -56,6 +56,25 @@ public sealed class MercenaryTenderTests
     }
 
     [Fact]
+    public void Their_life_moving_again_ends_the_pause()
+    {
+        var f = new Fixture();
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: 20);
+        f.Tend();
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        f.Tend();
+        Assert.Contains("The mercenary's life still reads 20% after a potion: no more potions for them for two minutes.", f.Lines);
+
+        // Ten seconds on they are struck: the reading is no dead one, and they get a potion.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
+        f.Mercenary(life: 15);
+        f.Tend();
+        Assert.Equal([BeltKey, BeltKey], f.Input.Keys);
+    }
+
+    [Fact]
     public void A_potion_that_raises_their_life_is_followed_by_the_next_after_two_and_a_half_seconds()
     {
         var f = new Fixture();

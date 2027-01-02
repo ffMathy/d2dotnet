@@ -38,6 +38,11 @@ public sealed partial class MercenaryTender
     private readonly HashSet<UnitId> _mercenaryReadsLife = [];
     private DateTime _mercenaryFeedingPausedUntil = DateTime.MinValue;
 
+    // Whose life stood still, and at what, as the pause began: it moving again, or another mercenary, ends the pause.
+    // (Seven of twelve such pauses ended in the mercenary's death, unhealed, their life falling all the while, and one went on over a revival and killed the next too, 93,600 gold; run4715
+    // 20:48:55-20:50:10, 2 January 2027.)
+    private (UnitId Id, int Life)? _stoodStill;
+
     /// <summary>The mercenary tended through <paramref name="reader"/> and <paramref name="input"/>.</summary>
     /// <param name="reader">The mercenary, the corpses and the belt.</param>
     /// <param name="input">The belt key given to the mercenary (Shift held).</param>
@@ -144,11 +149,15 @@ public sealed partial class MercenaryTender
                 && !_monsters.Enemies(mercenary.Position, PackWithin).Any())
             {
                 _mercenaryFeedingPausedUntil = Now().AddMinutes(2);
+                _stoodStill = (fed.Id, life);
                 Log(_logger, $"The mercenary's life still reads {life}% after a potion: no more potions for them for two minutes.");
             }
 
             _mercenaryFed = null;
         }
+
+        if (_stoodStill is { } stood && mercenary is not null && life > 0 && (mercenary.Id != stood.Id || life != stood.Life))
+            (_stoodStill, _mercenaryFeedingPausedUntil) = (null, DateTime.MinValue);
 
         if (mercenary is null || life is 0 or >= HealBelow || player.Area.IsTown() || !_mercenaryReadsLife.Contains(mercenary.Id)
             || Now() < _mercenaryFeedingPausedUntil || Now() - _mercenaryFedAt < (life < 50 ? Between : Works))

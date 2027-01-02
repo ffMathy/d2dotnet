@@ -162,8 +162,12 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // the mercenary is about to die, so he is treated as a first class citizen".)
     private const int MercenarySaved = 50;
 
-    /// <summary>Whether the character goes home through a portal to save their mercenary: at <paramref name="life"/> percent, <paramref name="unhurt"/> monsters about that only the mercenary hurts.</summary>
-    internal static bool SavesMercenary(int? life, int unhurt, int portals) => life is > 0 and <= MercenarySaved && unhurt > 0 && portals > 0;
+    // And from those the character hurts too, whose end may come first: later.
+    private const int MercenarySavedFromOthers = 35;
+
+    /// <summary>Whether the character goes home through a portal to save their mercenary: at <paramref name="life"/> percent, <paramref name="about"/> monsters about and <paramref name="unhurt"/> of them such that only the mercenary hurts.</summary>
+    internal static bool SavesMercenary(int? life, int about, int unhurt, int portals) =>
+        life > 0 && life <= (unhurt > 0 ? MercenarySaved : MercenarySavedFromOthers) && about > 0 && portals > 0;
 
     /// <summary>Whether the mercenary got nowhere since the last such trip: of those they fight, <paramref name="left"/> percent of life is left in all, and <paramref name="before"/> was then.</summary>
     internal static bool InVain(int? before, int left) => before - left < NextToNothing;
@@ -537,8 +541,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         {
             if (Now() - saves.At < TimeSpan.FromMilliseconds(100))
                 return saves.Is;
-            saves = (Now(), wavesBegun && bot.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent is var life and > 0 and <= MercenarySaved
-                && SavesMercenary(life, _services.Enemies(bot.Player().Position, About).Count(Unhurt), new Inventory { Items = _services.ReadItems() }.TownPortalCharges()));
+            saves = (Now(), bot.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent is var life and > 0 and <= MercenarySaved
+                && _services.Enemies(bot.Player().Position, About).ToList() is var round
+                && SavesMercenary(life, round.Count, round.Count(Unhurt), new Inventory { Items = _services.ReadItems() }.TownPortalCharges()));
             return saves.Is;
         }
 
@@ -546,12 +551,15 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         {
             if (!SavesThem())
                 return;
+            var at = bot.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent ?? 0;
             var left = _services.Enemies(bot.Player().Position, 80).Where(Unhurt).ToList();
+            if (left.Count == 0 || !wavesBegun)
+                throw new NeedTownException($"The mercenary is at {at}%, about to die in Baal's throne room: to the healer with them, and back") { Errand = true };
             var life = left.Sum(m => m.LifePercent ?? 0);
             Progress.TripsInVain = Progress.UnhurtLife is { } before && InVain(before, life) ? Progress.TripsInVain + 1 : 0;
             Progress.UnhurtLife = life;
             Log($"Eve of Destruction: {left.Count} that only the mercenary hurts left, {LifeOf(left)} % of life.");
-            throw new NeedTownException($"The mercenary is at {bot.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.LifePercent ?? 0}%, and only they hurt what is left of the wave: to the healer with them, and back") { Errand = true };
+            throw new NeedTownException($"The mercenary is at {at}%, and only they hurt what is left of the wave: to the healer with them, and back") { Errand = true };
         }
 
         bool JustFellBack() => Now() - fellBack is { } since && since <= LetsThemCome && (since <= SetsOut || !HeldThere());
@@ -592,7 +600,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             {
                 var from = bot.Player().Position;
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
-                await bot.WalkAsync(aside, arriveWithin: within, until: () => PortalOpen() || OtherMonstersWanted() || InSight(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(aside, arriveWithin: within, until: () => PortalOpen() || OtherMonstersWanted() || InSight() || SavesThem(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                SaveThem();
                 // (Told when it ends short: where, how far off, and from where, to find what holds them there.)
                 if (bot.Player().Position is var stood && stood.DistanceTo(aside) > within && !PortalOpen() && !OtherMonstersWanted() && !InSight())
                 {
