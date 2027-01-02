@@ -293,7 +293,7 @@ public sealed class TownRoutineTests
             "CubeUpgrades [runes a runeword lacks, made of the others; surplus low runes: three into the next in the cube]",
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
-            "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "TakeStashedUpgrades [stashed items for the mercenary just brought back]", "GearMercenary [items that beat what the mercenary wears]", "RefillBelt [the belt refilled with potions]",
+            "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "TakeStashedUpgrades [stashed items for the mercenary just brought back]", "WearUpgrades [carried items that beat what the character wears]", "GearMercenary [items that beat what the mercenary wears]", "RefillBelt [the belt refilled with potions]",
             "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to them: sold for gold, room made]", "PickUpCorpse [the rest of their gear on the corpse, now that the bag has room]",
             "BuyBetterWeapon [their attack swings the weapon: a better one, before the gold goes on potions]", "BuyPotions",
             "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]",
@@ -338,7 +338,7 @@ public sealed class TownRoutineTests
     {
         var h = Harness.ForDefaults();
         await h.Routine().RunAsync(TownVisitProfile.Quick);
-        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt", "IdentifyWhenShort", "SellWhenShort", "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
+        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "WearUpgrades [carried items that beat what the character wears]", "HireMercenary [a mercenary wanted at their side: hired again if they are gone]", "RefillBelt", "IdentifyWhenShort", "SellWhenShort", "HireWithSaleGold [a mercenary wanted at their side: brought back with the sale's gold]", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
     }
 
     // Stage 69 (step 18): the state was the bot's routine's own, and the services read it there.

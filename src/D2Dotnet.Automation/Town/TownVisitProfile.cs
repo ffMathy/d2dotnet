@@ -231,6 +231,9 @@ public sealed class TownVisitProfile
         // (Dead when the stash was looked through above, they had nothing taken out for them: a Studded Leather lay there while their
         // Rogue was brought back and died in a cap and nothing else, run3947 19:56:06-19:56:38, 23 December 2026.)
         new(TownTaskNames.TakeStashedUpgrades, "stashed items for the mercenary just brought back"),
+        // (What came out for the character is put on too: where the act's resistances were still worked out at the first look through the stash, a helm with 30 of each came
+        // out here, lay in the bag for two visits, and its lack was a death; run4688 15:27:31 and 15:28:54, 2 January 2027.)
+        new(TownTaskNames.WearUpgrades, "carried items that beat what the character wears"),
         new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
         new(TownTaskNames.RefillBelt, "the belt refilled with potions"),
         new(TownTaskNames.MergeKeys, "key stacks put together before selling"),
@@ -296,6 +299,7 @@ public sealed class TownVisitProfile
         new(TownTaskNames.AnnounceQuickVisit),
         new(TownTaskNames.RepairBroken),
         new(TownTaskNames.ReplaceBroken),
+        new(TownTaskNames.WearUpgrades, "carried items that beat what the character wears"),
         // (Their mercenary brought back when they are dead: before a boss the trip home is made for them (MercenaryService.
         // BringBackBeforeBoss), and a quick visit without them sent them back for them every 12 s, five tries of Andariel in a
         // minute, run3669 22:08:28-22:08:52, 19 December 2026. Nothing done while they live.)
