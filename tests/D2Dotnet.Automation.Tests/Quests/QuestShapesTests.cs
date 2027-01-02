@@ -63,6 +63,31 @@ public sealed class QuestShapesTests
         Assert.Contains("Act2TheHoradricStaff: got the HoradricCube.", log.Lines);
     }
 
+    // (Lam Esen's Tome fell a few steps off among 28, and the first step to it came 1.3 s after the click, half a second of it once it lay: run4657 07:43:17, 2 January 2027.)
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(2, false)] // at their feet: no step
+    public async Task A_quest_s_item_that_falls_a_few_steps_off_is_gone_to_while_it_falls(int off, bool goes)
+    {
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1040);
+        bot.Show(new GameObject { Id = new UnitId(40), Class = ObjectId.HoradricCubeChest, Position = new Point(1100, 1040) });
+        bot.Drops[ObjectId.HoradricCubeChest] = ItemId.HoradricCube;
+        var fell = default(Point);
+        bot.OnUse = _ =>
+        {
+            fell = new Point(bot.Player().Position.X + off, bot.Player().Position.Y);
+            bot.SetItemsTo([.. bot.ReadItems().Select(i => i.Class == ItemId.HoradricCube ? i with { Position = fell, IsDropping = true } : i)]);
+        };
+
+        await new QuestSteps(services, "Act2TheHoradricStaff").Travel(AreaId.HallsOfTheDeadLevel3).ClearAround(ObjectId.HoradricCubeChest, radius: 15)
+            .FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube).RunAsync();
+
+        var used = bot.Calls.IndexOf("UseObject HoradricCubeChest");
+        Assert.Equal(goes ? $"WalkWithoutFighting ({fell.X}, {fell.Y}) within 2" : "PickUpNearby 8", bot.Calls[used + 1]);
+        Assert.True(bot.HasItem(ItemId.HoradricCube));
+    }
+
     [Fact]
     public async Task FetchFrom_alone_locates_walks_up_and_fights_round_first()
     {

@@ -397,7 +397,8 @@ when the monsters are no danger to the character.
   among their pack.
 - **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, opens Cain's cage, takes Lam Esen's Tome, and finds and thaws the frozen Anya, without
   fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are. One who walks runs
-  there past what stands about, in Hell or in a level they were driven out of, and clicks it with them at their heels; a pack that fills the way there is hopped past with a staff of Teleport, where they carry one.
+  there past what stands about, in Hell or in a level they were driven out of, and clicks it with them at their heels; a pack that fills the way there is hopped past with a staff of Teleport, where they carry one. On
+  every other way they run, such as the one to a boss, the staff is used while more than five charges are left: those five are kept for what is reached once.
 - **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
   through before it is; it is fought only by one who cannot, or when it dies quickly. One who runs past a level on foot
   goes past a few guards for the way in as well, but seven or more fill it, and are fought first, from where the character is.

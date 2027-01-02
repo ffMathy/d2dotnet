@@ -68,6 +68,16 @@ public sealed partial class WeaponSwapCast
         return items.Any(i => WeaponSkills.IsOnSwap(i) && WeaponSkills.ChargesOf(i, skill) is { Charges: > 0 });
     }
 
+    // So many charges are kept for what is reached once (a quest's item, a waypoint) and for a character shut in.
+    private const int Kept = 5;
+
+    /// <summary>True when the weapon swap holds more charges of <paramref name="skill"/> than are kept for what is reached once.</summary>
+    internal static bool HasToSpare(IEnumerable<Item> items, SkillId skill) =>
+        items.Any(i => WeaponSkills.IsOnSwap(i) && WeaponSkills.ChargesOf(i, skill) is { Charges: > Kept });
+
+    /// <summary>True when the weapon swap holds charges of <paramref name="skill"/> for a way that is gone again and again: more than the five kept for what is reached once.</summary>
+    public bool HasToSpare(SkillId skill) => HasToSpare(_reader.ReadInventory().Items, skill);
+
     /// <summary>True when the weapon swap holds charges of <paramref name="skill"/> now.</summary>
     public bool OnSwap(SkillId skill) => OnSwap(_reader.ReadInventory().Items, skill);
 

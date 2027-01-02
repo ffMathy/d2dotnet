@@ -293,6 +293,13 @@ public sealed class RunPast
     // visits with none of them killed, 21 charges of Teleport unused; run4656 07:25:43-07:32:42, 2 January 2027.)
     public Func<Point, CancellationToken, Task<bool>>? Hop { get; init; }
 
+    /// <summary>
+    /// Whether the staff has charges to spare for a way that is gone again and again: a pack on any run is hopped past then, not only on the way to what is reached for good; null: never.
+    /// </summary>
+    // (Six tries at the way to Mephisto in Hell lost in four minutes to the Maulers on it, stunned and out of the game at 38 % and 58 %, with 15 charges left; run4657 07:58:28 to run4658
+    // 08:01:38, 2 January 2027.)
+    public Func<bool>? HopToSpare { get; init; }
+
     // As far as a hop is cast, as far on as makes one worth its charge, and as far from any of them as it ends where there is such a spot.
     private const int HopReach = 18, HopWorth = 8, HopClearOf = 4;
 
@@ -480,21 +487,22 @@ public sealed class RunPast
         var owed = false; // (a portal among them that waits for room)
         var why = "they are hurt"; // (what ended it, for the log)
         var (armoured, justRenewed) = (from.Position, false); // (where that which soaks blows was last cast)
-        var hops = forGood && Hop is not null; // (until one cannot be made)
+        var canHop = Hop is not null; // (until one cannot be made)
+        bool Hopping() => canHop && (forGood || HopToSpare?.Invoke() == true);
         async Task<bool> HoppedPastAsync(List<Monster> them)
         {
-            if (!hops || them.Count == 0 || until?.Invoke() == true || _player.Player().Area != from.Area)
+            if (them.Count == 0 || !Hopping() || until?.Invoke() == true || _player.Player().Area != from.Area)
                 return false;
-            hops = Landing(grid, target) is { } landing && await Hop!(landing, cancellationToken).ConfigureAwait(false);
-            if (hops)
+            canHop = Landing(grid, target) is { } landing && await Hop!(landing, cancellationToken).ConfigureAwait(false);
+            if (canHop)
                 NavigationLog.Line(_logger, $"{them.Count} in the way to {what}, {them[0].Class} among them: a hop past them with their staff.");
-            return hops;
+            return canHop;
         }
 
         while (Well() && until?.Invoke() != true)
         {
             // (Before anything else: every buff and portal is a second among them.)
-            if (hops && await HoppedPastAsync(Upon()).ConfigureAwait(false))
+            if (canHop && await HoppedPastAsync(Upon()).ConfigureAwait(false))
                 continue;
 
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
@@ -516,7 +524,7 @@ public sealed class RunPast
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (against = PressedAgainst(thrown)) is not null || !Last() && (filling = InTheWay(fought, blinds)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
-                    || owed && PortalWaits?.Invoke() != true || OthersNow() || (beset = hops && Upon().Count > 0)
+                    || owed && PortalWaits?.Invoke() != true || OthersNow() || (beset = canHop && Upon().Count > 0 && Hopping())
                     || (bare = RenewArmour is not null && !Last() && _player.Player().Position.DistanceTo(armoured) >= Armoured && ArmourDue?.Invoke(_player.Player()) == true && Monsters?.Enemies(_player.Player().Position, Ahead).Any() == true),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())

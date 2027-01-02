@@ -1760,6 +1760,9 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.Bus.get -> Wolverine.IMessag
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Bus.init -> void
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Monsters.init -> void
+D2Dotnet.Automation.Navigation.RunPast.HopToSpare.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.RunPast.HopToSpare.init -> void
+D2Dotnet.Automation.Combat.WeaponSwapCast.HasToSpare(D2Dotnet.SkillId skill) -> bool
 D2Dotnet.Automation.Navigation.RunPast.Hops.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.Hops.init -> void
 D2Dotnet.Automation.Navigation.RunPast.ArmourDue.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
