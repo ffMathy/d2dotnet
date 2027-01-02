@@ -286,7 +286,8 @@ public sealed class RunPast
     }
 
     /// <summary>
-    /// Hops to a spot with a charge of a staff on the weapon swap, past a pack that fills the way to what is reached for good (<see cref="ForGood"/>); false without one. Null: never.
+    /// Hops to a spot with a charge of a staff on the weapon swap, past a pack that fills the way to what is reached for good (<see cref="ForGood"/>) or is upon the character on it;
+    /// false without one. Null: never.
     /// </summary>
     // (Lam Esen's Tome 60 steps from the temple's door, and fifteen Night Lords and Wailing Beasts at it, extra strong and teleporting: driven out seven times in eight minutes, the last
     // visits with none of them killed, 21 charges of Teleport unused; run4656 07:25:43-07:32:42, 2 January 2027.)
@@ -295,12 +296,25 @@ public sealed class RunPast
     // As far as a hop is cast, as far on as makes one worth its charge, and as far from any of them as it ends where there is such a spot.
     private const int HopReach = 18, HopWorth = 8, HopClearOf = 4;
 
-    // The farthest spot of the way a hop reaches, clear of them where one is.
-    private Point? Landing(MapGrid grid)
+    // Those upon the character, a pack at the least and a danger to them: nobody outruns them on foot.
+    // (Ten at the temple's door, three champion Night Lords among them, 90 % of their life to 39 % in under 2 s before the first step; run4657 07:41:55-07:41:57, 2 January 2027.)
+    private List<Monster> Upon()
     {
-        if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null)
+        var me = _player.Player();
+        return Monsters?.Enemies(me.Position, AtHand).Where(m => SeesNothing?.Invoke(me, m) != true).ToList() is { Count: >= Pack } upon
+            && Threats?.Assess(me, me.Position, upon, ThreatStay.Working).IsDanger == true ? upon : [];
+    }
+
+    // The farthest spot of the way a hop reaches, clear of them where one is.
+    private Point? Landing(MapGrid grid, Point target)
+    {
+        if (Monsters is null)
             return null;
         var here = _player.Player().Position;
+        // (Until the first step of a walk here the way is the last walk's, of the level before as like as not.)
+        var way = Way?.Invoke() is { Count: > 0 } walked && walked.Any(p => p.DistanceTo(here) <= HopWorth) ? walked : grid.FindPath(here, target) ?? [];
+        if (way.Count == 0)
+            return null;
         var about = Monsters.Enemies(here, 2 * HopReach).Select(m => m.Position).ToList();
         var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(here));
         var spots = way.Skip(at).Where(p => p.DistanceTo(here) is >= HopWorth and <= HopReach && grid.HasRoomToStand(p)).ToList();
@@ -466,8 +480,23 @@ public sealed class RunPast
         var owed = false; // (a portal among them that waits for room)
         var why = "they are hurt"; // (what ended it, for the log)
         var (armoured, justRenewed) = (from.Position, false); // (where that which soaks blows was last cast)
+        var hops = forGood && Hop is not null; // (until one cannot be made)
+        async Task<bool> HoppedPastAsync(List<Monster> them)
+        {
+            if (!hops || them.Count == 0 || until?.Invoke() == true || _player.Player().Area != from.Area)
+                return false;
+            hops = Landing(grid, target) is { } landing && await Hop!(landing, cancellationToken).ConfigureAwait(false);
+            if (hops)
+                NavigationLog.Line(_logger, $"{them.Count} in the way to {what}, {them[0].Class} among them: a hop past them with their staff.");
+            return hops;
+        }
+
         while (Well() && until?.Invoke() != true)
         {
+            // (Before anything else: every buff and portal is a second among them.)
+            if (hops && await HoppedPastAsync(Upon()).ConfigureAwait(false))
+                continue;
+
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
             // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
             if (!justRenewed && Protect is { } protect && (Last() || InTheWay(fought, blinds).Count == 0) && Closing(grid, target, fought, out _).Count == 0)
@@ -482,12 +511,12 @@ public sealed class RunPast
             var began = _player.Player().Position;
             List<Monster> filling = [];
             Monster? against = null;
-            var (seen, stretched, pressed, bare) = (false, false, false, false);
+            var (seen, stretched, pressed, bare, beset) = (false, false, false, false, false);
             _stood = default;
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (against = PressedAgainst(thrown)) is not null || !Last() && (filling = InTheWay(fought, blinds)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0
-                    || owed && PortalWaits?.Invoke() != true || OthersNow()
+                    || owed && PortalWaits?.Invoke() != true || OthersNow() || (beset = hops && Upon().Count > 0)
                     || (bare = RenewArmour is not null && !Last() && _player.Player().Position.DistanceTo(armoured) >= Armoured && ArmourDue?.Invoke(_player.Player()) == true && Monsters?.Enemies(_player.Player().Position, Ahead).Any() == true),
                 What: what), cancellationToken).ConfigureAwait(false);
             if (until?.Invoke() != true && OthersNow())
@@ -530,12 +559,8 @@ public sealed class RunPast
                 continue;
             }
 
-            if (forGood && filling.Count > 0 && Well() && until?.Invoke() != true && _player.Player().Area == from.Area && Hop is { } hop && Landing(grid) is { } landing
-                && await hop(landing, cancellationToken).ConfigureAwait(false))
-            {
-                NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: a hop past them with their staff.");
+            if (beset || Well() && await HoppedPastAsync(filling).ConfigureAwait(false))
                 continue;
-            }
 
             if (filling.Count > 0 && Well())
             {

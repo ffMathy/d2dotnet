@@ -153,7 +153,8 @@ public sealed class RunPastTests
     [InlineData(true, true, 1, 0)]
     [InlineData(true, false, 1, 1)] // no charge left: fought from there
     [InlineData(false, true, 0, 1)] // not for a way that is gone again and again
-    public async Task A_pack_in_the_way_to_what_is_kept_is_hopped_past_with_a_staff(bool forGood, bool charged, int hops, int fights)
+    [InlineData(true, true, 1, 0, 9000)] // upon the character at a level's door, the way still that of the level before: run4657 07:41:56
+    public async Task A_pack_in_the_way_to_what_is_kept_is_hopped_past_with_a_staff(bool forGood, bool charged, int hops, int fights, int stale = 0)
     {
         var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
         world.More.AddRange(Enumerable.Range(0, 8).Select(i => new Monster
@@ -173,7 +174,7 @@ public sealed class RunPastTests
         });
         var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
         {
-            Monsters = world.Queries(true), Threats = new EngagementTests.Says(() => ThreatGrade.Danger), Way = () => [.. Enumerable.Range(world.At.X, 60).Select(x => new Point(x, 100))],
+            Monsters = world.Queries(true), Threats = new EngagementTests.Says(() => ThreatGrade.Danger), Way = () => [.. Enumerable.Range(world.At.X, 60).Select(x => new Point(x + stale, 100))],
             Hop = (to, _) =>
             {
                 hopped.Add(to);

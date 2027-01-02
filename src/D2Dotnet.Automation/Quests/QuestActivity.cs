@@ -255,6 +255,9 @@ public sealed partial class QuestServices
     // From so near a quest's item is taken before anything is fought, in subtiles: under a second, and a fight may lead the character away from it, or out of the game.
     private const int AtTheirFeet = 8;
 
+    // From so near it is clicked where the character stands, as the pick-up has it.
+    private const int Reached = 3;
+
     /// <summary>
     /// Picks up <paramref name="item"/> at once when it lies within a few steps of the character, whatever is about: what the quest is for is theirs then, however the
     /// fight goes.
@@ -265,9 +268,12 @@ public sealed partial class QuestServices
     // left the game six seconds later at 31 %, the whole temple to be done again; run4349 13:44:23-13:44:29, 28 December 2026.)
     internal async Task TakeAtTheirFeetAsync(ItemId item, CancellationToken cancellationToken)
     {
-        bool Lies() => ReadItems().Any(i => i.Class == item && (i.Location is ItemLocation.Ground || i.IsDropping) && i.Position.DistanceTo(Player().Position) <= AtTheirFeet);
-        if (!Lies())
+        if (ReadItems().FirstOrDefault(i => i.Class == item && (i.Location is ItemLocation.Ground || i.IsDropping) && i.Position.DistanceTo(Player().Position) <= AtTheirFeet) is not { } lies)
             return;
+        // (To it while it falls: where it comes down is known from the first. Stood for 1.3 s from the click on Lam Esen's stand to the first step to the tome, half a second of it until the tome
+        // lay, among 28: 88 % of their life to 26 % and out of the game a step short of it; run4657 07:43:16-07:43:18, 2 January 2027.)
+        if (lies.Position.DistanceTo(Player().Position) > Reached)
+            await Bus.InvokeAsync(new WalkTo(Grid.GridHere(), lies.Position, ArriveWithin: 2, Fight: false, What: $"the {NameOf(item)}"), cancellationToken).ConfigureAwait(false);
         await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
         await PickUpAsync(AtTheirFeet, cancellationToken).ConfigureAwait(false);
     }

@@ -95,6 +95,8 @@ public sealed partial class QuestServices
                 : await Acts.Past!.RunForGoodAsync(Grid.GridHere(), spot, 4, $"the {what}", cancellationToken).ConfigureAwait(false)) || !await UseObjectAsync(objectClass, until, cancellationToken).ConfigureAwait(false))
             return false;
         QuestSteps.Log(Logger, $"Used the {what} with {Enemies(spot, ThreatTracker.OncomingRange).Count} monsters about it, none fought for it.");
+        if (gives is { } given)
+            await TakeAtTheirFeetAsync(given, cancellationToken).ConfigureAwait(false);
         await UntilLandedAsync(cancellationToken).ConfigureAwait(false);
         if (ReadItems().Any(i => i.IsQuestItem && i.Location is ItemLocation.Ground))
             await PickUpAsync(10, cancellationToken).ConfigureAwait(false);

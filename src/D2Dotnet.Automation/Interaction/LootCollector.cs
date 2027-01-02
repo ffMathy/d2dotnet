@@ -432,7 +432,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 return givenUp = Now() - since > NoNearerFor;
             }
             await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false,
-                Until: () => !wanted && NoNearer() || breakOff?.Invoke() is not null), cancellationToken).ConfigureAwait(false);
+                Until: () => !wanted && NoNearer() || breakOff?.Invoke() is not null, What: $"the {WantedGuard.NameOf(item)}"), cancellationToken).ConfigureAwait(false);
             await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
             if (ledAway && !wanted && Player().Position.DistanceTo(item.Position) > 3 && _ledAwayFrom.Add(item.Id))
             {

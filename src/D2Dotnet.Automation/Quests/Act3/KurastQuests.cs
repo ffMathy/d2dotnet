@@ -64,6 +64,8 @@ public sealed class LamEsensTome : QuestActivity
             var temple = Temples.Where(t => bot.PresetPosition(ObjectId.LamEsensTome, t) is not null).Select(t => (AreaId?)t).FirstOrDefault()
                 ?? throw new AutomationStoppedException("No Kurast temple places Lam Esen's Tome.");
             q.Log($"Lam Esen's Tome: in {temple}.");
+            // (Its room in the bag before the temple: half a second of moving things about among ten at its door; run4657 07:41:56, 2 January 2027.)
+            await bot.RoomForAsync(ItemId.LamEsensTome, cancellationToken).ConfigureAwait(false);
             await q.Steps.Travel(temple).RunAsync(cancellationToken).ConfigureAwait(false);
             // (Battlemaid Sarina and the temple's packs stand between, and none of them has to die for it: run4656 07:25:43-07:32:42, 2 January 2027, see RunPast.Hop.)
             bool Given() => bot.ReadItems().Any(i => i.Class == ItemId.LamEsensTome);
