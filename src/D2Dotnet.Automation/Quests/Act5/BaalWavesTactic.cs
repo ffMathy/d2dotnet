@@ -191,6 +191,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// <summary>Whether those led are waited for no longer: none in sight, or none come nearer and none of the others felled for long.</summary>
     internal static bool GivenUp(bool inSight, TimeSpan sinceNearer, TimeSpan waited) => !inSight || sinceNearer >= ComeUpWithin || waited >= AtOneSpot;
 
+    // How often in one way out those lost are gone back for, and how near to them.
+    private const int MostFetched = 3, FetchedFrom = 15;
+
+    /// <summary>Whether those led and lost out of sight are gone back for: last seen at <paramref name="last"/>, they had come out of the room, or a good way down it, after the character.</summary>
+    // (All six mummies led 70 from the throne for the first time, the Dark Lords of the next hall fought 47 farther on, the mummies lost, and the short way back led through them in the
+    // corridor: 97 % to 44 % within two seconds, and the game left; run4713 20:28:01-20:28:23, 2 January 2027.)
+    internal static bool FetchedAgain(Point throne, Point? last, int fetched) => fetched < MostFetched && last is { } there && there.DistanceTo(throne) > ThroneRoom;
+
     // Waits at a spot for those led, and fights what the character can hurt meanwhile. A mummy of the greater kind walks to who it hunts only while no lesser undead, living or dead, lies within
     // its reach for raising them (D2MOO, AITHINK_Fn022_GreaterMummy; monstats.txt's aip5, 31 in Hell): else it stays by them. So the bodies are taken where the character can
     // (Redemption), and the raised felled again. (Twelve seconds of standing at each spot, struck by the raised mages, all six mummies still by the bodies, seen by the user:
@@ -224,9 +232,19 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     {
         var bot = _services;
         Point Here() => bot.Player().Position;
-        List<double> Off() => Here() is var here ? [.. bot.Enemies(here, 80).Where(unhurt).Select(m => m.Position.DistanceTo(here))] : [];
-        Task GoAsync(Point to, string what) => _services.NearestWalkable(to, 10) is { } spot
-            ? bot.Bus.InvokeAsync(new Navigation.WalkTo(bot.Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, What: what), cancellationToken) : Task.CompletedTask;
+        // Where the first of them was seen last.
+        Point? seen = null;
+        List<double> Off()
+        {
+            var here = Here();
+            var led = bot.Enemies(here, 80).Where(unhurt).Select(m => m.Position).OrderBy(p => p.DistanceTo(here)).ToList();
+            seen = led.Count > 0 ? led[0] : seen;
+            return [.. led.Select(p => p.DistanceTo(here))];
+        }
+
+        Task GoAsync(Point to, string what, Func<bool>? until = null) => _services.NearestWalkable(to, 10) is { } spot
+            ? bot.Bus.InvokeAsync(new Navigation.WalkTo(bot.Grid.GridHere(), spot, ArriveWithin: 4, Fight: false, Until: until, What: what), cancellationToken) : Task.CompletedTask;
+        var fetched = 0;
         var back = BackFrom(throne);
         foreach (var (spot, n) in LedTo(throne).Select((s, n) => (s, n)))
         {
@@ -234,10 +252,24 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             await AwaitThoseLedAsync(Off, unhurt, cancellationToken).ConfigureAwait(false);
             Log($"Eve of Destruction: led to stop {n + 1}, {Here().DistanceTo(throne):F0} from the throne: {bot.Enemies(Here(), 80).Count(unhurt)} that nothing of theirs hurts in sight, "
                 + $"the nearest {(Off() is { Count: > 0 } off ? $"{off.Min():F0} off, the farthest {off.Max():F0}" : "out of sight")}, {bot.Enemies(Here(), 80).Count(m => unhurt(m) && m.Position.DistanceTo(throne) <= ThroneRoom)} still in the room; {bot.ReadCorpses().Count(c => c.Position.DistanceTo(throne) <= WholeRoom + CameUp)} bodies about it.");
-            // (None came along: no use in going on without them, nor in the long way round on the way back.)
+            while (!Off().Any(off => off <= LostThem) && FetchedAgain(throne, seen, fetched))
+            {
+                fetched++;
+                Log($"Eve of Destruction: those led were lost {seen!.Value.DistanceTo(throne):F0} from the throne, {seen.Value.DistanceTo(Here()):F0} behind: back for them.");
+                var there = seen.Value;
+                await GoAsync(there, "those led away, lost on the way", () => Off().Any(off => off <= FetchedFrom)).ConfigureAwait(false);
+                // (Not where they were: seen nowhere any more.)
+                if (Off().Count == 0)
+                    seen = null;
+                else
+                    await AwaitThoseLedAsync(Off, unhurt, cancellationToken).ConfigureAwait(false);
+            }
+
             if (Off().Any(off => off <= LostThem))
                 continue;
-            back = [back[^1]];
+            // (None came along: no use in going on without them, nor in the long way round on the way back, unless they stand on the short one.)
+            if (seen is not { } stand || stand.DistanceTo(throne) <= ThroneRoom)
+                back = [back[^1]];
             break;
         }
 

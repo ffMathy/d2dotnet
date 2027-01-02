@@ -537,6 +537,18 @@ public sealed class Act5QuestsTests
     public void Those_led_are_waited_for_until_all_have_come_up_or_the_first_is_upon_the_character(double[] off, bool goesOn) =>
         Assert.Equal(goesOn, BaalWavesTactic.GoesOn(off));
 
+    // (Lost in the corridor, and the short way back led through them: run4713 20:28:21, 2 January 2027.)
+    [Theory]
+    [InlineData(70, 0, true)]
+    [InlineData(70, 3, false)] // gone back for often enough
+    [InlineData(20, 0, false)] // never out of the room
+    [InlineData(null, 0, false)]
+    public void Those_led_and_lost_on_the_way_are_gone_back_for(int? south, int fetched, bool again)
+    {
+        var throne = new Point(15090, 5011);
+        Assert.Equal(again, BaalWavesTactic.FetchedAgain(throne, south is { } s ? new Point(throne.X, throne.Y + s) : null, fetched));
+    }
+
     // (Twelve seconds of standing at each spot with the mummies staying by the bodies: run4709 19:37:17-19:38:39, 2 January 2027.)
     [Theory]
     [InlineData(true, 3, 3, false)]
