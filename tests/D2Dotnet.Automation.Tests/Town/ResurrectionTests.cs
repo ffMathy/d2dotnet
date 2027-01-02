@@ -270,7 +270,7 @@ public sealed class ResurrectionTests
     [InlineData(AreaId.RiverOfFlame, 30_000, true)] // the gold for two, one of them for the guards
     [InlineData(AreaId.OuterSteppes, 10, false)] // the boss a walk off still
     [InlineData(AreaId.RiverOfFlame, -10, false)] // not paid for
-    public void With_a_portal_by_the_boss_the_last_of_the_gold_goes_to_the_mercenary(AreaId portal, int over, bool back)
+    public async Task With_a_portal_by_the_boss_the_last_of_the_gold_goes_to_the_mercenary(AreaId portal, int over, bool back)
     {
         var town = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, GoldenGame.Install!.Data) { TheirGear = true };
         var record = town.Service.Deaths!;
@@ -282,6 +282,9 @@ public sealed class ResurrectionTests
         town.Stash = town.Service.ResurrectionCostAtMost() + over - 2_000;
         town.Service.BossNext(AreaId.RiverOfFlame);
         Assert.Equal(back, town.Service.State.NeededForBoss);
+        // (And paid in the same visit, not kept back for the potions then: run4683 14:21:02, 2 January 2027.)
+        await town.HireAsync();
+        Assert.Equal(back, town.Talks.Contains(MonsterId.Tyrael2));
     }
 
     // (A level 76 priced as the character's 79 by a bot started since: 46,800 for 43,320 gold, run4621 19:54:52, 1 January 2027.)
@@ -462,13 +465,15 @@ public sealed class ResurrectionTests
 
     // (Seven tries at the Worldstone Keep alone, the gold going down all the while: run4625 20:47:01-20:54:02, 1 January 2027.)
     [Theory]
-    [InlineData(2, AreaId.RiverOfFlame, false)]
-    [InlineData(3, AreaId.RiverOfFlame, true)]
-    [InlineData(3, null, false)] // no boss ahead
-    public async Task Gold_is_farmed_for_who_was_missed_on_three_ways_to_a_boss(int missed, AreaId? boss, bool asked)
+    [InlineData(2, AreaId.RiverOfFlame, 30_000, false, false)]
+    [InlineData(3, AreaId.RiverOfFlame, 30_000, false, true)]
+    [InlineData(3, AreaId.RiverOfFlame, 15_000, true, true)] // wanted for the boss already, and their price not there: run4683 14:27:15, 2 January 2027
+    [InlineData(3, null, 30_000, false, false)] // no boss ahead
+    public async Task Gold_is_farmed_for_who_was_missed_on_three_ways_to_a_boss(int missed, AreaId? boss, int stash, bool wanted, bool asked)
     {
-        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = 30_000 };
+        var town = new Fortress(AreaId.LutGholein, MonsterId.Greiz, resurrectRow: 1) { TheirGear = true, Stash = stash };
         (town.Service.State.MercenaryDead, town.Service.State.RightMercenaryKind, town.Service.State.LastLevel, town.Service.State.TriesMissed) = (true, true, 55, missed);
+        town.Service.State.NeededForBoss = wanted;
         town.Service.BossNext(boss);
         await town.HireAsync();
         // (And before the quest broken off on that way is gone back to.)

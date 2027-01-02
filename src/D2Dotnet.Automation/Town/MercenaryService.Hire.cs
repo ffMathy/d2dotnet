@@ -34,6 +34,16 @@ public sealed partial class MercenaryService
         return await HireWithSaleGoldCore(ui, cancellationToken).ConfigureAwait(false);
     }
 
+    // Asks for the gold of two lives of theirs, when the way to the boss was not won without them and it is not there; false: not so.
+    private bool AsksForTwo(int total)
+    {
+        if (ForTwo() is not { } two || total >= two)
+            return false;
+        Log(_logger, $"The way to the boss was not won without the mercenary in {State.TriesMissed} tries: {two:N0} gold is farmed for, one life of theirs for the way and one for the boss.");
+        _funds.Request(two, ForResurrection);
+        return true;
+    }
+
     private async Task<bool> HireWithSaleGoldCore(GameUi ui, CancellationToken cancellationToken)
     {
         // (Still too little: asked once more after the visit's next sale.)
@@ -133,11 +143,7 @@ public sealed partial class MercenaryService
                 Log(_logger, $"The mercenary stays dead for now: their price ({ResurrectionCostAtMost():N0} gold at most, of {total:N0}) is kept for a boss that only they can hurt.");
             else
                 Log(_logger, $"The mercenary stays dead for now: {(LastLife() is { Died: not null } ? "they lived less than" : "no life of theirs is known of")} {WorthALife.TotalMinutes:0} minutes{(LastLife() is { Died: not null } ? " the last time" : "")}, and bringing them back costs up to {ResurrectionCostAtMost():N0} of the character's {total:N0} gold.");
-            if (ForTwo() is not { } two || total >= two)
-                return _askedForBoss;
-            Log(_logger, $"The way to the boss was not won without the mercenary in {State.TriesMissed} tries: {two:N0} gold is farmed for, one life of theirs for the way and one for the boss.");
-            _funds.Request(two, ForResurrection);
-            return true;
+            return AsksForTwo(total) || _askedForBoss;
         }
 
         // (One who died is brought back for their own price, at level 6 some 270 gold, not for a new one's: Osmund, with 573 gold,
@@ -162,6 +168,11 @@ public sealed partial class MercenaryService
                 Log(_logger, $"The mercenary stays dead: they fell within {TooShortALife.TotalMinutes:0} minutes the last time in this act, and {GoldForThem():N0} gold is not farmed for another such life; with it there, they are brought back.");
                 return true;
             }
+
+            // (Wanted for the boss since a visit that could not pay them, they came here at each of the next, past the gold for two: nine ways lost one after another;
+            // run4683 14:21:02-14:27:15, 2 January 2027.)
+            if (AsksForTwo(total))
+                return true;
 
             if (NotWorthFarming())
             {

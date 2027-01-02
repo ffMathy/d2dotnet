@@ -487,7 +487,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // (Not when a boss waits for them (State.NeededForBoss): with 6,752 gold and their 3,000, the 13,377 kept for their weapon sent
     // a Barbarian gold farming for 16,377 before Kurast, run3698 03:07:36, 20 December 2026.)
     // With the upkeep always (repairs and a belt of potions): paid for them without it, the character is farmed for it at once.
-    private int GoldForThem() => ResurrectionCostAtMost() + UpkeepKept() + KeptForGear();
+    private int GoldForThem() => ResurrectionCostAtMost() + (_allForThem ? 0 : UpkeepKept()) + KeptForGear();
 
     /// <summary>
     /// Whether they are dead and the gold for them comes before a quest broken off for town is gone back to: only they can hurt what is left of a boss, or the way to
@@ -750,7 +750,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <param name="where">The level the boss is in; null: not said.</param>
     public void BossNext(AreaId? where = null)
     {
-        (_askedForBoss, _bossIn) = (false, where);
+        (_askedForBoss, _bossIn, _allForThem) = (false, where, false);
         if (!KnownDead() || State.NeededForBoss || UtcNow - _lastTripForBoss < WorthALife || Hired())
             return;
         // (At its door already, a portal standing there, with just the gold for them: the potions of the next trips home would have it. 50,808 gold at 18:14:55 and 46,791 at 19:54:52, 1 January 2027, and
@@ -761,7 +761,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             && (purse < price + UpkeepKept() || purse >= 2 * price) && WorthForBoss())
         {
             Log(_logger, $"The mercenary is brought back now: the portal stands by the boss, and {(purse >= 2 * price ? "there is gold for two of them" : "the potions would take the gold below their price")} ({price:N0}, of {purse:N0}).");
-            (State.NeededForBoss, _lastTripForBoss) = (true, UtcNow);
+            (State.NeededForBoss, _lastTripForBoss, _allForThem) = (true, UtcNow, true);
             return;
         }
 
@@ -795,6 +795,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private const int PackAtThePortal = 5;
 
     private AreaId? _bossIn;
+
+    // Whether this visit's gold all goes to them, nothing of it kept for the potions: the character's portal stands by the boss.
+    // ("Brought back now", with 52,297 gold for their 44,460, and refused in the same second for want of 52,460, the potions' share on top: nine tries at the Worldstone Keep alone in six
+    // minutes after it; run4683 14:21:02-14:27:15, 2 January 2027.)
+    private bool _allForThem;
 
     // Whether a boss is next for a mercenary who is dear and is not known to live long: dead before they see it. The boss's fight fetches them from its door
     // (BringBackBeforeBoss).
