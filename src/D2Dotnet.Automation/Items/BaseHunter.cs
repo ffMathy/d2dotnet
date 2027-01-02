@@ -114,7 +114,6 @@ public sealed partial class BaseHunter
     public void ForgetGame()
     {
         (LookedOverIn, _seenIn, _askedForCurse) = (null, null, false);
-        _shown.Clear();
     }
 
     // Their gold at the last look over the shops, and whether Larzuk's sockets waited then.

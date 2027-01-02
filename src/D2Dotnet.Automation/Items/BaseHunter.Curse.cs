@@ -23,7 +23,7 @@ public sealed partial class BaseHunter
     /// <summary>How many rounds for it before an hour without, one after the other in a new game when the shops have none that are new. (About 40 magic wands in the five shops that have them, one in 118 with it: three rounds, on the average.)</summary>
     internal const int CurseRounds = 10;
 
-    // (One magic staff in 270 has it, and Akara and Drognan show about 18 between them: with two towns to go to, each round after the first is one of them.)
+    // (One magic staff in 270 has it, and Akara and Drognan show about 18 between them.)
     private const int TeleportRounds = 30;
 
     private static int RoundsFor(SkillId skill) => skill == SkillId.Teleport ? TeleportRounds : CurseRounds;
@@ -47,11 +47,16 @@ public sealed partial class BaseHunter
     /// <summary>Whether this game has something a new one would lose (a portal at a boss, a boss hurt); null: no.</summary>
     public Func<bool>? KeepsGame { get; init; }
 
-    private void Showed(MonsterId vendor, IEnumerable<Item> goods)
+    private void Showed(MonsterId vendor, IReadOnlyList<Item> goods)
     {
         var now = string.Join(' ', goods.Select(g => $"{g.Class}@{g.Position.X},{g.Position.Y}/{g.Quality}").Order(StringComparer.Ordinal));
-        _newGoods |= _shown.GetValueOrDefault(vendor) != now;
+        var fresh = _shown.GetValueOrDefault(vendor) != now;
+        _newGoods |= fresh;
         _shown[vendor] = now;
+        if (_heldForCurse > 0)
+            Log(_logger, $"{vendor} shows {Magic("staf")} magic staves and {Magic("wand")} magic wands, {(fresh ? "other goods than" : "the same as")} at the last look.");
+
+        int Magic(string type) => goods.Count(g => g.Quality == ItemQuality.Magic && g.TypeCode is { } code && _data.IsItemType(code, type));
     }
 
     private readonly Dictionary<(string Character, Difficulty Difficulty), (int Rounds, DateTime Next)> _curseRounds = [];

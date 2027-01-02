@@ -544,7 +544,7 @@ public sealed partial class Walker : IWalker
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent them to town every try).
-                await Steps.MarkAsync($"{session.Words} (teleporting)", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync(TeleportTravel(Player()) ? $"{session.Words} (teleporting)" : session.Words, cancellationToken).ConfigureAwait(false);
                 // Their life looked at before every hop, as at every step on foot. (The walk on foot and the fights looked, the
                 // hops never: in the Plains of Despair three Burning Souls took them from 100% to nothing in 5 s of hops, with
                 // not a potion drunk and the game not left.)
