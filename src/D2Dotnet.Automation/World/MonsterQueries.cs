@@ -650,6 +650,10 @@ public sealed class MonsterQueries
     // Prison's bars): it hurts nobody, and matters only where it walls the way.
     internal bool OnlyStands(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "Idle";
 
+    // A sand maggot's egg: it strikes nobody, and is one subtile wide, so the hammers fly round it. (Ten hammers in ten seconds at one two steps off, its life 100 % still,
+    // as one of three about; run4637 00:54:26-00:54:36, 2 January 2027.)
+    internal bool IsEgg(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "MaggotEgg";
+
     // One of those a walk has to go round or break, for as long as it stands; bones fall by themselves (StandingBones).
     internal bool StandsInTheWay(Monster monster)
     {

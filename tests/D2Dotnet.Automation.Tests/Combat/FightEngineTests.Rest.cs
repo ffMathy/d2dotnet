@@ -253,7 +253,45 @@ public sealed partial class FightEngineTests
         var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers);
         Assert.Equal(goes ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
         if (goes)
-            Assert.True(context.Session.BlockedSpots.Single().X <= x - room - 3);
+        {
+            // In the room, or at its mouth where who comes out of the tunnel walks into the hammers.
+            var spot = context.Session.BlockedSpots.Single();
+            Assert.True(spot.X <= x - room && (HammerPositioning.IsOpen(spot, grid, 4) || Enumerable.Range(0, 4).Any(row => HammerPositioning.Passes(spot, new Point(x - room, y - 1 + row), grid))),
+                $"{spot.X - x + room},{spot.Y - y}");
+        }
+    }
+
+    // (Another tunnel of it, no room within 40 steps, but a corner 11 steps back: 50 s and no hammer thrown; run4636 00:47:13, 2 January 2027.)
+    [Theory]
+    [InlineData(true, 4, true)] // it leads on to the south: who follows comes from the north, on the hammers' way
+    [InlineData(false, 4, false)] // it ends there
+    [InlineData(true, 8, false)] // none of them is upon the character yet: they would not follow
+    public async Task In_a_tunnel_without_a_room_a_hammer_thrower_goes_round_the_corner_where_the_pack_walks_into_the_hammers(bool southward, int off, bool goes)
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var cells = new ushort[200 * 200];
+        for (var at = 0; at < cells.Length; at++)
+        {
+            var (cx, cy) = (at % 200, at / 200);
+            var along = cy >= y - 1 && cy <= y + 2 && cx >= x - 13;
+            var down = southward && cx >= x - 13 && cx <= x - 10 && cy >= y - 1;
+            if (!along && !down)
+                cells[at] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        }
+
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.World.Monsters.AddRange(Enumerable.Range(0, 4).Select(i => Foe((uint)(i + 1), new Point(x + off + 2 * i, y))));
+        var context = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers);
+        Assert.Equal(goes ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(context));
+        if (!goes)
+            return;
+        var spot = context.Session.BlockedSpots.Single();
+        Assert.True(spot.X <= x - 10 && spot.Y > y + 2, $"{spot.X - x},{spot.Y - y}");
+        Assert.True(HammerPositioning.Passes(spot, new Point(spot.X, spot.Y - 3), grid));
     }
 
     // (Ten Venom Lords about them, 5.3 s of steps for a shot at one and not a hammer thrown: run3965 00:02:50, 24 December 2026.)

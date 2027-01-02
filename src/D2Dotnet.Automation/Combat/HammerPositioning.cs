@@ -130,6 +130,61 @@ public sealed class HammerPositioning : IPositioning
         return Turn(from, at, grid) == true;
     }
 
+    // So many subtiles of the way behind them lie on the hammers' first turn: whoever follows walks through it, wherever in the passage they walk.
+    private const int OfTheWay = 3;
+
+    /// <summary>
+    /// The way to the nearest place where those who follow walk into the hammers: open ground <paramref name="room"/> wide, or a spot in a
+    /// passage whose last steps to it lie on the hammers' first turn (south round the corner of a tunnel, or east of those who come). Null for none.
+    /// </summary>
+    /// <param name="from">Where the character stands.</param>
+    /// <param name="grid">The ground.</param>
+    /// <param name="steps">How far it may be, in steps.</param>
+    /// <param name="room">How far round a place the ground is open for it to be a room, in subtiles.</param>
+    /// <param name="pack">Where those stand who follow: no step of the way is nearer to them than the character stands, so none leads past them.</param>
+    /// <param name="refused">A place not to go to: one that could not be got to.</param>
+    // (A tunnel of the Maggot Lair four wide, no room within 40 steps, a pack to the east where no hammer comes: 50 s and not one thrown, 40 % of their life left. Round the
+    // corner 14 steps back it runs south, and who follows comes from the north, onto the hammers' way; run4636 00:47:13-00:48:03, 2 January 2027.)
+    internal static IReadOnlyList<Point>? WayWhereTheyFollow(Point from, MapGrid grid, int steps, int room, IReadOnlyList<Point> pack, Func<Point, bool> refused)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(pack);
+        ArgumentNullException.ThrowIfNull(refused);
+        // (One beside them may stand a little nearer for the first step round a corner.)
+        var near = Nearest(from) - 0.5;
+        var cameFrom = new Dictionary<Point, (Point Before, int Steps)> { [from] = (from, 0) };
+        var open = new Queue<Point>([from]);
+        while (open.TryDequeue(out var at))
+        {
+            var (_, walked) = cameFrom[at];
+            if (at != from && !refused(at) && Nearest(at) > near + 1 && (IsOpen(at, grid, room) || Behind(at).Take(HitRange + 1).Count(p => Passes(at, p, grid)) >= OfTheWay))
+                return [.. Behind(at).Reverse(), at];
+            if (walked >= steps)
+                continue;
+            // (The straight steps before the slanted ones, so that the way bends no more than it must.)
+            foreach (var (dx, dy) in (ReadOnlySpan<(int, int)>)[(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)])
+            {
+                var next = new Point(at.X + dx, at.Y + dy);
+                if (!cameFrom.ContainsKey(next) && grid.IsWalkable(next) && grid.IsWalkable(new Point(next.X, at.Y)) && grid.IsWalkable(new Point(at.X, next.Y)) && Nearest(next) >= near)
+                {
+                    cameFrom[next] = (at, walked + 1);
+                    open.Enqueue(next);
+                }
+            }
+        }
+
+        return null;
+
+        double Nearest(Point p) => pack.Count == 0 ? double.PositiveInfinity : pack.Min(m => m.DistanceTo(p));
+
+        // The way to it, backwards, without the place itself.
+        IEnumerable<Point> Behind(Point place)
+        {
+            for (var p = place; p != from;)
+                yield return p = cameFrom[p].Before;
+        }
+    }
+
     /// <summary>True when the target is as near as the hammers' first turns go, on their way or beside it, nothing between.</summary>
     public static bool IsNear(Point from, Point target, MapGrid grid)
     {

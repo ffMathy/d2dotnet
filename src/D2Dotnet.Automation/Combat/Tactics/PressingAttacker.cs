@@ -94,7 +94,7 @@ public sealed class PressingAttacker : IFightTactic
         // toward it. (Ten Venom Lords of the Infector of Souls about them, 5.3 s of steps for a shot at one and not a hammer thrown, 40 % of
         // their life left: run3965 00:02:50-56, 24 December 2026.)
         if (hammers && !HammerPositioning.Passes(player.Position, monster.Position, context.Grid)
-            && _monsters.Enemies(player.Position, CrowdWithin).Where(m => !_monsters.IsImmune(player, m)).ToList() is { Count: >= PackOnTheWay } about
+            && _monsters.Enemies(player.Position, CrowdWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m)).ToList() is { Count: >= PackOnTheWay } about
             && about.Where(m => HammerPositioning.Passes(player.Position, m.Position, context.Grid)).OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: > 0 } pack
             && (pack.Count >= PackOnTheWay || about.Count >= CrowdAbout))
         {
@@ -108,7 +108,7 @@ public sealed class PressingAttacker : IFightTactic
             && HammerPositioning.IsOpen(player.Position, context.Grid)
             && _monsters.Enemies(player.Position, PackComesFrom)
                 .Where(m => (m.Mode is 2 or 15 || m.Position.DistanceTo(player.Position) <= CrowdWithin)
-                    && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position))
+                    && !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && context.Grid.IsLineClear(player.Position, m.Position))
                 .OrderBy(m => m.Position.DistanceTo(player.Position)).ToList() is { Count: >= CrowdAbout } comers)
         {
             session.ThrownAhead++;

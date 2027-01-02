@@ -29,7 +29,7 @@ public sealed class OutOfTheCorner : IFightTactic
     // So near are those the hammers are for, and so few steps away is the open ground looked for: a wall is beside them, not round them.
     private const int PackWithin = 14, StepsAway = 6;
 
-    // In a tunnel: so far back is open ground looked for, and so wide it is, for a pack to gather round them and a walk that ends a little short.
+    // In a tunnel: so far back is a place looked for where those who follow walk into the hammers, open ground or a passage that leads them there, and so wide it is, for a pack to gather round them and a walk that ends a little short.
     // (A tunnel of the Maggot Lair four wide, a room 25 steps back: two and a half minutes in front of a Rock Worm with 31 about, and not one hammer thrown; run4635
     // 00:21:16-00:23:43, 2 January 2027.)
     private const int StepsBack = 40, RoomWithin = 4;
@@ -92,12 +92,17 @@ public sealed class OutOfTheCorner : IFightTactic
         var (player, grid, session) = (context.Player, context.Grid, context.Session);
         if (_profiles.For(player).Style.Kind != CombatKind.Stationary || session.StepsOutOfTheCorner >= MostSteps || HammerPositioning.IsOpen(player.Position, grid))
             return TacticResult.Pass;
-        var pack = _monsters.Enemies(player.Position, PackWithin).Where(m => !_monsters.IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position)).ToList();
+        var pack = _monsters.Enemies(player.Position, PackWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && grid.IsLineClear(player.Position, m.Position)).ToList();
         // (One the hammers come to from here all the same is thrown at.)
         if (pack.Count < HammerPositioning.CrowdAbout || pack.Exists(m => HammerPositioning.Passes(player.Position, m.Position, grid)))
             return TacticResult.Pass;
         var near = Way(BesideAWall, StepsAway);
-        if ((near ?? Way(RoomWithin, StepsBack)) is not { } way)
+        // (Only from one who is upon them: a pack that has not noticed them stays where it is. Fifteen times back to a room 8 to 17 steps off and 3 s of waiting there for
+        // scarabs that stood 14 away, and not one came; run4637 00:55:30-00:56:34, 2 January 2027.)
+        if (near is null && !pack.Exists(m => m.Position.DistanceTo(player.Position) <= HammerPositioning.HitRange))
+            return TacticResult.Pass;
+        if ((near ?? HammerPositioning.WayWhereTheyFollow(player.Position, grid, StepsBack, RoomWithin, [.. pack.Select(m => m.Position)],
+                session.BlockedSpots.Contains)) is not { } way)
             return TacticResult.Pass;
         var back = near is null;
         session.StepsOutOfTheCorner++;
@@ -105,16 +110,18 @@ public sealed class OutOfTheCorner : IFightTactic
         await Steps.MarkAsync($"into the open, for the hammers at {pack.Count} about", cancellationToken).ConfigureAwait(false);
         await _movement.MoveAsync(new MoveRequest(way[^1]) { OnFootFirst = true, Quick = true, Straight = !back }, cancellationToken).ConfigureAwait(false);
         // (Seen beside the wall still, a tick later, and the second step of the fight spent on it: run4632 23:37:29, 1 January 2027.)
-        await _clock.UntilAsync(() => _player.Player() is var now && (HammerPositioning.IsOpen(now.Position, grid) || now.Mode is not (2 or 3 or 6)), MostOfTheWay, "OutOfTheCorner.There", cancellationToken).ConfigureAwait(false);
-        var there = HammerPositioning.IsOpen(_player.Player().Position, grid);
+        await _clock.UntilAsync(() => _player.Player() is var now && (IsThere(now.Position) || now.Mode is not (2 or 3 or 6)), MostOfTheWay, "OutOfTheCorner.There", cancellationToken).ConfigureAwait(false);
+        var there = IsThere(_player.Player().Position);
         // (Something the map does not show is in the way: not pressed against a second time.)
         if (!there)
             session.StepsOutOfTheCorner = MostSteps;
-        CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
+        CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {(back ? "back where they follow, " : "")}{player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
         if (back && there)
             await _clock.UntilAsync(() => _player.Player().Position is var at && _monsters.Enemies(at, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(at, m.Position, grid)),
                 MostWaitedFor, "OutOfTheCorner.TheyFollow", cancellationToken).ConfigureAwait(false);
         return TacticResult.Handled;
+
+        bool IsThere(Point at) => back ? at.DistanceTo(way[^1]) < BodyWithin : HammerPositioning.IsOpen(at, grid);
 
         // (Nor is one of them walked through: ten Burning Dead round a Paladin, two steps into them, 2 s and no hammer thrown; run4633 23:56:44, 1 January 2027.)
         IReadOnlyList<Point>? Way(int open, int steps) =>
