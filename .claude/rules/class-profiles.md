@@ -54,7 +54,7 @@ profile for (right-skill attack, melee at 3, Strength for gear and the rest Vita
 its fallback. A hidden wall is crossed only by a mobility that `CanCrossHiddenWalls`; dodges go through
 `IMovement.EscapeAsync` (blink if possible, else walk); mana is topped up only for a mobility that costs it; a skill is bound
 only when a usable mobility needs it. Nothing on the way is fought while a blink is usable; otherwise the walk's
-interjections fight what comes. `TeleportMobility` reads charges from memory, so a Staff of Teleportation turns it on.
+interjections fight what comes. `TeleportMobility` is used for a walk while the skill is in the hands in use; a staff with its charges on the weapon swap is cast by `WeaponSwapCast.WithAsync`, one hop past those nothing else reaches (`SidestepStuckHandler.Hop`).
 
 ## Buffs, summons, mercenary
 

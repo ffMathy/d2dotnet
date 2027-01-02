@@ -730,7 +730,7 @@ when the monsters are no danger to the character.
   take everything beyond the money for repairs; when even that does not reach, the character farms gold for one like it, up to 100,000.
 - **A staff with charges of Teleport**: in Hell, a build on foot whose attack only goes round the character, such as a Paladin's hammers, farms some 26,000 gold for one and looks for it
   in the towns as for a wand. It stays on the weapon swap. One charge at a time takes the character past monsters that fill the only way on and that no attack of theirs reaches.
-- **A wand of Lower Resistance**: in Hell, a build that wants one farms the gold for it, some 72,000, then goes once a game round the towns whose vendors sell magic wands until one has it.
+- **A wand of Lower Resistance**: in Hell, a build that wants one farms the gold for it, some 72,000, then goes round the towns whose vendors sell magic wands until one has it, again and again while they have new goods.
 - A character whose attack asks a kind of weapon (an Amazon's javelins or bow, an Assassin's claws) and who owns none they can wear buys one from the town's
   smith; when that smith has none, as Charsi in Nightmare may not, they make a short trip to a smith of an easier difficulty who has one in every game.
 - A javelin Amazon throws Lightning Fury at packs and at what is far, and strikes one alone within reach, and a boss a few steps farther off too, with Charged Strike, which uses up no javelin.

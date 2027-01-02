@@ -111,7 +111,11 @@ public sealed partial class BaseHunter
     /// stays the same. (Keyed by the seed alone, the shops were looked over once a run of the bot: four new games in ten
     /// minutes at Khalim's Brain and none looked at, run3702 04:41-04:48.)
     /// </summary>
-    public void ForgetGame() => (LookedOverIn, _seenIn, _askedForCurse) = (null, null, false);
+    public void ForgetGame()
+    {
+        (LookedOverIn, _seenIn, _askedForCurse) = (null, null, false);
+        _shown.Clear();
+    }
 
     // Their gold at the last look over the shops, and whether Larzuk's sockets waited then.
     private (int Gold, bool Larzuk) _lookedWith;
@@ -215,7 +219,7 @@ public sealed partial class BaseHunter
         var budget = ShopBudget(purseBefore);
         bool BudgetLeft() => purseBefore - _shops.Purse() < budget;
         // What one item may cost: what is left of the budget, the repair reserve kept.
-        int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - Kept);
+        int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - Kept - _heldForCurse);
         Log(_logger, forBasesOnly ? $"Looking over the shops for a runeword's base only (of {purseBefore:N0} gold)."
             : $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
         var bought = false;
@@ -233,6 +237,7 @@ public sealed partial class BaseHunter
             {
                 await _shops.On(ui).ShownAsync("TownChores.InspectShops", cancellationToken).ConfigureAwait(false);
                 var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                Showed(vendor, goods);
                 phases.Ended("walked to, opened and read");
                 if (Mover is { } mover)
                     await mover.ReserveInBagAsync(ui, cancellationToken).ConfigureAwait(false);
