@@ -66,6 +66,15 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         return path[clear.Count > 0 ? clear[0] : Math.Min(at + 1, last)];
     }
 
+    // The farthest point of the path past this one, a step on at most, in a straight line from where the character is: with room to stand there if one has it.
+    private Point? OnwardOf(IReadOnlyList<Point> path, int last, Point here)
+    {
+        var grid = _grid.GridHere();
+        var clear = path.Skip(last + 1).Take(StepLength).Reverse()
+            .Where(p => grid.IsLineClear(here, p, CollisionMap.BlockWalking) && grid.IsLineClear(p, here, CollisionMap.BlockWalking)).ToList();
+        return clear.Count == 0 ? null : clear.FirstOrDefault(grid.HasRoomToStand) is var roomy && roomy != default ? roomy : clear[0];
+    }
+
     /// <summary>Subtiles between the points the bot moves to.</summary>
     public const int StepLength = 10;
 
@@ -273,8 +282,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 // Short of the path's end: one more move a step further on along it (in a straight line from them), so the character
                 // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: the character
                 // stopped there whenever the look took longer, half a second standing a step).
-                if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
-                    && _grid.GridHere().IsLineClear(player.Position, on, CollisionMap.BlockWalking))
+                // (Before a bend the farthest of those points in a straight line, not none at all: 586 s stood in 75 runs, some 0.2 s at a time with the
+                // path looked for; run4675 12:48:42-12:49:01, 2 January 2027.)
+                if (OnwardOf(path, last, player.Position) is { } on)
                 {
                     _aim.Aim(player.Position, on, aimHeight: 0);
                     _input.Press(_keys().ForceMove);

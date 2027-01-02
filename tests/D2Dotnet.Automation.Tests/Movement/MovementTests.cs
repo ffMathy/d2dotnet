@@ -1140,6 +1140,27 @@ public sealed class MovementTests
         Assert.All(clock.Waits, w => Assert.Equal("FollowPath", w));
     }
 
+    [Fact]
+    public async Task The_step_before_a_bend_ends_with_a_move_on_to_the_bend_so_that_they_run_on_while_the_path_is_looked_for()
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(3);
+        };
+        for (var x = 100; x <= 110; x++)
+        {
+            for (var y = 103; y <= 120; y++)
+                legacy.Grid.Block(new Point(x, y), radius: 0);
+        }
+
+        var path = Enumerable.Range(100, 14).Select(x => new Point(x, 100)).Concat(Enumerable.Range(101, 19).Select(y => new Point(113, y))).ToList();
+        Assert.True(await walk.FollowPathAsync(path, 10));
+        // (The point a whole step on is behind the wall, seen from here.)
+        Assert.Equal(113, legacy.Aimed.X);
+    }
+
     // (Catacombs Level 2, run3671: the step's goal 3.6 off round a corner counted as reached before a move, and the walk
     // looked again from the same spot for five minutes, never waiting.)
     [Fact]
