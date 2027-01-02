@@ -35,6 +35,34 @@ public sealed class MoveIntoReach : IFightTactic
 
     private DateTimeOffset _steppedForMore;
 
+    // What was foreseen of the hammers from one place, to be told beside what came of it.
+    private (DateTimeOffset Since, Point From, int Hit, bool Stepped, IReadOnlyList<D2Dotnet.Game.Monster> Pack)? _foreseen;
+
+    // How long the hammers from one place are given before it is counted whom they hurt.
+    private static readonly TimeSpan Counted = TimeSpan.FromSeconds(1.5);
+
+    // Two seconds of standing in a place are told: how many of those about its hammers were to come to, and how many were hurt.
+    private void Tell(FightContext context, MonsterQueries monsters, DateTimeOffset now, IReadOnlyList<D2Dotnet.Game.Monster> pack)
+    {
+        var player = context.Player;
+        if (_foreseen is { } was)
+        {
+            if (now - was.Since < Counted && player.Position == was.From)
+                return;
+            _foreseen = null;
+            // (Left before its hammers had flown, or found again in another fight: nothing to count.)
+            if (now - was.Since >= Counted && now - was.Since < 2 * Counted && player.Position == was.From)
+            {
+                var still = monsters.Enemies(player.Position, 3 * PackWithin).ToDictionary(m => m.Id);
+                var (hurt, gone) = (was.Pack.Count(m => still.TryGetValue(m.Id, out var it) && it.LifePercent < m.LifePercent), was.Pack.Count(m => !still.ContainsKey(m.Id)));
+                CombatLog.Line(_logger, $"Hammers from {was.From.X},{was.From.Y}{(was.Stepped ? ", stepped to" : "")}: to come to {was.Hit} of {was.Pack.Count}; {hurt} hurt and {gone} gone {(now - was.Since).TotalSeconds:F1} s on.");
+            }
+        }
+
+        if (pack.Count >= 2)
+            _foreseen = (now, player.Position, _hammers.WorthOf(player.Position, context.Grid, pack).Hit, now - _steppedForMore < Counted, pack);
+    }
+
     // Those within so far are the pack the hammers' place is looked for.
     private const int PackWithin = 10;
 
@@ -50,11 +78,11 @@ public sealed class MoveIntoReach : IFightTactic
     private HammerPositioning.Place? ForMore(FightContext context)
     {
         var player = context.Player;
-        if (_monsters is null || Time is null || PositioningFor(_profiles.For(player).Style.Kind) is not HammerPositioning
-            || Time.GetUtcNow() - _steppedForMore < TimeSpan.FromSeconds(HammerPositioning.StaysGood))
+        if (_monsters is null || Time is null || PositioningFor(_profiles.For(player).Style.Kind) is not HammerPositioning)
             return null;
         var pack = _monsters.Enemies(player.Position, PackWithin).Where(m => !_monsters.IsImmune(player, m) && !_monsters.IsEgg(m) && context.Grid.IsLineClear(player.Position, m.Position)).ToList();
-        if (pack.Count < 2)
+        Tell(context, _monsters, Time.GetUtcNow(), pack);
+        if (pack.Count < 2 || Time.GetUtcNow() - _steppedForMore < TimeSpan.FromSeconds(HammerPositioning.StaysGood))
             return null;
         var bursts = pack.Where(_monsters.ExplodesOnDeath).ToList();
         return _hammers.BetterPlace(player.Position, context.Grid, pack, p => context.Session.BlockedSpots.Any(b => b.DistanceTo(p) < 2)
