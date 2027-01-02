@@ -186,8 +186,12 @@ public sealed partial class MercenaryTender
         var outpaced = _fedAtLife is { } fedAt && life < fedAt && Now() - _mercenaryFedAt < Works;
         // (And that half whatever theirs, the bag's not counted, while the character has needed rejuvenations lately: eight of the twelve drunk among the Ancients went to the
         // mercenary, the last two at 67 and 31 %, and two seconds later the character left the game with none in the belt; run4272 18:58:20-18:59:00, 27 December 2026.)
+        // (What the bag holds beyond another such half is for them all the same, when they are below half their life and the character is well: refused at 35 % with four in the belt and eight in
+        // the bag, the character at full life, and dead four seconds later, 44,460 gold after 50 s; run4684 14:42:39, 2 January 2027.)
+        var half = _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2;
+        var refills = !theCharacterNeedsThem ? spare : life < 50 && ownSafe ? Math.Max(0, spare - half) : 0;
         if (life >= 50 || outpaced || theCharacterNeedsThem)
-            healingKept = Math.Max(healingKept, _plan.BeltLayout().Count(c => c == PotionType.Healing) * BeltRows / 2 - (theCharacterNeedsThem ? 0 : spare));
+            healingKept = Math.Max(healingKept, half - refills);
         // (The second last too stays for a character who has needed them lately: three full ones of four in 16 seconds at 21, 23 and 16 % went to the mercenary by the Black
         // Marsh, and five minutes later the character left the tower at 47 % with none; run4319 06:27:19-06:27:35 and 06:32:46, 28 December 2026.)
         var neededLately = _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;

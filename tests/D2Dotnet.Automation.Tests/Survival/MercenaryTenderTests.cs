@@ -209,13 +209,16 @@ public sealed class MercenaryTenderTests
 
     /// <summary>Run4272, 18:58:55: the belt's last two given at 67 and 31%, and the character left the Ancients with none two seconds later.</summary>
     [Theory]
-    [InlineData(4, 31, 90, 0)]
-    [InlineData(5, 31, 90, 1)] // more than the half
-    [InlineData(4, 20, 90, 1)] // the mercenary about to fall, the character well
-    [InlineData(4, 20, 50, 0)]
-    public void Half_of_the_belt_stays_for_a_character_who_needed_rejuvenations_lately_whatever_the_bag_holds(int belt, int life, int own, int given)
+    [InlineData(4, 4, 31, 90, 0)]
+    [InlineData(5, 4, 31, 90, 1)] // more than the half
+    [InlineData(4, 4, 20, 90, 1)] // the mercenary about to fall, the character well
+    [InlineData(4, 4, 20, 50, 0)]
+    [InlineData(4, 8, 35, 100, 1)] // the bag refills it, and as much again
+    [InlineData(4, 8, 35, 50, 0)] // the character's own life in question
+    [InlineData(4, 8, 60, 100, 0)] // the mercenary can wait
+    public void Half_of_the_belt_stays_for_a_character_who_needed_rejuvenations_lately_unless_the_bag_holds_plenty(int belt, int bag, int life, int own, int given)
     {
-        var f = new Fixture { Healings = belt, Bag = 4, OwnLife = own, Reserve = D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations + 1 };
+        var f = new Fixture { Healings = belt, Bag = bag, OwnLife = own, Reserve = D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations + 1 };
         f.Mercenary(life: 80);
         f.Tend();
         f.Mercenary(life: life);
