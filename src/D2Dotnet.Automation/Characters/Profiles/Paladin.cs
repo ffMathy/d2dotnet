@@ -45,6 +45,9 @@ public static partial class Profiles
         Auras = [SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
         // On the way, from the respec's points in it: 7 to 50 % faster (skills.txt's velocitypercent).
         TravelAura = SkillId.Vigor,
+        // After a fight, from its one point at 30: "weave Redemption in and out after killing a group of monsters if life or mana is needed"
+        // (Maxroll's Blessed Hammer Paladin; PureDiablo's Hammerdin: one point, "a must"; both read 2 January 2027).
+        RestAura = SkillId.Redemption,
         // Holy Shield from 24 (its level): defense, and a share of the hits blocked.
         Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24) { InFight = true }],
         Plan = new BuildPlan(
@@ -69,11 +72,11 @@ public static partial class Profiles
                 RestOfTheStats: StatId.Vitality,
                 // At 19: Blessed Hammer and Concentration 2 (their most at 19), Charge 1 and Vigor 2 (the skills they
                 // need come on the way), the rest into Blessed Aim (8 at most at 19, the hammers' synergy); Holy Shield at
-                // 24; then the hammers maxed, Vigor, Concentration and Blessed Aim after.
+                // 24 and Redemption at 30; then the hammers maxed, Vigor, Concentration and Blessed Aim after.
                 Skills:
                 [
                     new(SkillId.BlessedHammer, 2), new(SkillId.Concentration, 2), new(SkillId.Charge, 1), new(SkillId.Vigor, 2),
-                    new(SkillId.BlessedAim, 8), new(SkillId.HolyShield, 1),
+                    new(SkillId.BlessedAim, 8), new(SkillId.HolyShield, 1), new(SkillId.Redemption, 1),
                     new(SkillId.BlessedHammer, 20), new(SkillId.Vigor, 20), new(SkillId.Concentration, 20), new(SkillId.BlessedAim, 20),
                     // Then Resist Lightning (Maxroll's Blessed Hammer Paladin, read 28 December 2026).
                     new(SkillId.ResistLightning, 20),

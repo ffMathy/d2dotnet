@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -121,6 +122,43 @@ public sealed class ProfileBuffs : IBuffStrategy
         return AuraDue(profile, player, s => CanSelectNow(player, s));
     }
 
+    /// <summary>The bodies about them, for the aura after a fight (<see cref="CharacterProfile.RestAura"/>); none: it is not held.</summary>
+    public GameReader? Bodies { get; init; }
+
+    // Redemption's reach (skills.txt's aurarangecalc, 16 at every level); so many bodies are worth standing still for, at a chance each every two seconds
+    // (its perdelay, 50 frames); below so much of their life or mana, and until so much of both.
+    internal const int RestReach = 16, BodiesWorthIt = 4, RestLife = 75, RestMana = 40, RestedLife = 90, RestedMana = 60;
+
+    // Three of its beats: what it has not taken by then it is let have without them.
+    private static readonly TimeSpan LongestRest = TimeSpan.FromSeconds(6.5);
+
+    private int BodiesAbout(Point at) =>
+        Bodies?.ReadCorpses().Count(c => c.Mode == CorpseExplosionFollowUp.DeadMode && !c.IsPet && !c.IsMercenary && c.Position.DistanceTo(at) <= RestReach) ?? 0;
+
+    // The aura to rest with now: life or mana low, nobody near, and bodies enough about them.
+    private SkillId? RestWanted(CharacterProfile profile, MainPlayer player) =>
+        profile.RestAura is { } aura && !player.Area.IsTown() && (player.LifePercent < RestLife || player.ManaPercent < RestMana)
+        && player.Skills.TryGetValue(aura, out var points) && points.Learned > 0 && CanSelectNow(player, aura)
+        && Monsters?.Enemies(player.Position, TravelQuiet).Any() != true && BodiesAbout(player.Position) >= BodiesWorthIt ? aura : null;
+
+    private async Task RestAsync(CharacterProfile profile, CancellationToken cancellationToken)
+    {
+        var before = _player.Player();
+        if (RestWanted(profile, before) is not { } aura)
+            return;
+        var (name, bodies, start) = (SkillWords.Of(aura), BodiesAbout(before.Position), _time.GetUtcNow());
+        await Steps.StepAsync($"holding {name} among {bodies} bodies", async ct =>
+        {
+            if (await _cast.HoldAsync(before, aura, ct).ConfigureAwait(false))
+                await _clock.UntilAsync(() => _player.Player() is var now && (now.LifePercent >= RestedLife && now.ManaPercent >= RestedMana
+                    || Monsters?.Enemies(now.Position, TravelQuiet).Any() == true || BodiesAbout(now.Position) == 0), LongestRest, "ProfileBuffs.Rest", ct).ConfigureAwait(false);
+        }, "it gives life and mana for the dead about them", cancellationToken).ConfigureAwait(false);
+        // (Not again among the same ones at the next step.)
+        _notBefore[aura] = _time.GetUtcNow() + RetryAfter;
+        var after = _player.Player();
+        CombatLog.Line(_logger, $"{name} among {bodies} bodies for {(_time.GetUtcNow() - start).TotalSeconds:0.0} s: {BodiesAbout(after.Position)} left, life {before.LifePercent}% to {after.LifePercent}%, mana {before.ManaPercent}% to {after.ManaPercent}%.");
+    }
+
     /// <summary>How long a cast's state is waited for.</summary>
     public static readonly TimeSpan TakeHold = TimeSpan.FromMilliseconds(600);
 
@@ -207,7 +245,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
         return (profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s), b => RunsOut(b, BuffMoment.Lapsed)).Count > 0)
-               || AuraWanted(profile, player, BuffMoment.Lapsed) is not null;
+               || AuraWanted(profile, player, BuffMoment.Lapsed) is not null || RestWanted(profile, player) is not null;
     }
 
     /// <inheritdoc/>
@@ -253,6 +291,9 @@ public sealed class ProfileBuffs : IBuffStrategy
                 CombatLog.Line(_logger, $"{name} cast ({Words(moment)}) but it did not show on them within {TakeHold.TotalMilliseconds:0} ms: not tried again for {RetryAfter.TotalSeconds:0} s.");
             }
         }
+
+        if (moment is BuffMoment.Lapsed or BuffMoment.Arrival)
+            await RestAsync(profile, cancellationToken).ConfigureAwait(false);
 
         // (Stage 44: the aura held last, after the buffs' casts took the right button.)
         await HoldAuraAsync(profile, moment, cancellationToken).ConfigureAwait(false);

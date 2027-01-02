@@ -162,7 +162,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Their profile's buffs and summons, kept up (stage 43), and its fight buffs, cast round them before an attack (the
         // Druid's Hurricane; stage 48).
         services.TryAddSingleton<IBuffStrategy>(sp => new ProfileBuffs(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(),
-            sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Monsters = sp.Get<MonsterQueries>(),
+            sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Steps = sp.Get<StepScope>(), Monsters = sp.Get<MonsterQueries>(), Bodies = sp.Get<GameReader>(),
             CastInTown = skill => sp.Get<GameDatabase>().SkillTraits.Find(skill)?.InTown == true,
             Lasts = (player, skill) => sp.Get<GameDatabase>().SkillLengths.Of(skill, SkillLevels.Total(sp.Get<GameDatabase>(), player, skill),
                 s => player.Skills.TryGetValue(s, out var fed) ? fed.Learned : 0) });

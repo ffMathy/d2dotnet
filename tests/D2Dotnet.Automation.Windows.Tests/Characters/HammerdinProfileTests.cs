@@ -130,7 +130,7 @@ public sealed class HammerdinProfileTests
     public void Every_skill_the_character_casts_is_bound_their_attacks_of_both_stages_the_shield_and_the_auras()
     {
         Assert.Equal(
-            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.AttackSkill, SkillId.Vigor],
+            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.AttackSkill, SkillId.Vigor, SkillId.Redemption],
             SkillTableAttack.SkillsToBind(Hammerdin, []));
         // The Fire Sorceress's list as before.
         Assert.Equal(SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]).Skip(2).Take(11), Profiles.FireSorceress.Skills.Attacks);
@@ -279,10 +279,11 @@ public sealed class HammerdinProfileTests
         Assert.True(At(19, SkillId.Vigor) >= 1);
         Assert.Equal(6, At(19, SkillId.BlessedAim));
         Assert.Equal(8, At(21, SkillId.BlessedAim));
-        // Holy Shield at 24, the hammers up a point a level.
+        // Holy Shield at 24, Redemption at 30, the hammers up a point a level else.
         Assert.Equal(0, At(23, SkillId.HolyShield));
         Assert.Equal(1, At(24, SkillId.HolyShield));
-        Assert.Equal(At(25, SkillId.BlessedHammer) + 5, At(30, SkillId.BlessedHammer));
+        Assert.Equal((0, 1), (At(29, SkillId.Redemption), At(30, SkillId.Redemption)));
+        Assert.Equal(At(25, SkillId.BlessedHammer) + 4, At(30, SkillId.BlessedHammer));
     }
 
     [GoldenFact]

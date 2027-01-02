@@ -512,6 +512,10 @@ D2Dotnet.Automation.Survival.CorpsePickup.Caster.get -> D2Dotnet.Automation.Step
 D2Dotnet.Automation.Survival.CorpsePickup.Caster.init -> void
 D2Dotnet.Automation.Characters.CharacterProfile.TravelAura.get -> D2Dotnet.SkillId?
 D2Dotnet.Automation.Characters.CharacterProfile.TravelAura.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.RestAura.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.RestAura.init -> void
+D2Dotnet.Automation.Combat.ProfileBuffs.Bodies.get -> D2Dotnet.Memory.GameReader?
+D2Dotnet.Automation.Combat.ProfileBuffs.Bodies.init -> void
 D2Dotnet.Automation.Characters.SkillTable.FromOnePoint.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Characters.SkillTable.FromOnePoint.init -> void
 D2Dotnet.Automation.Characters.SkillTable.Ready(D2Dotnet.SkillId skill, int points, int most) -> bool

@@ -31,6 +31,27 @@ public sealed partial class FightEngineTests
 
     // ---- The summons ----
 
+    [Theory]
+    [InlineData(60, 4, false, true)]
+    [InlineData(95, 4, false, false)] // (nothing missing)
+    [InlineData(60, 3, false, false)]
+    [InlineData(60, 4, true, false)] // (a monster near)
+    public async Task A_hurt_paladin_stands_among_the_dead_with_redemption_once_and_goes_on(int life, int bodies, bool monster, bool rests)
+    {
+        var f = new Fixture();
+        var me = With(f, (SkillId.Redemption, 1));
+        f.Roles.Character = me with { Class = CharacterClass.Paladin, Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, 90), new Stat(StatId.MaxMana, 100)]) };
+        f.World.Corpses.AddRange(Enumerable.Range(0, bodies).Select(i => Foe((uint)(i + 20), new Point(me.Position.X + 3, me.Position.Y + i)) with { Mode = CorpseExplosionFollowUp.DeadMode }));
+        if (monster)
+            f.World.Monsters.Add(Foe(1, new Point(me.Position.X + 8, me.Position.Y)));
+        var buffs = new ProfileBuffs(f.Roles.Heart, f.Mana, new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), f.Clock,
+            profiles: new CharacterProfileProvider([Profiles.Generic(CharacterClass.Paladin) with { RestAura = SkillId.Redemption }])) { Monsters = f.Monsters, Bodies = f.Reader };
+        Assert.Equal(rests, buffs.Wants(f.Roles.Character));
+        await buffs.KeepUpAsync(BuffMoment.Lapsed);
+        Assert.Equal(rests, f.Clock.Waits.Contains("ProfileBuffs.Rest"));
+        Assert.False(buffs.Wants(f.Roles.Character)); // (not at the next step again)
+    }
+
     // (Osmund's Clay Golem, slower than the character, cast again and again while it walked after them; run3895 08:04:18, 23 December 2026.)
     [Fact]
     public void A_summon_left_behind_is_not_cast_again_while_it_comes_but_one_seen_dying_beside_them_is()

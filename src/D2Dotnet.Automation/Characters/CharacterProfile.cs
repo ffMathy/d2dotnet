@@ -577,6 +577,12 @@ public sealed record CharacterProfile
     /// </summary>
     public SkillId? TravelAura { get; init; }
 
+    /// <summary>
+    /// The aura held for a few seconds after a fight, standing among the dead, when life or mana is low (a Paladin's Redemption, which takes the
+    /// bodies about them for both); none: their potions alone.
+    /// </summary>
+    public SkillId? RestAura { get; init; }
+
     // (Stage 45 of the architecture's migration: section 5.9's CorpseExplosionFollowUp, for the Bone Necromancer.)
 
     /// <summary>
@@ -664,7 +670,7 @@ public sealed record CharacterProfile
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
-            .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(TravelAura is { } travel ? [travel] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
+            .Concat(Auras).Concat(Auras.Count > 0 ? [SkillId.AttackSkill] : []).Concat(TravelAura is { } travel ? [travel] : []).Concat(RestAura is { } rest ? [rest] : []).Concat(CorpseFollowUp is { } corpse ? [corpse] : [])
             .Concat(BossCurse is { } bossCurse ? [bossCurse.Skill] : []).Concat(CrowdStun is { } stun ? [stun.Skill] : []).Concat(CrowdBlind is { } blind ? [blind.Skill] : []).Concat(PackWall is { } wall ? [wall] : []).Concat(Immunity.Skills).Concat(PushAside is { } push ? [push] : [])
             .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }
