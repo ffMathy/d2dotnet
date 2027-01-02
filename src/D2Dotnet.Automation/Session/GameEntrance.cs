@@ -69,7 +69,8 @@ public sealed class GameEntrance
     public async Task<MapContext?> EnterAsync(CancellationToken cancellationToken = default)
     {
         // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
-        if (!_windows.IsReadOnly && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection() && !_reader.IsInCharacterCreation())
+        var justStarted = !_windows.IsReadOnly && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection() && !_reader.IsInCharacterCreation();
+        if (justStarted)
         {
             // (Stage 26: the library's GameEntry, a key a second for up to two minutes.)
             var titleWindow = _windows.Open();
@@ -152,7 +153,16 @@ public sealed class GameEntrance
 
             try
             {
-                await entry.EnterOnAsync(Character?.Difficulty ?? entry.HighestOpen(), cancellationToken).ConfigureAwait(false);
+                var on = Character?.Difficulty ?? entry.HighestOpen();
+                await entry.EnterOnAsync(on, cancellationToken).ConfigureAwait(false);
+                // (A game just started holds no save until it first writes one, and every waypoint the character has looks missing until then: four minutes of journeys to waypoints long
+                // theirs, and the Summoner done before gone for again; run4681 14:03:46-14:07:51, 2 January 2027. It writes one as the character leaves.)
+                if (justStarted && _reader.ReadMapContext() is not null && _reader.ReadSaveOf(_reader.ReadMainPlayer()?.Name) is null)
+                {
+                    _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] The game was just started and has written no save yet, so the character's waypoints are not known: out and in again, as it writes one then.");
+                    if (await entry.LeaveToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false))
+                        await entry.EnterOnAsync(on, cancellationToken).ConfigureAwait(false);
+                }
             }
             catch (AutomationStoppedException e)
             {

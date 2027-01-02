@@ -62,6 +62,35 @@ public sealed class GameEntranceTests : IDisposable
         Assert.Contains("In a game on Normal, Nightmare wanted: Save and Exit.", _output.ToString(), StringComparison.Ordinal);
     }
 
+    // (Every waypoint of Hell taken for missing: run4681 14:03:46, 2 January 2027.)
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public async Task A_game_just_started_that_holds_no_save_yet_is_left_once_and_entered_again(bool holdsOne, int games)
+    {
+        (_game.Character, _game.Selected) = ("Ayla", "Ayla");
+        var save = new CharacterSave("Ayla", [], null);
+        _game.Save = holdsOne ? save : null;
+        var entered = 0;
+        // A key passes the title screen, and opens the quit menu in a game.
+        _windows.Input.OnKey = _ => (_game.Selecting, _game.QuitMenu) = (_game.Map is null, _game.Map is not null);
+        _windows.Input.OnClick = _ =>
+        {
+            if (_game.Selecting)
+            {
+                entered++;
+                (_game.Map, _game.Selecting, _game.QuitMenu) = (Camp, false, false);
+            }
+            else
+            {
+                (_game.Map, _game.Selecting, _game.QuitMenu, _game.Save) = (null, true, false, save);
+            }
+        };
+
+        Assert.Equal(Camp, await EnterAsync(new CharacterChoice("Ayla") { Difficulty = Difficulty.Normal }));
+        Assert.Equal(games, entered);
+    }
+
     [Fact]
     public async Task In_a_game_on_the_difficulty_wanted_the_character_stays()
     {
@@ -177,6 +206,8 @@ public sealed class GameEntranceTests : IDisposable
 
         public bool Online { get; set; }
 
+        public CharacterSave? Save { get; set; }
+
         public bool QuitMenu { get; set; }
 
         public bool Selecting { get; set; }
@@ -189,7 +220,7 @@ public sealed class GameEntranceTests : IDisposable
             "IsInGame" => Map is not null,
             "Menus" => new OpenMenus { QuitMenu = QuitMenu },
             "IsOnline" => (object)Online,
-            "Save" => null,
+            "Save" => Save,
             "MainPlayer" => new MainPlayer { Name = Character, IsMainPlayer = true },
             "CharacterSelectionName" => Selected,
             "Widgets" => Selecting
