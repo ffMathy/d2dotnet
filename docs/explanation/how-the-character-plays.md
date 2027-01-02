@@ -763,7 +763,7 @@ when the monsters are no danger to the character.
 - **What they wore before is kept**: a weapon or a shield that a better one replaces waits in the stash until the character has gained two
   levels without it, in case the better one proves worse. After a start the best of each lying there is taken for it.
 - **Gear is fetched by what the act does**: which resistance counts for how much is worked out from the act's own monsters: as much of the character's life
-  as it spares them, so among demons that breathe fire a belt with fire resistance beats one with more life. It takes some seconds
+  as it spares them, where a swing or an arrow counts a fifth as it seldom lands, so among demons that breathe fire a belt with fire resistance beats one with more life. It takes some seconds
   after a start or on coming to another act; until it is known nothing is taken out of the stash to be worn.
 - **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody
   wants, which is sold; when the bag has no room to take that one out first, the character lays the better one on it, the game

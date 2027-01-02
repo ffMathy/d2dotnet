@@ -68,6 +68,19 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
         Assert.True(keep.Kinds.Count > 5 && keep.Kinds.Max(k => k.LifePerSecond) >= keep.Packs.LifePerSecond);
     }
 
+    // (110 of lightning were given up for faster casts at 0.65 a point, and Black Souls took all of Aldren's life four times after it: 14:52:44 to 15:28:54, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Paladin)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void Swings_that_seldom_land_do_not_hide_what_the_elements_do(CharacterClass characterClass)
+    {
+        var character = ThreatAssessmentTests.Barbarian65(AreaId.Harrogath) with { Class = characterClass, BaseStats = new StatList([new Stat(StatId.MaxLife, 1387)]) };
+        var worth = new ResistNeeds(Data, ThreatAssessmentTests.Threat(Difficulty.Hell), new ThreatAssessmentTests.Acts(Difficulty.Hell)) { Scheduler = new BesideOwnPlay() }.For(character);
+        output.WriteLine($"{characterClass}: {worth}");
+        Assert.True(worth.Lightning > ResistWorth.Usual.Lightning * 1.5);
+        Assert.True(worth.Cold > ResistWorth.Usual.Cold);
+    }
+
     // (The crafted amulet changed in Nightmare, on a hunt for Hell's gold, for one of 81 life, and sold: run4306 04:12:29, 28 December 2026.)
     [GoldenFact]
     public void Gear_is_weighed_for_the_difficulty_the_character_goes_back_to()

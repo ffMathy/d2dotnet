@@ -136,7 +136,7 @@ public sealed class ResistNeeds
         // (Every kind of an area counts, not its worst pack alone: that one is a fire or a poison in most of Act 5, and the lightning of the Black Souls in the Worldstone Keep
         // was seen nowhere. A point of it counted 0.65 against 2.17 of fire, and 110 of it were given up for faster casts; run4685 14:52:44 and run4687 15:16:21, 2 January 2027.)
         double Taken(StatId? with) => areas.Select(a => _threats.AssessArea(With(player, difficulty, with), a))
-            .Sum(t => (t.Kinds.Count == 0 ? 0 : t.Kinds.Average(k => k.LifePerSecond)) + t.Encounter.LifePerSecond);
+            .Sum(t => (t.Kinds.Count == 0 ? 0 : t.Kinds.Average(Landing)) + Landing(t.Encounter));
         var without = Taken(null);
         double Spared(StatId stat) => Math.Max(0, without - Taken(stat));
         var (fire, cold, lightning, poison) = (Spared(StatId.FireResist), Spared(StatId.ColdResist), Spared(StatId.LightningResist), Spared(StatId.PoisonResist));
@@ -153,6 +153,14 @@ public sealed class ResistNeeds
             worth.Fire, worth.Cold, worth.Lightning, worth.Poison);
         return worth;
     }
+
+    // What of a forecast reaches them, beside what its fire and lightning do: swings and arrows a fifth. (Of 6,285 packs measured in runs 4500 to 4690, 2 January 2027, those
+    // said to do mostly physical damage did 7 % of it, those of fire and of lightning 31 %: who bites is hammered, held or outrun on the way, a bolt is not. Counted in full they
+    // hid the elements: two Black Souls did 72 % of what was said, and lightning resistance was given up for faster casts.)
+    private const double SwingsThatLand = 0.2;
+
+    private static double Landing(ThreatReport report) =>
+        report.LifePerSecond - ((1 - SwingsThatLand) * (report.Parts?.PerSecond.GetValueOrDefault("Physical") ?? 0));
 
     // Them with each of the four half way to the cap on their screen, and the one tried at it.
     private static MainPlayer With(MainPlayer character, Difficulty difficulty, StatId? tried)
