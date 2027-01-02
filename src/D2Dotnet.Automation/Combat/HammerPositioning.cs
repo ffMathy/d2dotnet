@@ -40,6 +40,9 @@ public sealed class HammerPositioning : IPositioning
     // How near its middle a hammer has to come to hit a monster: by how wide it is, where that is known.
     internal Func<Monster, double> Within { get; init; } = _ => HitWithin;
 
+    // How near its middle the character can stand beside a monster: nearer their bodies would overlap, and no step gets there.
+    internal Func<Monster, double> Room { get; init; } = _ => 0;
+
     // A spot this near one that could not be got to is behind the same thing.
     private const double BesideBlocked = 2;
 
@@ -63,7 +66,10 @@ public sealed class HammerPositioning : IPositioning
     /// <param name="target">The monster.</param>
     /// <param name="grid">The ground about them.</param>
     /// <param name="blocked">The spots a walk to was blocked.</param>
-    public Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid, IReadOnlyCollection<Point> blocked)
+    public Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid, IReadOnlyCollection<Point> blocked) => SpotToAttackFrom(player, target, grid, blocked, [target]);
+
+    // The same, and none where the body of one of `about` is.
+    internal Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid, IReadOnlyCollection<Point> blocked, IReadOnlyCollection<Monster> about)
     {
         ArgumentNullException.ThrowIfNull(blocked);
         ArgumentNullException.ThrowIfNull(player);
@@ -73,7 +79,8 @@ public sealed class HammerPositioning : IPositioning
         if (OnSpiral(player.Position, target.Position, grid, within) && IsOpen(player.Position, grid))
             return player.Position;
         // In the open first; a spot by a wall only when there is no open one (a corridor).
-        bool Good(Point p) => OnSpiral(p, target.Position, grid, within) && !blocked.Any(b => b.DistanceTo(p) < BesideBlocked);
+        bool Good(Point p) => OnSpiral(p, target.Position, grid, within) && !blocked.Any(b => b.DistanceTo(p) < BesideBlocked)
+            && !about.Any(m => m.Position.DistanceTo(p) < Room(m));
         return (grid.FindPathTo(player.Position, p => Good(p) && IsOpen(p, grid), maxLength: MaxWay)
                 ?? grid.FindPathTo(player.Position, Good, maxLength: MaxWay)) is { Count: > 0 } way
             ? way[^1]

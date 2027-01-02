@@ -655,6 +655,11 @@ public sealed class MonsterQueries
     // one or two of them kill it; run4637 01:00:10-01:00:32, 2 January 2027. An Abyss Knight, two wide, 1.4 off is missed: run3963 23:36:34.)
     internal double HitWithin(Monster monster) => _data.Monsters.Find(monster.Class)?.Width switch { 1 => 0.5, >= 3 => 1.5, _ => 1 };
 
+    /// <summary>How near its middle the character can stand beside it, in subtiles: their bodies do not overlap.</summary>
+    // (160 steps that did not get there, run43xx to run4638: beside one three wide the character never stood nearer than two and one subtiles, and 15 of the 24 steps aimed nearer;
+    // beside one two wide hardly ever nearer than two, and 24 did.)
+    internal double RoomBeside(Monster monster) => _data.Monsters.Find(monster.Class)?.Width switch { 1 => 1, >= 3 => 2.2, _ => 2 };
+
     // A sand maggot's egg: it strikes nobody, and is one subtile wide, so the hammers fly round it. (Ten hammers in ten seconds at one two steps off, its life 100 % still,
     // as one of three about; run4637 00:54:26-00:54:36, 2 January 2027.)
     internal bool IsEgg(Monster monster) => _data.Monsters.Find(monster.Class)?.Ai == "MaggotEgg";

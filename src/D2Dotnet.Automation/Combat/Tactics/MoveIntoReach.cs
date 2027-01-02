@@ -23,7 +23,12 @@ public sealed class MoveIntoReach : IFightTactic
     public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     /// <summary>The monsters' widths, for a place whose hammers come to this one (null: each as wide as most are).</summary>
-    public MonsterQueries? Monsters { init => _hammers = value is null ? new HammerPositioning() : new HammerPositioning { Within = value.HitWithin }; }
+    public MonsterQueries? Monsters
+    {
+        init => (_monsters, _hammers) = (value, value is null ? new HammerPositioning() : new HammerPositioning { Within = value.HitWithin, Room = value.RoomBeside });
+    }
+
+    private readonly MonsterQueries? _monsters;
 
     private readonly ICharacterProfileProvider _profiles;
     private readonly MeleePositioning _melee;
@@ -82,7 +87,9 @@ public sealed class MoveIntoReach : IFightTactic
         // left out, and another tried after the next attack. (One blocked step, and they stood 1.4 off the hammers' way for the rest of two
         // fights with an Abyss Knight, 20 hammers and not one hit: run3963 23:36:34-56.)
         var beside = positioning is HammerPositioning && HammerPositioning.IsNear(player.Position, target.Position, context.Grid);
-        var hammersSpot = beside && session.MovesWithoutAttack < WalksRoundIt ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots) : null;
+        // (Nor one in the body of any of them: a step to where a Sand Warrior stood, again and again; run4637 01:00:16, 2 January 2027.)
+        IReadOnlyCollection<D2Dotnet.Game.Monster> about = positioning is HammerPositioning && _monsters is not null ? [target, .. _monsters.Enemies(player.Position, NearBy).Where(m => m.Id != target.Id)] : [target];
+        var hammersSpot = beside && session.MovesWithoutAttack < WalksRoundIt ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots, about) : null;
         if (beside && hammersSpot is null)
             return TacticResult.Pass;
         // Two walks that moved them nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
@@ -97,7 +104,7 @@ public sealed class MoveIntoReach : IFightTactic
         // (Nor is a spot walked to again whose way was blocked, for one a step further off: the same spot behind a pack of Vile Hunters clicked for half
         // a second a time, 14 s of the fight round it, and hardly a hammer thrown; run4629 22:46:20-22:46:34, 1 January 2027.)
         var place = hammersSpot ?? (positioning is HammerPositioning
-            ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots)
+            ? _hammers.SpotToAttackFrom(player, target, context.Grid, session.BlockedSpots, about)
             : positioning.SpotToAttackFrom(player, target, context.Grid));
         if (place is not { } spot || spot == player.Position)
         {

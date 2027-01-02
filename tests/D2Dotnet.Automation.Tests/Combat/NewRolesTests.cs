@@ -131,6 +131,11 @@ public sealed class NewRolesTests
         Assert.False(HammerPositioning.Passes(Character, beside, Open()));
         Assert.True(new HammerPositioning { Within = _ => 1.5 }.HasShot(new MainPlayer { Position = Character }, new Monster { Position = beside }, Open()));
 
+        // No spot where its body is: the nearest a hammer passes it from that the character can stand at.
+        var warrior = new Monster { Position = new Point(Character.X + 4, Character.Y) };
+        var spot = new HammerPositioning { Within = _ => 1.5, Room = _ => 2.2 }.SpotToAttackFrom(new MainPlayer { Position = Character }, warrior, Open())!.Value;
+        Assert.True(spot.DistanceTo(warrior.Position) >= 2.2 && HammerPositioning.Passes(spot, warrior.Position, Open(), 1.5), $"{spot.X - warrior.Position.X},{spot.Y - warrior.Position.Y}");
+
         static int Width(MonsterId kind) => GoldenGame.Install!.Data.Monsters.Find(kind)!.Width;
     }
 

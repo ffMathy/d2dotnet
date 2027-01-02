@@ -75,6 +75,10 @@ public sealed class TargetBlacklist
     /// <summary>True while the monster is given up on, away out of their reach, hidden, or behind a door being opened.</summary>
     public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until && !(_noShot.Contains(id) && Beside?.Invoke(id) == true) || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true || ShutOff?.Invoke(id) == true;
 
+    // Which of the reasons of GivenUp holds, for the log.
+    internal string WhyGivenUp(UnitId id) => RanOff?.Invoke(id) == true ? "ran off" : Hidden?.Invoke(id) == true ? "shots fly through it" : ShutOff?.Invoke(id) == true ? "behind a door"
+        : _noShot.Contains(id) ? "given up, no shot" : "given up";
+
     /// <summary>True for a plain monster whose kind was given up on unhurt three times in their area.</summary>
     public bool Hopeless(MainPlayer player, Monster monster)
     {

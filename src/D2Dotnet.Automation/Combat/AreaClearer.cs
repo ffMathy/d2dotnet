@@ -461,6 +461,23 @@ public sealed class AreaClearer : INearbyFight
         // (A run of its own: the step shown before it comes back after it.)
         await Steps.RunAsync(ct => FightNearbyCoreAsync(range, worth, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
+    // So near one left alone is told of, and how often at the most.
+    private const int LeftBeside = 4;
+    private static readonly TimeSpan LeftToldEvery = TimeSpan.FromSeconds(3);
+    private DateTimeOffset _leftTold = DateTimeOffset.MinValue;
+
+    // Why one that stands beside the character is not fought. (A Sand Warrior two off in a tunnel of the Maggot Lair, "cleared from here" 60 times in 95 s with not a cast at it, 100 %
+    // to 38 % of the character's life; run4638 01:16:58-01:18:34, 2 January 2027.)
+    private void TellWhyLeft(MainPlayer player, List<Monster> read, Func<Monster, string> why)
+    {
+        if (Clock is not { } clock || clock.Time.GetUtcNow() is var now && now - _leftTold < LeftToldEvery
+            || read.Where(m => m.Position.DistanceTo(player.Position) <= LeftBeside).ToList() is not { Count: > 0 } beside)
+            return;
+        _leftTold = now;
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+            $"Left alone beside them: {string.Join(", ", beside.Take(4).Select(m => $"{m.Class} {m.Id.Value} ({why(m)})"))}.");
+    }
+
     private async Task FightNearbyCoreAsync(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
     {
         using var fighting = Hunt?.Doing(D2Dotnet.Automation.Survival.HuntWork.Fighting);
@@ -480,7 +497,11 @@ public sealed class AreaClearer : INearbyFight
         {
             await Steps.MarkAsync("looking for a fight", cancellationToken).ConfigureAwait(false);
             if (Leave?.Now == true)
+            {
+                TellWhyLeft(_player.Player(), _monsters.Enemies(_player.Player().Position, LeftBeside).ToList(), _ => "fights are left for the way on");
                 return;
+            }
+
             // (No leaving on what a monster is foreseen to do: the user, 17 December 2026, "we should never chicken out just
             // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of their life, ended six tries at
             // the High Council. The character leaves on what is taken from them, by the survival watch.)
@@ -541,6 +562,9 @@ public sealed class AreaClearer : INearbyFight
                 CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Slow: looking for a fight took {search.ElapsedMilliseconds} ms: {string.Join(", ", laps)} (from the start).");
             if (target is null)
             {
+                TellWhyLeft(player, read, m => skipped.Contains(m.Id) ? "fought already, or out of reach" : _blacklist.GivenUp(m.Id) ? _blacklist.WhyGivenUp(m.Id)
+                    : _blacklist.Hopeless(player, m) ? "its kind left alone here" : _monsters.IsImmune(player, m) ? "takes no harm" : asked?.Invoke(m) == false ? "not asked for"
+                    : worth(m) ? "not chosen" : "hopped past");
                 // Left alone, one none of their skills hurt, with nobody to kill it: their mercenary is needed back.
                 var ledOff = LedOffHere?.Invoke() == true;
                 if (!ledOff && Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } them
