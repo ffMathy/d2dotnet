@@ -530,6 +530,14 @@ public sealed class Act5QuestsTests
     public void One_outside_the_throne_room_is_fought_from_as_far_off_as_it_holds_up_the_wait_for_a_wave(int off, bool fought) =>
         Assert.Equal(fought, BaalWavesTactic.StandsBy(new Point(15092, 5041), new Point(15092, 5041 + off)));
 
+    // (A charging Assailant beside a Paladin at the portal left behind them: run4683 14:21:19, 2 January 2027.)
+    [Theory]
+    [InlineData(false, 14, true)]
+    [InlineData(false, 16, false)]
+    [InlineData(true, 16, true)]
+    public void On_the_way_to_the_throne_one_who_fights_close_by_fights_those_beside_them_alone(bool fromAfar, int off, bool fought) =>
+        Assert.Equal(fought, BaalWavesTactic.StandsBeside(fromAfar, new Point(15107, 5184), new Point(15107, 5184 + off)));
+
     // (Into the middle of the room past the corridor's Blood Lords: run4297 02:10:12-02:10:19, 28 December 2026.)
     [Theory]
     [InlineData(true, 5085, true)] // at the doorway, the room's first 30 off
