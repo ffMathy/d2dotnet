@@ -19,8 +19,10 @@ public sealed class HammersAhead
     // So near the spot the hammers pass over it: their first turn goes some four off.
     private const double Beside = 4;
 
-    // The caps on one round of it, for monsters that do not come: so long, and never below half of their mana, which the fight needs. (The game does not tell when a wave comes but a second before.)
+    // The caps on one round of it, for monsters that do not come: so long, and never below a quarter of their mana, which the fight needs. (The game does not tell when a wave comes but a second before.)
+    // (Half kept: 1 hammer before the second wave, met with 192 of 398 mana, where 11 flew before the first; run4709 19:34:05-19:34:22, 2 January 2027.)
     private static readonly TimeSpan AtMost = TimeSpan.FromSeconds(14);
+    private const int KeptPart = 4;
 
     private readonly HeartbeatPlayer _player;
     private readonly SkillMana _mana;
@@ -60,8 +62,11 @@ public sealed class HammersAhead
         _logger = logger ?? NullLogger.Instance;
     }
 
-    /// <summary>Whether the character fights with hammers and has the mana to throw some ahead.</summary>
-    public bool CanThrow => Hammers(_player.Player());
+    /// <summary>A mana potion drunk as the mana runs low: true while one is at work (null: none is drunk).</summary>
+    public Func<bool>? Potion { get; init; }
+
+    /// <summary>Whether the character fights with hammers and has the mana to throw some ahead, or a potion for it.</summary>
+    public bool CanThrow => _player.Player() is var player && Hammers(player) && (Spare(player) || Potion?.Invoke() == true);
 
     /// <summary>Throws hammers until <paramref name="until"/>; false when none went (no hammers, too far off, too little mana).</summary>
     /// <param name="at">Where they will come: the character stands there already.</param>
@@ -72,17 +77,26 @@ public sealed class HammersAhead
     {
         ArgumentNullException.ThrowIfNull(until);
         var player = _player.Player();
-        if (!Hammers(player) || player.Position.DistanceTo(at) > Beside
+        if (!Hammers(player) || !Spare(player) && Potion?.Invoke() != true || player.Position.DistanceTo(at) > Beside
             || !await _caster.SelectLeftAsync(SkillId.BlessedHammer, SkillSelectTiming.InFight, "HammersAhead.Select", cancellationToken).ConfigureAwait(false))
             return false;
         await _steps.MarkAsync($"throwing hammers {why}", cancellationToken).ConfigureAwait(false);
         if (_profiles.For(player).AuraFor(player) is { } aura)
             await _cast.HoldAsync(player, aura, cancellationToken).ConfigureAwait(false);
         var (thrown, casting, began) = (0, false, _clock.Time.GetUtcNow());
-        while (!until() && Hammers(player) && _clock.Time.GetUtcNow() - began < AtMost)
+        while (!until() && _clock.Time.GetUtcNow() - began < AtMost)
         {
-            _aim.Aim(player.Position, at, 0);
-            _input.ShiftLeftClick();
+            // (Short of mana, the next goes as the potion gives it back: those thrown last are those still about as they come.)
+            if (Spare(player))
+            {
+                _aim.Aim(player.Position, at, 0);
+                _input.ShiftLeftClick();
+            }
+            else if (Potion?.Invoke() != true)
+            {
+                break;
+            }
+
             // (A frame of the game between clicks: a click during a cast is ignored.)
             await _clock.DelayAsync(GameFrames.One, "HammersAhead", cancellationToken).ConfigureAwait(false);
             player = _player.Player();
@@ -96,6 +110,7 @@ public sealed class HammersAhead
 
     private bool Hammers(MainPlayer player) =>
         _profiles.For(player) is { Style.Kind: CombatKind.Stationary } profile && profile.Skills.Attacks.Contains(SkillId.BlessedHammer)
-        && player.Skills.TryGetValue(SkillId.BlessedHammer, out var points) && points.Learned > 0 && _mana.CanCast(player, SkillId.BlessedHammer, false)
-        && player.GetStat(StatId.Mana) >= player.GetStat(StatId.MaxMana) / 2;
+        && player.Skills.TryGetValue(SkillId.BlessedHammer, out var points) && points.Learned > 0;
+
+    private bool Spare(MainPlayer player) => _mana.CanCast(player, SkillId.BlessedHammer, false) && player.GetStat(StatId.Mana) >= player.GetStat(StatId.MaxMana) / KeptPart;
 }

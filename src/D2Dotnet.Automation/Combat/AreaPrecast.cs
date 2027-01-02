@@ -33,6 +33,31 @@ public sealed class AreaPrecast
     /// <summary>A Hammerdin's hammers, thrown where they will come until they are there (null: none).</summary>
     public HammersAhead? Hammers { get; init; }
 
+    /// <summary>A mana potion drunk before what is to come: true while one is at work (null: none is drunk).</summary>
+    public Func<bool>? Potion { get; init; }
+
+    // Whether what stays on the ground for so long is still there when they come, at the soonest in so long.
+    internal static bool StaysUntil(TimeSpan stays, TimeSpan comesIn) => stays > TimeSpan.Zero && comesIn <= stays;
+
+    /// <summary>
+    /// Casts the area skill that stays where it is cast (a Blizzard's rain, a Meteor's fall, a Fissure) at <paramref name="at"/>, from when it is still there as they come, again each time the
+    /// game lets it; false when the character has none, or it is too soon.
+    /// </summary>
+    /// <param name="at">Where they will come out.</param>
+    /// <param name="why">What for, in a player's words.</param>
+    /// <param name="comesIn">In how long they come at the soonest.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    internal async Task<bool> LayLastingAsync(Point at, string why, TimeSpan comesIn, CancellationToken cancellationToken = default)
+    {
+        var character = _player.Player();
+        // (A quarter of the mana kept for the fight.)
+        return character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 4 && _skills.LastingSkillToLay(character) is var (skill, stays) && StaysUntil(stays, comesIn)
+            && Reaches(character, skill, at) && await _blast.CastAsync(character, skill, at, why, cancellationToken).ConfigureAwait(false);
+    }
+
+    private bool Reaches(MainPlayer character, SkillId skill, Point at) =>
+        character.Position.DistanceTo(at) <= (Reach?.Of(skill, RangedPositioning.CastRange) ?? RangedPositioning.CastRange);
+
     /// <summary>A trapper's traps laid by <paramref name="at"/>; false for any other build (<see cref="TrapsAhead.LayAsync"/>).</summary>
     /// <param name="at">Where they will come.</param>
     /// <param name="why">What for, in a player's words.</param>
@@ -50,7 +75,7 @@ public sealed class AreaPrecast
         if (await LayTrapsAsync(at, why, cancellationToken: cancellationToken).ConfigureAwait(false))
             return true;
         var character = _player.Player();
-        if (_skills.AreaSkillToLay(character) is not { } skill || character.Position.DistanceTo(at) > (Reach?.Of(skill, RangedPositioning.CastRange) ?? RangedPositioning.CastRange))
+        if (_skills.AreaSkillToLay(character) is not { } skill || !Reaches(character, skill, at))
             return false;
         return await _blast.CastAsync(character, skill, at, why, cancellationToken).ConfigureAwait(false);
     }

@@ -153,11 +153,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
                 _drinker.ManaAsked(DateTime.UtcNow);
-                if (_reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is { } potion)
-                {
-                    Log(_logger, $"Mana {player.ManaPercent}%: a mana potion from belt column {potion.Position.X + 1}, for what comes.");
-                    _drinker.DrinkFromBelt(potion);
-                }
+                DrinkForWhatComes(player);
             }
 
             if (!stays)
@@ -190,6 +186,26 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         }
 
         return (_player().ManaPercent ?? 100) >= percent;
+    }
+
+    private bool DrinkForWhatComes(MainPlayer player)
+    {
+        if (_reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is not { } potion)
+            return false;
+        Log(_logger, $"Mana {player.ManaPercent}%: a mana potion from belt column {potion.Position.X + 1}, for what comes.");
+        _drinker.DrinkFromBelt(potion);
+        return true;
+    }
+
+    /// <summary>A mana potion from the belt for what is about to come, with no wait for it, three seconds after the last at the soonest: true while one is at work, false when none is left.</summary>
+    public bool DrinkManaAhead()
+    {
+        if (DateTime.UtcNow - _drinker.LastMana < TimeSpan.FromSeconds(3))
+            return true;
+        if (!DrinkForWhatComes(_player()))
+            return false;
+        _drinker.ManaAsked(DateTime.UtcNow);
+        return true;
     }
 
     /// <summary>Whether the character stays where the character is for their mana: not beside monsters that none of their attacks hurts.</summary>

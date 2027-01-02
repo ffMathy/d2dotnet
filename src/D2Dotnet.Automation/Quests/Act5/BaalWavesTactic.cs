@@ -100,6 +100,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // (run4617-run4679, 1 and 2 January 2027). The steps there are in it.
     internal static readonly TimeSpan HammersAfter = TimeSpan.FromSeconds(4.5);
 
+    // The soonest a wave was thrown after that.
+    internal static readonly TimeSpan SoonestWave = TimeSpan.FromSeconds(10);
+
+    // What stays on the ground is laid for so long past it, should none come; and a mana potion goes before a wave met with less than this (percent).
+    private static readonly TimeSpan LaidPastIt = TimeSpan.FromSeconds(5);
+    private const int ManaForAWave = 75;
+
     private const string WhereItComesOut = "where Baal's next wave comes out";
 
     // The last area skill laid where they come out.
@@ -548,6 +555,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                     await belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
                 if (!_services.Enemies(bot.Player().Position, 80).Any(InTheRoom))
                     ReadyForTheNextWave();
+                // (The second wave met with half of the mana, and nothing but one hammer where it came out: run4709 19:34:19, 2 January 2027.)
+                if (wavesBegun && bot.Player() is { ManaPercent: < ManaForAWave } && Progress.Leaders.Count - leadersBefore < 5)
+                    _services.Acts.Precast?.Potion?.Invoke();
                 // (Aldren went down the aisle as each wave was called, and threw the first hammer two seconds after it was out; run4679 13:43:23 and 13:44:03, 2 January 2027.)
                 if (throne is { } out0 && thrownAfter != lastFight && Now() - lastFight >= HammersAfter && Progress.Leaders.Count - leadersBefore < 5
                     && _services.Acts.Precast?.Hammers is { CanThrow: true } hammers && !_services.Enemies(bot.Player().Position, 80).Any(InTheRoom)
@@ -560,12 +570,14 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                         continue;
                 }
 
-                // The next wave comes out into their area skill, laid as it is about to; traps, which last, while none is about.
+                // The next wave comes out into their area skill, laid as it is about to, or so long before as it stays there; traps, which last, while none is about.
                 if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery && bot.Player() is var character
                     && (WaveComing()
                         ? await precast.LayAsync(LaidAt(th, character.Position), WhereItComesOut, cancellationToken).ConfigureAwait(false)
-                        : character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 2
-                          && await precast.LayTrapsAsync(LaidAt(th, character.Position), WhereItComesOut, WaveComing, cancellationToken).ConfigureAwait(false)))
+                        : lastFight + SoonestWave - Now() is var comesIn && comesIn > -LaidPastIt && Progress.Leaders.Count - leadersBefore < 5
+                            && await precast.LayLastingAsync(LaidAt(th, character.Position), WhereItComesOut, comesIn, cancellationToken).ConfigureAwait(false)
+                          || character.GetStat(StatId.Mana) >= character.GetStat(StatId.MaxMana) / 2
+                            && await precast.LayTrapsAsync(LaidAt(th, character.Position), WhereItComesOut, WaveComing, cancellationToken).ConfigureAwait(false)))
                 {
                     _laid = Now();
                 }

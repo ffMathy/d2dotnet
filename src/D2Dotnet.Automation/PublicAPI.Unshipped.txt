@@ -2183,3 +2183,8 @@ D2Dotnet.Automation.Movement.MoveRequest.OnTheSpot.init -> void
 D2Dotnet.Automation.Movement.WalkMobility.RunOn(D2Dotnet.Point target) -> void
 D2Dotnet.Automation.Navigation.RunPast.RunOn.get -> System.Action<D2Dotnet.Point>?
 D2Dotnet.Automation.Navigation.RunPast.RunOn.init -> void
+D2Dotnet.Automation.Combat.AreaPrecast.Potion.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.AreaPrecast.Potion.init -> void
+D2Dotnet.Automation.Combat.HammersAhead.Potion.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.HammersAhead.Potion.init -> void
+D2Dotnet.Automation.Survival.FieldUpkeep.DrinkManaAhead() -> bool

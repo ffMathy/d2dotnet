@@ -753,9 +753,16 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     public SkillId? AreaSkillToLay(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return TableOf(player).FirstOrDefault(s => AreaSkills.Contains(s) && player.Skills.TryGetValue(s, out var points) && points.Learned > 0
-            && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null) && WeaponCasts(s)) is var skill && skill != default ? skill : null;
+        return Laid(player).FirstOrDefault() is var skill && skill != default ? skill : null;
     }
+
+    // Of those, the strongest that stays where it is cast and can be cast again by now, and for how long it stays.
+    internal (SkillId Skill, TimeSpan Stays)? LastingSkillToLay(MainPlayer player) =>
+        Laid(player).Where(s => !Cooling(s)).Select(s => ((SkillId, TimeSpan)?)(s, _reader.Database.SkillTraits.Find(s)?.AtItsSpot ?? TimeSpan.Zero)).FirstOrDefault(s => s!.Value.Item2 > TimeSpan.Zero);
+
+    // (A Tornado goes through all on its way, and wanders about there.)
+    private IEnumerable<SkillId> Laid(MainPlayer player) => TableOf(player).Where(s => (AreaSkills.Contains(s) || s == SkillId.Tornado) && player.Skills.TryGetValue(s, out var points)
+        && points.Learned > 0 && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null) && WeaponCasts(s));
 
     /// <summary>Weighs their skills of one family against the target's life, resistance and defence; none: the table's choice stands.</summary>
     public SkillEconomy? Economy { get; init; }

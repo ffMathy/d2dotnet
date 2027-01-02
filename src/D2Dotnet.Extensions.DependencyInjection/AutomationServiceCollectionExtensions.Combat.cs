@@ -189,10 +189,10 @@ public static partial class AutomationServiceCollectionExtensions
         {
             StateShown = () => sp.Get<HeartbeatPlayer>().Player().States.Contains(StateId.Cooldown),
         });
-        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()) { Reach = sp.Get<CastReach>(), Traps = sp.Get<TrapsAhead>(), Hammers = sp.Get<HammersAhead>() });
+        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()) { Reach = sp.Get<CastReach>(), Traps = sp.Get<TrapsAhead>(), Hammers = sp.Get<HammersAhead>(), Potion = () => sp.Get<FieldUpkeep>().DrinkManaAhead() });
         // A Hammerdin's hammers, thrown where Baal's next wave comes out.
         services.TryAddSingleton(sp => new HammersAhead(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<ISkillCaster>(), sp.Get<SkillCast>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(),
-            sp.Get<IGameClock>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<HammersAhead>()));
+            sp.Get<IGameClock>(), sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<HammersAhead>()) { Potion = () => sp.Get<FieldUpkeep>().DrinkManaAhead() });
         // A trapper's traps, laid before what is about to come (the Ancients, a seal's boss, Baal's waves).
         services.TryAddSingleton(sp => new TrapsAhead(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<StepScope>(), sp.Log<TrapsAhead>()));
