@@ -233,6 +233,20 @@ public sealed class OutfitTests
         Assert.True(outfits.AddsForMercenary([Made("Insight", "pax", 5, 4, GemSlot.Weapon)], guard, character, []).Gain > 100);
     }
 
+    // (The mercenary kept an armour the character gave them, once its resistances were wanted again: run4687, 2 January 2027.)
+    [GoldenFact]
+    public void The_character_has_back_what_they_do_better_with_than_the_mercenary()
+    {
+        var character = Character(CharacterClass.Sorceress, 65, 85);
+        var outfits = Outfits(character);
+        Item Helm(uint id, int life, ItemLocation at) => Piece("crn", id, (StatId.MaxLife, life)) with { Location = at };
+        var theirs = Helm(1, 90, ItemLocation.Mercenary);
+        Assert.Equal([theirs.Id], outfits.WantedOffMercenary(character, [theirs, Helm(2, 30, ItemLocation.Equipped)]).Select(i => i.Id));
+        // (For a life or two nothing is changed.)
+        Assert.Empty(outfits.WantedOffMercenary(character, [theirs, Helm(2, 88, ItemLocation.Equipped)]));
+        Assert.Empty(outfits.WantedOffMercenary(character, [Helm(3, 90, ItemLocation.Stash), Helm(2, 30, ItemLocation.Equipped)]));
+    }
+
     // (Two armours changed back and forth at each visit to town, as two Grand Charms were parked and carried again; run4309 05:01:05 and 05:03:01, 28 December 2026.)
     [GoldenFact]
     public void A_charm_parked_for_a_while_counts_as_carried()

@@ -96,6 +96,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
 - **A town the character passes through**, by a portal and a waypoint to the next quest, is a visit: healed, potions bought, the loot sold.
 - **Crushing Blow counts by the life of the monsters met**: it takes a quarter of what one has left (an eighth from afar), little in Normal and more than the weapon's own
   damage in Hell, so that a guard there keeps an Obedience, which the guides pick for it, before a weapon of plain damage that hits harder.
+- **The mercenary wears what the character leaves**: and when the character would do clearly better with a piece of it, as in an act whose monsters hurt
+  with what that piece resists, it is taken off the mercenary in town and put on, and the mercenary gets the best of what is left.
 - **An aura on the mercenary's gear counts for what it does**: an Insight's Meditation, which brings the character's mana back, or an aura that helps
   kill weighs much; Thorns, Vigor and the like weigh little. What it casts on them when they are struck counts too: Treachery's Fade, some 60 to each resistance and
   less damage taken for five minutes.

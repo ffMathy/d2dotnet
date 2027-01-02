@@ -366,6 +366,18 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         return Solve(MercenaryWearer(mercenary, player, [.. items.Where(i => !character.Holds(i.Id))]));
     }
 
+    /// <summary>What the mercenary wears that the character would do clearly better with, of <paramref name="items"/>: theirs first. Empty where nothing is.</summary>
+    // (The Smoke given up for a Mage Plate at 14:52:44 went to the mercenary at 14:55:30, and was weighed for the character no more once its 50 to every resistance was
+    // wanted again; run4687, 2 January 2027.)
+    internal IReadOnlyList<Item> WantedOffMercenary(MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (items.All(i => i.Location != ItemLocation.Mercenary))
+            return [];
+        var with = Best(player, [.. items.Select(i => i.Location == ItemLocation.Mercenary ? Had(i) : i)]);
+        return with.Worth < Best(player, items).Worth + RunewordPlanner.WorthMaking ? [] : [.. items.Where(i => i.Location == ItemLocation.Mercenary && with.Holds(i.Id))];
+    }
+
     // To be had: as though it lay in their bag, identified.
     private static Item Had(Item piece) => piece with { Location = ItemLocation.Inventory };
 

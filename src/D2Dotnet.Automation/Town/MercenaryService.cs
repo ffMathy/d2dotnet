@@ -968,18 +968,36 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     internal async Task<bool> StripMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        if (Living() is not { } mercenary)
-            return false;
+        return Living() is { } mercenary
+            && await TakeOffAsync(ui, mercenary, [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary)], "before swapping them", cancellationToken).ConfigureAwait(false);
+    }
+
+    // What the character does better with than the mercenary: off them, and on the character at once; what lies in the stash for the mercenary comes out in its place.
+    private async Task TakeBackAsync(GameUi ui, CancellationToken cancellationToken)
+    {
+        var player = _roles.Player.Player();
+        // (Not while what this act does to the character is still worked out: GearWearer.WearOutfitAsync.)
+        if (Outfits is not { } outfits || Living() is not { } mercenary || _rules.ResistWorthKnown?.Invoke(player) == false
+            || outfits.WantedOffMercenary(player, _reader.ReadInventory().Items) is not { Count: > 0 } wanted
+            || !await TakeOffAsync(ui, mercenary, wanted, "for the character, who does better with it", cancellationToken).ConfigureAwait(false))
+            return;
+        await _roles.Bus.InvokeAsync(new WearUpgrades(), cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new TakeStashedUpgrades(), cancellationToken).ConfigureAwait(false);
+    }
+
+    // These pieces off the mercenary into the bag. False when one would not come off or found no room.
+    private async Task<bool> TakeOffAsync(GameUi ui, Monster mercenary, IReadOnlyList<Item> pieces, string why, CancellationToken cancellationToken)
+    {
         _roles.Panels.ClosePanels();
         _input.Press(_keys().MercenaryScreen);
         await WaitAsync(() => _reader.IsWidgetShown("HirelingInventoryPanel"), 2, cancellationToken).ConfigureAwait(false);
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         try
         {
-            foreach (var piece in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())
+            foreach (var piece in pieces)
             {
                 // Room for it made in their bag before it comes off (things in it moved where that is what it takes), or it stays on
-                // them and they are not swapped: what comes off with no room goes to the ground. (The parking counted on their bag laid
+                // them: what comes off with no room goes to the ground. (The parking counted on their bag laid
                 // out anew, the strip put the Bardiche only where it already fitted, and dropped it and a Large Charm in the
                 // Rogue Encampment, run3772 10:29:11-10:29:12, 21 December 2026.)
                 var (width, height) = ItemGrid.SizeOf(piece);
@@ -988,7 +1006,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     : Items.Packing.ItemPacking.PlaceInBag([.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)], width, height);
                 if (room is null)
                 {
-                    _roles.Proof.Failure($"No room in their bag for the mercenary's {piece.Class}: they are not swapped.");
+                    _roles.Proof.Failure($"No room in their bag for the mercenary's {piece.Class}: it stays on them.");
                     return false;
                 }
 
@@ -996,18 +1014,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
                 if (!await WaitAsync(() => OnCursor()?.Id == piece.Id, 2, cancellationToken).ConfigureAwait(false))
                 {
-                    _roles.Proof.Failure($"Could not take {piece.Class} off the mercenary before swapping them.");
+                    _roles.Proof.Failure($"Could not take {piece.Class} off the mercenary {why}.");
                     return false;
                 }
 
                 await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (OnCursor() is not null)
                 {
-                    _roles.Proof.Failure($"No room for the mercenary's {piece.Class}: they are not swapped.");
+                    _roles.Proof.Failure($"No room for the mercenary's {piece.Class}, taken off {why}.");
                     return false;
                 }
 
-                Log(_logger, $"Took {piece.Quality} {piece.Class} off the mercenary before swapping them.");
+                Log(_logger, $"Took {piece.Quality} {piece.Class} off the mercenary {why}.");
             }
 
             return true;
@@ -1026,6 +1044,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     internal async Task GearMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
+        await TakeBackAsync(ui, cancellationToken).ConfigureAwait(false);
         for (var round = 0; round < 4; round++)
         {
             if (Living() is not { } mercenary)
