@@ -183,10 +183,41 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// <param name="throne">Baal's throne.</param>
     internal static IReadOnlyList<Point> BackFrom(Point throne) => [new(throne.X + 20, throne.Y + 154), new(throne.X + 20, throne.Y + 118), new(throne.X + 5, throne.Y + 80), new(throne.X + 5, throne.Y + 40)];
 
-    // How near all of those led come before the character goes on, or the first of them; from how far off they no longer follow; and the longest wait for them: they walk at a third
-    // of a runner's pace, and some stay.
-    private const int CameUp = 20, LedUpon = 6, LostThem = 45;
-    private static readonly TimeSpan ComeUpWithin = TimeSpan.FromSeconds(12);
+    // How near all of those led come before the character goes on, or the first of them; from how far off they no longer follow; and how long since the last of them came nearer, or
+    // another of the wave fell, they are waited for, and at the longest: they walk at a third of a runner's pace, and some stay.
+    private const int CameUp = 20, LedUpon = 6, LostThem = 32, Nearer = 2;
+    private static readonly TimeSpan ComeUpWithin = TimeSpan.FromSeconds(8), AtOneSpot = TimeSpan.FromSeconds(40);
+
+    /// <summary>Whether those led are waited for no longer: none in sight, or none come nearer and none of the others felled for long.</summary>
+    internal static bool GivenUp(bool inSight, TimeSpan sinceNearer, TimeSpan waited) => !inSight || sinceNearer >= ComeUpWithin || waited >= AtOneSpot;
+
+    // Waits at a spot for those led, and fights what the character can hurt meanwhile. A mummy of the greater kind walks to who it hunts only while no lesser undead, living or dead, lies within
+    // its reach for raising them (D2MOO, AITHINK_Fn022_GreaterMummy; monstats.txt's aip5, 31 in Hell): else it stays by them. So the bodies are taken where the character can
+    // (Redemption), and the raised felled again. (Twelve seconds of standing at each spot, struck by the raised mages, all six mummies still by the bodies, seen by the user:
+    // run4709 19:34:38-19:38:42, 2 January 2027.)
+    private async Task AwaitThoseLedAsync(Func<List<double>> off, Func<Monster, bool> unhurt, CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        var (began, last, nearest) = (Now(), Now(), double.MaxValue);
+        bool Fought(Monster m) => m.Class != MonsterId.BaalThrone && !unhurt(m);
+        bool SomeBeside() => bot.Player().Position is var here && bot.Enemies(here, CameUp).Any(Fought);
+        while (off() is var now && !GoesOn(now) && !GivenUp(now.Count > 0, Now() - last, Now() - began))
+        {
+            if (now.Min() <= nearest - Nearer)
+                (nearest, last) = (now.Min(), Now());
+            if (_services.Acts.ReadyToFight is { } ready)
+                await ready(cancellationToken).ConfigureAwait(false);
+            if (SomeBeside())
+            {
+                await _services.FightNearbyAsync(CameUp, m => Fought(m) && !GoesOn(off()) && Now() - began < AtOneSpot, cancellationToken: cancellationToken).ConfigureAwait(false);
+                last = Now();
+            }
+
+            await bot.Clock.UntilAsync(() => GoesOn(off()) || SomeBeside(), TimeSpan.FromMilliseconds(500), "EveOfDestruction.LeadAway", cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private DateTimeOffset Now() => _services.Clock.Time.GetUtcNow();
 
     private async Task LeadAwayAsync(Point throne, Func<Monster, bool> unhurt, CancellationToken cancellationToken)
     {
@@ -199,9 +230,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         foreach (var (spot, n) in LedTo(throne).Select((s, n) => (s, n)))
         {
             await GoAsync(spot, "a lane away from Baal's throne, the wave behind").ConfigureAwait(false);
-            await bot.Clock.UntilAsync(() => GoesOn(Off()), ComeUpWithin, "EveOfDestruction.LeadAway", cancellationToken).ConfigureAwait(false);
+            await AwaitThoseLedAsync(Off, unhurt, cancellationToken).ConfigureAwait(false);
             Log($"Eve of Destruction: led to stop {n + 1}, {Here().DistanceTo(throne):F0} from the throne: {bot.Enemies(Here(), 80).Count(unhurt)} that nothing of theirs hurts in sight, "
-                + $"the nearest {(Off() is { Count: > 0 } off ? $"{off.Min():F0} off, the farthest {off.Max():F0}" : "out of sight")}, {bot.Enemies(Here(), 80).Count(m => unhurt(m) && m.Position.DistanceTo(throne) <= ThroneRoom)} still in the room.");
+                + $"the nearest {(Off() is { Count: > 0 } off ? $"{off.Min():F0} off, the farthest {off.Max():F0}" : "out of sight")}, {bot.Enemies(Here(), 80).Count(m => unhurt(m) && m.Position.DistanceTo(throne) <= ThroneRoom)} still in the room; {bot.ReadCorpses().Count(c => c.Position.DistanceTo(throne) <= WholeRoom + CameUp)} bodies about it.");
             // (None came along: no use in going on without them, nor in the long way round on the way back.)
             if (Off().Any(off => off <= LostThem))
                 continue;

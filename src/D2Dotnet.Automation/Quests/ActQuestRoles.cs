@@ -209,6 +209,9 @@ public sealed class ActQuestRoles
     /// <summary>Whether a corpse lies among the monsters about that the character would blow up now (<see cref="CorpseExplosionFollowUp.HasOne"/>); null without the skill.</summary>
     public Func<MainPlayer, bool>? BlastReady { get; init; }
 
+    /// <summary>Their buffs and the aura for where the character stands put on, while the character stands and waits (where no walk does it); null without one.</summary>
+    public Func<CancellationToken, Task>? ReadyToFight { get; init; }
+
     /// <summary>Their belt refilled from their bag while the character stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 

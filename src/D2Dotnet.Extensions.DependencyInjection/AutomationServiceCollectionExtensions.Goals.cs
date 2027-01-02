@@ -69,6 +69,7 @@ public static partial class AutomationServiceCollectionExtensions
                         CannotKillBoss = (area, name) => sp.Get<GameReader>().ReadMainPlayer() is { } character && sp.Get<IThreatAssessment>().CannotKillBoss(character, area, name),
                         SecondsToKill = sp.Get<IThreatAssessment>() is ThreatAssessment threat ? threat.SecondsToKill : null,
                         PortalAtOnce = sp.Get<ITownPortalHere>() is TownPortalService portals ? portals.OpenPortalAtOnceAsync : null,
+                        ReadyToFight = ct => sp.Get<IBuffStrategy>().KeepUpAsync(BuffMoment.Lapsed, ct),
                         TownHasMana = () => sp.Get<RestockService>().HasRoomForMana(),
                         Past = sp.Get<D2Dotnet.Automation.Navigation.RunPast>(), LeadOff = sp.Get<LeadOff>(), Engagement = sp.Get<Engagement>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), HealsItBack = (me, m) => sp.Get<SkillOnTarget>().HealsItBack(me, m, sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).Skills.Attacks), ExpectedToTake = sp.Get<FoughtKinds>().Expected, Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), CorpsesReady = sp.Get<CorpseExplosionFollowUp>().Ready, BlastReady = sp.Get<CorpseExplosionFollowUp>().HasOne, Reporter = sp.GetService<IActivityReporter>(),
                         Rewards = sp.Get<WaitingRewards>(), PortalTo = () => sp.Get<PortalTracker>().Area, BehindABoss = sp.Get<PortalTracker>().BehindABoss, Drink = sp.Get<PotionDrinker>().DrinkAsync,

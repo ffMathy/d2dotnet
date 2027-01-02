@@ -537,6 +537,16 @@ public sealed class Act5QuestsTests
     public void Those_led_are_waited_for_until_all_have_come_up_or_the_first_is_upon_the_character(double[] off, bool goesOn) =>
         Assert.Equal(goesOn, BaalWavesTactic.GoesOn(off));
 
+    // (Twelve seconds of standing at each spot with the mummies staying by the bodies: run4709 19:37:17-19:38:39, 2 January 2027.)
+    [Theory]
+    [InlineData(true, 3, 3, false)]
+    [InlineData(true, 3, 20, false)] // they come, slowly
+    [InlineData(true, 9, 9, true)] // none comes nearer
+    [InlineData(true, 1, 41, true)]
+    [InlineData(false, 0, 0, true)] // out of sight
+    public void Those_led_that_do_not_come_are_given_up(bool inSight, int sinceNearer, int waited, bool given) =>
+        Assert.Equal(given, BaalWavesTactic.GivenUp(inSight, TimeSpan.FromSeconds(sinceNearer), TimeSpan.FromSeconds(waited)));
+
     // (A Pit Lord 25 off, outside the room, neither fought nor left alone: run4617 18:17:45, 1 January 2027.)
     [Theory]
     [InlineData(25, true)]

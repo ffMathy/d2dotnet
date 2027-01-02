@@ -121,11 +121,12 @@ public sealed class ProfileBuffs : IBuffStrategy
     // Blood Lords in the Halls of Pain was caught up with by ten of them, none killed, and out of the game at 43 %; run4674 12:25:17-12:25:46, 2 January 2027.)
     private SkillId? AuraWanted(CharacterProfile profile, MainPlayer player, BuffMoment moment)
     {
+        // (Before that of the way: the dead are taken with those that raise them farther off than this.)
+        if (moment is not (BuffMoment.Running or BuffMoment.RunningOnGuard) && profile.RestAura is { } takes && FightAura.For(profile, player, Monsters, Bodies) == takes)
+            return player.RightSkill == takes || !CanSelectNow(player, takes) ? null : takes;
         if (moment != BuffMoment.BeforeBoss && Monsters is { } monsters && TravelAuraOf(profile, player, s => CanSelectNow(player, s)) is { } travel
             && (moment is BuffMoment.Running or BuffMoment.RunningOnGuard || !monsters.Enemies(player.Position, TravelQuiet).Any()))
             return player.RightSkill == travel ? null : travel;
-        if (profile.RestAura is { } takes && FightAura.For(profile, player, Monsters, Bodies) == takes)
-            return player.RightSkill == takes || !CanSelectNow(player, takes) ? null : takes;
         return AuraDue(profile, player, s => CanSelectNow(player, s));
     }
 

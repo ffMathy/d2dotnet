@@ -2188,3 +2188,5 @@ D2Dotnet.Automation.Combat.AreaPrecast.Potion.init -> void
 D2Dotnet.Automation.Combat.HammersAhead.Potion.get -> System.Func<bool>?
 D2Dotnet.Automation.Combat.HammersAhead.Potion.init -> void
 D2Dotnet.Automation.Survival.FieldUpkeep.DrinkManaAhead() -> bool
+D2Dotnet.Automation.Quests.ActQuestRoles.ReadyToFight.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Quests.ActQuestRoles.ReadyToFight.init -> void

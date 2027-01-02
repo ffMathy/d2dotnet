@@ -91,6 +91,26 @@ public sealed partial class FightEngineTests
         Assert.Equal(taken ? SkillId.Redemption : SkillId.Concentration, FightAura.For(profile, me, f.Monsters, f.Reader));
     }
 
+    // With the mummies 25 off the dead are taken before the aura of the way is put on, and not on a run past them.
+    [GoldenTheory]
+    [InlineData(BuffMoment.Lapsed, SkillId.Redemption)]
+    [InlineData(BuffMoment.Running, SkillId.Vigor)]
+    public async Task The_dead_are_taken_while_those_that_raise_them_are_waited_for(BuffMoment moment, SkillId held)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var me = With(f, (SkillId.Redemption, 1), (SkillId.Concentration, 1), (SkillId.Vigor, 20), (SkillId.BlessedHammer, 20)) with { Class = CharacterClass.Paladin };
+        f.Roles.Character = me;
+        f.World.Corpses.AddRange(Enumerable.Range(0, 2).Select(i => Foe((uint)(i + 20), new Point(me.Position.X + 3, me.Position.Y + i)) with { Mode = CorpseExplosionFollowUp.DeadMode }));
+        f.World.Monsters.Add(Foe(1, new Point(me.Position.X + 25, me.Position.Y), MonsterId.BaalSubjectMummy));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var profile = Profiles.Generic(CharacterClass.Paladin) with { RestAura = SkillId.Redemption, TravelAura = SkillId.Vigor, Auras = [SkillId.Concentration], Skills = new SkillTable([SkillId.BlessedHammer]) };
+        var keys = new AnyKey();
+        var buffs = new ProfileBuffs(f.Roles.Heart, f.Mana, new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), new Clicks(), f.Clock), f.Clock,
+            profiles: new CharacterProfileProvider([profile])) { Monsters = f.Monsters, Bodies = f.Reader };
+        await buffs.KeepUpAsync(moment);
+        Assert.Equal(held, keys.Held);
+    }
+
     // (Osmund's Clay Golem, slower than the character, cast again and again while it walked after them; run3895 08:04:18, 23 December 2026.)
     [Fact]
     public void A_summon_left_behind_is_not_cast_again_while_it_comes_but_one_seen_dying_beside_them_is()
