@@ -690,6 +690,24 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(lair with { Life = 45, Belt = BeltOf(Rejuvenation) }).Action);
     }
 
+    // (The Ancients in Hell: two potions drunk in 24 s, the first at 68 %, twelve left in the bag as the game was left; run4677 13:15:10-13:15:34, 2 January 2027.)
+    [Fact]
+    public void Struck_by_a_boss_a_healing_potion_is_at_work_all_along()
+    {
+        Item[] bag = [.. Enumerable.Range(0, 4).Select(_ => CarriedOf(PotionType.Healing))];
+        var struck = Context(life: 84, belt: BeltOf(Super), enemies: [Foe(3, MonsterType.SuperUnique, MonsterId.Hephasto)], @class: CharacterClass.Paladin) with
+        {
+            Carried = bag,
+            LifeSeen = [new LifeReading(Now.AddSeconds(-2.1), 100), new LifeReading(Now.AddSeconds(-2), 84), new LifeReading(Now.AddSeconds(-1), 84), new LifeReading(Now, 84)],
+        };
+        Assert.Equal((SurvivalAction.DrinkHealing, Super), (Policy.Evaluate(struck).Action, Policy.Evaluate(struck).BeltPotion));
+        // Not with one at work, nobody striking, no boss about, or the last few.
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck with { Drunk = [new PotionDrunk(ItemId.SuperHealingPotion, Now.AddSeconds(-1))] }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck with { LifeSeen = [new LifeReading(Now.AddSeconds(-2), 84), new LifeReading(Now, 84)] }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck with { Enemies = [Foe(3)] }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(struck with { Carried = [] }).Action);
+    }
+
     // (Infector of Souls: nothing left to drink, their portal beside them, and 75 % to nothing within a second; run4390 00:11:10, 29 December 2026.)
     [Fact]
     public void Near_a_boss_the_last_rejuvenation_is_for_the_way_to_potions()

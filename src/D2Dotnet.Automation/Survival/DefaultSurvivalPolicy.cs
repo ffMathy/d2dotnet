@@ -646,6 +646,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return first;
         if (Choose(c, _life, PotionType.Healing, life) is { } healing)
             return healing;
+        if (KeptAtWork(c, life) is { } steady)
+            return steady;
         // Low, with nothing over time left to drink or at work: a rejuvenation, monsters about or not.
         if (life.Percent < RejuvenateBelow / 2 && life.Working.Rate <= 0 && !InBelt(c, PotionType.Healing).Any()
             && c.Now - c.Timers.LastRejuvenation >= _options.RejuvenationShows && RejuvenationFor(c, life, life.Loss) is { } rejuvenation)
@@ -740,6 +742,25 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     /// <summary>The monsters within 20 among which a caster's weapon no longer stands in for their mana.</summary>
     public const int DryAmongPack = 3;
+
+    // Struck by a boss, one is at work all along from early on: the fight goes on until the boss is dead, its blows come in bursts no potion answers, and what is healed between them is what
+    // the next one is lived through with.
+    // (The Ancients took 1,675 life in 24 s, 70 a second; two potions of 47 a second were drunk, the first at 68 %, and the game was left with Korlic dead, Talic at 5 % and twelve
+    // potions in the bag; run4677 13:15:10-13:15:34, 2 January 2027.)
+    private SurvivalDecision? KeptAtWork(SurvivalContext c, VitalDemand life)
+    {
+        if (life.Percent >= SteadyBelow || life.Hardest < life.Max * StruckByABoss || life.Working.Seconds > Seconds(_options.Life.Onset) || NamedBosses(c.Enemies, c.Position).Count == 0
+            || c.Belt.Items.Concat(c.Carried).Count(i => i.IsHealingPotion) < EnoughToKeepOneAtWork)
+            return null;
+        return InBelt(c, PotionType.Healing).OrderByDescending(p => p.Effect.Amount / Math.Max(1, p.Effect.Seconds)).Select(p => p.Potion).FirstOrDefault() is { } strongest
+            ? new SurvivalDecision(SurvivalAction.DrinkHealing, $"{NameOf(strongest)}, struck by a boss and none at work") { Need = PotionType.Healing, BeltPotion = strongest }
+            : null;
+    }
+
+    // The life (percent) below which one is kept at work against a boss, the share of it a second of its blows takes at the least, and how many healing potions, belt and bag, make it
+    // no want later: one lasts some ten seconds, a boss up to a minute.
+    private const double SteadyBelow = 90, StruckByABoss = 0.05;
+    private const int EnoughToKeepOneAtWork = 4;
 
     // The weakest potion of the belt that, with those at work, gives what is needed; the strongest when none does; null when
     // what works already will do, or nothing the character has gives more.
