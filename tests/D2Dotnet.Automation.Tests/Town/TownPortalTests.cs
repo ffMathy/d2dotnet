@@ -415,6 +415,24 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? AreaId.PlainsOfDespair : null, service.Tracker.Area);
     }
 
+    // (Five Black Souls 21 to 25 from it, come back to under the same lightning: run4692 16:03:26-16:03:39, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BlackSoul2, 5, 24, false)]
+    [InlineData(MonsterId.BlackSoul2, 2, 24, true)]
+    [InlineData(MonsterId.BlackSoul2, 5, 60, true)]
+    [InlineData(MonsterId.Zombie, 5, 24, true)]
+    public async Task Those_whose_shots_hit_hard_close_the_portal_from_where_their_shots_come(MonsterId who, int pack, int off, bool remembered)
+    {
+        var (service, legacy, game) = Make(data: GoldenGame.Install!.Data);
+        game.Player = FakeGame.Alive(AreaId.WorldstoneKeepLevel2, 50);
+        game.WaypointNear = true;
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = new Point(game.Player.Position.X + off, game.Player.Position.Y) }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.Harrogath);
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
+        Assert.Equal(remembered ? AreaId.WorldstoneKeepLevel2 : null, service.Tracker.Area);
+    }
+
     // (The River of Flame's waypoint 6 from the portal, and 63 % to 22 % among the same four on coming by it: run4480 01:59:41, 30 December 2026.)
     [Theory]
     [InlineData(6, 44, 4, 4)]

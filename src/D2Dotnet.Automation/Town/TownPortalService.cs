@@ -517,7 +517,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // How many the portal is left among (BesetAt): fewer make a pack where the way from the waypoint is all in this level.
     // (Four Pit Lords round it, champions among them, left at 51 %, come back among two minutes of killing on, and 100 % to 59 % of Kessra's life within 2 s of
     // coming out: out of the game; run4479 01:30:37-01:30:59, 30 December 2026.)
-    private int LeftAmong(Point portal, AreaId area) => AtAWaypoint(portal) ? 0 : BesetAt(portal, least: _roles.NothingBetween(area) ? APack : Crowd);
+    // (And those whose shots take a tenth of their life each, from as far as such a shot flies, whatever the forecast says of them: five Black Souls 21 to 25 from the portal in the
+    // Worldstone Keep, 75 % of their lightning resisted, left at 60 % and come back to whole: 45 % four seconds later, and out of the game; run4692 16:03:26-16:03:39. Of six ways
+    // back under such fire in the runs from 4650, three met it again within 12 s and two ended in a death; 2 January 2027.)
+    private int LeftAmong(Point portal, AreaId area) => AtAWaypoint(portal) ? 0 : Math.Max(BesetAt(portal, least: _roles.NothingBetween(area) ? APack : Crowd), UnderFireAt(portal));
+
+    private int UnderFireAt(Point portal) =>
+        Player() is var here && _roles.Monsters.Enemies(portal, HardShotFlies).Count(m => _roles.Monsters.ShootsHard(here, m)) is >= APack and var shooters ? shooters : 0;
+
+    // As far as the Black Souls' bolts were seen to come from (36 to 43 off, run4688 15:28:36 and 15:28:52).
+    private const int HardShotFlies = 40;
 
     // Whether a waypoint stands so near a portal that who stands round the one stands round the other: the way over the ground from it is no better.
     // (Four Urdars round the portal, left at 44 %, and "over the ground" from the waypoint 6 from it, among the same four: 63 % to 22 % before the character had taken
