@@ -218,6 +218,25 @@ public sealed class RetreatTests
         Assert.Equal(closed, tracker.IsFoughtThrough(AreaId.WorldstoneKeepLevel2));
     }
 
+    // (Home from two runs through the Crystalline Passage, then fought through it, and at a run again from then on: run4663 10:02:20-10:14:56, 2 January 2027.)
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task A_level_fought_through_after_two_runs_that_failed_is_fought_through_again(int failed, bool runs)
+    {
+        var tracker = new PortalTracker();
+        tracker.Entered(AreaId.CrystallinePassage);
+        tracker.RunsPast(AreaId.CrystallinePassage);
+        foreach (var _ in Enumerable.Range(0, failed))
+            tracker.ByTheGround(AreaId.CrystallinePassage);
+        tracker.Entered(AreaId.FrozenRiver);
+        Assert.Equal(runs, tracker.IsRunThrough(AreaId.CrystallinePassage));
+        Assert.Equal(!runs, tracker.IsFoughtThrough(AreaId.CrystallinePassage));
+        await tracker.BeforeLeavingAsync(default!);
+        await tracker.AfterEnteringAsync(default!);
+        Assert.Equal(!runs, tracker.IsFoughtThrough(AreaId.CrystallinePassage));
+    }
+
     // (The Ancients' Way fought through twice, then run at five times and out of the game each time: run4531 18:07:21-18:20:23, 30 December 2026.)
     [Theory]
     [InlineData(true)]

@@ -37,9 +37,14 @@ public sealed class PortalTracker : IGameLifecycleHandler
         QuestLeftIn = QuestLeftIn == area ? null : QuestLeftIn;
         // (From one level to another, not by way of town: the one before lies behind the character.)
         if (_in is { } last && last != area && !last.IsTown() && !area.IsTown())
-            _gotThrough[last] = (_ranPast.Contains(last), Lost: false);
+            _gotThrough[last] = (RunsNow(last), Lost: false);
         _in = area;
     }
+
+    // Whether the character goes through (area) at a run this time: run past in this game, and not fought through since.
+    // (Driven home from two runs through the Crystalline Passage, then through it fighting with some sixty killed, which counted as a run for those two: at a run again at each of the next
+    // four entries, dead on one and out of the game on two; run4663 10:02:20-10:14:56, 2 January 2027.)
+    private bool RunsNow(AreaId area) => _ranPast.Contains(area) && !IsFoughtThrough(area);
 
     private AreaId? _in;
 
@@ -207,7 +212,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     {
         if (area.IsTown())
             return;
-        if (_ranPast.Contains(area))
+        if (RunsNow(area))
             _drivenFromARun.Add(area);
         Lost(area);
     }
