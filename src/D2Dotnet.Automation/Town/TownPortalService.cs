@@ -895,8 +895,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             {
                 await Steps.MarkAsync("behind a wall, before opening the way out", cancellationToken).ConfigureAwait(false);
                 await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true, OnTheSpot = true }, cancellationToken).ConfigureAwait(false);
-                player = Player();
-                Log(_logger, $"Behind a wall from {shooters.Count} whose shots hit hard, before the way out is opened: {HardShotsInLine(player).Count} see the character there.");
+                // (Where they stood, where to, where they got to, and how far those who see them now have walked meanwhile: the step not made, or the spot no cover any more?)
+                var (from, seeing) = (player.Position, HardShotsInLine(player = Player()));
+                Log(_logger, $"Behind a wall from {shooters.Count} whose shots hit hard, before the way out is opened: {seeing.Count} see the character there. From {from} to {cover.At}, {player.Position.DistanceTo(cover.At):F1} off it now"
+                    + string.Concat(seeing.Take(3).Select(m => $"; {m.Class} {m.Position.DistanceTo(player.Position):F0} off{(shooters.FirstOrDefault(s => s.Id == m.Id) is { } was ? $", walked {was.Position.DistanceTo(m.Position):F0}" : ", not among them before")}")) + ".");
             }
 
             if (WaitsForRoom())

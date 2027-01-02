@@ -146,11 +146,14 @@ public sealed class TargetBlacklist
         return _unhurtGiveUps[key] = _unhurtGiveUps.GetValueOrDefault(key) + 1;
     }
 
-    /// <summary><paramref name="monster"/> killed in the area: its kind can be hit here, and a super unique is known to be dead.</summary>
+    /// <summary><paramref name="monster"/> killed in the area: its kind can be hit here, and a super unique is known to be dead. Nor is it given up on any more: raised again, it is fought.</summary>
+    // (A cold mage of Baal's second wave, given up on for want of a shot, killed, and raised by the mummies within a second: the character stood 8 s by it, 10 to 16 off, five times in two
+    // minutes; run4694 16:42:14-16:43:41, 2 January 2027.)
     public void NoteKilled(AreaId area, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
         NoteKilled(area, monster.Class);
+        TakeUpAgain(monster.Id);
         if (monster.SuperUniqueId is { } superUnique)
             NoteKilled(superUnique);
     }

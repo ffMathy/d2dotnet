@@ -140,6 +140,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(givenUp, f.Blacklist.GivenUp(new UnitId(1)));
     }
 
+    // (A cold mage raised by the mummies as fast as it fell, stood by for 8 s each time: run4694 16:42:26, 2 January 2027.)
+    [Fact]
+    public async Task One_given_up_on_and_then_killed_is_fought_when_it_is_raised_again()
+    {
+        var f = new Fixture();
+        var mage = Foe(1, new Point(110, 100));
+        f.World.Monsters.Add(mage);
+        f.Blacklist.GiveUpWithoutShot(new UnitId(1), TimeSpan.FromMinutes(1));
+        Assert.True(f.Blacklist.GivenUp(new UnitId(1)));
+        var kill = new Stub("kill", 100, [], TacticResult.Handled)
+        {
+            OnTry = _ =>
+            {
+                f.World.Monsters.Clear();
+                f.World.Corpses.Add(mage with { Stats = new StatList([new Stat(StatId.Life, 0)]) });
+            },
+        };
+        await f.Engine([kill]).FightAsync(new UnitId(1));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie 1: killed after", StringComparison.Ordinal));
+        Assert.False(f.Blacklist.GivenUp(new UnitId(1)));
+    }
+
     [Fact]
     public async Task A_tactic_that_ends_the_fight_gives_its_outcome()
     {
