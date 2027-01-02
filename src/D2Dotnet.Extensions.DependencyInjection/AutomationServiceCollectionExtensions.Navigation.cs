@@ -178,6 +178,12 @@ public static partial class AutomationServiceCollectionExtensions
                 SeesNothing = (me, m) => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).CrowdBlind is { } blind && m.States.Contains(blind.State),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct), PortalWaits = () => sp.Get<TownPortalService>().WaitsForRoom(),
                 Begun = area => sp.Get<PortalTracker>().RunsPast(area), Hop = HopWithStaff(sp),
+                // (One who blinks hops on from where they land.)
+                RunOn = to =>
+                {
+                    if (!sp.Get<IMovement>().Can(MobilityKind.Blink))
+                        sp.Get<WalkMobility>().RunOn(to);
+                },
                 HopToSpare = () => sp.Get<D2Dotnet.Automation.Combat.WeaponSwapCast>().HasToSpare(SkillId.Teleport),
                 ThrowBack = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())

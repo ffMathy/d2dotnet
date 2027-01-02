@@ -343,7 +343,7 @@ public sealed partial class Walker : IWalker
             return false;
         var at = Player().Position;
         if (await _clock.BesideTheFlowAsync(grid, g => TeleportPads.Route(g, pads, at, target, session.PadsFailed)
-                ?? TeleportPads.Choose(g, pads, at, target, session.PadsUsed), cancellationToken).ConfigureAwait(false)
+                ?? TeleportPads.Choose(g, pads, at, target, session.PadsUsed), meanwhile: null, cancellationToken).ConfigureAwait(false)
             is not { } pad)
             return false;
         session.PadsUsed.Add(pad.At);
@@ -426,6 +426,9 @@ public sealed partial class Walker : IWalker
                     return;
                 await Steps.MarkAsync($"{session.Words} (finding the path)", cancellationToken).ConfigureAwait(false);
 
+                if (!TeleportTravel(Player()))
+                    _walk.RunOn(target);
+
                 // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
                 foreach (var door in _reader.ReadObjects().Where(o => o.IsDoor))
                 {
@@ -471,7 +474,9 @@ public sealed partial class Walker : IWalker
                     float Beside(MapGrid g, Point p) => Danger(p, dangers) + Body(g, p, dangers, at, target) + UnderFire(p, shooters) + Shut(p, gates) + Bones(p);
                     using (Timed($"finding the path to {target}"))
                         found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Beside(g, p))
-                            : stunners.Count + gates.Count + bones.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates) + Bones(p)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
+                            : stunners.Count + gates.Count + bones.Count > 0 ? g.With(null).FindPath(at, target, p => Stunning(p, stunners) + Shut(p, gates) + Bones(p)) : g.With(null).FindPath(at, target),
+                            // (On foot the character runs on meanwhile.)
+                            TeleportTravel(Player()) ? null : () => _walk.RunOn(target), cancellationToken).ConfigureAwait(false);
                     if (dangers.Count > 0 && !TeleportTravel(Player()) && session.LastPath is { } before)
                         found = session.Way.Choose(BackOnto(grid, at, before), found, p => Beside(grid, p));
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
@@ -531,7 +536,7 @@ public sealed partial class Walker : IWalker
                         if (saidRound is not { } said || said.DistanceTo(Player().Position) > 4)
                             Log($"{blocked.Count} monsters on the way to {target}: round them, {around.Count} steps instead of {path.Count}.");
                         saidRound = Player().Position;
-                        path = around;
+                        _walk.ShowRoute(path = around);
                     }
                     else
                     {
@@ -550,6 +555,9 @@ public sealed partial class Walker : IWalker
                         continue;
                     }
                 }
+
+                if (!TeleportTravel(Player()))
+                    _walk.RunOn(target);
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent them to town every try).

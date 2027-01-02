@@ -1236,6 +1236,53 @@ public sealed class MovementTests
         Assert.Equal(113, legacy.Aimed.X);
     }
 
+    [Fact]
+    public async Task While_the_next_way_is_worked_out_the_character_runs_on_along_the_one_walked()
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(3);
+        };
+        var path = Enumerable.Range(0, 41).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.True(await walk.FollowPathAsync(path, 10));
+        var (pressed, from) = (input.Keys.Count, legacy.At.X);
+        walk.RunOn(path[^1]);
+        Assert.Equal(pressed, input.Keys.Count); // (Just pressed.)
+        for (var i = 0; i < 3; i++)
+        {
+            clock.Fake.Advance(TimeSpan.FromMilliseconds(120));
+            walk.RunOn(path[^1]);
+        }
+
+        Assert.Equal(pressed + 3, input.Keys.Count);
+        Assert.True(legacy.At.X > from);
+    }
+
+    [Theory]
+    [InlineData(true, 20)] // another way walked since, as on a retreat
+    [InlineData(false, 0)] // off it
+    [InlineData(false, 39)] // at its end
+    public async Task The_character_runs_on_along_no_way_but_the_one_they_are_on(bool another, int at)
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(3);
+        };
+        var path = Enumerable.Range(0, 41).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.True(await walk.FollowPathAsync(path, 10));
+        if (another)
+            walk.ShowRoute([.. path.AsEnumerable().Reverse()]);
+        legacy.At = at == 0 ? new Point(110, 110) : path[at];
+        var pressed = input.Keys.Count;
+        clock.Fake.Advance(TimeSpan.FromMilliseconds(200));
+        walk.RunOn(path[^1]);
+        Assert.Equal(pressed, input.Keys.Count);
+    }
+
     // (Catacombs Level 2, run3671: the step's goal 3.6 off round a corner counted as reached before a move, and the walk
     // looked again from the same spot for five minutes, never waiting.)
     [Fact]

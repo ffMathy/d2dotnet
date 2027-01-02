@@ -186,7 +186,11 @@ internal sealed class FakeClock : IGameClock
         Waits.Add(why);
         // (As the game clock: a cancelled token ends the wait with an OperationCanceledException; stage 61's tests.)
         cancellationToken.ThrowIfCancellationRequested();
-        Fake.Advance(duration);
+        // (A search on another thread takes the machine's own time, which this clock knows nothing of: moved on at each look, one search was seconds of walking.)
+        if (why == "Walker.PathSearch")
+            Thread.Yield();
+        else
+            Fake.Advance(duration);
         OnWait?.Invoke();
     }
 

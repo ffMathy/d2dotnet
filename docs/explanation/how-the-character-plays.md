@@ -82,6 +82,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   One with no weapon is bought the best the town's smith sells that they can use, for 1,000 gold or a third of the
   character's, whichever is more; how briefly they lived without one is not held against bringing them back, nor how briefly
   they lived before a runeword better than what they wear was made for them.
+- **Running on while the way ahead is looked for**: with many monsters about, a new way takes a moment to work out. On foot the character keeps running along
+  the last one until it is found, and stands still for none of it.
 - **Their mercenary or one of the townsfolk in the way**, in a doorway for example: the character steps back for them to follow or walk on, then
   goes on. One of the townsfolk who stays there is given room to come in, the character well aside of the
   doorway; after three times the way is given up, and at last a new game has them elsewhere.
@@ -497,8 +499,8 @@ when the monsters are no danger to the character.
   or with seven or more round the portal, a fifth of their life lost to them is enough, or a rejuvenation potion just drunk among them, and among seven or more it holds however far the waypoint is; with it in the level three monsters make a pack; but not when that waypoint stands beside the portal, where the same monsters wait. Those that shoot count from as far as their shots reach, and three whose every
   shot takes a tenth of the character's life or more, such as Black Souls, are enough from twice as far. One that only looks dangerous is come back to through the portal.
   In a level where a fight can send them home, one who walks opens another portal ahead of a fight when the last is over a second's run behind: for three monsters in sight, for a champion or a named one, or for a single
-  monster that strikes hard, as none can be opened in peace once it is in reach. With one whose shots hit hard in clear line, such as a Black Soul, the character steps behind a wall near by first, or goes on until out of
-  its line, for five seconds at most. In a fight, a corner that hides them from every monster is where a way out is opened too, however little life is left.
+  monster that strikes hard, as none can be opened in peace once it is in reach. With one whose shots hit hard in clear line, such as a Black Soul, the character steps behind a wall near by first, where
+  there is one. In a fight, a corner that hides them from every monster is where a way out is opened too, however little life is left.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
   is brought along through a level. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.

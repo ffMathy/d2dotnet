@@ -14,13 +14,17 @@ internal static class BesideTheFlow
     // How often the flow looks in while the computation runs.
     private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(10);
 
-    /// <summary>What <paramref name="compute"/> gives of <paramref name="input"/>, computed beside the flow.</summary>
+    /// <summary>What <paramref name="compute"/> gives of <paramref name="input"/>, computed beside the flow, which does <paramref name="meanwhile"/> at every look.</summary>
     public static async Task<TResult> BesideTheFlowAsync<TInput, TResult>(this IGameClock clock, TInput input, Func<TInput, TResult> compute,
-        CancellationToken cancellationToken)
+        Action? meanwhile, CancellationToken cancellationToken)
     {
         var task = Task.Run(() => compute(input), CancellationToken.None);
         while (!task.IsCompleted)
+        {
+            meanwhile?.Invoke();
             await clock.DelayAsync(Look, "Walker.PathSearch", cancellationToken).ConfigureAwait(false);
+        }
+
         return await task.ConfigureAwait(false);
     }
 }

@@ -159,6 +159,9 @@ public sealed class RunPast
             NavigationLog.Line(_logger, "Tiring on the run: a stamina potion drunk.");
     }
 
+    /// <summary>Keeps the character running towards a place while it is looked about them (<see cref="Movement.WalkMobility.RunOn"/>); null: they come to a stand between two stretches.</summary>
+    public Action<Point>? RunOn { get; init; }
+
     /// <summary>Told of each level a run is begun in.</summary>
     public Action<AreaId>? Begun { get; init; }
 
@@ -515,6 +518,7 @@ public sealed class RunPast
 
         while (Well() && until?.Invoke() != true)
         {
+            RunOn?.Invoke(target);
             // (Before anything else: every buff and portal is a second among them.)
             if (canHop && await HoppedPastAsync(Upon()).ConfigureAwait(false))
                 continue;
@@ -529,7 +533,11 @@ public sealed class RunPast
 
             // (Not for one that stops at once for those in the way, whose fight puts its own on: 12 of 60 runs put Burst of Speed on and fought from the same spot, half a second
             // lost and Fade taken off by it; run4511 10:27:09-10:27:18, 30 December 2026.)
-            if (!justRenewed && Protect is { } protect && (Last() || InTheWay(fought, blinds).Count == 0) && Closing(grid, target, fought, out _).Count == 0)
+            bool free;
+            using (new SlowTimer(Time, _logger, "those on the way of the run"))
+                free = !justRenewed && Protect is not null && (Last() || InTheWay(fought, blinds).Count == 0) && Closing(grid, target, fought, out _).Count == 0;
+            RunOn?.Invoke(target);
+            if (free && Protect is { } protect)
             {
                 await protect(cancellationToken).ConfigureAwait(false);
                 armoured = _player.Player().Position;
@@ -537,7 +545,9 @@ public sealed class RunPast
 
             justRenewed = false;
             DrinkAlong?.Invoke();
-            await _bringPortal(cancellationToken).ConfigureAwait(false);
+            RunOn?.Invoke(target);
+            using (new SlowTimer(Time, _logger, "a way out on the run"))
+                await _bringPortal(cancellationToken).ConfigureAwait(false);
             await RefreshAsync(Unhurried, cancellationToken).ConfigureAwait(false);
             if (HoldAura is { } hold)
                 await hold(cancellationToken).ConfigureAwait(false);
@@ -546,6 +556,7 @@ public sealed class RunPast
             Monster? against = null;
             var (seen, stretched, pressed, bare, beset) = (false, false, false, false, false);
             _stood = default;
+            RunOn?.Invoke(target);
             await _bus.InvokeAsync(new WalkTo(grid, target, arriveWithin, Fight: false,
                 Until: () => !Well() || until?.Invoke() == true || (stretched |= _player.Player().Position.DistanceTo(began) >= Stretch) || (seen = blinds && SeenByACrowd?.Invoke() == true)
                     || (against = PressedAgainst(thrown)) is not null || !Last() && (filling = InTheWay(fought, blinds)).Count > 0 || (filling = Closing(grid, target, fought, out pressed)).Count > 0

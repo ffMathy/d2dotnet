@@ -217,7 +217,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     public void ShowRoute(IReadOnlyList<Point> path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        (Route, RouteAt) = (path, Now());
+        (Route, RouteAt) = (path, _knownAt = Now());
     }
 
     /// <summary>
@@ -295,6 +295,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 {
                     _aim.Aim(player.Position, on, aimHeight: 0);
                     _input.Press(_keys().ForceMove);
+                    _knownAt = _pressedAt = Now();
                 }
 
                 return true;
@@ -339,6 +340,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 if (player.Position != start)
                     return player.Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
                 var panel = _reader.ReadMenus().IsAnyPanelOpen;
+                _knownAt = default; // (Nothing to run on along: the way is blocked.)
                 // (Why the character stood: logged to find the cause of these stalls.)
                 Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {AimAlong(path, at, last, player.Position)}: "
                     + $"walkable {_grid.GridHere().IsWalkable(AimAlong(path, at, last, player.Position))}, panel {panel}, "
@@ -362,10 +364,45 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
             _aim.Aim(player.Position, AimAlong(path, at, last, player.Position), aimHeight: 0);
             _input.Press(_keys().ForceMove);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "FollowPath", cancellationToken).ConfigureAwait(false);
+            _knownAt = _pressedAt = Now();
+            await _clock.DelayAsync(Pace, "FollowPath", cancellationToken).ConfigureAwait(false);
         }
 
         return _player.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
+    }
+
+    // How often the move key is pressed on a walk: about a subtile of running apart.
+    private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(120);
+
+    // So long after the way was last walked or found it is run on along with no new look at what stands on it: about as long as the slowest searches among monsters took (1.3 s).
+    private static readonly TimeSpan StillOnIt = TimeSpan.FromSeconds(1.5);
+
+    // When the move key was last pressed on a walk, and when the way walked was last a walk's own.
+    private DateTime _pressedAt;
+    private DateTime _knownAt;
+
+    /// <summary>
+    /// One more press of the move key along the way walked last to <paramref name="target"/>, at the walk's own pace, while the next one is worked out: the character runs on instead of standing. Nothing
+    /// once they are off that way, near its end or in the midst of something else, after a stride that was blocked, or when the way walked last led elsewhere.
+    /// </summary>
+    /// <param name="target">Where the walk goes that the next way is worked out for.</param>
+    // (One press at a stride's end, and then none until the next way was found: with many monsters about that took longer than the run to the point aimed at, 242 pauses and 91 s stood
+    // while walking in forty minutes, half a second each in the Worldstone Keep with 27 Soul Killers after them; runs 4696 to 4700, 17:36:19-17:36:25, 2 January 2027.)
+    // (Between one walk and the next to the same place too, where a run past looks about it: 1.3 s with no key pressed, the same run.)
+    public void RunOn(Point target)
+    {
+        var now = Now();
+        if (Route is not { Count: > ShortOfTheEnd } path || path[^1].DistanceTo(target) > StepLength || now - _pressedAt < Pace || now - _knownAt > StillOnIt)
+            return;
+        var player = _player.Player();
+        if (player.IsInAction)
+            return;
+        var at = Enumerable.Range(0, path.Count).MinBy(i => path[i].DistanceTo(player.Position));
+        if (path[at].DistanceTo(player.Position) > ThereWithin || path.Count - 1 - at <= ShortOfTheEnd)
+            return;
+        _aim.Aim(player.Position, OnwardOf(path, at, player.Position) ?? AimAlong(path, at, path.Count - 1, player.Position), aimHeight: 0);
+        _input.Press(_keys().ForceMove);
+        _pressedAt = now;
     }
 
     /// <summary>

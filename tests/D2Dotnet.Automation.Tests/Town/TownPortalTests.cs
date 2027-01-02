@@ -772,11 +772,10 @@ public sealed class TownPortalTests
 
     // (13 of 29 opened in sight of Black Souls were followed by a loss of 15 % of the character's life or more within 6 s: runs 4650 to 4693, 2 January 2027.)
     [GoldenTheory]
-    [InlineData(MonsterId.BlackSoul2, false, 0, false)] // in their line, no wall near: not yet
-    [InlineData(MonsterId.BlackSoul2, false, 6, true)] // never out of it: not waited for any longer
-    [InlineData(MonsterId.BlackSoul2, true, 0, true)] // behind the wall, and opened there
-    [InlineData(MonsterId.Zombie, false, 0, true)] // these do not shoot
-    public async Task No_way_out_is_opened_in_the_line_of_those_whose_shots_hit_hard(MonsterId who, bool wall, int waited, bool opened)
+    [InlineData(MonsterId.BlackSoul2, false)] // in their line, no wall near: a way out counts for more than what its cast costs (run4700 17:28:04)
+    [InlineData(MonsterId.BlackSoul2, true)] // behind the wall, and opened there
+    [InlineData(MonsterId.Zombie, false)] // these do not shoot
+    public async Task A_way_out_is_opened_behind_a_wall_from_those_whose_shots_hit_hard_where_one_is_near(MonsterId who, bool wall)
     {
         var movement = new Stepping();
         var (service, legacy, game) = Make(hops: movement, data: GoldenGame.Install!.Data,
@@ -798,16 +797,9 @@ public sealed class TownPortalTests
             Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
         };
         game.Monsters = [.. Enumerable.Range(1, 3).Select(n => Monster(n, who, MonsterType.Normal) with { Position = new Point(at.X + 24, at.Y) })];
-        if (waited > 0)
-        {
-            await service.BringPortalAlongAsync();
-            Assert.Empty(game.Objects);
-            legacy.Clock!.Fake.Advance(TimeSpan.FromSeconds(waited));
-        }
-
         await service.BringPortalAlongAsync();
 
-        Assert.Equal(opened, game.Objects.Count > 0);
+        Assert.NotEmpty(game.Objects);
         Assert.Equal(!wall, game.Player.Position == at);
     }
 

@@ -894,7 +894,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!hops && _roles.TrapsFirst is { } first && _roles.Monsters.Enemies(player.Position, FoughtHere).Any(m => MonsterQueries.OnTheMove(m) && first(player, m)))
             return;
         // (Nor in the line of one whose shots hit hard, who hits whoever stands still for the cast: of 29 opened in sight of Black Souls, 13 were followed by a loss of 15 % of their life
-        // or more within 6 s, of 1,082 others 129; runs 4650 to 4693, 2 January 2027. Behind a wall first; with none near, on until out of the line, a few seconds at most.)
+        // or more within 6 s, of 1,082 others 129; runs 4650 to 4693, 2 January 2027. Behind a wall first; with none near, here and now all the same: waited for, until out of the line, 0.64
+        // were opened a visit to Hell's Worldstone Keep Level 2 instead of 1.7 to 2, and 2 of 15 games came past it instead of 11 of 32; held back before seven Black Souls 26 off, and the
+        // game left two seconds later for want of it, run4700 17:28:04.)
         if (!hops && HardShotsInLine(player) is { Count: > 0 } shooters)
         {
             if (Combat.TakeCover.Spot(_roles.Grid.GridHere(), player.Position, shooters, [.. _roles.Monsters.Enemies(player.Position, FoughtHere)]) is { Seen: 0 } cover)
@@ -905,12 +907,6 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 var (from, seeing) = (player.Position, HardShotsInLine(player = Player()));
                 Log(_logger, $"Behind a wall from {shooters.Count} whose shots hit hard, before the way out is opened: {seeing.Count} see the character there. From {from} to {cover.At}, {player.Position.DistanceTo(cover.At):F1} off it now"
                     + string.Concat(seeing.Take(3).Select(m => $"; {m.Class} {m.Position.DistanceTo(player.Position):F0} off{(shooters.FirstOrDefault(s => s.Id == m.Id) is { } was ? $", walked {was.Position.DistanceTo(m.Position):F0}" : ", not among them before")}")) + ".");
-            }
-
-            if (WaitsForRoom())
-            {
-                NotBrought(player, $"in the line of {shooters.Count} whose shots hit hard");
-                return;
             }
         }
 
@@ -936,7 +932,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
         if (WaitsForRoom())
         {
-            NotBrought(player, $"in the fight: one that strikes hard within {StruckWithin}, or in the line of {HardShotsInLine(player).Count} whose shots hit hard");
+            NotBrought(player, $"in the fight, with one that strikes hard within {StruckWithin}");
             return false;
         }
 
@@ -960,7 +956,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var player = Player();
         // (One that shoots, behind a wall, hits nobody from there: round a corner from nine Black Souls for two seconds, and no way out opened, as they stood within 10; the game left at
         // 23 % of their life, run4699 17:19:03-17:19:07, 2 January 2027.)
-        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m) && !_roles.Monsters.ShootsFar(m)) && HardShotsInLine(player).Count == 0)
+        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m)
+            && (!_roles.Monsters.ShootsFar(m) || HardShotsInLine(player).Exists(s => s.Id == m.Id))))
             return false;
         if (_heldSince is not { } since || Now() - since > 2 * LongestHeld)
             _heldSince = since = Now();
