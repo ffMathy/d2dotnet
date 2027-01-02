@@ -103,7 +103,8 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   three times over beside what repairs and potions cost: to town by portal, brought back, and back through the same portal, once in ten minutes at most.
 - **Gear worn below half its durability** is repaired at the town's smith. When something worn has spent charges of a skill, such as a wand
   of Lower Resist on the weapon swap, only what is worn down is repaired, piece by piece: repairing everything fills the charges too,
-  which can cost more than another wand.
+  which can cost more than another wand. A staff of Teleport, which hardly any shop has, is filled by the smith once a quarter of its charges
+  or fewer are left and the character has three times the 26,000 gold it can cost.
 - **On a trip to town for potions** the town's healer is seen first when the character or the mercenary is hurt: what the healer heals takes no potion.
   With a curse on that multiplies the damage they take, their portal beside them and no monster near, the character goes to the healer to have it lifted.
 - **A mercenary whom a boss kills within two minutes** of being brought back is not worth farming gold for: the character tries the boss without them,

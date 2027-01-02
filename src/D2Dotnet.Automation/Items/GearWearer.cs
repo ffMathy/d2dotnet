@@ -389,6 +389,14 @@ public sealed partial class GearWearer
         return false;
     }
 
+    /// <summary>The other hands in use, and what was known of the weapons in them forgotten.</summary>
+    internal async Task<bool> ChangeHandsAsync(CancellationToken cancellationToken)
+    {
+        var swapped = await SwapHandsAsync(cancellationToken).ConfigureAwait(false);
+        _weapons.Forget();
+        return swapped;
+    }
+
     // The other hands in use: what was in hand is on the swap then. Bare hands on both show nothing, and the cap is waited out. False when the key was not taken: the wand would go in place of their weapon.
     private async Task<bool> SwapHandsAsync(CancellationToken cancellationToken)
     {

@@ -2123,3 +2123,14 @@ D2Dotnet.Automation.Navigation.SidestepStuckHandler.LeftAlone.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.HopWithStaff.get -> System.Func<D2Dotnet.Point, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
 D2Dotnet.Automation.Town.TownPortalRoles.HopWithStaff.init -> void
 D2Dotnet.Automation.Combat.StandInVain.GotPast() -> void
+D2Dotnet.Automation.Items.SwapHands
+D2Dotnet.Automation.Items.SwapHands.<Clone>$() -> D2Dotnet.Automation.Items.SwapHands!
+D2Dotnet.Automation.Items.SwapHands.Doing.get -> string!
+D2Dotnet.Automation.Items.SwapHands.Equals(D2Dotnet.Automation.Items.SwapHands? other) -> bool
+D2Dotnet.Automation.Items.SwapHands.SwapHands() -> void
+override D2Dotnet.Automation.Items.SwapHands.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.SwapHands.GetHashCode() -> int
+override D2Dotnet.Automation.Items.SwapHands.ToString() -> string!
+static D2Dotnet.Automation.Items.SwapHands.operator !=(D2Dotnet.Automation.Items.SwapHands? left, D2Dotnet.Automation.Items.SwapHands? right) -> bool
+static D2Dotnet.Automation.Items.SwapHands.operator ==(D2Dotnet.Automation.Items.SwapHands? left, D2Dotnet.Automation.Items.SwapHands? right) -> bool
+static D2Dotnet.Automation.Items.GearWearerHandler.Handle(D2Dotnet.Automation.Items.SwapHands! command, D2Dotnet.Automation.Items.GearWearer! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!

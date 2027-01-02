@@ -121,11 +121,12 @@ public sealed partial class RepairService : IRepairBudget
         // (Throws are filled again at any visit, not only below half: thrown to the last one in the field, the character has no attack.)
         var spent = _gear.ThrowsLeft(Equipped()) < WeaponSkills.RefillThrowsBelow;
         var worn = Wanted(spent ? 0 : lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold);
-        if (!worn && CarriedToRepair(gold).Count == 0)
+        var spentStaff = StaffToFill(gold);
+        if (!worn && spentStaff is null && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         // (What their repairs have cost; before the first is seen, what the character carries anyway.)
-        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(_shops.RepairReserve is > 0 and var known ? known : GoldService.CarryFloat), cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(Math.Max(spentStaff is null ? 0 : FillingCosts, _shops.RepairReserve is > 0 and var known ? known : GoldService.CarryFloat)), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -139,7 +140,64 @@ public sealed partial class RepairService : IRepairBudget
         if (worn)
             await RepairWornAsync(ui, smith, lowest, cancellationToken).ConfigureAwait(false);
         await RepairCarriedAsync(ui, smith, cancellationToken).ConfigureAwait(false);
+        if (spentStaff is not null)
+            await FillStaffAsync(ui, smith, spentStaff, cancellationToken).ConfigureAwait(false);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // What filling a staff's charges is taken to cost at most: with a wand of Lower Resist on the swap the smith took 102,597 gold for it and a pair of gloves (run4551 22:54:26, 30 December
+    // 2026), and skills.txt's "cost add" weighs Lower Resist 64,000, Teleport 16,000.
+    private const int FillingCosts = BaseHunter.TeleportStaffCosts;
+
+    private DateTime _noFillingUntil = DateTime.MinValue;
+
+    // (One staff in some 270 has Teleport: another takes hours of new games to find, where a wand of Lower Resist is soon bought for less than filling it.)
+    private Item? StaffToFill(int gold) => Now() < _noFillingUntil ? null : StaffToFill(Equipped(), gold);
+
+    /// <summary>
+    /// The staff of Teleport on the weapon swap that a smith should fill: a quarter of its charges or fewer left, with three times the <paramref name="gold"/> it can cost; null for none.
+    /// </summary>
+    internal static Item? StaffToFill(IEnumerable<Item> worn, int gold) =>
+        gold < 3 * FillingCosts ? null
+            : worn.FirstOrDefault(i => WeaponSkills.IsOnSwap(i) && !i.IsEthereal && Teleports(i) is { Most: > 0 } charges && charges.Left * 4 <= charges.Most);
+
+    private static (int Left, int Most)? Teleports(Item item) =>
+        item.Stats.Concat(item.BaseStats).Where(s => s.Id == StatId.ItemChargedSkill && s.Layer >> 6 == (int)SkillId.Teleport)
+            .Select(s => ((int, int)?)(s.Value & 0xFF, s.Value >> 8)).FirstOrDefault();
+
+    // The smith's shop open: the staff taken in hand, where it can be clicked, filled by the button for one item, and the character's own weapons taken in hand again.
+    private async Task FillStaffAsync(GameUi ui, MonsterId smith, Item staff, CancellationToken cancellationToken)
+    {
+        int Purse() => _reader.ReadInventory() is var purse ? purse.Gold + purse.StashGold.Sum() : 0;
+        Item? Held() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == staff.Id);
+        var (before, left) = (Purse(), Teleports(staff)?.Left ?? 0);
+        var filled = false;
+        if (await _roles.Bus.InvokeAsync<bool>(new SwapHands(), cancellationToken).ConfigureAwait(false))
+        {
+            try
+            {
+                var hand = QuestWeapons.SlotRects[GearSlot.Weapon];
+                filled = await RepairPieceAsync(ui, (hand.X + hand.Width / 2, hand.Y + hand.Height / 2),
+                    () => Held() is { } now && Teleports(now)?.Left > left, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                // (Never into a fight with the staff in hand: pressed again when the first press was lost.)
+                for (var n = 0; n < 2 && Held() is { } held && !WeaponSkills.IsOnSwap(held); n++)
+                    await _roles.Bus.InvokeAsync<bool>(new SwapHands(), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        if (filled)
+        {
+            await WaitAsync(() => Purse() < before, 1.5, cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"The {staff.Class} on the weapon swap filled at {smith}: {left} -> {(Held() is { } now ? Teleports(now)?.Left : null)} charges of Teleport, for {before - Purse():N0} gold.");
+            _roles.Proof.Proof("the staff of Teleport filled");
+            return;
+        }
+
+        _noFillingUntil = Now().AddMinutes(30);
+        _roles.Proof.Failure($"Could not fill the {staff.Class}'s charges of Teleport at {smith} (gold {before:N0}).");
     }
 
     // The broken items the character carries that would be worn once repaired, the best first (one for each slot), but those the smith
