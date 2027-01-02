@@ -605,6 +605,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         && (_roles.Monsters.Enemies(standing.Position, ClearToOpen).Count(m => m.Position.DistanceTo(here.Position) > UponThem) < Crowd
             || here.Position.DistanceTo(standing.Position) <= SoonerThanAnother && _roles.Monsters.Enemies(here.Position, UponThem).Any());
 
+    // A pack this near is met within a second, with the character running at it and it at the character.
+    private const int AboutToMeet = 18;
+
     // The steps walked in the time another portal is cast in and rises, about a second.
     private const int SoonerThanAnother = 8;
 
@@ -871,8 +874,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (Before a pack that strikes hard as near as in a fight: of 337 flights on foot to a portal within 15 steps five were lost, of two to one 16 off with a crowd about both; runs 4640 to
         // 4704. Seven dead in Baal's throne room, and four Soul Killers met 27 steps on, no other opened on the way as the last was within 25: the game left; run4704 18:19:47-18:19:51,
         // 2 January 2027.)
+        // (And once such a pack is about to be met, one no farther than another takes to open: seen 26 off, the portal opened there and then, and met 26 steps past it. Of the flights after
+        // one opened with the nearest 24 to 28 off 12 of 30 came out of the game, with it 14 to 18 off 4 of 34; runs 4650 to 4707. A unique Serpent Magus and its pack in Baal's throne
+        // room: run4707 18:56:47-18:56:52, 2 January 2027.)
+        var hard = _roles.Monsters.Enemies(player.Position, FoughtHere).Where(m => _roles.Monsters.StrikesHard(player, m)).ToList();
+        var near = hard.Exists(m => m.Position.DistanceTo(player.Position) <= AboutToMeet) ? SoonerThanAnother : ByOwnPortalInAFight;
         if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore
-            || StandsWithin(player, within) && (hops || StandsWithin(player, ByOwnPortalInAFight) || _roles.Monsters.Enemies(player.Position, FoughtHere).Count(m => _roles.Monsters.StrikesHard(player, m)) < APack)
+            || StandsWithin(player, within) && (hops || StandsWithin(player, near) || hard.Count < APack)
             || ScrollsCarried() <= ScrollsKept)
             return;
         // (On foot as near as in a fight, StruckWithin: of 34 games left in runs 4690 to 4702, three came within 6 s of a portal not opened for the nearest 12 or 13 off, the last one far

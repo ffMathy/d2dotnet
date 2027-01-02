@@ -719,11 +719,14 @@ public sealed class TownPortalTests
 
     // (Four Soul Killers met with the last portal 27 behind, within 25 as they came in sight; run4704 18:19:49, 2 January 2027.)
     [Theory]
-    [InlineData(20, 3, true, true)]
-    [InlineData(20, 3, false, false)] // these do not strike hard
-    [InlineData(20, 2, true, false)] // no pack
-    [InlineData(14, 3, true, false)] // near enough to flee to
-    public async Task Before_a_pack_that_strikes_hard_another_portal_is_opened_sooner(int behind, int about, bool hard, bool opened)
+    [InlineData(20, 3, true, 24, true)]
+    [InlineData(20, 3, false, 24, false)] // these do not strike hard
+    [InlineData(20, 2, true, 24, false)] // no pack
+    [InlineData(14, 3, true, 24, false)] // near enough to flee to
+    [InlineData(10, 3, true, 16, true)] // about to be met (run4707 18:56:49)
+    [InlineData(10, 2, true, 16, false)]
+    [InlineData(7, 3, true, 16, false)] // as soon walked to as another is open
+    public async Task Before_a_pack_that_strikes_hard_another_portal_is_opened_sooner(int behind, int about, bool hard, int off, bool opened)
     {
         var (service, legacy, game) = Make(new Taking(0.2));
         if (hard)
@@ -736,7 +739,7 @@ public sealed class TownPortalTests
         };
         var at = game.Player.Position;
         game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
-        game.Monsters = [.. Enumerable.Range(1, about).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + 24, at.Y) })];
+        game.Monsters = [.. Enumerable.Range(1, about).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + off, at.Y) })];
         await service.BringPortalAlongAsync();
         Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
     }
