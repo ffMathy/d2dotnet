@@ -24,10 +24,15 @@ public sealed class MercenaryGuard(Lazy<MercenaryTender> tender, TimeProvider cl
     /// <summary>After <see cref="SurvivalGuard"/>: the character drinks before they do.</summary>
     public int Order => 1001;
 
+    /// <summary>Takes the mercenary home before they die, where a quest asks for it (null: never).</summary>
+    public Lazy<MercenarySaver>? Saver { get; init; }
+
     /// <inheritdoc/>
     public void Check(HeartbeatContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (!context.State.Menus.LoadingScreen && busy?.Invoke() != true && !DeathGuard.IsDead(context.Player))
+            Saver?.Value.Look(context.Player);
         if (context.Player is var character && (character.Area == AreaId.None || character.Area.IsTown() || DeathGuard.IsDead(character)) || busy?.Invoke() == true
             || context.State.Menus.LoadingScreen || clock.GetUtcNow().UtcDateTime - tender.Value.LastTended < Every)
             return;

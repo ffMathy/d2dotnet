@@ -163,15 +163,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     private const int MercenarySaved = 50;
 
     // And from those the character hurts too, whose end may come first: later.
-    private const int MercenarySavedFromOthers = 35;
+    private const int MercenarySavedFromOthers = Survival.MercenarySaver.SavedAt;
 
     // But not at once again: the character kills these by staying.
     // (Seven Serpent Magi round the portal, the mercenary from full life to 35 % three seconds after they were back, home again, and not one killed in either visit: run4717
     // 21:02:22-21:02:52, 2 January 2027.)
-    internal static readonly TimeSpan StaysAtLeast = TimeSpan.FromSeconds(12);
-
     /// <summary>Whether the character stays and fights on though the mercenary may die: home for them last time too, and back for only <paramref name="stayed"/>, from monsters the character hurts.</summary>
-    internal static bool StaysAllTheSame(bool tookThemHome, TimeSpan stayed, int unhurt) => unhurt == 0 && tookThemHome && stayed < StaysAtLeast;
+    internal static bool StaysAllTheSame(bool tookThemHome, TimeSpan stayed, int unhurt) => unhurt == 0 && tookThemHome && stayed < Survival.MercenarySaver.StaysAtLeast;
 
     /// <summary>Whether the character goes home through a portal to save their mercenary: at <paramref name="life"/> percent, <paramref name="about"/> monsters about and <paramref name="unhurt"/> of them such that only the mercenary hurts.</summary>
     internal static bool SavesMercenary(int? life, int about, int unhurt, int portals) =>

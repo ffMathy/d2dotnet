@@ -143,6 +143,9 @@ public sealed class ActQuestRoles
     /// <summary>The same where only the mercenary can win the fight under way, however lately they were brought back; null when they live, or it is not paid for (null: never asked).</summary>
     public Func<string?>? BringBackMercenaryNow { get; init; }
 
+    /// <summary>Has the mercenary taken home before they die until what it returns is disposed (null: never).</summary>
+    public Func<IDisposable>? SavingMercenary { get; init; }
+
     /// <summary>Told before the town visit that comes before a boss, with the level it is in where that is known, so that a dead mercenary is brought back there (null: not told).</summary>
     public Action<AreaId?>? BossNext { get; init; }
 

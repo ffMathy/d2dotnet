@@ -65,6 +65,8 @@ public sealed class EveOfDestruction : QuestActivity
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
             q.Log("Eve of Destruction: to Baal's throne.");
+            // (The mercenary alone hurts some of what Baal sends: they are to come there alive. In the throne room the waves' tactic sees to it.)
+            using var saving = bot.Acts.SavingMercenary?.Invoke();
             await bot.TravelAsync(AreaId.ThroneOfDestruction, cancellationToken).ConfigureAwait(false);
         }
 

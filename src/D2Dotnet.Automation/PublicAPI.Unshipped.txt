@@ -2197,3 +2197,11 @@ D2Dotnet.Automation.Combat.AreaClearer.HoldAura.get -> System.Func<System.Thread
 D2Dotnet.Automation.Combat.AreaClearer.HoldAura.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenaryNow.get -> System.Func<string?>?
 D2Dotnet.Automation.Quests.ActQuestRoles.BringBackMercenaryNow.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.SavingMercenary.get -> System.Func<System.IDisposable!>?
+D2Dotnet.Automation.Quests.ActQuestRoles.SavingMercenary.init -> void
+D2Dotnet.Automation.Survival.MercenaryGuard.Saver.get -> System.Lazy<D2Dotnet.Automation.Survival.MercenarySaver!>?
+D2Dotnet.Automation.Survival.MercenaryGuard.Saver.init -> void
+D2Dotnet.Automation.Survival.MercenarySaver
+D2Dotnet.Automation.Survival.MercenarySaver.During() -> System.IDisposable!
+D2Dotnet.Automation.Survival.MercenarySaver.Look(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Survival.MercenarySaver.MercenarySaver(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, System.TimeProvider! clock) -> void

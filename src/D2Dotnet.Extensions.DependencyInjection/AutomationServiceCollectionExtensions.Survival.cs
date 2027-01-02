@@ -53,6 +53,7 @@ public static partial class AutomationServiceCollectionExtensions
             return new MercenaryTender(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<MercenaryState>(), sp.Get<MonsterQueries>(),
                 moment => proof.Proof(moment), sp.Get<IRestockPlan>(), sp.Log<MercenaryTender>());
         });
+        services.TryAddSingleton(sp => new MercenarySaver(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<IGameClock>().Time));
         services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
             sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<IMessageBus>(), sp.ReadCharacter(), sp.Log<FieldUpkeep>())
         {
