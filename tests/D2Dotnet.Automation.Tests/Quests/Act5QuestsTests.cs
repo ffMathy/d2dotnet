@@ -385,7 +385,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo Harrogath", "TalkTo Drehya 6", "UseObject PermanentTownPortal", "TravelTo HallsOfVaught", "WalkTo (1400, 1000) within 20",
+            "ReturnThroughPortal NihlathaksTemple", "ReturnThroughPortal HallsOfAnguish", "TravelTo Harrogath", "TalkTo Drehya 6", "UseObject PermanentTownPortal", "TravelTo HallsOfVaught", "WalkTo (1400, 1000) within 20",
             "FightBoss Nihlathak", "Proof Nihlathak killed", "FightNearby 20", "PickUpNearby 30", "TravelTo Harrogath", "TalkTo Drehya 6",
         ], bot.Calls);
         Assert.Equal(
@@ -434,7 +434,19 @@ public sealed class Act5QuestsTests
         await new BetrayalOfHarrogath(services).RunAsync(Context);
 
         Assert.Equal(["TravelTo Harrogath", "TalkTo Drehya 6", "TalkTo Drehya 6", "TalkTo Drehya 6", "UseObject PermanentTownPortal", "TravelTo HallsOfVaught"],
-            bot.Calls.Take(6));
+            bot.Calls.Skip(2).Take(6));
+    }
+
+    // (Seven seconds to Anya's portal, their own standing in town; run4667 11:11:47, 2 January 2027.)
+    [Fact]
+    public async Task Home_from_the_temple_the_character_goes_back_through_their_own_portal()
+    {
+        var (bot, services, _) = World();
+        bot.PortalBackTo = AreaId.NihlathaksTemple;
+
+        await new BetrayalOfHarrogath(services).RunAsync(Context);
+
+        Assert.Equal(["ReturnThroughPortal NihlathaksTemple", "TravelTo HallsOfVaught"], bot.Calls.Take(2));
     }
 
     // (Harrogath searched for Anya, who was still in the Frozen River: run4520 15:36:25-15:38:25, 30 December 2026.)

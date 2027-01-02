@@ -352,6 +352,42 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(next));
     }
 
+    // (Two seconds without a hammer in the midst of Pindleskin's pack, 28 % of their life taken meanwhile; run4667 11:12:34-11:12:36, 2 January 2027.)
+    [Fact]
+    public async Task Struck_while_waiting_for_the_pack_to_follow_the_character_waits_no_longer()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var cells = new ushort[200 * 200];
+        for (var at = 0; at < cells.Length; at++)
+        {
+            var (cx, cy) = (at % 200, at / 200);
+            if (!(cy >= y - 1 && cy <= y + 2 && cx >= x - 13) && !(cx >= x - 13 && cx <= x - 10 && cy >= y - 1))
+                cells[at] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        }
+
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.World.Monsters.AddRange(Enumerable.Range(0, 4).Select(i => Foe((uint)(i + 1), new Point(x + 4 + 2 * i, y))));
+        f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]) };
+        f.Clock.OnWait = () =>
+        {
+            if (f.Clock.Waits[^1] == "OutOfTheCorner.TheyFollow")
+                f.Roles.Character = f.Roles.Character with { Stats = new StatList([new Stat(StatId.Life, 72), new Stat(StatId.MaxLife, 100)]) };
+        };
+        var context = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        f.Movement.OnTheWay = () =>
+        {
+            f.Roles.Character = f.Roles.Character with { Position = context.Session.BlockedSpots.Single() };
+            return Task.CompletedTask;
+        };
+        var began = f.Clock.Fake.GetUtcNow();
+        Assert.Equal(TacticResult.Handled, await new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers).TryAsync(context));
+        Assert.Contains("OutOfTheCorner.TheyFollow", f.Clock.Waits);
+        Assert.InRange((f.Clock.Fake.GetUtcNow() - began).TotalMilliseconds, 1, 200);
+    }
+
     // (Ten Venom Lords about them, 5.3 s of steps for a shot at one and not a hammer thrown: run3965 00:02:50, 24 December 2026.)
     [Fact]
     public async Task With_several_on_the_hammers_way_they_are_thrown_from_there_whoever_the_target_is()

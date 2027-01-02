@@ -243,7 +243,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The objects the character uses: walked up to and clicked through the game's memory.
         services.TryAddSingleton(sp => new ObjectInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Log<ObjectInteractor>())
-        { Steps = sp.Get<StepScope>(), Ready = ct => ReadyToLeaveTownAsync(sp, ct) });
+        { Steps = sp.Get<StepScope>(), Ready = ct => ReadyToLeaveTownAsync(sp, ct), Transitions = sp.Get<IAreaTransitionWaiter>() });
         services.TryAddRole<IObjectUse, ObjectInteractor>();
         // The town NPCs: their dialogs opened and closed.
         services.TryAddSingleton(sp => new NpcInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),

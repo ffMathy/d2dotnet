@@ -174,8 +174,8 @@ public sealed class Act1QuestsTests
         Assert.Equal([MonsterId.Akara], quest.RewardGivers);
         await quest.RunAsync(Context);
 
-        Assert.Equal(["KeepQuestItem ScrollOfInifuss", "TravelTo RogueEncampment", "TalkTo Akara 4", "TravelTo StonyField", "WalkTo (1200, 1200) within 8", "FightNearby 25"],
-            bot.Calls.Take(6));
+        Assert.Equal(["KeepQuestItem ScrollOfInifuss", "ReturnThroughPortal Tristram", "TravelTo RogueEncampment", "TalkTo Akara 4", "TravelTo StonyField", "WalkTo (1200, 1200) within 8", "FightNearby 25"],
+            bot.Calls.Take(7));
         Assert.Equal(5, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Equal(
         [
@@ -382,7 +382,7 @@ public sealed class Act1QuestsTests
 
         await new SearchForCain(services, progress).RunAsync(Context);
 
-        Assert.Equal(["KeepQuestItem ScrollOfInifuss", "TravelTo StonyField"], bot.Calls.Take(2));
+        Assert.Equal(["KeepQuestItem ScrollOfInifuss", "ReturnThroughPortal Tristram", "TravelTo StonyField"], bot.Calls.Take(3));
 
         var (inTristram, tristramServices, _) = World(AreaId.Tristram);
         CairnWorld(inTristram);

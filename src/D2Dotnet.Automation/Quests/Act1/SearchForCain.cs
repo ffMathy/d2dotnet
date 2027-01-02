@@ -86,7 +86,8 @@ public sealed class SearchForCain : QuestActivity
     {
         var bot = Services;
         Log($"{Quest}: status {bot.QuestState(Quest)} ({(ushort)bot.QuestState(Quest):X4}).");
-        if (bot.Player().Area != AreaId.Tristram)
+        // (Nor the stones again with their own portal to Tristram standing in town.)
+        if (bot.Player().Area != AreaId.Tristram && !await bot.ReturnThroughPortalAsync(AreaId.Tristram, cancellationToken).ConfigureAwait(false))
         {
             // Once the stones opened, the key is gone and the stones open again without it (in any later game). Never opened by
             // what is noted, the scroll comes first: only the key opens them the first time. The stones without either are the last
@@ -159,7 +160,7 @@ public sealed class SearchForCain : QuestActivity
     // (The journey and the walk to the stones nested.)
     public async Task EnterTristramAsync(CancellationToken cancellationToken = default)
     {
-        if (Services.Player().Area != AreaId.Tristram)
+        if (Services.Player().Area != AreaId.Tristram && !await Services.ReturnThroughPortalAsync(AreaId.Tristram, cancellationToken).ConfigureAwait(false))
         {
             await OpenThePortal(cancellationToken: cancellationToken).ConfigureAwait(false);
         }

@@ -73,6 +73,9 @@ public sealed class OutOfTheCorner : IFightTactic
     // How near a step of the way one stands whose body is in it, in subtiles.
     private const double BodyWithin = 1.5;
 
+    // So much of their life gone from one look to the next, in hundredths, is a blow.
+    private const int Blow = 5;
+
     // No place is taken at arm's length of one of them.
     private const double ArmsLength = 2;
 
@@ -155,13 +158,17 @@ public sealed class OutOfTheCorner : IFightTactic
         CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {(back ? "back where they follow, " : "")}{player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
         if (!back)
             return TacticResult.Handled;
-        var (came, left, first, last) = (false, false, (double?)null, 0d);
+        var (came, left, struck, first, last, life) = (false, false, false, (double?)null, 0d, _player.Player().LifePercent ?? 0);
         if (there)
         {
             var (nearest, since) = (double.PositiveInfinity, _clock.Time.GetUtcNow());
             await _clock.UntilAsync(() =>
             {
-                var at = _player.Player().Position;
+                var (at, now) = (_player.Player().Position, _player.Player().LifePercent ?? 0);
+                // (Waited for no longer once they strike the character: two seconds stood without a hammer, Pindleskin's pack 4 off taking 28 % in one blow in the midst of
+                // them; run4667 11:12:34-11:12:36, 2 January 2027.)
+                struck = now <= life - Blow;
+                life = now;
                 var followers = _monsters.Enemies(at, PackWithin + (int)player.Position.DistanceTo(way[^1])).ToList();
                 came = followers.Any(m => HammerPositioning.Passes(at, m.Position, grid, _monsters.HitWithin(m)));
                 // (Nobody is left to come: the mercenary killed the last of them.)
@@ -170,7 +177,7 @@ public sealed class OutOfTheCorner : IFightTactic
                 first ??= last;
                 if (last <= nearest - 1)
                     (nearest, since) = (last, _clock.Time.GetUtcNow());
-                return came || left || _clock.Time.GetUtcNow() - since >= NobodyNearer && MercenaryOff(at) is null or <= MercenaryBack;
+                return came || left || struck || _clock.Time.GetUtcNow() - since >= NobodyNearer && MercenaryOff(at) is null or <= MercenaryBack;
             }, MostWaitedFor + MercenaryASubtile * (Mercenary is null ? 0 : player.Position.DistanceTo(way[^1])), "OutOfTheCorner.TheyFollow", cancellationToken).ConfigureAwait(false);
         }
 
@@ -179,7 +186,7 @@ public sealed class OutOfTheCorner : IFightTactic
         if (!came && !left)
         {
             _nobodyCame = (player.Area, player.Position, _clock.Time.GetUtcNow());
-            CombatLog.Line(_logger, $"Nobody followed {player.Position.DistanceTo(way[^1]):F0} off{(first is null ? "" : $", the nearest {first:F1} away and then {last:F1}")}{(MercenaryOff(_player.Player().Position) is { } off ? $", the mercenary {off:F0} away" : "")}: not back from there again for {NotAgainFor.TotalSeconds:F0} s.");
+            CombatLog.Line(_logger, $"{(struck ? "Struck while waiting for them" : "Nobody followed")} {player.Position.DistanceTo(way[^1]):F0} off{(first is null ? "" : $", the nearest {first:F1} away and then {last:F1}")}{(MercenaryOff(_player.Player().Position) is { } off ? $", the mercenary {off:F0} away" : "")}: not back from there again for {NotAgainFor.TotalSeconds:F0} s.");
         }
 
         return TacticResult.Handled;

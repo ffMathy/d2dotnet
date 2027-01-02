@@ -1291,6 +1291,42 @@ public sealed partial class InteractionTests
         Assert.Equal([false, true], over);
     }
 
+    // (Two seconds of keys into the loading screen of Nihlathak's Temple; run4667 11:11:19, 2 January 2027.)
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task The_loading_screen_behind_an_object_that_leads_elsewhere_is_waited_out(bool leads, int waits)
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.Harrogath;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.PermanentTownPortal, Position = new Point(101, 100), IsSelectable = true });
+        var loading = new Loading();
+        var objects = new ObjectInteractor(f.Movement.Heart, f.Movement, f.Movement, f.Navigation, f.Navigation, f.Navigation, f.Navigation.Proof, RecordingBus.Of(_ => { }),
+            f.Scene.Reader, new GameDatabase(new NoFiles()), f.Clock, f.ObjectLines) { Transitions = loading };
+        Assert.True(await objects.UseObjectAsync(ObjectId.PermanentTownPortal, until: () =>
+        {
+            if (leads)
+                f.Movement.Area = AreaId.NihlathaksTemple;
+            return true;
+        }));
+        Assert.Equal(waits, loading.Waits);
+    }
+
+    private sealed class Loading : D2Dotnet.Automation.Navigation.IAreaTransitionWaiter
+    {
+        public int Waits { get; private set; }
+
+        public Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default)
+        {
+            Waits++;
+            return Task.CompletedTask;
+        }
+    }
+
     // (Seven seconds of casting beyond Anya's portal, the dead there coming; run4409 06:49:54, 29 December 2026.)
     [Theory]
     [InlineData(AreaId.Harrogath, ObjectId.PermanentTownPortal, true)]

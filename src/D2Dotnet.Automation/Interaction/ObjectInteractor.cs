@@ -45,6 +45,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     /// <summary>What the character puts on and calls in town before a red portal takes them out of it (null: nothing).</summary>
     public Func<CancellationToken, Task>? Ready { get; init; }
 
+    /// <summary>The loading screen waited out behind an object that leads to another area (null: not waited for).</summary>
+    public Navigation.IAreaTransitionWaiter? Transitions { get; init; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
     private readonly IPlayerGrid _grid;
@@ -197,6 +200,10 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                     // (From where, beside where the clicks that do nothing are made from: a Casket's did nothing eight times from 4 away
                     // and opened from the next side, run3907 10:09:24-10:18:40, 23 December 2026.)
                     Log($"The {target.Class} answered a click from {OffsetFrom(before, target)} of it (try {attempt + 1}, click {click + 1}, {(Now() - began).TotalMilliseconds:0} ms after it).");
+                    // (In the new area by the game's memory, its loading screen still up: for two seconds no key was taken in Nihlathak's Temple, and the character's auras
+                    // were given up on for ten more, into the fight with Pindleskin; run4667 11:11:19-11:11:31, 2 January 2027.)
+                    if (Transitions is { } transitions && Player().Area != before.Area)
+                        await transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
                     return true;
                 }
 
