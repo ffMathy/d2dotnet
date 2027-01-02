@@ -1136,6 +1136,9 @@ public sealed partial class FightEngineTests
         /// <summary>What else happens as a blink lands (the mercenary put down beside them).</summary>
         public Action<Point>? Landed { get; set; }
 
+        /// <summary>What happens on the way of a move: a monster in it fought, no way found.</summary>
+        public Func<Task>? OnTheWay { get; set; }
+
         public MobilityKind Kind { get; set; } = MobilityKind.Walk;
 
         /// <summary>A blink can be used (Teleport and the mana for it).</summary>
@@ -1151,7 +1154,13 @@ public sealed partial class FightEngineTests
 
         public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(to));
         public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(Escape(to));
-        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Move(request));
+        public async Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
+        {
+            var moved = Move(request);
+            if (OnTheWay is { } onTheWay)
+                await onTheWay();
+            return moved;
+        }
 
         public bool MoveTo(Point to) => true;
 

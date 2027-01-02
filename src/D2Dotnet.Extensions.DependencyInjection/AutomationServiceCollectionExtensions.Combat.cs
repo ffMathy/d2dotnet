@@ -381,7 +381,10 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Steps = sp.Get<StepScope>(), Portal = area => sp.Get<PortalTracker>().Opened is { } open && open.Area == area ? open.At : null },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>(), Portal = p => PortalOnFoot(sp, p) }, profiles, ForCombatKinds.RangedKinds),
-            new OutOfTheCorner(monsters, movement, player, clock, reporter, profiles, sp.Log<OutOfTheCorner>()) { Steps = sp.Get<StepScope>() },
+            new OutOfTheCorner(monsters, movement, player, clock, reporter, profiles, sp.Log<OutOfTheCorner>())
+            {
+                Steps = sp.Get<StepScope>(), Mercenary = () => sp.Get<GameReader>().ReadMonsters().FirstOrDefault(m => m.IsMercenary),
+            },
             new PressingAttacker(monsters, attack, clock)
             {
                 Profiles = profiles, TrapsWork = traps.On, TrapsHurt = layTraps.Hurts, Logger = sp.Log<PressingAttacker>(),

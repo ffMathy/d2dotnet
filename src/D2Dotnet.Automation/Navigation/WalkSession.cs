@@ -75,6 +75,9 @@ public sealed class WalkSession
     /// <summary>The monsters met on this walk, which its way is weighed by.</summary>
     internal MetOnWay Met { get; } = new();
 
+    // How often those in the only way on were fought, and steps taken back from them, with none of them hurt.
+    internal int ClearedInVain { get; set; }
+
     /// <summary>What was used to get it out of the way on this walk (a barrel), once each.</summary>
     internal HashSet<D2Dotnet.Game.UnitId> Cleared { get; } = [];
 

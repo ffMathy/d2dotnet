@@ -144,6 +144,42 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(cleared == 1, grid.IsWalkable(new Point(104, 100)));
     }
 
+    // (A lone Black Locusts where no hammer comes, fought for the way four and a half minutes; run4640 01:45:38-01:50:11, 2 January 2027.)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // each fight's own walk to it is blocked by it again
+    public async Task One_in_the_only_way_on_that_no_fight_hurts_is_drawn_back_and_then_ends_the_walk(bool within)
+    {
+        var f = new Fixture();
+        f.Movement.Enemy = false;
+        f.Movement.More.Add(new Monster { Id = new UnitId(20), Class = MonsterId.Scarab, Position = new Point(104, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]) });
+        var (fights, ended) = (0, 0);
+        SidestepStuckHandler handler = null!;
+        var grid = WalkerTests.Corridor(99, 101);
+        async Task WalkAsync()
+        {
+            var session = new WalkSession(new Point(140, 100), "the way down");
+            for (var step = 1; step <= 20; step++)
+            {
+                session.Failures = step;
+                await handler.TryAsync(new StuckContext(grid, session, PathAhead()));
+            }
+        }
+
+        handler = new SidestepStuckHandler(f.Movement.Heart, f.Walking, new Random(1))
+        {
+            Monsters = f.Movement.Queries(true), Bus = RecordingBus.Of(command =>
+            {
+                fights++;
+                if (within && Record.ExceptionAsync(WalkAsync).GetAwaiter().GetResult() is NavigationStuckException)
+                    ended++;
+            }),
+        };
+        await Assert.ThrowsAsync<NavigationStuckException>(WalkAsync);
+        Assert.Equal(within ? 12 : 3, fights);
+        Assert.Equal(within ? 12 : 0, ended);
+    }
+
     // (The character's own bones in a lane of the Maggot Lair, taken for a wall, and the way given up for the town three times; run4567 04:17:44-04:20:22, 31 December 2026.)
     [Theory]
     [InlineData(MonsterId.BoneWall, 103, 0, true, 0)]

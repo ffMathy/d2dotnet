@@ -261,6 +261,29 @@ public sealed partial class FightEngineTests
         }
     }
 
+    // (A Sand Warrior in the way back, fought from within the walk, which stepped back again: fifteen fights deep, 75 s without a hammer; run4639 01:28:29, 2 January 2027.)
+    [Fact]
+    public async Task A_fight_on_the_way_back_through_a_tunnel_takes_no_step_back_of_its_own()
+    {
+        var f = new Fixture();
+        var phase = Profiles.Hammerdin.Phases[^1];
+        var hammers = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class, Style = phase.Style, Skills = phase.Skills }]);
+        var (x, y) = (f.Roles.Character.Position.X, f.Roles.Character.Position.Y);
+        var cells = new ushort[200 * 200];
+        for (var at = 0; at < cells.Length; at++)
+            if (at % 200 > x - 12 && (at / 200 < y - 1 || at / 200 > y + 2))
+                cells[at] = CollisionMap.BlockPlayer | CollisionMap.MissileBarrier;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        f.World.Monsters.AddRange(Enumerable.Range(0, 4).Select(i => Foe((uint)(i + 1), new Point(x + 4 + 2 * i, y))));
+        FightContext Fight() => new(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        var tactic = new OutOfTheCorner(f.Monsters, f.Movement, f.Roles.Heart, f.Clock, f.Reporter, hammers);
+        TacticResult? within = null;
+        f.Movement.OnTheWay = async () => within = await tactic.TryAsync(Fight());
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(Fight()));
+        Assert.Equal(TacticResult.Pass, within);
+        Assert.Single(f.Movement.Moves);
+    }
+
     // (Another tunnel of it, no room within 40 steps, but a corner 11 steps back: 50 s and no hammer thrown; run4636 00:47:13, 2 January 2027.)
     [Theory]
     [InlineData(true, 4, 4, 0, true)] // it leads on to the south: who follows comes from the north, on the hammers' way

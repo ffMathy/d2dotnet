@@ -595,6 +595,12 @@ public sealed class SidestepStuckHandler : IStuckHandler
             .Where(p => p.DistanceTo(here) is >= 3 and <= 10 && p.DistanceTo(bones) >= here.DistanceTo(bones) + 2 && grid.HasRoomToStand(p) && grid.IsWalkClear(here, p))
             .OrderByDescending(p => p.DistanceTo(bones)).Select(p => (Point?)p).FirstOrDefault();
 
+    // So often those in the only way on are fought with none of them hurt, and then so many steps are taken back from them; and so deep a fight for the way is fought within another.
+    // (A lone Black Locusts in a lane of the Maggot Lair where no hammer comes: "cleared from here" for four and a half minutes, each fight's own walk to it blocked by it again, until the
+    // watch over standing still ended the game; run4640 01:45:38-01:50:11, 2 January 2027.)
+    private const int VainClears = 3, StepsBackFromThem = 2, ClearsWithin = 2;
+    private int _clearing;
+
     // How near the spot ahead a monster stands that is what is in the way, and how far round them the fight goes.
     private const int InTheWay = 3, FoughtWithin = 12;
 
@@ -646,8 +652,34 @@ public sealed class SidestepStuckHandler : IStuckHandler
                     return await AsideAsync(context, here, ahead, cancellationToken).ConfigureAwait(false);
             }
 
-            NavigationLog.Line(_logger, $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}: cleared from here.");
-            await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
+            var those = $"{standing} monster{(standing == 1 ? "" : "s")} in the only way on at {here}";
+            var session = context.Session;
+            if (_clearing >= ClearsWithin || session.ClearedInVain >= VainClears)
+            {
+                if ((session.ClearedInVain = Math.Max(session.ClearedInVain, VainClears) + 1) > VainClears + StepsBackFromThem)
+                    throw new NavigationStuckException($"{those}, and nothing of the character's reaches them.");
+                if (BackFrom(grid, here, there.MinBy(m => m.Position.DistanceTo(here))!.Position) is not { } back)
+                    return StuckResolution.NotMine;
+                NavigationLog.Line(_logger, $"{those}, and none of them hurt from here: {back.DistanceTo(here):F0} back, so that they follow.");
+                await _steps.MarkAsync("back from those in the way, so that they follow", cancellationToken).ConfigureAwait(false);
+                await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
+                return StuckResolution.Handled;
+            }
+
+            NavigationLog.Line(_logger, $"{those}: cleared from here.");
+            var lives = there.ToDictionary(m => m.Id, m => m.LifePercent);
+            _clearing++;
+            try
+            {
+                await bus.InvokeAsync(new Combat.ClearAround(FoughtWithin), cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _clearing--;
+            }
+
+            var still = monsters.Enemies(here, 2 * FoughtWithin).Where(m => lives.ContainsKey(m.Id)).ToList();
+            session.ClearedInVain = still.Count == lives.Count && still.TrueForAll(m => m.LifePercent >= lives[m.Id]) ? session.ClearedInVain + 1 : 0;
             return StuckResolution.Handled;
         }
 
