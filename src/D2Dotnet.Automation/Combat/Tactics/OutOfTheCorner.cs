@@ -41,6 +41,16 @@ public sealed class OutOfTheCorner : IFightTactic
     // Those who follow come onto the hammers' way, and that ends the wait for them; a cap, for those who do not follow.
     private static readonly TimeSpan MostWaitedFor = TimeSpan.FromSeconds(3);
 
+    // One in the middle of a blow ends it before it follows: nobody nearer after so long, and nobody comes.
+    private static readonly TimeSpan NobodyNearer = TimeSpan.FromSeconds(1);
+
+    // A place nobody followed from is not gone back from again so soon.
+    private static readonly TimeSpan NotAgainFor = TimeSpan.FromSeconds(30);
+
+    // Where nobody followed last, and when. (Their mercenary held six Sand Warriors in the mouth of a tunnel: back round the corner seven times in 46 s, 3 s of waiting each, and
+    // nobody came; run4638 01:08:27-01:09:13, 2 January 2027.)
+    private (AreaId Area, Point From, DateTimeOffset At)? _nobodyCame;
+
     // A fight's steps out: where the first ended beside a wall again, or was blocked, one more.
     private const int MostSteps = 2;
 
@@ -102,6 +112,8 @@ public sealed class OutOfTheCorner : IFightTactic
         // scarabs that stood 14 away, and not one came; run4637 00:55:30-00:56:34, 2 January 2027.)
         if (near is null && !pack.Exists(m => m.Position.DistanceTo(player.Position) <= HammerPositioning.HitRange))
             return TacticResult.Pass;
+        if (near is null && _nobodyCame is { } last && last.Area == player.Area && last.From.DistanceTo(player.Position) <= PackWithin && _clock.Time.GetUtcNow() - last.At < NotAgainFor)
+            return TacticResult.Pass;
         if ((near ?? HammerPositioning.WayWhereTheyFollow(player.Position, grid, StepsBack, RoomWithin, [.. pack.Select(m => m.Position)],
                 session.BlockedSpots.Contains)) is not { } way)
             return TacticResult.Pass;
@@ -117,9 +129,29 @@ public sealed class OutOfTheCorner : IFightTactic
         if (!there)
             session.StepsOutOfTheCorner = MostSteps;
         CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {(back ? "back where they follow, " : "")}{player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
-        if (back && there)
-            await _clock.UntilAsync(() => _player.Player().Position is var at && _monsters.Enemies(at, HammerPositioning.HitRange).Any(m => HammerPositioning.Passes(at, m.Position, grid, _monsters.HitWithin(m))),
-                MostWaitedFor, "OutOfTheCorner.TheyFollow", cancellationToken).ConfigureAwait(false);
+        if (!back)
+            return TacticResult.Handled;
+        var came = false;
+        if (there)
+        {
+            var (nearest, since) = (double.PositiveInfinity, _clock.Time.GetUtcNow());
+            await _clock.UntilAsync(() =>
+            {
+                var at = _player.Player().Position;
+                var followers = _monsters.Enemies(at, PackWithin + (int)player.Position.DistanceTo(way[^1]));
+                came = followers.Any(m => HammerPositioning.Passes(at, m.Position, grid, _monsters.HitWithin(m)));
+                if (followers.Select(m => m.Position.DistanceTo(at)).DefaultIfEmpty(double.PositiveInfinity).Min() is var now && now <= nearest - 1)
+                    (nearest, since) = (now, _clock.Time.GetUtcNow());
+                return came || _clock.Time.GetUtcNow() - since >= NobodyNearer;
+            }, MostWaitedFor, "OutOfTheCorner.TheyFollow", cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!came)
+        {
+            _nobodyCame = (player.Area, player.Position, _clock.Time.GetUtcNow());
+            CombatLog.Line(_logger, $"Nobody followed {player.Position.DistanceTo(way[^1]):F0} off: not back from there again for {NotAgainFor.TotalSeconds:F0} s.");
+        }
+
         return TacticResult.Handled;
 
         bool IsThere(Point at) => back ? at.DistanceTo(way[^1]) < BodyWithin : HammerPositioning.IsOpen(at, grid);

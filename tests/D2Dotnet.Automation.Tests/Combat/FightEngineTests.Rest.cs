@@ -295,6 +295,10 @@ public sealed partial class FightEngineTests
         var spot = context.Session.BlockedSpots.Single();
         Assert.True(spot.X <= x - 10 && spot.Y > y + 2, $"{spot.X - x},{spot.Y - y}");
         Assert.True(HammerPositioning.Passes(spot, new Point(spot.X, spot.Y - 3), grid));
+        // Nobody came after them: not back from there again in the next fight, till a while later.
+        var next = new FightContext(f.Context(f.World.Monsters[0]).Session, f.Roles.Character, f.World.Monsters[0], () => grid);
+        next.Session.MovesWithoutAttack = steps;
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(next));
     }
 
     // (Ten Venom Lords about them, 5.3 s of steps for a shot at one and not a hammer thrown: run3965 00:02:50, 24 December 2026.)
