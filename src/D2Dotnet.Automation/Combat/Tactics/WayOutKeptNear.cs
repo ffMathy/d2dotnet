@@ -20,6 +20,10 @@ public sealed class WayOutKeptNear : IFightTactic
     // three times; with traps standing they fought on. run4485 02:54:17 and 02:54:47, run4486 03:05:42, 30 December 2026.)
     public Func<MainPlayer, Monster, bool>? NoTrapYet { get; init; }
 
+    /// <summary>Whether no monster sees the character where they stand: then the way out is opened at any life (null: only while they are well).</summary>
+    // (Round a corner from nine Black Souls at 51 % of their life, out again two seconds later with no way out opened, and the game left at 23 %; run4699 17:19:03, 2 January 2027.)
+    public Func<bool>? Unseen { get; init; }
+
     /// <summary>Opens the portal by <paramref name="open"/>.</summary>
     /// <param name="open">Opens another where the last is too far to flee to (<see cref="Town.TownPortalService.BringPortalIntoFightAsync"/>); false when none was opened.</param>
     public WayOutKeptNear(Func<CancellationToken, Task<bool>> open)
@@ -39,6 +43,6 @@ public sealed class WayOutKeptNear : IFightTactic
         // (Only until the fight's first attack: where no trap can be laid, something else is cast.)
         if (context.Session.Attacks == 0 && NoTrapYet?.Invoke(context.Player, context.Target) == true)
             return TacticResult.Pass;
-        return context.Player.LifePercent >= WellFrom && await _open(cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
+        return (context.Player.LifePercent >= WellFrom || Unseen?.Invoke() == true) && await _open(cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 }

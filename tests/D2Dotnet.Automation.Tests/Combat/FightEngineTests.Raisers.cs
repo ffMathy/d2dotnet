@@ -552,19 +552,20 @@ public sealed partial class FightEngineTests
     }
 
     [Theory]
-    [InlineData(88, true, true)]
-    [InlineData(60, true, false)] // no time for a portal's cast
-    [InlineData(88, false, false)] // their portal near still
-    public async Task A_portal_is_opened_in_the_fight_that_led_away_from_the_last_while_the_character_is_well(int life, bool opens, bool handled)
+    [InlineData(88, true, false, true)]
+    [InlineData(60, true, false, false)] // no time for a portal's cast
+    [InlineData(60, true, true, true)] // round a corner from all of them
+    [InlineData(88, false, false, false)] // their portal near still
+    public async Task A_portal_is_opened_in_the_fight_that_led_away_from_the_last_while_the_character_is_well_or_unseen(int life, bool opens, bool unseen, bool handled)
     {
         var f = new Fixture();
         var foe = Foe(1, new Point(108, 100));
         var asked = 0;
-        var tactic = new WayOutKeptNear(_ => Task.FromResult(++asked > 0 && opens));
+        var tactic = new WayOutKeptNear(_ => Task.FromResult(++asked > 0 && opens)) { Unseen = () => unseen };
         var session = f.Context(foe);
         var character = FakeGame.Alive(D2Dotnet.AreaId.FrozenRiver, life);
         Assert.Equal(handled ? TacticResult.Handled : TacticResult.Pass, await tactic.TryAsync(new FightContext(session.Session, character, foe, f.Roles.GridHere)));
-        Assert.Equal(life >= 70 ? 1 : 0, asked);
+        Assert.Equal(life >= 70 || unseen ? 1 : 0, asked);
     }
 
     // (Opened while the pack ran up and no trap stood, each of three ended in a flight 2 to 4 s later: run4486 03:05:42, 30 December 2026.)

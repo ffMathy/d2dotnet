@@ -498,7 +498,7 @@ when the monsters are no danger to the character.
   shot takes a tenth of the character's life or more, such as Black Souls, are enough from twice as far. One that only looks dangerous is come back to through the portal.
   In a level where a fight can send them home, one who walks opens another portal ahead of a fight when the last is over a second's run behind: for three monsters in sight, for a champion or a named one, or for a single
   monster that strikes hard, as none can be opened in peace once it is in reach. With one whose shots hit hard in clear line, such as a Black Soul, the character steps behind a wall near by first, or goes on until out of
-  its line, for five seconds at most.
+  its line, for five seconds at most. In a fight, a corner that hides them from every monster is where a way out is opened too, however little life is left.
   Their tome of town portals is filled again on every visit to town where it holds fewer than 8, and kept full while their portal
   is brought along through a level. With no portal at all the character
   runs back to town; when that walk gets them nowhere, the character leaves the game, and the new one starts in town.

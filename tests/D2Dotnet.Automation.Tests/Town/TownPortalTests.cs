@@ -811,6 +811,31 @@ public sealed class TownPortalTests
         Assert.Equal(!wall, game.Player.Position == at);
     }
 
+    // (Round a corner from nine Black Souls within 10, and no way out opened there: run4699 17:19:03, 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(MonsterId.BlackSoul2, 8, true, true, true)]
+    [InlineData(MonsterId.BlackSoul2, 8, false, false, false)]
+    [InlineData(MonsterId.BlackSoul2, 4, true, false, true)] // at arm's length, if behind a wall
+    [InlineData(MonsterId.BloodLord6, 8, true, true, false)] // these walk round it and strike
+    public async Task Round_a_corner_from_those_that_shoot_a_way_out_is_opened(MonsterId who, int off, bool wall, bool unseen, bool opened)
+    {
+        var (service, legacy, game) = Make(data: GoldenGame.Install!.Data, lairs: new RetreatOptions { HitAndRunAreas = new HashSet<AreaId> { AreaId.WorldstoneKeepLevel2 } });
+        game.Player = FakeGame.Alive(AreaId.WorldstoneKeepLevel2);
+        var at = game.Player.Position;
+        var cells = new ushort[200 * 200];
+        for (var y = at.Y - 20; wall && y < at.Y + 20; y++)
+            cells[y * 200 + at.X + 2] = CollisionMap.BlockWalking | CollisionMap.MissileFlight;
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.WorldstoneKeepLevel2, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.Monsters = [.. Enumerable.Range(1, 3).Select(n => Monster(n, who, MonsterType.Normal) with { Position = new Point(at.X + off, at.Y) })];
+        Assert.Equal(unseen, service.SeenByNone());
+        Assert.Equal(opened, await service.BringPortalIntoFightAsync());
+    }
+
     // (43 steps behind a walker among four of the High Council: run4355 14:37:49, 28 December 2026.)
     [Theory]
     [InlineData(true, 43, true)]

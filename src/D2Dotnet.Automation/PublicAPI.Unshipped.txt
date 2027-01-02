@@ -1891,6 +1891,7 @@ override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.BossLevel.get -> D2Dotnet
 D2Dotnet.Automation.Navigation.RunPast.PortalWaits.get -> System.Func<bool>?
 D2Dotnet.Automation.Navigation.RunPast.PortalWaits.init -> void
 D2Dotnet.Automation.Town.TownPortalService.WaitsForRoom() -> bool
+D2Dotnet.Automation.Town.TownPortalService.SeenByNone() -> bool
 D2Dotnet.Automation.Navigation.RunPast.ForGood.get -> System.Func<D2Dotnet.Game.MainPlayer!, bool>?
 D2Dotnet.Automation.Navigation.RunPast.ForGood.init -> void
 D2Dotnet.Automation.Combat.BuffMoment.Running = 4 -> D2Dotnet.Automation.Combat.BuffMoment
@@ -1917,6 +1918,8 @@ D2Dotnet.Automation.Combat.BossFighter.Monsters.init -> void
 D2Dotnet.Automation.Combat.TrapsAtWork.NoneYet(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.WayOutKeptNear.NoTrapYet.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Combat.WayOutKeptNear.NoTrapYet.init -> void
+D2Dotnet.Automation.Combat.WayOutKeptNear.Unseen.get -> System.Func<bool>?
+D2Dotnet.Automation.Combat.WayOutKeptNear.Unseen.init -> void
 D2Dotnet.Automation.Combat.Kite.Portal.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Point?>?
 D2Dotnet.Automation.Combat.Kite.Portal.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.TrapsFirst.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, bool>?

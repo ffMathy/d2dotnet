@@ -958,12 +958,27 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public bool WaitsForRoom()
     {
         var player = Player();
-        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m)) && HardShotsInLine(player).Count == 0)
+        // (One that shoots, behind a wall, hits nobody from there: round a corner from nine Black Souls for two seconds, and no way out opened, as they stood within 10; the game left at
+        // 23 % of their life, run4699 17:19:03-17:19:07, 2 January 2027.)
+        if (!_roles.Monsters.Enemies(player.Position, StruckWithin).Any(m => _roles.Monsters.StrikesHard(player, m) && !_roles.Monsters.ShootsFar(m)) && HardShotsInLine(player).Count == 0)
             return false;
         if (_heldSince is not { } since || Now() - since > 2 * LongestHeld)
             _heldSince = since = Now();
         return Now() - since < LongestHeld;
     }
+
+    /// <summary>Whether a wall stands between the character and every monster about, and none is at arm's length: a portal's cast is time the character has there, whatever their life.</summary>
+    public bool SeenByNone()
+    {
+        var player = Player();
+        var about = _roles.Monsters.Enemies(player.Position, HardShotFlies).ToList();
+        if (about.Exists(m => m.Position.DistanceTo(player.Position) <= ArmsLength))
+            return false;
+        var grid = _roles.Grid.GridHere();
+        return !about.Exists(m => grid.IsLineClear(m.Position, player.Position));
+    }
+
+    private const int ArmsLength = 4;
 
     // Those whose shots hit hard, as far off as such a shot flies, with nothing between them and the character.
     private List<Monster> HardShotsInLine(MainPlayer player)
