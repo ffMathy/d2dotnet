@@ -116,6 +116,8 @@ D2Dotnet.Automation.Navigation.NoRoomStuckHandler.TryAsync(D2Dotnet.Automation.N
 D2Dotnet.Automation.Navigation.RunPast
 D2Dotnet.Automation.Navigation.RunPast.BlowsUp.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
 D2Dotnet.Automation.Navigation.RunPast.BlowsUp.init -> void
+D2Dotnet.Automation.Navigation.RunPast.Hop.get -> System.Func<D2Dotnet.Point, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>?
+D2Dotnet.Automation.Navigation.RunPast.Hop.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
 D2Dotnet.Automation.Navigation.RunPast.Monsters.init -> void
 D2Dotnet.Automation.Navigation.RunPast.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?

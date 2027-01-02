@@ -178,7 +178,7 @@ public static partial class AutomationServiceCollectionExtensions
                 LittleHurt = LittleHurt(sp), GivenUp = m => sp.Get<TargetBlacklist>().GivenUp(m.Id) || sp.Get<TargetBlacklist>().WasInVain(m.Id), Leave = sp.Get<D2Dotnet.Automation.Combat.FightLeave>(),
                 SeesNothing = (me, m) => sp.Get<D2Dotnet.Automation.Characters.ICharacterProfileProvider>().For(me).CrowdBlind is { } blind && m.States.Contains(blind.State),
                 PortalAmongThem = ct => sp.Get<TownPortalService>().BringPortalIntoFightAsync(ct), PortalWaits = () => sp.Get<TownPortalService>().WaitsForRoom(),
-                Begun = area => sp.Get<PortalTracker>().RunsPast(area),
+                Begun = area => sp.Get<PortalTracker>().RunsPast(area), Hop = HopWithStaff(sp),
                 ThrowBack = (who, ct) => sp.Get<D2Dotnet.Automation.Combat.PushAside>().TryAsync(sp.Get<HeartbeatPlayer>().Player(), who, ct),
                 Refresh = async ct => RunPast.IsTiring(sp.Get<HeartbeatPlayer>().Player())
                     && await sp.Get<PotionDrinker>().DrinkAsync(PotionType.Stamina, ct).ConfigureAwait(false),

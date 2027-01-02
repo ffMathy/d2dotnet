@@ -148,6 +148,50 @@ public sealed class RunPastTests
         Assert.Equal(does, string.Join(' ', done.Where((d, i) => d != "portal" || i + 1 < done.Count && done[i + 1] == "fight")));
     }
 
+    // (Fifteen at a temple's door, and Lam Esen's Tome 60 steps behind them: run4656 07:25:43-07:32:42, 2 January 2027.)
+    [Theory]
+    [InlineData(true, true, 1, 0)]
+    [InlineData(true, false, 1, 1)] // no charge left: fought from there
+    [InlineData(false, true, 0, 1)] // not for a way that is gone again and again
+    public async Task A_pack_in_the_way_to_what_is_kept_is_hopped_past_with_a_staff(bool forGood, bool charged, int hops, int fights)
+    {
+        var world = new MoveWorld { At = new Point(60, 100), Enemy = false };
+        world.More.AddRange(Enumerable.Range(0, 8).Select(i => new Monster
+        {
+            Id = new UnitId((uint)(20 + i)), Class = MonsterId.Mauler, Position = new Point(66 + i % 3, 100 + i / 3), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        }));
+        var (hopped, fought) = (new List<Point>(), 0);
+        var bus = RecordingBus.Of(command =>
+        {
+            if (command is WalkTo walk && walk.Until?.Invoke() != true)
+                world.At = new Point(120, 100);
+            if (command is ClearAround)
+            {
+                fought++;
+                world.More.Clear();
+            }
+        });
+        var run = new RunPast(world.Heart, bus, _ => true, _ => Task.CompletedTask)
+        {
+            Monsters = world.Queries(true), Threats = new EngagementTests.Says(() => ThreatGrade.Danger), Way = () => [.. Enumerable.Range(world.At.X, 60).Select(x => new Point(x, 100))],
+            Hop = (to, _) =>
+            {
+                hopped.Add(to);
+                if (charged)
+                {
+                    world.At = to;
+                    world.More.Clear();
+                }
+
+                return Task.FromResult(charged);
+            },
+        };
+
+        Assert.True(await (forGood ? run.RunForGoodAsync(MoveWorld.OpenGrid(), new Point(120, 100), 3, "the tome") : run.RunAsync(MoveWorld.OpenGrid(), new Point(120, 100), 3, "the tome")));
+        Assert.Equal((hops, fights), (hopped.Count, fought));
+        Assert.All(hopped, to => Assert.Equal(new Point(78, 100), to));
+    }
+
     // (A pack a little beside the way round it, running at them, stopped for only once it was 3 off; run4564 03:01:19, 31 December 2026.)
     [GoldenTheory]
     [InlineData(8, true, true)]

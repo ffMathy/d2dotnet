@@ -285,6 +285,29 @@ public sealed class RunPast
         return (unhurt, about.Count - unhurt.Count);
     }
 
+    /// <summary>
+    /// Hops to a spot with a charge of a staff on the weapon swap, past a pack that fills the way to what is reached for good (<see cref="ForGood"/>); false without one. Null: never.
+    /// </summary>
+    // (Lam Esen's Tome 60 steps from the temple's door, and fifteen Night Lords and Wailing Beasts at it, extra strong and teleporting: driven out seven times in eight minutes, the last
+    // visits with none of them killed, 21 charges of Teleport unused; run4656 07:25:43-07:32:42, 2 January 2027.)
+    public Func<Point, CancellationToken, Task<bool>>? Hop { get; init; }
+
+    // As far as a hop is cast, as far on as makes one worth its charge, and as far from any of them as it ends where there is such a spot.
+    private const int HopReach = 18, HopWorth = 8, HopClearOf = 4;
+
+    // The farthest spot of the way a hop reaches, clear of them where one is.
+    private Point? Landing(MapGrid grid)
+    {
+        if (Way?.Invoke() is not { Count: > 0 } way || Monsters is null)
+            return null;
+        var here = _player.Player().Position;
+        var about = Monsters.Enemies(here, 2 * HopReach).Select(m => m.Position).ToList();
+        var at = Enumerable.Range(0, way.Count).MinBy(i => way[i].DistanceTo(here));
+        var spots = way.Skip(at).Where(p => p.DistanceTo(here) is >= HopWorth and <= HopReach && grid.HasRoomToStand(p)).ToList();
+        var clear = spots.Where(p => about.TrueForAll(m => m.DistanceTo(p) >= HopClearOf)).ToList();
+        return (clear.Count > 0 ? clear : spots) is { Count: > 0 } ends ? ends[^1] : null;
+    }
+
     // The most runs begun anew on one way.
     private const int MostRuns = 3;
 
@@ -504,6 +527,13 @@ public sealed class RunPast
                     await open(cancellationToken).ConfigureAwait(false);
                 if (blinds)
                     await RefreshAsync(Against, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            if (forGood && filling.Count > 0 && Well() && until?.Invoke() != true && _player.Player().Area == from.Area && Hop is { } hop && Landing(grid) is { } landing
+                && await hop(landing, cancellationToken).ConfigureAwait(false))
+            {
+                NavigationLog.Line(_logger, $"{filling.Count} fill the way to {what}, {filling[0].Class} among them: a hop past them with their staff.");
                 continue;
             }
 

@@ -51,7 +51,7 @@ These pages, like the overlay and the log, speak of the character in neutral wor
   and a quest whose log has moved on starts counting again. The steps of one quest count apart too (the Horadric Cube and the
   Staff of Kings), and a try that gave a twentieth of a level or more, without a death, does not count. A bot started anew
   counts from none.
-- **The last steps are run**: on a run to something reached once and kept (a waypoint, the frozen Anya, the Tree of Inifuss, Cain's cage) nobody is stopped for within the last 30 steps. Has Anya answered and the character had to leave the game, Malah is asked for the thawing potion first.
+- **The last steps are run**: on a run to something reached once and kept (a waypoint, the frozen Anya, the Tree of Inifuss, Cain's cage, Lam Esen's Tome) nobody is stopped for within the last 30 steps. Has Anya answered and the character had to leave the game, Malah is asked for the thawing potion first.
 - **Anya before Nihlathak**: the red portal to Nihlathak's Temple is Anya's to open, so the Betrayal of Harrogath waits until Anya is freed, unless the character
   has the waypoint of the Halls of Pain.
 - **An act's guide refuses them**: when the guide to the next act (Warriv, Meshif) will not take them, the act's
@@ -395,9 +395,9 @@ when the monsters are no danger to the character.
 - **A guarded spot from as far as the character sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
   Inifuss, the Cairn Stones) the character stops as soon as the boss is in sight, and the fight starts from there, not on the spot
   among their pack.
-- **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, opens Cain's cage, and finds and thaws the frozen Anya, without
+- **One click needs no fight**: a character who can teleport takes the scroll from the Tree of Inifuss, opens Cain's cage, takes Lam Esen's Tome, and finds and thaws the frozen Anya, without
   fighting for it: the monsters about it are shown the character, led some hops away, and the character is back at it, and done, before they are. One who walks runs
-  there past what stands about, in Hell or in a level they were driven out of, and clicks it with them at their heels.
+  there past what stands about, in Hell or in a level they were driven out of, and clicks it with them at their heels; a pack that fills the way there is hopped past with a staff of Teleport, where they carry one.
 - **Past the guard of a way in**: what stands by a door, stairs or a cave's mouth and would be deadly to fight is led some hops off it by a character who can teleport, who is back and
   through before it is; it is fought only by one who cannot, or when it dies quickly. One who runs past a level on foot
   goes past a few guards for the way in as well, but seven or more fill it, and are fought first, from where the character is.
