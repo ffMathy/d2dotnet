@@ -35,35 +35,65 @@ public sealed partial class RunewordPlanner
             .Select(i => _data.RunewordCatalog.MadeIn(i) is { } made ? new MadeRuneword(made, slotOf(i), takesBoth(i)) : null)
             .OfType<MadeRuneword>().Where(m => m.Slot != GearSlot.None)];
 
-    // Whether the character wants the runeword in the base: not when the character has it for that slot already, but when the one the character has takes both
-    // hands and this one would leave a hand for a shield: another goal, told as such.
-    private (bool Wanted, bool FreesHand) WantedByCharacter(RunewordInfo runeword, Item socketed, Worn worn)
+    // Whether the character wants the runeword in the base: when the character has it for that slot already, only when the one the character has takes both
+    // hands and this one would leave a hand for a shield (another goal, told as such), or to make the one worn again in a clearly better base.
+    private (bool Wanted, bool FreesHand, bool Again) WantedByCharacter(RunewordInfo runeword, Item socketed, Worn worn)
     {
         // (Nor in a weapon their attack is not cast with, whatever they hold just now: with their last javelin thrown an Amazon's hands were empty, any
         // weapon was more than none, and off they went to the Countess for White in a wand; run4177 14:55:38, 26 December 2026.)
         if (!_gear.CastsTheirAttack(worn.Player, socketed))
-            return (false, false);
-        var made = worn.Character.Where(m => m.Runeword == runeword && m.Slot == _gear.SlotOf(socketed)).ToList();
-        if (made.Count == 0)
-            return (true, false);
-        var frees = !_gear.TakesBoth(worn.Player, socketed) && made.TrueForAll(m => m.TwoHanded);
-        return (frees, frees);
+            return (false, false, false);
+        for (var had = 0; had < worn.Character.Count; had++)
+        {
+            if (worn.Character[had].Runeword == runeword && worn.Character[had].Slot == _gear.SlotOf(socketed))
+                return WantedOnceMore(runeword, socketed, worn);
+        }
+
+        return (true, false, false);
     }
 
-    /// <summary>What a runeword the mercenary wears must add in a better weapon to be made there again.</summary>
-    internal const double WorthMakingAgain = 40;
+    // (Asked for every runeword and base: no closure made for it.)
+    private static bool MercenaryHas(RunewordInfo runeword, GearSlot slot, Worn worn)
+    {
+        for (var had = 0; had < worn.OfMercenary.Count; had++)
+        {
+            if (worn.OfMercenary[had].Runeword == runeword && worn.OfMercenary[had].Slot == slot)
+                return true;
+        }
 
-    // Whether the mercenary's runeword may be made once more: a weapon's, whose base is most of what it strikes for, when the one they have is in their
-    // hands and its runes are had again without much ado. (An Insight made in a Voulge of 27 to 63 at level 60 was all their mercenary had to strike and
+        return false;
+    }
+
+    private (bool Wanted, bool FreesHand, bool Again) WantedOnceMore(RunewordInfo runeword, Item socketed, Worn worn)
+    {
+        var made = worn.Character.Where(m => m.Runeword == runeword && m.Slot == _gear.SlotOf(socketed)).ToList();
+        var frees = !_gear.TakesBoth(worn.Player, socketed) && made.TrueForAll(m => m.TwoHanded);
+        var again = !frees && made.Count == 1 && worn.Equipped.Any(w => w.IsRuneword && _gear.SlotOf(w) == made[0].Slot && IsStronger(socketed, w) && _data.RunewordCatalog.MadeIn(w) == runeword);
+        return (frees || again, frees, again);
+    }
+
+    /// <summary>What a runeword worn must add in a better base to be made there again: its runes are spent a second time.</summary>
+    internal const double WorthMakingAgain = 30;
+
+    // Whether the mercenary's runeword may be made once more: when they wear the one they have and no second lies ready. (The user, 2 January 2027: "It should
+    // recreate or upgrade the runewords when better bases are found and the runes are there." Until then only a weapon's was, and of the character's none: Smoke
+    // in a Chain Mail and in a Studded Leather at level 79 in Hell, and every Ornate Armor left on the ground.) (An Insight made in a Voulge of 27 to 63 at level 60 was all their mercenary had to strike and
     // heal with in Hell, 80 of its runes in the stash; the Ancients had them dead in 47 s, run4257 13:55:36, 27 December 2026.)
     private bool MayBeMadeAgain(RunewordInfo runeword, Item socketed, Worn worn) =>
-        worn.Mercenary is { } mercenary && _gear.MercenarySlotOf(socketed, mercenary.Class) == GearSlot.Weapon && HadAgain(runeword)
-        && worn.Wears.Any(w => w.IsRuneword && _data.RunewordCatalog.MadeIn(w) == runeword)
-        && worn.OfMercenary.Count(m => m.Runeword == runeword && m.Slot == GearSlot.Weapon) == 1;
+        worn.Mercenary is { } mercenary && _gear.MercenarySlotOf(socketed, mercenary.Class) is var slot
+        && worn.Wears.Any(w => w.IsRuneword && IsStronger(socketed, w) && _gear.MercenarySlotOf(w, mercenary.Class) == slot && _data.RunewordCatalog.MadeIn(w) == runeword)
+        && worn.OfMercenary.Count(m => m.Runeword == runeword && m.Slot == slot) == 1;
 
-    // Whether the mercenary has the planned runeword already: made again of runes at hand, never farmed for.
-    private bool HasMade(RunewordPlan plan, Worn worn) =>
-        worn.Mercenary is { } mercenary && worn.OfMercenary.Any(m => m.Runeword == plan.Runeword && m.Slot == _gear.MercenarySlotOf(plan.Base, mercenary.Class));
+    // Whether the base can strike harder or guard better than the one worn: only then is the same runeword weighed in it.
+    private static bool IsStronger(Item @base, Item worn) => @base.Info is { } could && worn.Info is { } has
+        && (could.Id == has.Id ? @base.IsEthereal && !worn.IsEthereal
+            : could.MaxDefense > has.MaxDefense || could.MinDamage + could.MaxDamage > has.MinDamage + has.MaxDamage
+              || could.TwoHandedMinDamage + could.TwoHandedMaxDamage > has.TwoHandedMinDamage + has.TwoHandedMaxDamage);
+
+    // Whether whom it is planned for has the runeword already: made again of runes at hand, never farmed for.
+    private bool HasMade(RunewordPlan plan, Worn worn) => !plan.ForMercenary
+        ? !plan.FreesHand && worn.Character.Any(m => m.Runeword == plan.Runeword && m.Slot == _gear.SlotOf(plan.Base))
+        : worn.Mercenary is { } mercenary && worn.OfMercenary.Any(m => m.Runeword == plan.Runeword && m.Slot == _gear.MercenarySlotOf(plan.Base, mercenary.Class));
 
     // Whether the levels and points the outfits count on (OutfitPlanner.LevelsAhead) let the character wear it.
     private bool WornSoon(MainPlayer player, Item item) =>

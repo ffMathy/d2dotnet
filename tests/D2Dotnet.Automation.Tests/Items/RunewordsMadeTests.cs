@@ -83,6 +83,54 @@ public sealed class RunewordsMadeTests
         Assert.Null(claymore.BestFor(Base("clm", 4)));
     }
 
+    // (Smoke in a Chain Mail on the character and in a Studded Leather on the mercenary, level 79 in Hell, and every better armour left lying: 2 January 2027.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Paladin, false, "chn", "uui", true)]
+    [InlineData(CharacterClass.Sorceress, false, "chn", "uui", true)]
+    [InlineData(CharacterClass.Paladin, false, "chn", "fld", false)] // hardly better
+    [InlineData(CharacterClass.Paladin, true, "stu", "uui", true)]
+    [InlineData(CharacterClass.Barbarian, true, "stu", "uui", true)]
+    [InlineData(CharacterClass.Paladin, true, "uui", "stu", false)]
+    public void A_runeword_worn_is_made_again_in_a_clearly_better_base(CharacterClass characterClass, bool mercenary, string wears, string found, bool again)
+    {
+        ItemId[] smoke = [ItemId.NefRune, ItemId.LumRune];
+        // (Where it is for the mercenary, the character has the best of it.)
+        Item[] worn = mercenary
+            ? [Made("Smoke", "utp", 2, GemSlot.Helm) with { Id = new UnitId(5), Location = ItemLocation.Equipped }, Made("Smoke", wears, 2, GemSlot.Helm) with { Location = ItemLocation.Mercenary }]
+            : [Made("Smoke", wears, 2, GemSlot.Helm) with { Location = ItemLocation.Equipped }];
+        RunewordPlan? Plan(IReadOnlyList<ItemId> runes, params Item[] more)
+        {
+            var (planner, game) = Planner(Character(characterClass, 65, 200), runes, [.. worn, .. more]);
+            game.Monsters = mercenary ? [Guard] : [];
+            return planner.BestFor(Base(found, 2)) is { Runeword.Name: "Smoke" } plan ? plan : null;
+        }
+
+        var plan = Plan(smoke);
+        Assert.Equal(again, plan is not null);
+        Assert.True(plan is null || plan.ForMercenary == mercenary && plan.Gain >= RunewordPlanner.WorthMakingAgain);
+        // Only of runes that are there, and not while another lies ready.
+        Assert.Null(Plan([ItemId.NefRune]));
+        Assert.Null(Plan(smoke, Made("Smoke", found, 2, GemSlot.Helm) with { Id = new UnitId(6), Location = ItemLocation.Stash }));
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Paladin, "uui", 2, true)]
+    [InlineData(CharacterClass.Necromancer, "uui", 2, true)]
+    [InlineData(CharacterClass.Paladin, "uui", 3, false)] // not the sockets it takes
+    [InlineData(CharacterClass.Paladin, "fld", 2, false)] // hardly better
+    public void A_clearly_better_base_for_a_runeword_worn_waits_for_its_runes(CharacterClass characterClass, string found, int sockets, bool kept)
+    {
+        var worn = Made("Stealth", "qui", 2, GemSlot.Helm) with { Location = ItemLocation.Equipped };
+        var (planner, _) = Planner(Character(characterClass, 65, 200), [ItemId.TalRune], worn);
+        var @base = Base(found, sockets) with { Location = ItemLocation.Ground };
+        Assert.Null(planner.BestFor(@base));
+        Assert.Equal(kept, planner.IsWorthyBase(@base));
+        // Its last rune is run for only with the base at hand.
+        Assert.NotEqual("Stealth", planner.CountessTarget(Difficulty.Nightmare, 30)?.Plan.Runeword.Name);
+        var target = Planner(Character(characterClass, 65, 200), [ItemId.TalRune], worn, @base with { Location = ItemLocation.Stash }).Planner.CountessTarget(Difficulty.Nightmare, 30);
+        Assert.True(kept || target?.Plan.Runeword.Name != "Stealth");
+    }
+
     // (A second Long Sword picked up for Spirit, a trip to town for it, with one made and 9 Dexterity short: run4417 10:11:08, 29 December 2026.)
     [GoldenTheory]
     [InlineData(CharacterClass.Assassin, 50, false)] // 5 points short of the Long Sword's

@@ -762,7 +762,9 @@ when the monsters are no danger to the character.
   Spirit for a Sorceress; each class's from its levelling guides), and none whose stats do nothing for the build (Steel for a caster), and none in a weapon their attack cannot be used with (a wand for a javelin Amazon). Runes a better runeword needs are kept for it, none go into a
   weapon only a stand-in mercenary can use (a Rogue's bow while the build waits for its Act 2 guard), and a
   base a shop sells far better is waited for, each for an hour at most: then what the character can make now is made. A runeword of runes the
-  Countess of their difficulty drops often (Insight in Hell) waits for no better base: its runes come again, and the mercenary's is made once more when a much better weapon for it turns up. No trip is made
+  Countess of their difficulty drops often (Insight in Hell) waits for no better base: its runes come again. A runeword worn, the character's or the mercenary's,
+  is made once more when a clearly better base for it turns up and its runes are there (Smoke in a Dusk Shroud for a mercenary who wears it in a Studded Leather); such a base is kept until they are,
+  and its runes are farmed for only while it waits. No trip is made
   to another town whose shops sell only magic gear, as all of Hell's do, nor for a base that costs more than its runeword is worth or the character can pay, and before the way the bag is given room for the biggest one asked for; the visit goes on in the last town looked in, unless the character's portal stands in the first; the runes a runeword worth making lacks made of the others in the Horadric Cube (three Ort into a Thul), so the Countess is visited only for those it cannot make; crafts and rejuvenations made in it, the rejuvenations put in the belt at once, a few healing spares given up when the bag has no room for their potions, and mana spares too between two rounds of the same fight;
   rings, amulets and circlets gambled once gold dwarfs their needs.
 - Gear that may change its wearer's shape when they are struck (the runeword Delirium) is neither made nor worn for a character who fights with

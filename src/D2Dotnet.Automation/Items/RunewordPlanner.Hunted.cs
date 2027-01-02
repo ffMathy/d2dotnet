@@ -8,11 +8,24 @@ public sealed partial class RunewordPlanner
 {
     /// <summary>
     /// What a base is wanted for: the best runeword the runes owned make in it, else the one whose missing runes the Countess is run for
-    /// (<see cref="AimedAt"/>); null for neither.
+    /// (<see cref="AimedAt"/>), else a runeword worn that is clearly better in it, for when its runes are there; null for none.
     /// </summary>
     // (Osmund went to the Countess for a Sol, the last rune of Insight, for hours, and left a Halberd with four sockets lying on the way, for their
     // runes made nothing in it yet; once the rune was there the base would not have been; run4572 06:10:58, 31 December 2026.)
-    internal RunewordPlan? WantedIn(Item @base) => BestFor(@base) ?? HuntedIn(@base);
+    internal RunewordPlan? WantedIn(Item @base) => BestFor(@base) ?? HuntedIn(@base) ?? RemadeIn(@base, Look());
+
+    // The runeword worn, the character's or the mercenary's, that is clearly better in a base that has its sockets, whatever runes are there.
+    // (Of 337 bases on the ground in 80 runs an Ornate Armor was the one worth having for a Smoke worn in a Studded Leather; a good base is rarer than a rune:
+    // 2 January 2027.)
+    private RunewordPlan? RemadeIn(Item @base, (Dictionary<ItemId, int> Owned, Worn Worn) look)
+    {
+        if (!IsPlain(@base) || _refused.Contains(@base.Id) || Sockets(@base) is not > 1)
+            return null;
+        var (owned, worn) = look;
+        return worn.Equipped.Concat(worn.Wears).Where(i => i.IsRuneword).Select(_data.RunewordCatalog.MadeIn).OfType<RunewordInfo>().DistinctBy(r => r.Key)
+            .Where(r => Fits(r, @base)).Select(r => BestSocketed(@base, @base, owned, worn, [r])).OfType<RunewordPlan>()
+            .Where(p => p.Gain >= WorthATrip && HasMade(p, worn)).MaxBy(p => p.Gain);
+    }
 
     private RunewordPlan? HuntedIn(Item @base)
     {

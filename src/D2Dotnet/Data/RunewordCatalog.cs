@@ -45,8 +45,19 @@ public sealed class RunewordCatalog(GameDatabase data)
     public bool Fits(RunewordInfo runeword, Item item, Func<Item, int?> sockets) =>
         item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && item.TypeCode is { } type
         && sockets(item) == runeword.Runes.Count
-        && runeword.Types.Any(t => data.IsItemType(type, t))
-        && !runeword.ExcludedTypes.Any(t => data.IsItemType(type, t));
+        && IsOneOf(type, runeword.Types) && !IsOneOf(type, runeword.ExcludedTypes);
+
+    // (Asked for every runeword and base: no closure made for it.)
+    private bool IsOneOf(string type, IReadOnlyList<string> types)
+    {
+        for (var at = 0; at < types.Count; at++)
+        {
+            if (data.IsItemType(type, types[at]))
+                return true;
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// True when the item can take the runeword, its socket count read from its stats (see
@@ -58,8 +69,13 @@ public sealed class RunewordCatalog(GameDatabase data)
     /// The level the runeword in the base asks for: the highest of the base's and its runes' (misc.txt's <c>levelreq</c>: an
     /// Amn 25, a Sol 27).
     /// </summary>
-    public int RequiredLevel(RunewordInfo runeword, Item @base) =>
-        runeword.Runes.Select(r => data.Items.Find(r)?.RequiredLevel ?? 0).Append(@base.Info?.RequiredLevel ?? 0).Max();
+    public int RequiredLevel(RunewordInfo runeword, Item @base)
+    {
+        var level = @base.Info?.RequiredLevel ?? 0;
+        for (var rune = 0; rune < runeword.Runes.Count; rune++)
+            level = Math.Max(level, data.Items.Find(runeword.Runes[rune])?.RequiredLevel ?? 0);
+        return level;
+    }
 
     /// <summary>
     /// The runeword an item is, told by what it gives (<see cref="ItemNames.Runeword"/>); null for an item that is none.
