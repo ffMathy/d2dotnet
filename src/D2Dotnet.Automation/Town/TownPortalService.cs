@@ -887,7 +887,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         var player = Player();
         if (_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)) || !_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, ByOwnPortalInAFight)
-            || !WorthAWayOut(player, [.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept)
+            || !WorthAWayOut(player, [.. _roles.Monsters.Enemies(player.Position, OnFootWithin)], AFew) || ScrollsCarried() <= ScrollsKept
+            || NextToNothing(player, [.. _roles.Monsters.Enemies(player.Position, OnFootWithin)]))
             return false;
         if (WaitsForRoom())
             return false;
@@ -936,9 +937,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private string ForWhom(MainPlayer player) => string.Join(", ", _roles.Monsters.Enemies(player.Position, FoughtHere).OrderBy(m => m.Position.DistanceTo(player.Position)).Take(5)
         .Select(m => $"{m.Class} {m.Position.DistanceTo(player.Position):F0} off{(m.Type == MonsterType.Normal ? "" : $" ({m.Type})")}{(_roles.Monsters.StrikesHard(player, m) ? " that strikes hard" : "")}"));
 
-    // Whether they are ordinary ones that a whole fight with takes no more than a scratch: nobody flees from those. (One that strikes hard is never among them.)
+    // Whether they are ordinary ones that a whole fight with takes no more than a scratch: nobody flees from those.
+    // (Those that strike hard too: a blow of theirs is counted in what the fight takes. Seventeen were opened in three minutes of Hell's Arreat Plateau, most of them for an Imp or
+    // two foreseen to take 0 to 2 % of a life, and the character went home for more scrolls; run4660 09:01:38-09:04:28, 2 January 2027. Of 5,897 packs foreseen to take under 5 %,
+    // 41 took half a life or more, the Ancients and other bosses' fights among them.)
     private bool NextToNothing(MainPlayer player, List<Monster> inSight) =>
-        !inSight.Exists(m => m.IsElite || _roles.Monsters.StrikesHard(player, m))
+        !inSight.Exists(m => m.IsElite)
         && _roles.Threats?.Assess(player, player.Position, inSight, ThreatStay.Fighting) is { Grade: ThreatGrade.Harmless or ThreatGrade.Nuisance, LifeShare: < AScratch };
 
     // The share of their life.

@@ -654,12 +654,15 @@ public sealed class TownPortalTests
 
     // (36 opened in six minutes before Devilkin that take 0 to 2 % of a life; run4583 10:27:57, 31 December 2026.)
     [Theory]
-    [InlineData(0.01, MonsterType.Normal, false)]
-    [InlineData(0.01, MonsterType.Champion, true)]
-    [InlineData(0.2, MonsterType.Normal, true)]
-    public async Task No_portal_is_brought_along_for_a_pack_that_can_do_nothing_to_them(double share, MonsterType type, bool opened)
+    [InlineData(0.01, MonsterType.Normal, false, false)]
+    [InlineData(0.01, MonsterType.Normal, true, false)] // nor for Imps whose one blow is hard, but who take next to nothing (run4660 09:01:38, 2 January 2027)
+    [InlineData(0.01, MonsterType.Champion, false, true)]
+    [InlineData(0.2, MonsterType.Normal, false, true)]
+    public async Task No_portal_is_brought_along_for_a_pack_that_can_do_nothing_to_them(double share, MonsterType type, bool hard, bool opened)
     {
-        var (service, _, game) = Make(new Taking(share));
+        var (service, legacy, game) = Make(new Taking(share));
+        if (hard)
+            legacy.Queries!.HitHard(MonsterId.Zombie);
         game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
         game.TomeKey = 5;
         game.Inventory = new Inventory
@@ -699,6 +702,25 @@ public sealed class TownPortalTests
         Assert.Equal(opened, await service.BringPortalIntoFightAsync());
 
         Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
+    }
+
+    [Theory]
+    [InlineData(0.01, false)]
+    [InlineData(0.2, true)]
+    public async Task A_fight_with_those_who_can_do_nothing_to_them_gets_no_other_portal(double share, bool opened)
+    {
+        var (service, _, game) = Make(new Taking(share));
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - 27, at.Y), game.Player.Name));
+        game.Monsters = [.. Enumerable.Range(1, 2).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + 15, at.Y) })];
+
+        Assert.Equal(opened, await service.BringPortalIntoFightAsync());
     }
 
     // (Opened among Venom Lords, 93 % of their life to 52 in 3 s: run4471 23:24:02, 29 December 2026.)
