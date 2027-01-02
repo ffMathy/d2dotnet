@@ -45,7 +45,8 @@ public sealed class OutOfTheCorner : IFightTactic
     private static readonly TimeSpan MostWaitedFor = TimeSpan.FromSeconds(3);
 
     // One in the middle of a blow ends it before it follows: nobody nearer after so long, and nobody comes.
-    private static readonly TimeSpan NobodyNearer = TimeSpan.FromSeconds(1);
+    // (After one second a brood of Rock Worms still stood where the character had left them, 5 off and nobody holding them: back and forth nine times in four minutes; run4642 02:06:43-02:09:57.)
+    private static readonly TimeSpan NobodyNearer = TimeSpan.FromSeconds(2);
 
     // The mercenary runs back to the character first, and those they held come after them: this near they are back, and so long a subtile may take them.
     private const double MercenaryBack = 8;
@@ -126,7 +127,7 @@ public sealed class OutOfTheCorner : IFightTactic
         // scarabs that stood 14 away, and not one came; run4637 00:55:30-00:56:34, 2 January 2027.)
         if (near is null && !pack.Exists(m => m.Position.DistanceTo(player.Position) <= HammerPositioning.HitRange))
             return TacticResult.Pass;
-        if (near is null && _nobodyCame is { } last && last.Area == player.Area && last.From.DistanceTo(player.Position) <= PackWithin && _clock.Time.GetUtcNow() - last.At < NotAgainFor)
+        if (near is null && _nobodyCame is { } place && place.Area == player.Area && place.From.DistanceTo(player.Position) <= PackWithin && _clock.Time.GetUtcNow() - place.At < NotAgainFor)
             return TacticResult.Pass;
         if ((near ?? HammerPositioning.WayWhereTheyFollow(player.Position, grid, StepsBack, RoomWithin, [.. pack.Select(m => m.Position)],
                 session.BlockedSpots.Contains, pack.Min(_monsters.HitWithin), pack.Max(_monsters.RoomBeside))) is not { } way)
@@ -154,7 +155,7 @@ public sealed class OutOfTheCorner : IFightTactic
         CombatLog.Line(_logger, $"Into the open: a wall beside them that ends the hammers, {pack.Count} in sight; {(back ? "back where they follow, " : "")}{player.Position.DistanceTo(way[^1]):F1} off, {(there ? "there" : "not there")}.");
         if (!back)
             return TacticResult.Handled;
-        var (came, left) = (false, false);
+        var (came, left, first, last) = (false, false, (double?)null, 0d);
         if (there)
         {
             var (nearest, since) = (double.PositiveInfinity, _clock.Time.GetUtcNow());
@@ -165,16 +166,20 @@ public sealed class OutOfTheCorner : IFightTactic
                 came = followers.Any(m => HammerPositioning.Passes(at, m.Position, grid, _monsters.HitWithin(m)));
                 // (Nobody is left to come: the mercenary killed the last of them.)
                 left = followers.Count == 0;
-                if (followers.Select(m => m.Position.DistanceTo(at)).DefaultIfEmpty(double.PositiveInfinity).Min() is var now && now <= nearest - 1)
-                    (nearest, since) = (now, _clock.Time.GetUtcNow());
+                last = followers.Select(m => m.Position.DistanceTo(at)).DefaultIfEmpty(double.PositiveInfinity).Min();
+                first ??= last;
+                if (last <= nearest - 1)
+                    (nearest, since) = (last, _clock.Time.GetUtcNow());
                 return came || left || _clock.Time.GetUtcNow() - since >= NobodyNearer && MercenaryOff(at) is null or <= MercenaryBack;
             }, MostWaitedFor + MercenaryASubtile * (Mercenary is null ? 0 : player.Position.DistanceTo(way[^1])), "OutOfTheCorner.TheyFollow", cancellationToken).ConfigureAwait(false);
         }
 
+        if (came)
+            CombatLog.Line(_logger, $"They follow: the nearest {first:F1} off, then {last:F1}, on the hammers' way.");
         if (!came && !left)
         {
             _nobodyCame = (player.Area, player.Position, _clock.Time.GetUtcNow());
-            CombatLog.Line(_logger, $"Nobody followed {player.Position.DistanceTo(way[^1]):F0} off{(MercenaryOff(_player.Player().Position) is { } off ? $", the mercenary {off:F0} away" : "")}: not back from there again for {NotAgainFor.TotalSeconds:F0} s.");
+            CombatLog.Line(_logger, $"Nobody followed {player.Position.DistanceTo(way[^1]):F0} off{(first is null ? "" : $", the nearest {first:F1} away and then {last:F1}")}{(MercenaryOff(_player.Player().Position) is { } off ? $", the mercenary {off:F0} away" : "")}: not back from there again for {NotAgainFor.TotalSeconds:F0} s.");
         }
 
         return TacticResult.Handled;
