@@ -697,6 +697,26 @@ public sealed class TownPortalTests
         Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
     }
 
+    // (A Horadrim Ancient 13 off, no portal opened for it, and the game left three seconds later with the last one 54 behind; run4702 18:10:32, 2 January 2027.)
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(8, false)] // upon the character before it stands
+    public async Task On_foot_another_portal_is_opened_with_those_near_still_a_short_run_off(int off, bool opened)
+    {
+        var (service, _, game) = Make(new Taking(0.2));
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        var at = game.Player.Position;
+        game.Objects.Add(Portal(1, new Point(at.X - 30, at.Y), game.Player.Name));
+        game.Monsters = [.. Enumerable.Range(1, 3).Select(n => Monster(n, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + off, at.Y) })];
+        await service.BringPortalAlongAsync();
+        Assert.Equal(new UnitId(opened ? 99u : 1u), game.Objects.Single().Id);
+    }
+
     // (A dozen dead in one fight, and out of the game with their portal 27 steps off; run4407 06:11:57, 29 December 2026.)
     [Theory]
     [InlineData(false, 27, 2, 10, true)]

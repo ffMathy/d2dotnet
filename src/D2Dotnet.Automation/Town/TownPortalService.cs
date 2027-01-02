@@ -867,7 +867,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!_retreat.IsHitAndRun(player.Area) || Now() < _bringNotBefore || StandsWithin(player, within)
             || ScrollsCarried() <= ScrollsKept)
             return;
-        if (_roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen))
+        // (On foot as near as in a fight, StruckWithin: of 34 games left in runs 4690 to 4702, three came within 6 s of a portal not opened for the nearest 12 or 13 off, the last one far
+        // behind; run4702 18:10:32, a Horadrim Ancient 13 off and the portal 54 behind three seconds later, 2 January 2027.)
+        if (_roles.Threats.Disturbed(_roles.Monsters, player, hops ? ClearToOpen : StruckWithin))
         {
             NotBrought(player, "one within reach or a shot on its way");
             return;
