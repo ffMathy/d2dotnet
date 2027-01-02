@@ -46,3 +46,5 @@ reason.
 - **A staff of Teleport's charges filled by the smith** (built and tried live on 2 January 2027): "You do not have enough gold for
   that" with 78,888 gold for 40 of 45 charges, where the staff itself cost 13,268 (run4660 09:11:42). A spent one is replaced when
   a shop has another, as a wand is.
+- **Rounds of the towns for a staff of Teleport** (played on 2 January 2027): one magic staff in some 270 has it, so some 15 minutes
+  of new games for one on the average, for charges used at some fifteen places in five hours. One seen by chance is bought.
